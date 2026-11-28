@@ -2,25 +2,68 @@
 
 **简体中文** · [English](README.en.md)
 
-<img src="assets/logo/logo-animated.svg" width="112" height="112" alt="望月 logo">
+<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/banner-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/banner-light.webp">
+  <img src="assets/screenshots/zh/banner-light.webp" alt="望月（Moongazer）：星海广阔无垠，我们并不孤单。同步你的原神账号，每一次变化都有记录。">
+</picture>
+</a>
 
-# 望月（Moongazer）
-
-星海广阔无垠，我们并不孤单。
-
-在电脑上查看原神账号的角色、武器、圣遗物、背包与成就，并计算养成所需的材料。
-
-### [下载最新版](https://github.com/Capybara-sea/moongazer/releases/latest)
+<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/download-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/download-light.webp">
+  <img src="assets/screenshots/zh/download-light.webp" width="200" alt="下载最新版">
+</picture>
+</a>
 
 Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开发中
 
 </div>
 
-<img src="assets/screenshots/preview.webp" alt="账号总览、角色列表和角色详情">
+## 使用方法
 
-<sub>截图为测试数据。</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/steps-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/steps-light.webp">
+  <img src="assets/screenshots/zh/steps-light.webp" alt="三步：下载并安装；在左下角开启自动同步，再进入游戏；角色、背包、成就等随游戏实时更新。">
+</picture>
 
 ## 功能
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/features-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/features-light.webp">
+  <img src="assets/screenshots/zh/features-light.webp" alt="功能一览：自动同步、总览、变化记录、角色与背包、养成规划、祈愿记录、收集、提醒、多账号">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/feature-sync-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/feature-sync-light.webp">
+  <img src="assets/screenshots/zh/feature-sync-light.webp" alt="自动同步与总览：实时同步、刚同步的变化、待办事项">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/feature-wishes-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/feature-wishes-light.webp">
+  <img src="assets/screenshots/zh/feature-wishes-light.webp" alt="祈愿记录：保底与捕获明光、五星出货、祈愿预测">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/feature-planner-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/feature-planner-light.webp">
+  <img src="assets/screenshots/zh/feature-planner-light.webp" alt="养成规划：培养目标、材料缺口、先合成">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/feature-collection-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/feature-collection-light.webp">
+  <img src="assets/screenshots/zh/feature-collection-light.webp" alt="收集：成就进度、游逸旅闻、摆设套装">
+</picture>
+
+<details>
+<summary>功能详细说明</summary>
 
 - **总览**：每日任务（原粹树脂、每日委托、洞天宝钱等）、深境螺旋等挑战的进度、摩拉与原石的变化趋势，以及每次登录后的变化。
 - **角色、武器、圣遗物、背包**：自动同步，支持筛选。
@@ -30,6 +73,8 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开
 - **提醒**：原粹树脂回满、探索派遣完成、委托奖励未领取、深境螺旋即将重置等；望月在后台运行时也会发送 Windows 通知。
 - **多账号**：登录游戏时自动切换。
 - 计划中：圣遗物优化。
+
+</details>
 
 ## 使用前须知
 
@@ -148,10 +193,10 @@ pnpm --filter @moongazer/desktop tauri dev
 
 ## 许可证
 
-代码以 [MIT](LICENSE) 许可证发布。logo 和应用图标不在 MIT 范围内，保留所有权利。这包括 `assets/logo/`、由它生成的 `apps/desktop/src-tauri/icons/`，以及程序里显示的 logo。fork 如果要发布程序，得换成自己的 logo 和图标。
+代码以 [MIT](LICENSE) 许可证发布。logo 和应用图标不在 MIT 范围内，保留所有权利。这包括 `assets/logo/`、由它生成的 `apps/desktop/src-tauri/icons/`、程序里显示的 logo，以及 README 图片里的 logo。fork 如果要发布程序，得换成自己的 logo 和图标。
 
 本仓库改编了一些第三方代码，发布的程序里带有界面字体（SIL Open Font License 1.1 许可，不在 MIT 范围内）、游戏密钥和游戏数据，它们的来源和许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。程序里带的第三方组件，完整清单在程序的“关于”页里。游戏密钥和游戏数据不在 MIT 范围内。
 
 ## 声明
 
-望月是非官方的爱好者工具，与米哈游、COGNOSPHERE PTE. LTD.（HoYoverse）均无关联，也没有得到它们的认可或赞助。《原神》以及游戏里的名称、图片和数据，商标和著作权归米哈游和 COGNOSPHERE PTE. LTD. 所有。本仓库不含游戏图片、字体或游戏数据表；发布的程序里有取自游戏数据的文字和数值。
+望月是非官方的爱好者工具，与米哈游、COGNOSPHERE PTE. LTD.（HoYoverse）均无关联，也没有得到它们的认可或赞助。《原神》以及游戏里的名称、图片和数据，商标和著作权归米哈游和 COGNOSPHERE PTE. LTD. 所有。本仓库不含游戏图片（README 截图里的游戏图标除外）、字体或游戏数据表；发布的程序里有取自游戏数据的文字和数值。

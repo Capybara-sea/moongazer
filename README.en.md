@@ -2,34 +2,79 @@
 
 [简体中文](README.md) · **English**
 
-<img src="assets/logo/logo-animated.svg" width="112" height="112" alt="Moongazer logo">
+<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/banner-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/banner-light.webp">
+  <img src="assets/screenshots/en/banner-light.webp" alt="Moongazer: The sea of stars is vast and boundless, and we are not alone. Sync your Genshin Impact account, and every change is on record.">
+</picture>
+</a>
 
-# Moongazer
-
-The sea of stars is vast and boundless, and we are not alone.
-
-View your Genshin Impact characters, weapons, artifacts, inventory and achievements on your PC, and work out the materials you need to level them up.
-
-### [Download the latest version](https://github.com/Capybara-sea/moongazer/releases/latest)
+<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/download-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/download-light.webp">
+  <img src="assets/screenshots/en/download-light.webp" width="200" alt="Download the latest version">
+</picture>
+</a>
 
 Windows 10/11 (64-bit) · Free · English and Simplified Chinese interface · Early development
 
 </div>
 
-<img src="assets/screenshots/preview.webp" alt="The account overview, characters and a character's details">
+## How it works
 
-<sub>Screenshots use test data.</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/steps-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/steps-light.webp">
+  <img src="assets/screenshots/en/steps-light.webp" alt="Three steps: download and install; turn on auto sync at the bottom left, then enter the game; characters, inventory, achievements and more update as you play.">
+</picture>
 
 ## Features
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/features-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/features-light.webp">
+  <img src="assets/screenshots/en/features-light.webp" alt="Features at a glance: auto sync, overview, change history, characters and inventory, planner, wish records, collection, reminders, multiple accounts">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/feature-sync-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/feature-sync-light.webp">
+  <img src="assets/screenshots/en/feature-sync-light.webp" alt="Auto sync and overview: live sync, recent changes, to-do list">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/feature-wishes-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/feature-wishes-light.webp">
+  <img src="assets/screenshots/en/feature-wishes-light.webp" alt="Wish records: pity and Radiance, 5-star pulls, wish forecast">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/feature-planner-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/feature-planner-light.webp">
+  <img src="assets/screenshots/en/feature-planner-light.webp" alt="Planner: goals, missing materials, craft first">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/feature-collection-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/feature-collection-light.webp">
+  <img src="assets/screenshots/en/feature-collection-light.webp" alt="Collection: achievement progress, Travelers' Tales, furnishing sets">
+</picture>
+
+<details>
+<summary>All features in detail</summary>
+
 - **Overview** (总览): daily tasks (Original Resin, Daily Commissions, Realm Currency and more), Spiral Abyss and other challenge progress, Mora and Primogem trends, and the changes from each login.
 - **Characters, weapons, artifacts and inventory**: synced automatically, with filters.
-- **Collection** (收集): achievements, anecdotes, furnishing sets and spincrystals.
+- **Collection** (收集): achievements, Travelers' Tales, furnishing sets and spincrystals.
 - **Wishes** (祈愿): wish history by banner with pity and past banners, UIGF import and export, and what the wishes you have are likely to bring.
 - **Planner** (规划): set goals for characters and weapons, and see the missing materials and what to craft first.
 - **Reminders**: Original Resin full, expeditions complete, commission rewards unclaimed, Spiral Abyss about to reset and more; also sent as Windows notifications while Moongazer runs in the background.
 - **Multiple accounts**, switched automatically when you log in to the game.
 - Planned: artifact optimizer.
+
+</details>
 
 ## Before you start
 
@@ -148,10 +193,10 @@ pnpm --filter @moongazer/desktop tauri dev
 
 ## License
 
-The code is released under the [MIT](LICENSE) license. The logo and app icons are not; all rights are reserved. That covers `assets/logo/`, the icons generated from it in `apps/desktop/src-tauri/icons/` and the logo shown inside the app. Forks that publish builds must replace them with their own.
+The code is released under the [MIT](LICENSE) license. The logo and app icons are not; all rights are reserved. That covers `assets/logo/`, the icons generated from it in `apps/desktop/src-tauri/icons/`, the logo shown inside the app and the logo in the README images. Forks that publish builds must replace them with their own.
 
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) covers the third-party code adapted into this repository, and the font (SIL Open Font License 1.1, not MIT), game keys and game data the released program carries. The full list of what ships inside the program is on the app's About page. The game's keys and data are not covered by the MIT license.
 
 ## Disclaimer
 
-Moongazer is an unofficial fan-made tool. It is not affiliated with, endorsed by or sponsored by COGNOSPHERE PTE. LTD. (HoYoverse) or miHoYo. Genshin Impact and the names, images and data from the game are trademarks or copyrights of COGNOSPHERE PTE. LTD. and miHoYo. This repository holds no game art, fonts or game data tables; the released program contains text and numbers taken from the game's data.
+Moongazer is an unofficial fan-made tool. It is not affiliated with, endorsed by or sponsored by COGNOSPHERE PTE. LTD. (HoYoverse) or miHoYo. Genshin Impact and the names, images and data from the game are trademarks or copyrights of COGNOSPHERE PTE. LTD. and miHoYo. This repository holds no game art (apart from the game icons in the README screenshots), fonts or game data tables; the released program contains text and numbers taken from the game's data.

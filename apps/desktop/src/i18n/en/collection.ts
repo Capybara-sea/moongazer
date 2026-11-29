@@ -23,6 +23,8 @@ export const collection: Text["collection"] = {
     `${counted(count, "entry", "entries")} from a newer game version. Update Moongazer to show ${count === 1 ? "it" : "them"}.`,
   furnishingLine: (primogems: number) => `${n(primogems)} Primogems left to claim from companions`,
   spincrystalLine: (placed: string, bag: number) => `Owned: ${placed} · In inventory: ${n(bag)}`,
+  cookingLine: (mastered: number, specials: string) =>
+    `Proficiency complete: ${n(mastered)} · Special dishes: ${specials}`,
 }
 
 export const furnishingPage: Text["furnishingPage"] = {
@@ -117,6 +119,74 @@ export const spincrystalPage: Text["spincrystalPage"] = {
   columns: { label: "No.", song: "Song title", hint: "Location", status: "Status" },
   status: { placed: "Owned", bag: "In inventory", none: "Not owned" } as Record<string, string>,
   noMatch: "No matching Spincrystals",
+}
+
+export const cookingPage: Text["cookingPage"] = {
+  title: "Cooking",
+  summary: (total: number, specials: number) =>
+    `${counted(total, "dish", "dishes")}, ${n(specials)} with a character's special dish`,
+  stats: "Statistics",
+  learned: "Learned",
+  mastered: "Proficiency complete",
+  masteredLine: "Can be cooked automatically",
+  unlearned: "Not learned",
+  specials: "Special dishes",
+  specialsLine: "In the Archive",
+  specialsNotRead: "Not read",
+  typesLabel: "Dish type",
+  allTypes: "All",
+  types: {
+    heal: "Recovery Dish",
+    attack: "ATK-Boosting Dish",
+    defense: "DEF-Boosting Dish",
+    adventure: "Adventurer's Dish",
+  },
+  filterLabel: "Proficiency",
+  filters: {
+    all: "All",
+    unlearned: "Not learned",
+    learning: "Incomplete",
+    mastered: "Complete",
+  },
+  showSpecials: "Show special dishes",
+  columns: {
+    recipe: "Dish",
+    type: "Type",
+    proficiency: "Proficiency",
+    source: "How to obtain",
+    status: "Status",
+  },
+  status: { unlearned: "Not learned", learning: "Incomplete", mastered: "Complete" },
+  level: (level: number, most: number) => `${level}/${most}`,
+  ingredients: "Ingredients",
+  ingredient: (name: string, count: number) => `${name} ×${count}`,
+  autoCook: (most: number) => `Can be cooked automatically at Proficiency ${most}`,
+  special: "Special dish",
+  specialHow: (character: string) => `${character} may make it when cooking this dish`,
+  specialStatus: {
+    had: "In the Archive",
+    notHad: "Not obtained",
+    notOwned: "Character not owned",
+    notRead: "Not read",
+  },
+  questTypes: {
+    archon: "Archon Quest",
+    world: "World Quest",
+    legend: "Story Quest",
+    commission: "Commission",
+    event: "Event Quest",
+  },
+  source: {
+    starter: "Known from the start",
+    reputation: (city: string, level: number) =>
+      `Reward for reaching Reputation Lv. ${level} (${city})`,
+    quest: (type: string, quest: string) => `Reward from the ${type} ${quoted(quest)}`,
+    separator: "; ",
+  },
+  footnote:
+    "Learned recipes and Proficiency are read when you log in to the game. Where the game data does not say how to obtain a recipe, that information is compiled with reference to the Genshin Impact Wiki and other sources.",
+  noMatch: "No matching dishes",
+  notRead: "Recipes were not read in this snapshot.",
 }
 
 export const achievementPage: Text["achievementPage"] = {

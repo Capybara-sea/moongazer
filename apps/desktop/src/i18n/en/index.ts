@@ -6,6 +6,7 @@ import {
   achievementPage,
   anecdotePage,
   collection,
+  cookingPage,
   furnishingPage,
   spincrystalPage,
 } from "./collection"
@@ -363,6 +364,7 @@ export const en: Text = {
   anecdotePage,
   furnishingPage,
   spincrystalPage,
+  cookingPage,
   planner,
   tasks,
   resinPlan,

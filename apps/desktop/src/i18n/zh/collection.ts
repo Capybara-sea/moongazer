@@ -16,6 +16,8 @@ export const collection = {
   newer: (count: number) => `${n(count)} 条来自新版本，更新望月后显示`,
   furnishingLine: (primogems: number) => `伙伴原石尚可领取 ${n(primogems)}`,
   spincrystalLine: (placed: string, bag: number) => `已拥有 ${placed} · 在背包 ${n(bag)}`,
+  cookingLine: (mastered: number, specials: string) =>
+    `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
 }
 
 export const furnishingPage = {
@@ -101,6 +103,68 @@ export const spincrystalPage = {
   columns: { label: "编号", song: "曲名", hint: "获取地点", status: "状态" },
   status: { placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<string, string>,
   noMatch: "无符合条件的旋曜玉帛",
+}
+
+export const cookingPage = {
+  title: "料理",
+  summary: (total: number, specials: number) =>
+    `共 ${n(total)} 道，其中 ${n(specials)} 道有角色特色料理`,
+  stats: "统计",
+  learned: "已学会",
+  mastered: "熟练度已满",
+  masteredLine: "可自动烹饪",
+  unlearned: "未学会",
+  specials: "特色料理",
+  specialsLine: "已收录于图鉴",
+  specialsNotRead: "未读取到",
+  typesLabel: "料理类型",
+  allTypes: "全部",
+  types: {
+    heal: "恢复类料理",
+    attack: "攻击类料理",
+    defense: "防御类料理",
+    adventure: "冒险类料理",
+  },
+  filterLabel: "熟练度",
+  filters: { all: "全部", unlearned: "未学会", learning: "未满", mastered: "已满" },
+  showSpecials: "显示特色料理",
+  columns: {
+    recipe: "料理",
+    type: "类型",
+    proficiency: "熟练度",
+    source: "获取途径",
+    status: "状态",
+  },
+  status: { unlearned: "未学会", learning: "未满", mastered: "已满" },
+  level: (level: number, most: number) => `${level}/${most}`,
+  ingredients: "烹饪材料",
+  ingredient: (name: string, count: number) => `${name} ×${count}`,
+  autoCook: (most: number) => `熟练度达到 ${most} 后可自动烹饪`,
+  special: "特色料理",
+  specialHow: (character: string) => `${character}烹饪时有概率获得`,
+  specialStatus: {
+    had: "已收录于图鉴",
+    notHad: "未获得",
+    notOwned: "未拥有角色",
+    notRead: "未读取到",
+  },
+  questTypes: {
+    archon: "魔神任务",
+    world: "世界任务",
+    legend: "传说任务",
+    commission: "委托",
+    event: "活动任务",
+  },
+  source: {
+    starter: "初始已学会",
+    reputation: (city: string, level: number) => `${city}声望达到 ${level} 级获得`,
+    quest: (type: string, quest: string) => `完成${type}「${quest}」获得`,
+    separator: "；",
+  },
+  footnote:
+    "已学会的食谱和熟练度在登录游戏时读取。游戏数据中没有的食谱获取途径，参考 Genshin Impact Wiki 等资料整理。",
+  noMatch: "无符合条件的料理",
+  notRead: "此快照未读取到料理。",
 }
 
 export const achievementPage = {

@@ -67,7 +67,7 @@ Windows 10/11 (64-bit) · Free · English and Simplified Chinese interface · Ea
 
 - **Overview** (总览): daily tasks (Original Resin, Daily Commissions, Realm Currency and more), Spiral Abyss and other challenge progress, Mora and Primogem trends, and the changes from each login.
 - **Characters, weapons, artifacts and inventory**: synced automatically, with filters.
-- **Collection** (收集): achievements, Travelers' Tales, furnishing sets and spincrystals.
+- **Collection** (收集): achievements, Travelers' Tales, furnishing sets, spincrystals and cooking.
 - **Wishes** (祈愿): wish history by banner with pity and past banners, UIGF import and export, and what the wishes you have are likely to bring.
 - **Planner** (规划): set goals for characters and weapons, and see the missing materials and what to craft first.
 - **Reminders**: Original Resin full, expeditions complete, commission rewards unclaimed, Spiral Abyss about to reset and more; also sent as Windows notifications while Moongazer runs in the background.
@@ -192,6 +192,7 @@ pnpm --filter @moongazer/desktop tauri dev
 - [Enka.Network](https://enka.network) and [Project Amber](https://gi.yatta.moe): game icons.
 - [Sarasa Gothic](https://github.com/be5invis/Sarasa-Gothic): the UI font, under the SIL Open Font License 1.1.
 - [原神游逸旅闻](https://www.bilibili.com/toy/genshin-travelers-tales) by Bilibili creator 栖霆杨: where each anecdote is met, what brings the hidden ones on and what comes first; drawn on with the author's permission.
+- [Genshin Impact Wiki](https://genshin-impact.fandom.com/wiki/Genshin_Impact_Wiki): where to obtain the recipes the game data says nothing of, on the cooking page; compiled with reference to it, in our own words.
 
 ## License
 

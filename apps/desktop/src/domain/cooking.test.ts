@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+import { describe, expect, it } from "vitest"
+import { parseAccount } from "./account"
+import { cookingView, RECIPES, SPECIAL_DISHES } from "./cooking"
+
+const special = RECIPES.find(r => r.special)
+const plain = RECIPES.find(r => !r.special)
+if (!special?.special || !plain) throw new Error("the bundled table has no recipes")
+
+describe("cookingView", () => {
+  it("has the game's recipes and special dishes, each recipe with a source or known at start", () => {
+    expect(RECIPES.length).toBeGreaterThanOrEqual(288)
+    expect(SPECIAL_DISHES).toBeGreaterThanOrEqual(121)
+    expect(RECIPES.filter(r => !r.starter && r.sources.length === 0)).toEqual([])
+  })
+
+  it("tells not learned, short of the most proficiency and complete apart", () => {
+    const view = cookingView(
+      parseAccount({
+        format: "GOOD",
+        gi_collections: { recipes: { [special.id]: special.most, [plain.id]: 0 } },
+      }),
+    )
+    const status = (id: number) => view?.rows.find(r => r.info.id === id)?.status
+    expect(status(special.id)).toBe("mastered")
+    expect(status(plain.id)).toBe("learning")
+    expect(view?.rows.filter(r => r.status === "unlearned").length).toBe(RECIPES.length - 2)
+    expect([view?.learned, view?.mastered]).toEqual([2, 1])
+  })
+
+  it("reads special dishes from the archive, by codex id", () => {
+    const dish = special.special
+    if (!dish) throw new Error("no special dish")
+    const view = cookingView(
+      parseAccount({
+        format: "GOOD",
+        characters: [{ key: dish.character, level: 1, constellation: 0, ascension: 0 }],
+        gi_collections: { recipes: {}, archive: { materials: [dish.codex] } },
+      }),
+    )
+    const row = view?.rows.find(r => r.info.id === special.id)
+    expect([row?.specialHad, row?.specialOwned, view?.specialsHad]).toEqual([true, true, 1])
+  })
+
+  it("leaves special dishes unknown without the archive, and the page empty without recipes", () => {
+    const view = cookingView(parseAccount({ format: "GOOD", gi_collections: { recipes: {} } }))
+    expect(view?.specialsHad).toBeUndefined()
+    expect(view?.rows.find(r => r.info.id === special.id)?.specialHad).toBeUndefined()
+    expect(cookingView(parseAccount({ format: "GOOD", gi_collections: {} }))).toBeUndefined()
+  })
+})

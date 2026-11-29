@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Auto sync now keeps, for 30 days, the game messages that caused each recorded change, to help
   track down problems.
+- Collection has a new Cooking page: learned recipes, Proficiency, which special dishes are in the
+  Archive, and where to obtain the recipes not learned yet.
 
 ### Fixed
 

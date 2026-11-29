@@ -16,6 +16,7 @@ export const PARTS = {
   anecdotes: "anecdotes",
   furnishings: "furnishings",
   spincrystals: "spincrystals",
+  cooking: "cooking",
 } as const
 
 /** "‹ Collection" above a part's title, back to the overview of the collection. */

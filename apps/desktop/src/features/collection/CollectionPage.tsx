@@ -6,6 +6,7 @@ import { useRoute } from "@/lib/route"
 import { AchievementsPage } from "./AchievementsPage"
 import { AnecdotesPage } from "./AnecdotesPage"
 import { CollectionHome } from "./CollectionHome"
+import { CookingPage } from "./CookingPage"
 import { FurnishingPage } from "./FurnishingPage"
 import { PARTS } from "./parts"
 import { SpincrystalsPage } from "./SpincrystalsPage"
@@ -23,5 +24,6 @@ export function CollectionPage() {
   if (part === PARTS.anecdotes) return <AnecdotesPage />
   if (part === PARTS.furnishings) return <FurnishingPage />
   if (part === PARTS.spincrystals) return <SpincrystalsPage />
+  if (part === PARTS.cooking) return <CookingPage />
   return <CollectionHome />
 }

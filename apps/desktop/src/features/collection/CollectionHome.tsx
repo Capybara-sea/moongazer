@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Armchair, BookOpen, Disc3, type LucideIcon, Trophy } from "lucide-react"
+import { Armchair, BookOpen, CookingPot, Disc3, type LucideIcon, Trophy } from "lucide-react"
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { achievementView } from "@/domain/achievements"
 import { anecdoteView } from "@/domain/anecdotes"
+import { cookingView, RECIPES, SPECIAL_DISHES } from "@/domain/cooking"
 import { COMPANION_PRIMOGEMS, FURNISHING_SETS, furnishingView } from "@/domain/furnishing"
 import { SPINCRYSTALS, spincrystalView } from "@/domain/spincrystals"
 import { text } from "@/i18n"
@@ -30,6 +31,7 @@ export function CollectionHome() {
     [account],
   )
   const crystals = useMemo(() => (account ? spincrystalView(account) : undefined), [account])
+  const cooking = useMemo(() => (account ? cookingView(account) : undefined), [account])
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <div className="flex flex-col">
@@ -90,6 +92,21 @@ export function CollectionHome() {
                   ? formatNumber(crystals.placed)
                   : text.spincrystalPage.notPlacedRead,
                 crystals.bag,
+              )
+            }
+          />
+          <PartCard
+            icon={CookingPot}
+            title={text.cookingPage.title}
+            part={PARTS.cooking}
+            progress={cooking && { done: cooking.learned, total: RECIPES.length }}
+            line={
+              cooking &&
+              t.cookingLine(
+                cooking.mastered,
+                cooking.specialsHad === undefined
+                  ? text.cookingPage.specialsNotRead
+                  : `${formatNumber(cooking.specialsHad)} / ${formatNumber(SPECIAL_DISHES)}`,
               )
             }
           />

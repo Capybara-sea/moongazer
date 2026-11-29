@@ -99,6 +99,10 @@ export type Collections = {
   companionRewards?: ReadonlySet<number>
   /** The spincrystals placed in the realm, by item id. */
   spincrystals?: ReadonlySet<number>
+  /** Each recipe learned, by id, and its proficiency; 0 until first cooked. */
+  recipeLevels?: ReadonlyMap<number, number>
+  /** The archive's food, potions and other items had, by codex id. */
+  codex?: ReadonlySet<number>
 }
 
 export type Account = {
@@ -294,7 +298,20 @@ function collections(raw: Json): Collections | undefined {
     hangouts,
     livingBeings: size(record(items?.archive)?.livingBeings),
     quests: finished && ids(finished),
+    recipeLevels: levels(items?.recipes),
+    codex: ids(record(items?.archive)?.materials),
   }
+}
+
+/** A record of numbers by numeric key; undefined when it is not a record. */
+function levels(value: unknown): Map<number, number> | undefined {
+  const items = record(value)
+  if (!items) return undefined
+  const found = new Map<number, number>()
+  for (const [key, level] of Object.entries(items)) {
+    if (typeof level === "number" && /^\d+$/.test(key)) found.set(Number(key), level)
+  }
+  return found
 }
 
 /** The numbers of a list; undefined when it is not a list. */

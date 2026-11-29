@@ -67,7 +67,7 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开
 
 - **总览**：每日任务（原粹树脂、每日委托、洞天宝钱等）、深境螺旋等挑战的进度、摩拉与原石的变化趋势，以及每次登录后的变化。
 - **角色、武器、圣遗物、背包**：自动同步，支持筛选。
-- **收集**：成就、游逸旅闻、摆设套装与旋曜玉帛。
+- **收集**：成就、游逸旅闻、摆设套装、旋曜玉帛与料理。
 - **祈愿**：按卡池查看祈愿记录、保底和往期卡池，导入导出 UIGF 文件，估算现有资源能抽到什么。
 - **规划**：为角色和武器设定培养目标，计算所缺材料及需先合成的材料。
 - **提醒**：原粹树脂回满、探索派遣完成、委托奖励未领取、深境螺旋即将重置等；望月在后台运行时也会发送 Windows 通知。
@@ -191,6 +191,7 @@ pnpm --filter @moongazer/desktop tauri dev
 - [Enka.Network](https://enka.network) 和 [Project Amber](https://gi.yatta.moe)：游戏图标。
 - [更纱黑体 Sarasa Gothic](https://github.com/be5invis/Sarasa-Gothic)：界面字体，SIL Open Font License 1.1 许可。
 - B 站 UP 主栖霆杨的[「原神游逸旅闻」](https://www.bilibili.com/toy/genshin-travelers-tales)：游逸旅闻的地点和前置、隐藏逸闻的触发方式，经作者同意参考。
+- [Genshin Impact Wiki](https://genshin-impact.fandom.com/wiki/Genshin_Impact_Wiki)：料理页中游戏数据没有的食谱获取途径，参考它整理，用我们自己的话写。
 
 ## 许可证
 

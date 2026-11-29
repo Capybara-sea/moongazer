@@ -188,9 +188,8 @@ impl Decoder {
         }
     }
 
-    /// When the game started (unix milliseconds), if this capture saw it
-    /// start. It bounds the search for a later login's key; a time later
-    /// than the real start would hide the first login from it.
+    /// When the game process started (unix milliseconds). The search for
+    /// the key of a login whose first login this capture missed starts there.
     pub fn set_game_started(&mut self, started_ms: Option<u64>) {
         self.sniffer.set_game_started_ms(started_ms);
     }

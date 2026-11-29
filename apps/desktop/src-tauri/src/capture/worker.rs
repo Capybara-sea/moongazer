@@ -35,7 +35,7 @@ const BURST_WINDOW_MS: u64 = 15_000;
 
 pub enum Input {
     Frame(Vec<u8>, u64),
-    /// When the game started, when this capture saw it start.
+    /// When the game process started.
     GameStarted(Option<u64>),
     /// An export for a snapshot now, answered on `reply`; with
     /// `only_if_changed`, none when nothing upstream's diff covers changed

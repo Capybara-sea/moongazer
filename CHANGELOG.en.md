@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Past banners: Chronicled Wish cards no longer lay their character and weapon icons outside the
   card.
+- Auto sync no longer misses every login when it starts after the game has been running for about
+  8 hours or more, such as when Moongazer restarts to update.
 
 ## [0.4.2] - 2026-11-30
 

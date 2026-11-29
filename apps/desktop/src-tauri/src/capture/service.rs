@@ -380,7 +380,6 @@ struct Supervisor {
     lost_server: Option<Server>,
     compatible: bool,
     game: Option<Game>,
-    game_scanned: bool,
     next_scan: Instant,
     key: Option<KeyReport>,
     /// When the key situation last changed.
@@ -418,7 +417,6 @@ impl Supervisor {
             interrupted: false,
             lost_server: None,
             game: None,
-            game_scanned: false,
             next_scan: Instant::now(),
             key: None,
             key_since: Instant::now(),
@@ -567,7 +565,6 @@ impl Supervisor {
         self.key = None;
         self.connection_at = None;
         self.game = None;
-        self.game_scanned = false;
         self.next_scan = Instant::now();
     }
 
@@ -1074,15 +1071,15 @@ impl Supervisor {
     fn scan_game(&mut self) {
         let found = crate::win::capture::find_process(&GAME_PROCESSES);
         match (&self.game, found) {
-            (None, Some(name)) => {
-                // Only a start this sync saw is a start time: one later than
-                // the real start would hide the first login from the search.
-                let started_ms = self.game_scanned.then(now_ms);
+            (None, Some(found)) => {
                 self.game = Some(Game {
-                    chinese: name == CHINESE_CLIENT,
+                    chinese: found.name == CHINESE_CLIENT,
                 });
+                // Also for a game started long before sync: the client seeds
+                // its key generator once per process, after this, and the key
+                // search starts here.
                 if let Some(input) = self.run.as_ref().and_then(|run| run.decoder.as_ref()) {
-                    let _ = input.send(Input::GameStarted(started_ms));
+                    let _ = input.send(Input::GameStarted(found.started_ms));
                 }
             }
             (Some(_), None) => {
@@ -1100,7 +1097,6 @@ impl Supervisor {
             }
             _ => {}
         }
-        self.game_scanned = true;
     }
 
     /// Works the status out and sends it on when it changed.

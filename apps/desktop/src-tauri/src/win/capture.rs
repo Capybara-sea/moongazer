@@ -11,14 +11,15 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
 use std::time::Duration;
 
+use windows_sys::Wdk::System::SystemInformation::{
+    NtQuerySystemInformation, SystemProcessInformation,
+};
 use windows_sys::Win32::Foundation::{
-    ERROR_CANCELLED, ERROR_PIPE_CONNECTED, INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
+    ERROR_CANCELLED, ERROR_PIPE_CONNECTED, INVALID_HANDLE_VALUE, STATUS_INFO_LENGTH_MISMATCH,
+    WAIT_OBJECT_0,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND,
-};
-use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::System::IO::CancelIoEx;
 use windows_sys::Win32::System::LibraryLoader::{
@@ -31,6 +32,7 @@ use windows_sys::Win32::System::Pipes::{
 use windows_sys::Win32::System::Threading::{
     CreateMutexW, GetExitCodeProcess, GetProcessId, WaitForSingleObject,
 };
+use windows_sys::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
 use windows_sys::Win32::UI::Shell::{
     SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
 };
@@ -204,37 +206,103 @@ pub fn named_mutex(name: &str) -> Option<OwnedHandle> {
     Some(unsafe { OwnedHandle::from_raw_handle(handle) })
 }
 
-/// The first running process named one of `names` (case-insensitive), by
-/// name only: no process is opened.
-pub fn find_process(names: &[&str]) -> Option<String> {
-    // SAFETY: a plain flag argument; 0 means every process.
-    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
-    if snapshot == INVALID_HANDLE_VALUE {
-        return None;
-    }
-    // SAFETY: the snapshot was just created and nothing else owns it.
-    let snapshot = unsafe { OwnedHandle::from_raw_handle(snapshot) };
-    let mut entry = PROCESSENTRY32W {
-        dwSize: size_of::<PROCESSENTRY32W>().try_into().unwrap_or(u32::MAX),
-        ..PROCESSENTRY32W::default()
-    };
-    // SAFETY: the snapshot is open and `entry` is sized as the call requires.
-    let mut more = unsafe { Process32FirstW(snapshot.as_raw_handle(), &raw mut entry) } != 0;
-    while more {
-        let length = entry
-            .szExeFile
-            .iter()
-            .position(|&unit| unit == 0)
-            .unwrap_or(entry.szExeFile.len());
-        let name = String::from_utf16_lossy(&entry.szExeFile[..length]);
-        if let Some(found) = names
-            .iter()
-            .find(|wanted| wanted.eq_ignore_ascii_case(&name))
-        {
-            return Some((*found).to_owned());
+/// A process [`find_process`] found.
+pub struct Running {
+    /// The name it was asked for under.
+    pub name: String,
+    /// When it started, in Unix milliseconds.
+    pub started_ms: Option<u64>,
+}
+
+/// The first running process named one of `names` (case-insensitive), read
+/// from the system's process list: no process is opened.
+pub fn find_process(names: &[&str]) -> Option<Running> {
+    let list = process_list()?;
+    let bytes = list.len() * size_of::<u64>();
+    let mut offset = 0;
+    while offset + size_of::<SYSTEM_PROCESS_INFORMATION>() <= bytes {
+        // SAFETY: the entry lies inside `list` (checked above), 8-byte
+        // aligned like every entry ntdll writes into an 8-byte aligned buffer.
+        let entry = unsafe {
+            &*list
+                .as_ptr()
+                .cast::<u8>()
+                .add(offset)
+                .cast::<SYSTEM_PROCESS_INFORMATION>()
+        };
+        let image = &entry.ImageName;
+        if !image.Buffer.is_null() {
+            // SAFETY: the name is `Length` bytes of UTF-16 inside `list`.
+            let units =
+                unsafe { std::slice::from_raw_parts(image.Buffer, usize::from(image.Length) / 2) };
+            let name = String::from_utf16_lossy(units);
+            if let Some(found) = names
+                .iter()
+                .find(|wanted| wanted.eq_ignore_ascii_case(&name))
+            {
+                return Some(Running {
+                    name: (*found).to_owned(),
+                    started_ms: started_ms(entry),
+                });
+            }
         }
-        // SAFETY: as above.
-        more = unsafe { Process32NextW(snapshot.as_raw_handle(), &raw mut entry) } != 0;
+        if entry.NextEntryOffset == 0 {
+            break;
+        }
+        offset += entry.NextEntryOffset as usize;
     }
     None
+}
+
+/// What `NtQuerySystemInformation` lists for every process, in `u64`s so the
+/// entries are aligned.
+fn process_list() -> Option<Vec<u64>> {
+    let mut list = vec![0_u64; 128 * 1024];
+    // The list can grow between asking its size and reading it.
+    for _ in 0..4 {
+        let bytes = u32::try_from(list.len() * size_of::<u64>()).ok()?;
+        let mut needed = 0;
+        // SAFETY: `list` is writable for `bytes` bytes.
+        let status = unsafe {
+            NtQuerySystemInformation(
+                SystemProcessInformation,
+                list.as_mut_ptr().cast(),
+                bytes,
+                &raw mut needed,
+            )
+        };
+        if status != STATUS_INFO_LENGTH_MISMATCH {
+            return (status >= 0).then_some(list);
+        }
+        list.resize((needed as usize).div_ceil(size_of::<u64>()) + 16 * 1024, 0);
+    }
+    None
+}
+
+/// The entry's `CreateTime` as Unix milliseconds. The SDK hides it in
+/// `Reserved1`, at byte 24: after the private working set, the hard fault
+/// count, the thread high-water mark and the cycle time.
+fn started_ms(entry: &SYSTEM_PROCESS_INFORMATION) -> Option<u64> {
+    /// 1601-01-01 to 1970-01-01 in 100 ns.
+    const UNIX_EPOCH: u64 = 116_444_736_000_000_000;
+    let created = i64::from_le_bytes(entry.Reserved1[24..32].try_into().ok()?);
+    let created = u64::try_from(created).ok()?.checked_sub(UNIX_EPOCH)?;
+    Some(created / 10_000)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn finds_this_process_and_when_it_started() {
+        let exe = std::env::current_exe().unwrap();
+        let name = exe.file_name().unwrap().to_str().unwrap().to_uppercase();
+        let found = super::find_process(&["no-such-process.exe", &name]).unwrap();
+        assert_eq!(found.name, name);
+        let started = found.started_ms.unwrap();
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+        let now = u64::try_from(now.as_millis()).unwrap();
+        assert!(started <= now && now - started < 600_000, "{started} {now}");
+    }
 }

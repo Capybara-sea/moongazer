@@ -85,7 +85,8 @@ export type Changed = { path: string[]; before: unknown; after: unknown; key: st
 export type Batch = { at: number; changes: Changed[] }
 /** A stored batch of a session, by its id. */
 export type TimelineBatch = Batch & { id: number }
-export type SyncSettings = { autoStart: boolean; wishAutoRead: boolean }
+/** `grant`: the sync helper starts without the elevation prompt once allowed. */
+export type SyncSettings = { autoStart: boolean; wishAutoRead: boolean; grant: boolean }
 
 function parseProblem(value: unknown): CaptureProblem | null {
   if (value === null) return null
@@ -179,11 +180,39 @@ export function parseSyncSettings(value: unknown): SyncSettings {
   if (
     isRecord(value) &&
     typeof value.autoStart === "boolean" &&
-    typeof value.wishAutoRead === "boolean"
+    typeof value.wishAutoRead === "boolean" &&
+    typeof value.grant === "boolean"
   ) {
-    return { autoStart: value.autoStart, wishAutoRead: value.wishAutoRead }
+    return { autoStart: value.autoStart, wishAutoRead: value.wishAutoRead, grant: value.grant }
   }
   throw protocolError("sync settings")
+}
+
+const GRANT_STATES = ["missing", "outdated", "ready"] as const
+/** The sync helper's task and its copy: none, from another build, or in use. */
+export type GrantState = (typeof GRANT_STATES)[number]
+/** `available` is false when this Windows user cannot have the task. */
+export type SyncGrant = { available: boolean; state: GrantState | null }
+
+export function parseSyncGrant(value: unknown): SyncGrant {
+  if (
+    isRecord(value) &&
+    typeof value.available === "boolean" &&
+    (value.state === null || isOneOf(GRANT_STATES, value.state))
+  ) {
+    return { available: value.available, state: value.state }
+  }
+  throw protocolError("sync grant")
+}
+
+/** Compares the copy with this exe, which takes a moment. */
+export async function getSyncGrant() {
+  return parseSyncGrant(await call("sync_grant"))
+}
+
+/** Off removes the task and the copy, asking for elevation once. */
+export async function setSyncGrant(on: boolean) {
+  await call("set_sync_grant", { on })
 }
 
 export async function getCaptureStatus() {
@@ -211,7 +240,7 @@ export async function getSessionTimeline(session: number) {
   return parseTimeline(parsed)
 }
 
-/** Asks for elevation and starts the sync helper; status events follow. */
+/** Starts the sync helper, asking for elevation unless allowed before; status events follow. */
 export async function startCapture() {
   await call("capture_start")
 }

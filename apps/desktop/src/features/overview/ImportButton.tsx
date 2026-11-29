@@ -16,10 +16,13 @@ import { useSnapshotStore } from "@/stores/snapshotStore"
 export function ImportButton({
   label = text.overview.importFile,
   quiet = false,
+  onChosen,
 }: {
   label?: string
   /** Second to another action: no fill, muted text. */
   quiet?: boolean
+  /** Files were chosen, before the overview opens to import them. */
+  onChosen?: () => void
 }) {
   const progress = useSnapshotStore(s => s.progress)
   const input = useRef<HTMLInputElement>(null)
@@ -35,6 +38,8 @@ export function ImportButton({
           const files = [...(e.currentTarget.files ?? [])]
           // Cleared, so choosing the same file again fires another change.
           e.currentTarget.value = ""
+          if (files.length === 0) return
+          onChosen?.()
           navigate("overview")
           void useSnapshotStore.getState().importFiles(files)
         }}

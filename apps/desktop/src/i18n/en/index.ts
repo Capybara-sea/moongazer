@@ -12,6 +12,7 @@ import {
 } from "./collection"
 import { planner } from "./planner"
 import { resinPlan, tasks, upgrade } from "./tasks"
+import { welcome } from "./welcome"
 import { wishes } from "./wishes"
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
@@ -369,6 +370,7 @@ export const en: Text = {
   tasks,
   resinPlan,
   upgrade,
+  welcome,
   wishes,
   collections: {
     title: "Collection",
@@ -682,7 +684,7 @@ export const en: Text = {
     },
     askAutoStart: {
       title: "Turn on sync whenever Moongazer opens?",
-      body: "You will not need to turn it on each time. Windows asks for administrator permission every time Moongazer opens.",
+      body: "You will not need to turn it on each time. Unless allowed, Windows asks for administrator permission every time Moongazer opens.",
       later: "You can change this in Settings later.",
       no: "Not now",
       yes: "Turn on",
@@ -698,7 +700,7 @@ export const en: Text = {
       failed: ["Sync helper failed to start", "Click to view"],
       updateFailed: ["Update failed to install", "Click to turn on again"],
       loadFailed: ["Cannot read auto sync status", "View in Settings"],
-      starting: ["Sync helper needs administrator permission", "Confirm in the Windows prompt"],
+      starting: ["Starting the sync helper", "If Windows asks, choose Yes"],
       helperStarting: ["Sync helper is starting", "Waiting for the game"],
       waitingGame: ["Sync helper is ready", "Waiting for the game"],
       retrying: ["Cannot read network data", "Retrying"],
@@ -715,7 +717,7 @@ export const en: Text = {
     servers: { china: "China", global: "Global" },
     summary: {
       off: "When on, Moongazer reads the game's network data in the background and syncs your account whenever you log in to the game.",
-      starting: "Starting the sync helper. Confirm in the Windows prompt.",
+      starting: "Starting the sync helper. If Windows asks for permission, choose Yes.",
       helperStarting: "The sync helper is starting.",
       retrying: "The sync helper cannot read network data. Retrying automatically.",
       waitingGame: "The sync helper is ready. Waiting for the game to start.",
@@ -807,7 +809,7 @@ export const en: Text = {
     openLog: "View log",
     settings: "Sync settings",
     startNote:
-      "Windows will ask for administrator permission. Only the separate process Moongazer starts for syncing (the sync helper) needs it; it only receives network data and does not parse it.",
+      "Unless allowed before, Windows will ask for administrator permission; after one yes it no longer asks (this can be changed in Settings). Only the separate process Moongazer starts for syncing (the sync helper) needs it; it only receives network data and does not parse it.",
     failed: "Action failed",
   },
   settings: {
@@ -815,7 +817,20 @@ export const en: Text = {
     sync: "Auto sync",
     autoStart: "Turn on when Moongazer opens",
     autoStartHint:
-      "Windows asks for administrator permission every time it turns on. Only the separate process Moongazer starts for syncing (the sync helper) needs it; it only receives network data and does not parse it.",
+      "Only the separate process Moongazer starts for syncing (the sync helper) needs administrator permission; it only receives network data and does not parse it. Unless allowed, Windows asks for it every time sync turns on.",
+    grant: "Do not ask for administrator permission again",
+    grantHint:
+      "After one yes when auto sync turns on, Moongazer copies itself into Program Files (which only administrators can change) and adds a scheduled task that runs the sync helper with the highest privileges, so turning on no longer asks. After Moongazer updates, it asks once more. Once allowed, other programs running as this account can also start the sync helper without asking and receive the game's network data. Turning this off deletes the task and the copy, which asks for administrator permission once.",
+    grantStates: {
+      missing: "Not allowed yet; one yes the next time auto sync turns on is enough.",
+      outdated: "Moongazer was updated; the next time auto sync turns on asks once more.",
+      ready: "Allowed.",
+    },
+    grantUnavailable:
+      "Not available for this Windows account: it must be an administrator with User Account Control on.",
+    grantSyncOn: "Stop auto sync first.",
+    grantDeclined: "No administrator permission; the task was not deleted.",
+    grantFailed: "Failed to delete the task",
     status: "Connection status",
     statusHint: "You can also open it by clicking the account at the bottom left of the side menu.",
     view: "View",
@@ -860,6 +875,14 @@ export const en: Text = {
     snapshots: "Snapshots",
     snapshotsHint:
       "Every import and auto sync saves a snapshot. The latest 100 of each account keep full data; older ones keep only the time, counts, Mora and Primogems, and are never deleted automatically.",
+    icons: "Download icons ahead",
+    iconsHint:
+      "Downloads every game icon in the background (about 120 MB), so pages do not wait for icons to load. When off, each icon is downloaded the first time it shows.",
+    iconsProgress: (done: string, total: string) => `Downloading: ${done} / ${total}`,
+    iconsPartial: (done: string, total: string) =>
+      `${done} of ${total} downloaded; the rest are tried again at the next start.`,
+    iconsDone: (total: string) => `All ${total} icons are downloaded.`,
+    iconsFailed: "Failed to start downloading icons",
     ui: "Interface",
     language: "Language",
     theme: "Theme",

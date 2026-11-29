@@ -7,6 +7,7 @@ import { text } from "@/i18n"
 import { navigate } from "@/lib/route"
 import { anyStored, readStored, writeStored } from "@/lib/storage"
 import { useUpdateStore } from "@/stores/updateStore"
+import { useWelcomeStore } from "@/stores/welcomeStore"
 import { ChangelogSections } from "./ChangelogPage"
 import { APP_CHANGELOG, type ChangelogVersion, versionsSince } from "./changelog"
 import { SUBPAGES } from "./subpages"
@@ -22,6 +23,8 @@ export function WhatsNewDialog() {
   const version = useUpdateStore(s => s.info?.version ?? null)
   const [shown, setShown] = useState<{ version: string; list: ChangelogVersion[] } | null>(null)
   const [open, setOpen] = useState(false)
+  // Waits for the welcome guide to close.
+  const welcome = useWelcomeStore(s => s.open)
 
   useEffect(() => {
     if (version === null) return
@@ -41,7 +44,7 @@ export function WhatsNewDialog() {
   const one = shown?.list.length === 1 ? shown.list[0] : null
   return (
     <AlertDialog
-      isOpen={open}
+      isOpen={open && !welcome}
       onOpenChange={next => {
         if (!next) close()
       }}

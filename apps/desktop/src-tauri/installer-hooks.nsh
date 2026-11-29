@@ -42,6 +42,14 @@
   !insertmacro MOONGAZER_CHECK_SYNC
 !macroend
 
+; A sync helper allowed to start without the elevation prompt left a copy of
+; the exe in Program Files and a scheduled task (src/capture/grant.rs). Only
+; an elevated process can remove them, so a real uninstall (not an update)
+; asks once; a no leaves them, and the app's settings can still remove them.
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro MOONGAZER_CHECK_SYNC
+  ${If} $UpdateMode <> 1
+  ${AndIf} ${FileExists} "$PROGRAMFILES64\Moongazer\${BUNDLEID}\*.*"
+    ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "--unauthorize ${BUNDLEID}" SW_HIDE
+  ${EndIf}
 !macroend

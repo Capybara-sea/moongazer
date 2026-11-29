@@ -3,11 +3,9 @@
 
 import { Button } from "@heroui/react"
 import { FolderInput, FolderOpen, RotateCcw } from "lucide-react"
-import { type ReactNode, useEffect, useState } from "react"
-import { Panel } from "@/components/Panel"
-import { Segmented } from "@/components/Segmented"
+import { useEffect, useState } from "react"
 import { Switch } from "@/components/Switch"
-import { LANG_NAMES, type Lang, lang, text } from "@/i18n"
+import { lang, text } from "@/i18n"
 import {
   type DataDir,
   getDataDir,
@@ -19,9 +17,18 @@ import {
 import type { NumberStyle } from "@/lib/format"
 import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
-import { useMessageStore } from "@/stores/messageStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
+import { Row, Section, Segments } from "./parts"
+import {
+  AutoStartRow,
+  CloseWindowRow,
+  GrantRow,
+  IconPrefetchRow,
+  LanguageRow,
+  NotifyRow,
+  WishAutoReadRow,
+} from "./rows"
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: text.theme.system },
@@ -29,55 +36,10 @@ const THEMES: { value: ThemeMode; label: string }[] = [
   { value: "dark", label: text.theme.dark },
 ]
 
-const LANGS: { value: Lang; label: string }[] = [
-  { value: "zh", label: LANG_NAMES.zh },
-  { value: "en", label: LANG_NAMES.en },
-]
-
-const CLOSE_ACTIONS = [
-  { value: "tray", label: text.settings.closeActions.tray },
-  { value: "quit", label: text.settings.closeActions.quit },
-] as const
-
 const NUMBER_STYLES: { value: NumberStyle; label: string }[] = [
   { value: "wan", label: text.settings.numberStyles.wan },
   { value: "kmb", label: text.settings.numberStyles.kmb },
 ]
-
-type SegmentsProps<T extends string> = {
-  label: string
-  value: T
-  options: readonly { value: T; label: string }[]
-  /** `from` is the picked button's bounding box. */
-  onPick: (value: T, from: DOMRect) => void
-  /** Under the label; the options are disabled when given. */
-  disabledHint?: string
-}
-
-/** A row picking one of a few options. */
-function Segments<T extends string>({
-  label,
-  value,
-  options,
-  onPick,
-  disabledHint,
-}: SegmentsProps<T>) {
-  return (
-    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-sm">{label}</span>
-        {disabledHint && <span className="text-[12px] text-muted">{disabledHint}</span>}
-      </div>
-      <Segmented
-        label={label}
-        value={value}
-        options={options}
-        onPick={onPick}
-        disabled={disabledHint !== undefined}
-      />
-    </div>
-  )
-}
 
 export function SettingsPage() {
   return (
@@ -94,26 +56,13 @@ export function SettingsPage() {
 
 /** The wishes page's settings. */
 function WishSection() {
-  const autoRead = useWishStore(s => s.autoRead)
-  const error = useWishStore(s => s.autoReadError)
   const hideEmpty = useWishStore(s => s.hideEmpty)
   const hideNovice = useWishStore(s => s.hideNovice)
   const store = useWishStore.getState
   const t = text.wishes
   return (
     <Section title={t.settings.title}>
-      <Row
-        title={t.settings.autoRead}
-        hint={t.settings.autoReadHint}
-        error={error && `${t.settings.saveFailed}: ${error}`}
-      >
-        <Switch
-          checked={autoRead === true}
-          label={t.settings.autoRead}
-          disabled={autoRead === null}
-          onChange={on => void store().setAutoRead(on)}
-        />
-      </Row>
+      <WishAutoReadRow />
       <Row title={t.display.hideEmpty} hint={t.settings.hideEmptyHint}>
         <Switch checked={hideEmpty} label={t.display.hideEmpty} onChange={store().setHideEmpty} />
       </Row>
@@ -128,51 +77,15 @@ function WishSection() {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Panel aria-label={title} className="gap-0 pt-4 pb-1.5">
-      <h2 className="mb-1.5 font-semibold text-[15px]">{title}</h2>
-      {children}
-    </Panel>
-  )
-}
-
-type RowProps = { title: string; hint: string; error?: string | null; children?: ReactNode }
-
-function Row({ title, hint, error, children }: RowProps) {
-  return (
-    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-sm">{title}</span>
-        <span className="text-[12px] text-muted">{hint}</span>
-        {error && <span className="select-text text-[12px] text-(--err)">{error}</span>}
-      </div>
-      {children}
-    </div>
-  )
-}
-
 /** Auto sync's settings. */
 function SyncSection() {
   const loaded = useCaptureStore(s => s.status !== null)
   const loadError = useCaptureStore(s => s.loadError)
-  const autoStart = useCaptureStore(s => s.autoStart)
-  const error = useCaptureStore(s => s.autoStartError)
   const store = useCaptureStore.getState
   return (
     <Section title={text.settings.sync}>
-      <Row
-        title={text.settings.autoStart}
-        hint={text.settings.autoStartHint}
-        error={error && `${text.settings.saveFailed}: ${error}`}
-      >
-        <Switch
-          checked={autoStart === true}
-          label={text.settings.autoStart}
-          disabled={autoStart === null}
-          onChange={on => void store().setAutoStart(on)}
-        />
-      </Row>
+      <AutoStartRow />
+      <GrantRow />
       <Row
         title={text.settings.status}
         hint={text.settings.statusHint}
@@ -196,16 +109,9 @@ function SyncSection() {
 }
 
 function NotificationsPanel() {
-  const notify = useMessageStore(s => s.notify)
   return (
     <Section title={text.settings.notifications}>
-      <Row title={text.settings.notify} hint={text.settings.notifyHint}>
-        <Switch
-          checked={notify}
-          label={text.settings.notify}
-          onChange={on => useMessageStore.getState().setNotify(on)}
-        />
-      </Row>
+      <NotifyRow />
     </Section>
   )
 }
@@ -281,6 +187,7 @@ function DataPanel() {
         </div>
       </div>
       <Row title={text.settings.snapshots} hint={text.settings.snapshotsHint} />
+      <IconPrefetchRow />
     </Section>
   )
 }
@@ -291,16 +198,10 @@ function AppearancePanel() {
   const motion = useAppearanceStore(s => s.motion)
   const maskUid = useAppearanceStore(s => s.maskUid)
   const numbers = useAppearanceStore(s => s.numbers)
-  const closeQuits = useAppearanceStore(s => s.closeQuits)
   const store = useAppearanceStore.getState
   return (
     <Section title={text.settings.ui}>
-      <Segments
-        label={text.settings.language}
-        value={lang}
-        options={LANGS}
-        onPick={picked => store().setLanguage(picked)}
-      />
+      <LanguageRow />
       <Segments
         label={text.settings.theme}
         value={theme}
@@ -314,12 +215,7 @@ function AppearancePanel() {
         onPick={picked => store().setNumbers(picked)}
         disabledHint={lang === "en" ? text.settings.numbersEnglish : undefined}
       />
-      <Segments
-        label={text.settings.closeWindow}
-        value={closeQuits ? "quit" : "tray"}
-        options={CLOSE_ACTIONS}
-        onPick={picked => store().setCloseQuits(picked === "quit")}
-      />
+      <CloseWindowRow />
       <Row title={text.settings.glass} hint={text.settings.glassHint}>
         <Switch checked={glass} label={text.settings.glass} onChange={on => store().setGlass(on)} />
       </Row>

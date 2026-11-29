@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! The app's end of the capture mode: starting it elevated, its two pipes,
-//! and the thread that reads what it reports.
+//! The app's end of the capture mode: starting it, by its task or elevated,
+//! its two pipes, and the thread that reads what it reports.
 
 use std::fs::File;
 use std::hash::{BuildHasher, RandomState};
@@ -13,14 +13,16 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, anyhow};
+use anyhow::{Context, anyhow, bail};
 
+use super::grant::{self, AUTHORIZE_ARG, Grant, State};
 use super::helper::{ARG, PIPE_PREFIX};
 use super::ipc::{Command, PROTOCOL, Report};
+use crate::win;
 use crate::win::capture::{self as sys, ElevateError, Elevated, PipeEnd};
 
-/// From the end of the elevation prompt to the capture mode's hello. It only
-/// opens two pipes in between.
+/// From the end of the elevation prompt, or from starting the task, to the
+/// capture mode opening its pipes, the first thing it does.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub enum LinkError {
@@ -43,14 +45,37 @@ pub struct Link {
 }
 
 impl Link {
-    /// Starts the capture mode and connects to it. Blocks while the user
-    /// answers the elevation prompt (owned by the window `owner`). Every
-    /// report then goes to `deliver` on a reader thread, and `None` once the
-    /// pipe closed.
+    /// Starts the capture mode and connects to it. With `grant`, through its
+    /// task when that is ready; else (or when the task fails) elevated, which
+    /// also authorizes the task. Blocks while the user answers the elevation
+    /// prompt (owned by the window `owner`). Every report then goes to
+    /// `deliver` on a reader thread, and `None` once the pipe closed.
     pub fn open(
         owner: Option<isize>,
+        grant: Option<&Grant>,
         deliver: impl FnMut(Option<Report>) + Send + 'static,
     ) -> Result<Self, LinkError> {
+        let mut authorize = grant;
+        if let Some(grant) = grant {
+            match grant.state() {
+                Ok(State::Ready) => match open_task(grant) {
+                    Ok((process, up, down)) => {
+                        tracing::info!("capture mode connected through its task");
+                        return Self::connected(process, up, down, deliver);
+                    }
+                    Err(err) => tracing::warn!(
+                        error = %format!("{err:#}"),
+                        "starting the capture mode through its task failed"
+                    ),
+                },
+                Ok(state) => tracing::info!(?state, "the sync helper gets authorized"),
+                Err(err) => {
+                    tracing::warn!(error = %format!("{err:#}"), "reading the grant failed");
+                    authorize = None;
+                }
+            }
+        }
+
         let exe = std::env::current_exe().context("finding this exe")?;
         // The PID keeps two apps apart; the random part keeps another
         // program from making the pipe first under a name it guessed.
@@ -64,22 +89,36 @@ impl Link {
         let down = sys::create_pipe(&format!("{name}-down"), PipeEnd::Outbound)
             .context("creating the pipe to the capture mode")?;
 
-        let process =
-            sys::run_elevated(&exe, &format!("{ARG} {name}"), owner).map_err(|err| match err {
-                ElevateError::Declined => LinkError::Declined,
-                ElevateError::Failed(err) => {
-                    LinkError::Failed(anyhow!(err).context("starting the capture mode"))
-                }
-            })?;
-        let (up, down) = connect(&process, up, down)?;
+        let mut parameters = format!("{ARG} {name}");
+        if let Some(grant) = authorize {
+            parameters.push_str(&format!(" {AUTHORIZE_ARG} {}", grant.identifier()));
+        }
+        let process = sys::run_elevated(&exe, &parameters, owner).map_err(|err| match err {
+            ElevateError::Declined => LinkError::Declined,
+            ElevateError::Failed(err) => {
+                LinkError::Failed(anyhow!(err).context("starting the capture mode"))
+            }
+        })?;
+        let (up, down) = connect(Some(&process.process), up, down)?;
+        opened_by(process.pid, &up, &down)?;
         tracing::info!("capture mode connected");
+        Self::connected(process, up, down, deliver)
+    }
+
+    fn connected(
+        process: Elevated,
+        up: OwnedHandle,
+        down: OwnedHandle,
+        deliver: impl FnMut(Option<Report>) + Send + 'static,
+    ) -> Result<Self, LinkError> {
+        let up = File::from(up);
         let reader = std::thread::Builder::new()
             .name("moongazer-capture-pipe".to_owned())
             .spawn(move || read_reports(up, deliver))
             .context("starting the pipe reader")?;
         Ok(Self {
             process,
-            down,
+            down: File::from(down),
             reader: Some(reader),
         })
     }
@@ -108,13 +147,51 @@ impl Link {
     }
 }
 
-/// Waits until the capture mode has opened both pipes and said hello, and
-/// checks that the process on the other end is the one just started.
+/// Starts the capture mode through its task, which runs the copy in Program
+/// Files, and checks that the process on the other end of its pipes runs
+/// that copy.
+fn open_task(grant: &Grant) -> anyhow::Result<(Elevated, OwnedHandle, OwnedHandle)> {
+    let name = grant::task_pipe(grant.identifier(), win::grant::session_id()?);
+    let up = sys::create_pipe(&format!("{name}-up"), PipeEnd::Inbound)
+        .context("creating the pipe from the capture mode")?;
+    let down = sys::create_pipe(&format!("{name}-down"), PipeEnd::Outbound)
+        .context("creating the pipe to the capture mode")?;
+    grant.run_task()?;
+    let (up, down) = connect(None, up, down).map_err(|err| match err {
+        LinkError::Failed(err) => err,
+        LinkError::Declined => anyhow!("declined"),
+    })?;
+    let pid = sys::pipe_client_pid(&up).context("asking who opened the pipe")?;
+    let (process, image) = win::grant::open_process(pid).context("opening the capture mode")?;
+    if !image
+        .as_os_str()
+        .eq_ignore_ascii_case(grant.exe()?.as_os_str())
+    {
+        bail!("a process other than the sync helper's copy opened its pipe");
+    }
+    opened_by(pid, &up, &down)?;
+    Ok((Elevated { process, pid }, up, down))
+}
+
+/// Checks that process `pid` opened both pipes.
+fn opened_by(pid: u32, up: &OwnedHandle, down: &OwnedHandle) -> anyhow::Result<()> {
+    for pipe in [up, down] {
+        let client = sys::pipe_client_pid(pipe).context("asking who opened the pipe")?;
+        if client != pid {
+            bail!("a process other than the capture mode opened its pipe");
+        }
+    }
+    Ok(())
+}
+
+/// Waits until the capture mode has opened both pipes, or `process` (when
+/// known) exited.
 fn connect(
-    process: &Elevated,
+    process: Option<&OwnedHandle>,
     up: OwnedHandle,
     down: OwnedHandle,
-) -> Result<(File, File), LinkError> {
+) -> Result<(OwnedHandle, OwnedHandle), LinkError> {
+    let exited = || process.and_then(|process| sys::exit_code(process, Duration::ZERO));
     let up = Arc::new(up);
     let down = Arc::new(down);
     let (done, result) = mpsc::channel();
@@ -135,8 +212,7 @@ fn connect(
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break None,
         }
-        if Instant::now() >= deadline || sys::exit_code(&process.process, Duration::ZERO).is_some()
-        {
+        if Instant::now() >= deadline || exited().is_some() {
             // A cancel that lands just before the wait begins cancels
             // nothing, so it is sent again until the waiting thread is done.
             loop {
@@ -151,7 +227,7 @@ fn connect(
         }
     };
     let _ = waiting.join();
-    let exited = sys::exit_code(&process.process, Duration::ZERO);
+    let exited = exited();
     match outcome {
         Some(Ok(())) => {}
         Some(Err(err)) => {
@@ -167,15 +243,9 @@ fn connect(
             );
         }
     }
-    for pipe in [&up, &down] {
-        let client = sys::pipe_client_pid(pipe).context("asking who opened the pipe")?;
-        if client != process.pid {
-            return Err(anyhow!("a process other than the capture mode opened its pipe").into());
-        }
-    }
     let up = Arc::into_inner(up).context("the pipe is still shared")?;
     let down = Arc::into_inner(down).context("the pipe is still shared")?;
-    Ok((File::from(up), File::from(down)))
+    Ok((up, down))
 }
 
 /// Delivers every report, the first of which must be a hello in this build's

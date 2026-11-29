@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Welcome guide: on the first run it walks through the language, auto sync and other common
+  settings; it can be opened again from About.
+- Turning on auto sync asks for administrator permission only once (and once more after Moongazer
+  updates); this can be turned off in Settings.
+- Every game icon is downloaded ahead in the background, so pages do not wait for icons to load;
+  this can be turned off in Settings.
+
 ### Fixed
 
 - Auto sync now links Teyvat.me Capture v1.18.7: after you open the namecard picker in the game,

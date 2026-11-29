@@ -238,6 +238,8 @@ pub struct AutoSync {
     events: Sender<Event>,
     status: Arc<Mutex<Status>>,
     batches: Arc<Mutex<Vec<Batch>>>,
+    /// The main window, which elevation prompts belong to.
+    pub owner: Option<isize>,
 }
 
 impl AutoSync {
@@ -264,6 +266,7 @@ impl AutoSync {
             events,
             status,
             batches,
+            owner,
         }
     }
 
@@ -523,7 +526,8 @@ impl Supervisor {
                 }
             }
         };
-        let mut link = match Link::open(self.owner, deliver) {
+        let grant = settings::grant(&self.app);
+        let mut link = match Link::open(self.owner, grant.as_ref(), deliver) {
             Ok(link) => link,
             Err(err) => {
                 self.starting = false;

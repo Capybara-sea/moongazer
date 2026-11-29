@@ -500,6 +500,29 @@ button#decorum-tb-close:hover {
   }
 }
 
+/*
+ * The welcome guide's steps slide in from the side they come from
+ * (--welcome-shift, set by WelcomeGuide), and its progress dot grows.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) .welcome-step {
+    transition-property: opacity, transform;
+    transition-duration: 250ms;
+    transition-timing-function: var(--ease-out-soft);
+  }
+  @starting-style {
+    :root:not([data-reduce-motion="true"]) .welcome-step {
+      opacity: 0;
+      transform: translateX(var(--welcome-shift, 24px));
+    }
+  }
+  :root:not([data-reduce-motion="true"]) .welcome-dot {
+    transition-property: transform, background-color;
+    transition-duration: 200ms;
+    transition-timing-function: var(--ease-out-soft);
+  }
+}
+
 /* Rows that appear inside a card (a list growing, a new snapshot) fade up, not again as it moves. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]) [data-rise] {

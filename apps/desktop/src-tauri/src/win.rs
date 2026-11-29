@@ -5,6 +5,7 @@
 //! what auto sync needs from Windows.
 
 pub mod capture;
+pub mod grant;
 
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::UI::WindowsAndMessaging::{

@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+import { useEffect } from "react"
+import { Switch } from "@/components/Switch"
+import { LANG_NAMES, type Lang, lang, text } from "@/i18n"
+import { formatNumber } from "@/lib/format"
+import { useAppearanceStore } from "@/stores/appearanceStore"
+import { useCaptureStore } from "@/stores/captureStore"
+import { useIconStore } from "@/stores/iconStore"
+import { useMessageStore } from "@/stores/messageStore"
+import { useWishStore } from "@/stores/wishStore"
+import { Row, Segments } from "./parts"
+
+/** The settings both the settings page and the welcome guide show, each saved as it changes. */
+
+const LANGS: { value: Lang; label: string }[] = [
+  { value: "zh", label: LANG_NAMES.zh },
+  { value: "en", label: LANG_NAMES.en },
+]
+
+const CLOSE_ACTIONS = [
+  { value: "tray", label: text.settings.closeActions.tray },
+  { value: "quit", label: text.settings.closeActions.quit },
+] as const
+
+export function LanguageRow() {
+  return (
+    <Segments
+      label={text.settings.language}
+      value={lang}
+      options={LANGS}
+      onPick={picked => useAppearanceStore.getState().setLanguage(picked)}
+    />
+  )
+}
+
+export function CloseWindowRow() {
+  const closeQuits = useAppearanceStore(s => s.closeQuits)
+  return (
+    <Segments
+      label={text.settings.closeWindow}
+      value={closeQuits ? "quit" : "tray"}
+      options={CLOSE_ACTIONS}
+      onPick={picked => useAppearanceStore.getState().setCloseQuits(picked === "quit")}
+    />
+  )
+}
+
+export function NotifyRow() {
+  const notify = useMessageStore(s => s.notify)
+  return (
+    <Row title={text.settings.notify} hint={text.settings.notifyHint}>
+      <Switch
+        checked={notify}
+        label={text.settings.notify}
+        onChange={on => useMessageStore.getState().setNotify(on)}
+      />
+    </Row>
+  )
+}
+
+export function AutoStartRow() {
+  const autoStart = useCaptureStore(s => s.autoStart)
+  const error = useCaptureStore(s => s.autoStartError)
+  return (
+    <Row
+      title={text.settings.autoStart}
+      hint={text.settings.autoStartHint}
+      error={error && `${text.settings.saveFailed}: ${error}`}
+    >
+      <Switch
+        checked={autoStart === true}
+        label={text.settings.autoStart}
+        disabled={autoStart === null}
+        onChange={on => void useCaptureStore.getState().setAutoStart(on)}
+      />
+    </Row>
+  )
+}
+
+/** Starting the sync helper without the elevation prompt; read again after each start or stop. */
+export function GrantRow() {
+  const grant = useCaptureStore(s => s.grant)
+  const info = useCaptureStore(s => s.grantInfo)
+  const error = useCaptureStore(s => s.grantError)
+  const busy = useCaptureStore(s => s.grantBusy)
+  const helper = useCaptureStore(s => s.status?.helper)
+  useEffect(() => {
+    if (helper !== "starting") void useCaptureStore.getState().loadGrant()
+  }, [helper])
+  const t = text.settings
+  const available = info?.available !== false
+  let detail: string | null = null
+  if (!available) detail = t.grantUnavailable
+  else if (grant && info?.state) detail = t.grantStates[info.state]
+  let failed: string | null = null
+  if (error?.kind === "syncOn") failed = t.grantSyncOn
+  else if (error?.kind === "declined") failed = t.grantDeclined
+  else if (error) failed = `${t.grantFailed}: ${error.message}`
+  return (
+    <Row title={t.grant} hint={t.grantHint} detail={detail} error={failed}>
+      <Switch
+        checked={grant === true && available}
+        label={t.grant}
+        disabled={grant === null || busy || !available}
+        onChange={on => void useCaptureStore.getState().setGrant(on)}
+      />
+    </Row>
+  )
+}
+
+export function WishAutoReadRow() {
+  const autoRead = useWishStore(s => s.autoRead)
+  const error = useWishStore(s => s.autoReadError)
+  const t = text.wishes.settings
+  return (
+    <Row title={t.autoRead} hint={t.autoReadHint} error={error && `${t.saveFailed}: ${error}`}>
+      <Switch
+        checked={autoRead === true}
+        label={t.autoRead}
+        disabled={autoRead === null}
+        onChange={on => void useWishStore.getState().setAutoRead(on)}
+      />
+    </Row>
+  )
+}
+
+export function IconPrefetchRow() {
+  const prefetch = useIconStore(s => s.prefetch)
+  const progress = useIconStore(s => s.progress)
+  const error = useIconStore(s => s.error)
+  const t = text.settings
+  let detail: string | null = null
+  if (prefetch && progress) {
+    const done = formatNumber(progress.done)
+    const total = formatNumber(progress.total)
+    if (progress.running) detail = t.iconsProgress(done, total)
+    else if (progress.done < progress.total) detail = t.iconsPartial(done, total)
+    else detail = t.iconsDone(total)
+  }
+  return (
+    <Row
+      title={t.icons}
+      hint={t.iconsHint}
+      detail={detail}
+      error={error && `${t.iconsFailed}: ${error}`}
+    >
+      <Switch
+        checked={prefetch}
+        label={t.icons}
+        onChange={on => useIconStore.getState().setPrefetch(on)}
+      />
+    </Row>
+  )
+}

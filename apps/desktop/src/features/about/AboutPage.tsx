@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Alert, Button } from "@heroui/react"
-import { ExternalLink, FolderOpen, type LucideIcon, Users } from "lucide-react"
+import { Compass, ExternalLink, FolderOpen, type LucideIcon, Users } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { AnimatedLogo } from "@/components/brand/AnimatedLogo"
 import { Panel } from "@/components/Panel"
@@ -10,6 +10,7 @@ import { text } from "@/i18n"
 import { openGroupChat, openHomepage, openLogDir, toBackendError } from "@/lib/backend"
 import { useRoute } from "@/lib/route"
 import { useUpdateStore } from "@/stores/updateStore"
+import { useWelcomeStore } from "@/stores/welcomeStore"
 import { ChangelogPage } from "./ChangelogPage"
 import { GroupChatHint, GroupQrButton } from "./GroupChat"
 import { LicensesPage } from "./LicensesPage"
@@ -101,6 +102,14 @@ function About() {
           failed={text.about.openHomepageFailed}
           run={openGroupChat}
           beside={<GroupQrButton />}
+        />
+        <ActionRow
+          title={text.welcome.label}
+          hint={text.welcome.reopenHint}
+          icon={Compass}
+          label={text.welcome.reopen}
+          failed={text.welcome.label}
+          run={async () => useWelcomeStore.getState().show()}
         />
       </Panel>
       <Credits />

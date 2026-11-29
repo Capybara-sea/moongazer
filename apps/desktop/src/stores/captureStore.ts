@@ -8,9 +8,12 @@ import {
   type CaptureStatus,
   getCaptureChanges,
   getCaptureStatus,
+  getSyncGrant,
   getSyncSettings,
+  type SyncGrant,
   saveCaptureNow,
   setSyncAutoStart,
+  setSyncGrant,
   startCapture,
   stopCapture,
 } from "@/lib/backend/sync"
@@ -43,6 +46,14 @@ type CaptureState = {
   autoStartError: string | null
   /** Whether to ask if sync should start with the app; asked once, after a start by hand. */
   askAutoStart: boolean
+  /** Starts the sync helper without the prompt once allowed; null until read. */
+  grant: boolean | null
+  /** How the grant stands; null until read. */
+  grantInfo: SyncGrant | null
+  /** Why turning the grant off failed. */
+  grantError: { kind: string; message: string } | null
+  /** The grant is being turned off, which waits on the elevation prompt. */
+  grantBusy: boolean
   load: () => Promise<void>
   setStatus: (status: CaptureStatus) => void
   addBatch: (batch: Batch) => void
@@ -58,6 +69,10 @@ type CaptureState = {
   setAutoStart: (on: boolean) => Promise<void>
   /** The answer to that question, whichever it was; it is not asked again. */
   answerAutoStart: (on: boolean) => Promise<void>
+  /** The welcome guide showed the auto start switch, so the question is not asked. */
+  skipAutoStartQuestion: () => void
+  loadGrant: () => Promise<void>
+  setGrant: (on: boolean) => Promise<void>
 }
 
 /** Set once the question about auto start was answered. */
@@ -124,11 +139,18 @@ export const useCaptureStore = create<CaptureState>((set, get) => {
     error: null,
     autoStartError: null,
     askAutoStart: false,
+    grant: null,
+    grantInfo: null,
+    grantError: null,
+    grantBusy: false,
 
     async load() {
       const failed = (error: unknown) => set({ loadError: toBackendError(error).message })
       await getAppInfo().then(info => set({ version: info.version }), failed)
-      await getSyncSettings().then(settings => set({ autoStart: settings.autoStart }), failed)
+      await getSyncSettings().then(
+        settings => set({ autoStart: settings.autoStart, grant: settings.grant }),
+        failed,
+      )
       await getCaptureStatus().then(status => {
         // A status event that came meanwhile is newer.
         if (get().status === null) set({ status })
@@ -199,6 +221,34 @@ export const useCaptureStore = create<CaptureState>((set, get) => {
       writeStored(ASKED_KEY, "yes")
       set({ askAutoStart: false })
       if (on) await get().setAutoStart(true)
+    },
+
+    skipAutoStartQuestion() {
+      writeStored(ASKED_KEY, "yes")
+      asking = false
+      if (get().askAutoStart) set({ askAutoStart: false })
+    },
+
+    async loadGrant() {
+      try {
+        set({ grantInfo: await getSyncGrant() })
+      } catch {
+        // Shown as not read; the switch still works.
+        set({ grantInfo: { available: true, state: null } })
+      }
+    },
+
+    async setGrant(on) {
+      set({ grantBusy: true, grantError: null })
+      try {
+        await setSyncGrant(on)
+        set({ grant: on })
+      } catch (error) {
+        const { kind, message } = toBackendError(error)
+        set({ grantError: { kind, message } })
+      }
+      set({ grantBusy: false })
+      await get().loadGrant()
     },
   }
 })

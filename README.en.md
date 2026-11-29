@@ -82,7 +82,7 @@ Windows 10/11 (64-bit) · Free · English and Simplified Chinese interface · Ea
 - No HoYoLAB, miHoYo or other login is required. Account data is stored only on this computer; Moongazer goes online only to check for updates, to download game icons and, once "read wish history automatically" is on, to read the wish history.
 - When auto sync records a change, it also keeps the game messages that caused it, to help track
   down problems; they are deleted after 30 days.
-- Auto sync requires administrator rights, and Windows asks for confirmation each time it starts. Auto sync only reads the game's network traffic; it never sends anything to the game and never modifies game files. Moongazer is an unofficial tool, used at your own risk.
+- Auto sync requires administrator rights. Windows asks for confirmation the first time it starts; after that, Moongazer copies itself into Program Files and adds a scheduled task that runs the sync helper with the highest privileges, so later starts no longer ask (after Moongazer updates, it asks once more). Once allowed, other programs running as this account can also start the sync helper without asking; turning off "Do not ask for administrator permission again" in Settings deletes the task and the copy. Auto sync only reads the game's network traffic; it never sends anything to the game and never modifies game files. Moongazer is an unofficial tool, used at your own risk.
 
 ## Download and installation
 
@@ -112,7 +112,7 @@ Windows 10/11 (64-bit) · Free · English and Simplified Chinese interface · Ea
 Moongazer starts in English, or in Chinese when Windows is set to Chinese; change it under Settings › Interface › Language. The labels in brackets are the Chinese ones.
 
 1. Open Moongazer and click **Start sync** (开始同步) on the home page (首页).
-2. Windows asks "Do you want to allow this app from an unknown publisher to make changes to your device?"; click **Yes**. Reading network data requires administrator rights, which only the separate sync helper (同步助手) started by Moongazer uses. The prompt is yellow, again because there is no digital signature. It appears every time sync starts.
+2. Windows asks "Do you want to allow this app from an unknown publisher to make changes to your device?"; click **Yes**. Reading network data requires administrator rights, which only the separate sync helper (同步助手) started by Moongazer uses. The prompt is yellow, again because there is no digital signature. After one yes, sync no longer asks when it starts; after Moongazer updates, it asks once more.
 3. Start Genshin Impact and enter Teyvat. Moongazer reads the account data automatically and records changes during play as they happen.\
    If you were already in the game when sync started, return to the title screen and enter again.
 4. Before each later session, open Moongazer and start sync: click **Auto sync is off** (自动同步未开启) at the bottom left, then **Start auto sync** (开启自动同步). After sync is first started, Moongazer asks whether to start it whenever Moongazer opens; choose **Turn on** (自动开启) to skip this step. This can be changed later in Settings (设置).
@@ -129,8 +129,8 @@ If an automatic update fails, update manually. Installer: run the new setup.exe 
 
 ## Uninstalling
 
-- Installer: first right-click the tray icon and choose **Quit Moongazer** (退出望月), then find **Moongazer** under Apps in Windows Settings and uninstall it. The uninstaller offers a "Delete the application data" option, unticked by default; if it stays unticked, your account data is kept.
-- Portable: quit Moongazer and delete the whole folder; the data is deleted with it.
+- Installer: first right-click the tray icon and choose **Quit Moongazer** (退出望月), then find **Moongazer** under Apps in Windows Settings and uninstall it. The uninstaller offers a "Delete the application data" option, unticked by default; if it stays unticked, your account data is kept. If auto sync was allowed to start without asking, Windows asks once more during uninstalling, to delete the scheduled task and the copy in Program Files.
+- Portable: if auto sync was allowed to start without asking, first turn off "Do not ask for administrator permission again" in Settings (this deletes the scheduled task and the copy in Program Files); then quit Moongazer and delete the whole folder; the data is deleted with it.
 
 ## FAQ
 

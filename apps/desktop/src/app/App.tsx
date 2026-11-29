@@ -14,10 +14,12 @@ import { MaterialsPage } from "@/features/materials/MaterialsPage"
 import { BackgroundEvents } from "@/features/messages/BackgroundEvents"
 import { OverviewPage } from "@/features/overview/OverviewPage"
 import { PlannerPage } from "@/features/planner/PlannerPage"
+import { IconPrefetch } from "@/features/settings/IconPrefetch"
 import { SettingsPage } from "@/features/settings/SettingsPage"
 import { AutoStartDialog } from "@/features/sync/AutoStartDialog"
 import { SyncEvents } from "@/features/sync/SyncEvents"
 import { WeaponsPage } from "@/features/weapons/WeaponsPage"
+import { WelcomeGuide } from "@/features/welcome/WelcomeGuide"
 import { WishEvents } from "@/features/wishes/WishEvents"
 import { WishesPage } from "@/features/wishes/WishesPage"
 import { useAppearanceStore } from "@/stores/appearanceStore"
@@ -49,10 +51,12 @@ export function App() {
       <RestartDialog />
       <AutoStartDialog />
       <WhatsNewDialog />
+      <WelcomeGuide />
       {/* Reminders (features/messages/ReminderTimer) stay off until they are confirmed. */}
       <BackgroundEvents />
       <SyncEvents />
       <WishEvents />
+      <IconPrefetch />
       <LogoWarmUp />
     </>
   )

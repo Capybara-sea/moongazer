@@ -18,6 +18,7 @@ import {
 } from "./collection"
 import { planner } from "./planner"
 import { resinPlan, tasks, upgrade } from "./tasks"
+import { welcome } from "./welcome"
 import { wishes } from "./wishes"
 
 /** Stat names by GOOD stat key; percentage and flat stats share a name. */
@@ -345,6 +346,7 @@ export const zh = {
   tasks,
   resinPlan,
   upgrade,
+  welcome,
   wishes,
   collections: {
     title: "收集",
@@ -652,7 +654,7 @@ export const zh = {
     },
     askAutoStart: {
       title: "打开望月时自动开启同步？",
-      body: "开启后无需每次手动开启。每次打开望月时，系统都会弹出管理员权限确认。",
+      body: "开启后无需每次手动开启。未授权时，每次打开望月系统都会弹出管理员权限确认。",
       later: "之后可在设置中更改。",
       no: "暂不开启",
       yes: "自动开启",
@@ -666,7 +668,7 @@ export const zh = {
       failed: ["同步助手启动失败", "点击查看"],
       updateFailed: ["更新安装失败", "点击重新开启"],
       loadFailed: ["无法读取自动同步状态", "前往设置查看"],
-      starting: ["同步助手需要管理员权限", "请在系统弹出的窗口中确认"],
+      starting: ["正在启动同步助手", "如系统弹出确认窗口，请点击“是”"],
       helperStarting: ["同步助手正在启动", "等待游戏启动"],
       waitingGame: ["同步助手已就绪", "等待游戏启动"],
       retrying: ["无法读取网络数据", "正在重试"],
@@ -683,7 +685,7 @@ export const zh = {
     servers: { china: "国服", global: "国际服" },
     summary: {
       off: "开启后，望月将在后台读取游戏的网络数据，登录游戏时自动同步账号。",
-      starting: "正在开启同步助手，请在系统弹出的窗口中确认。",
+      starting: "正在开启同步助手，如系统弹出确认窗口，请点击“是”。",
       helperStarting: "同步助手正在启动。",
       retrying: "同步助手无法读取网络数据，正在自动重试。",
       waitingGame: "同步助手已就绪，等待游戏启动。",
@@ -771,7 +773,7 @@ export const zh = {
     openLog: "查看日志",
     settings: "相关设置",
     startNote:
-      "系统将弹出管理员权限确认。仅望月单独启动的同步进程（同步助手）需要管理员权限，它只接收网络数据，不解析内容。",
+      "未授权时系统将弹出管理员权限确认，确认一次后不再询问（可在设置中更改）。仅望月单独启动的同步进程（同步助手）需要管理员权限，它只接收网络数据，不解析内容。",
     failed: "操作失败",
   },
   settings: {
@@ -779,7 +781,19 @@ export const zh = {
     sync: "自动同步",
     autoStart: "打开望月时自动开启",
     autoStartHint:
-      "每次开启时系统都会弹出管理员权限确认。仅望月单独启动的同步进程（同步助手）需要管理员权限，它只接收网络数据，不解析内容。",
+      "仅望月单独启动的同步进程（同步助手）需要管理员权限，它只接收网络数据，不解析内容。未授权时，每次开启系统都会弹出管理员权限确认。",
+    grant: "开启时不再确认管理员权限",
+    grantHint:
+      "开启自动同步时确认一次后，望月会将自身复制一份到 Program Files（仅管理员可修改），并添加一个以最高权限运行同步助手的计划任务，之后开启不再询问；更新望月后需再确认一次。授权后，以当前账户运行的其他程序也能不经确认启动同步助手并收到游戏的网络数据。关闭此项将删除该计划任务和副本，需确认一次管理员权限。",
+    grantStates: {
+      missing: "尚未授权，下次开启自动同步时确认一次即可。",
+      outdated: "望月已更新，下次开启自动同步时需再确认一次。",
+      ready: "已授权。",
+    },
+    grantUnavailable: "当前 Windows 账户无法使用此功能，需为开启了用户账户控制的管理员账户。",
+    grantSyncOn: "请先停止自动同步。",
+    grantDeclined: "未获得管理员权限，授权未删除。",
+    grantFailed: "删除授权失败",
     status: "连接状态",
     statusHint: "也可点击侧边栏左下角的账号打开。",
     view: "查看",
@@ -819,6 +833,14 @@ export const zh = {
     snapshots: "快照",
     snapshotsHint:
       "每次导入和自动同步都会保存快照。每个账号最近 100 份保留完整数据；更早的仅保留时间、数量、摩拉和原石，不会自动删除。",
+    icons: "提前下载图标",
+    iconsHint:
+      "在后台下载全部游戏图标（约 120 MB），打开各页面时无需等待图标加载。关闭后，图标在首次显示时下载。",
+    iconsProgress: (done: string, total: string) => `正在下载：${done} / ${total}`,
+    iconsPartial: (done: string, total: string) =>
+      `已下载 ${done} / ${total}，其余将在下次启动时重试。`,
+    iconsDone: (total: string) => `全部 ${total} 张图标均已下载。`,
+    iconsFailed: "无法开始下载图标",
     ui: "界面",
     language: "语言",
     theme: "主题",

@@ -159,6 +159,8 @@ fn main() {
             wishes::export_wish_file,
             wishes::reveal_file,
             wishes::open_uigf,
+            icons::prefetch_icons,
+            icons::stop_icon_prefetch,
             update::app_info,
             update::check_update,
             update::download_update,
@@ -171,6 +173,8 @@ fn main() {
             capture::settings::sync_settings,
             capture::settings::set_sync_auto_start,
             capture::settings::set_wish_auto_read,
+            capture::settings::sync_grant,
+            capture::settings::set_sync_grant,
         ])
         .build(context);
 

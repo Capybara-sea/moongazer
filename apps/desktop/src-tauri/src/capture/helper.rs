@@ -8,7 +8,9 @@
 //! Tauri, the database): `main` branches here first.
 //!
 //! It takes no paths and no free-form commands, only [`Command`]s; a closed
-//! pipe stops it like [`Command::Bye`].
+//! pipe stops it like [`Command::Bye`]. The scheduled task of `grant` starts
+//! it too, and the same elevated start can first authorize that task; the
+//! grant's removal is one more elevated job here.
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
@@ -26,6 +28,7 @@ use tracing_subscriber::util::SubscriberInitExt;
 use windows_sys::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION;
 
 use super::backend::{self, DUPLICATES_DROPPED, MERGED_DATAGRAMS_SEEN};
+use super::grant::{self, AUTHORIZE_ARG, REVOKE_ARG, TASK_ARG};
 use super::ipc::{Command, PROTOCOL, Report};
 use crate::win;
 
@@ -46,20 +49,48 @@ pub const EXIT_ARGUMENTS: i32 = 2;
 pub const EXIT_PIPE: i32 = 3;
 pub const EXIT_FAILED: i32 = 4;
 
-/// Runs the capture mode when the command line asks for it, returning its
-/// exit code; `None` for a normal start.
+/// Runs the capture mode or the grant's removal when the command line asks
+/// for it, returning the exit code; `None` for a normal start. The capture
+/// mode takes `<pipe name> [--authorize <identifier>]`, or, started by the
+/// task, `--capture-task <identifier>`.
 pub fn run_if_asked() -> Option<i32> {
     let mut args = std::env::args_os().skip(1);
-    if args.next()? != ARG {
+    let mode = args.next()?;
+    if mode != ARG && mode != TASK_ARG && mode != REVOKE_ARG {
         return None;
     }
     // Before anything loads a DLL by name (see the function).
     win::capture::load_dlls_from_system32();
-    let name = args.next().and_then(|name| name.into_string().ok());
-    let Some(name) = name.filter(|name| valid_pipe_name(name)) else {
+    let Some(args) = args
+        .map(|arg| arg.into_string().ok())
+        .collect::<Option<Vec<_>>>()
+    else {
         return Some(EXIT_ARGUMENTS);
     };
-    Some(match run(&name) {
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let (name, authorize) = match (mode.to_str(), args.as_slice()) {
+        (Some(ARG), [name]) => ((*name).to_owned(), None),
+        (Some(ARG), [name, AUTHORIZE_ARG, identifier]) => ((*name).to_owned(), Some(*identifier)),
+        (Some(TASK_ARG), [identifier]) if grant::valid_identifier(identifier) => {
+            let Ok(session) = win::grant::session_id() else {
+                return Some(EXIT_PIPE);
+            };
+            (grant::task_pipe(identifier, session), None)
+        }
+        (Some(REVOKE_ARG), [identifier]) if grant::valid_identifier(identifier) => {
+            return Some(if grant::revoke(identifier).is_ok() {
+                0
+            } else {
+                EXIT_FAILED
+            });
+        }
+        _ => return Some(EXIT_ARGUMENTS),
+    };
+    let valid = mode != ARG || valid_pipe_name(&name);
+    if !valid || authorize.is_some_and(|identifier| !grant::valid_identifier(identifier)) {
+        return Some(EXIT_ARGUMENTS);
+    }
+    Some(match run(&name, authorize) {
         Ok(()) => 0,
         Err(Failure::Pipe) => EXIT_PIPE,
         Err(Failure::Other(err)) => {
@@ -103,7 +134,7 @@ fn open_pipe(name: &str, write: bool) -> io::Result<File> {
         .open(name)
 }
 
-fn run(name: &str) -> Result<(), Failure> {
+fn run(name: &str, authorize: Option<&str>) -> Result<(), Failure> {
     let _running = win::capture::named_mutex(RUNNING_MUTEX);
     let up = open_pipe(&format!("{name}-up"), true).map_err(|_| Failure::Pipe)?;
     let mut down = open_pipe(&format!("{name}-down"), false).map_err(|_| Failure::Pipe)?;
@@ -113,6 +144,13 @@ fn run(name: &str) -> Result<(), Failure> {
         .context("saying hello")
         .map_err(Failure::Other)?;
     tracing::info!("capture mode ready");
+    // Capturing goes on either way: a failed grant is asked for at the next start.
+    if let Some(identifier) = authorize {
+        match grant::authorize(identifier) {
+            Ok(()) => tracing::info!("sync helper authorized"),
+            Err(err) => tracing::warn!(error = %format!("{err:#}"), "authorizing failed"),
+        }
+    }
 
     let mut capture: Option<Capture> = None;
     let result = loop {

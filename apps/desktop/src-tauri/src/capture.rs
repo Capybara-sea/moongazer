@@ -26,6 +26,7 @@ mod commissions;
 mod decoder;
 mod events;
 mod furnishings;
+pub mod grant;
 pub mod helper;
 mod ipc;
 mod link;

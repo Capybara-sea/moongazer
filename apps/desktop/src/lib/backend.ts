@@ -464,6 +464,36 @@ export function onHiddenToTray(handler: () => void): Promise<UnlistenFn> {
   return listen("hidden-to-tray", () => handler())
 }
 
+/** How far downloading icons ahead is; `done` counts the cached ones and those no host has. */
+export type IconPrefetch = { total: number; done: number; failed: number; running: boolean }
+
+export function parseIconPrefetch(value: unknown): IconPrefetch | null {
+  if (!isRecord(value)) return null
+  const { total, done, failed, running } = value
+  if (!isNumber(total) || !isNumber(done) || !isNumber(failed) || typeof running !== "boolean") {
+    return null
+  }
+  return { total, done, failed, running }
+}
+
+/** Starts downloading the icons of `names` not cached yet, in place of a download still going. */
+export async function prefetchIcons(names: string[]): Promise<IconPrefetch> {
+  const progress = parseIconPrefetch(await call("prefetch_icons", { names }))
+  if (!progress) throw protocolError("icon prefetch")
+  return progress
+}
+
+export async function stopIconPrefetch() {
+  await call("stop_icon_prefetch")
+}
+
+export function onIconPrefetch(handler: (progress: IconPrefetch) => void): Promise<UnlistenFn> {
+  return listen<unknown>("icon-prefetch", event => {
+    const progress = parseIconPrefetch(event.payload)
+    if (progress) handler(progress)
+  })
+}
+
 export function onUpdateProgress(handler: (progress: UpdateProgress) => void): Promise<UnlistenFn> {
   return listen<unknown>("update-progress", event => {
     const progress = parseProgress(event.payload)

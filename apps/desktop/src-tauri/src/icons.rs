@@ -4,21 +4,23 @@
 //! The `icon` protocol: the page loads game icons by name from
 //! `http://icon.localhost/<name>`. Each one is downloaded once, from Enka or
 //! Project Amber, into `cache/icons` in the app's local data directory, which
-//! the portable build keeps in `app-data`.
+//! the portable build keeps in `app-data`. [`prefetch_icons`] downloads the
+//! ones not cached yet ahead of time.
 
 use std::collections::HashSet;
 use std::fs;
 use std::io;
-use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
 use reqwest::Client;
+use serde::Serialize;
 use tauri::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use tauri::http::{HeaderValue, Request, Response, StatusCode};
-use tauri::{AppHandle, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
+use tauri::{AppHandle, Emitter, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
 pub const SCHEME: &str = "icon";
 const USER_AGENT: &str = concat!("moongazer/", env!("CARGO_PKG_VERSION"));
@@ -26,10 +28,21 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_BYTES: usize = 4 << 20;
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
+const PREFETCH_EVENT: &str = "icon-prefetch";
+/// Downloads at once in a prefetch, few enough to go easy on the two hosts.
+const PREFETCH_WORKERS: usize = 4;
+/// Failures in a row that end a prefetch: the network or both hosts are down.
+const PREFETCH_GIVE_UP: usize = 20;
+/// Every so many icons a prefetch reports its progress.
+const PREFETCH_REPORT_EVERY: usize = 25;
+
 pub struct Icons {
     client: Client,
     /// Names every host answered 404 for; asked again after a restart.
     missing: Mutex<HashSet<String>>,
+    /// Counts prefetch starts and stops; a prefetch's workers stop once it
+    /// is no longer theirs.
+    prefetch: AtomicU64,
 }
 
 impl Icons {
@@ -44,6 +57,7 @@ impl Icons {
         Ok(Self {
             client,
             missing: Mutex::default(),
+            prefetch: AtomicU64::new(0),
         })
     }
 
@@ -68,22 +82,35 @@ fn icon_name(path: &str) -> &str {
     path.split('/').nth(1).unwrap_or_default()
 }
 
+fn cache_dir<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    Some(
+        app.path()
+            .app_local_data_dir()
+            .ok()?
+            .join("cache")
+            .join("icons"),
+    )
+}
+
+fn cached(dir: &Path, name: &str) -> PathBuf {
+    dir.join(format!("{name}.png"))
+}
+
 async fn serve<R: Runtime>(app: &AppHandle<R>, name: &str) -> Response<Vec<u8>> {
     if !valid_name(name) {
         return status(StatusCode::BAD_REQUEST);
     }
-    let Ok(dir) = app.path().app_local_data_dir() else {
+    let Some(dir) = cache_dir(app) else {
         return status(StatusCode::INTERNAL_SERVER_ERROR);
     };
-    let dir = dir.join("cache").join("icons");
-    if let Ok(bytes) = fs::read(dir.join(format!("{name}.png"))) {
+    if let Ok(bytes) = fs::read(cached(&dir, name)) {
         return png(bytes);
     }
     let icons = app.state::<Icons>();
     if icons.missing().contains(name) {
         return status(StatusCode::NOT_FOUND);
     }
-    match download(&icons.client, &dir, name).await {
+    match download(&icons.client, &dir, name, true).await {
         Download::Found(bytes) => png(bytes),
         Download::Missing => {
             icons.missing().insert(name.to_owned());
@@ -91,6 +118,167 @@ async fn serve<R: Runtime>(app: &AppHandle<R>, name: &str) -> Response<Vec<u8>> 
         }
         Download::Failed => status(StatusCode::BAD_GATEWAY),
     }
+}
+
+/// How far a prefetch is. `done` counts the icons already cached and the ones
+/// no host has.
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Prefetch {
+    total: usize,
+    done: usize,
+    failed: usize,
+    running: bool,
+}
+
+struct Run {
+    id: u64,
+    dir: PathBuf,
+    total: usize,
+    queue: Mutex<Vec<String>>,
+    done: AtomicUsize,
+    failed: AtomicUsize,
+    failed_in_a_row: AtomicUsize,
+    workers: AtomicUsize,
+    started: Instant,
+}
+
+impl Run {
+    fn progress(&self, running: bool) -> Prefetch {
+        Prefetch {
+            total: self.total,
+            done: self.done.load(Ordering::Relaxed),
+            failed: self.failed.load(Ordering::Relaxed),
+            running,
+        }
+    }
+}
+
+/// Starts downloading every icon of `names` not cached yet, in place of any
+/// prefetch still running, and tells how many there are to do. Progress
+/// comes as [`PREFETCH_EVENT`]s; a failed icon is tried again by the next
+/// prefetch.
+#[tauri::command]
+pub fn prefetch_icons(app: AppHandle, names: Vec<String>) -> Prefetch {
+    let icons = app.state::<Icons>();
+    let id = icons.prefetch.fetch_add(1, Ordering::Relaxed) + 1;
+    let Some(dir) = cache_dir(&app) else {
+        return Prefetch::default();
+    };
+    let names: HashSet<String> = names.into_iter().filter(|name| valid_name(name)).collect();
+    let queue: Vec<String> = {
+        let mut missing = icons.missing();
+        missing.extend(read_missing(&dir));
+        names
+            .iter()
+            .filter(|name| !missing.contains(*name) && !cached(&dir, name).exists())
+            .cloned()
+            .collect()
+    };
+    let left = queue.len();
+    let run = Arc::new(Run {
+        id,
+        dir,
+        total: names.len(),
+        done: AtomicUsize::new(names.len() - left),
+        queue: Mutex::new(queue),
+        failed: AtomicUsize::new(0),
+        failed_in_a_row: AtomicUsize::new(0),
+        workers: AtomicUsize::new(PREFETCH_WORKERS),
+        started: Instant::now(),
+    });
+    if left == 0 {
+        return run.progress(false);
+    }
+    tracing::info!(total = run.total, left, "icon prefetch started");
+    for _ in 0..PREFETCH_WORKERS {
+        tauri::async_runtime::spawn(prefetch(app.clone(), run.clone()));
+    }
+    run.progress(true)
+}
+
+#[tauri::command]
+pub fn stop_icon_prefetch(app: AppHandle) {
+    app.state::<Icons>()
+        .prefetch
+        .fetch_add(1, Ordering::Relaxed);
+}
+
+async fn prefetch<R: Runtime>(app: AppHandle<R>, run: Arc<Run>) {
+    let icons = app.state::<Icons>();
+    let current = || icons.prefetch.load(Ordering::Relaxed) == run.id;
+    while current() && run.failed_in_a_row.load(Ordering::Relaxed) < PREFETCH_GIVE_UP {
+        let next = run.queue.lock().unwrap_or_else(|e| e.into_inner()).pop();
+        let Some(name) = next else { break };
+        let got = match download(&icons.client, &run.dir, &name, false).await {
+            Download::Found(_) => true,
+            Download::Missing => {
+                icons.missing().insert(name);
+                true
+            }
+            Download::Failed => false,
+        };
+        if got {
+            run.done.fetch_add(1, Ordering::Relaxed);
+            run.failed_in_a_row.store(0, Ordering::Relaxed);
+        } else {
+            run.failed.fetch_add(1, Ordering::Relaxed);
+            run.failed_in_a_row.fetch_add(1, Ordering::Relaxed);
+        }
+        let progress = run.progress(true);
+        if current() && (progress.done + progress.failed).is_multiple_of(PREFETCH_REPORT_EVERY) {
+            let _ = app.emit(PREFETCH_EVENT, progress);
+        }
+    }
+    // The last worker out says where the prefetch ended.
+    if run.workers.fetch_sub(1, Ordering::Relaxed) == 1 && current() {
+        let progress = run.progress(false);
+        tracing::info!(
+            total = progress.total,
+            done = progress.done,
+            failed = progress.failed,
+            gave_up = run.failed_in_a_row.load(Ordering::Relaxed) >= PREFETCH_GIVE_UP,
+            secs = run.started.elapsed().as_secs(),
+            "icon prefetch finished"
+        );
+        if let Err(err) = write_missing(&run.dir, &icons.missing()) {
+            tracing::warn!(error = %err, "saving the missing icons failed");
+        }
+        let _ = app.emit(PREFETCH_EVENT, progress);
+    }
+}
+
+/// Names no host had, kept for the next prefetches so they are not asked for
+/// at every start. The first line is the app's version: a new version, with
+/// new game data, asks again.
+const MISSING_FILE: &str = "missing.txt";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn read_missing(dir: &Path) -> Vec<String> {
+    let Ok(text) = fs::read_to_string(dir.join(MISSING_FILE)) else {
+        return Vec::new();
+    };
+    let mut lines = text.lines();
+    if lines.next() != Some(VERSION) {
+        return Vec::new();
+    }
+    lines
+        .filter(|name| valid_name(name))
+        .map(str::to_owned)
+        .collect()
+}
+
+fn write_missing(dir: &Path, names: &HashSet<String>) -> io::Result<()> {
+    let mut names: Vec<&str> = names.iter().map(String::as_str).collect();
+    names.sort_unstable();
+    fs::create_dir_all(dir)?;
+    fs::write(
+        dir.join(MISSING_FILE),
+        std::iter::once(VERSION)
+            .chain(names)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
 }
 
 fn valid_name(name: &str) -> bool {
@@ -180,19 +368,22 @@ enum Download {
     Failed,
 }
 
-/// Tries each host in turn and caches the first icon found in `dir`.
-async fn download(client: &Client, dir: &Path, name: &str) -> Download {
+/// Tries each host in turn and caches the first icon found in `dir`. Only a
+/// failure is logged unless `log`: a prefetch logs a summary instead.
+async fn download(client: &Client, dir: &Path, name: &str, log: bool) -> Download {
     let mut missing = true;
     for host in hosts(name) {
         let started = Instant::now();
         match fetch(client, &host.url(name)).await {
             Ok(Some(bytes)) => {
-                tracing::info!(
-                    host = host.label(),
-                    bytes = bytes.len(),
-                    ms = started.elapsed().as_millis(),
-                    "icon downloaded"
-                );
+                if log {
+                    tracing::info!(
+                        host = host.label(),
+                        bytes = bytes.len(),
+                        ms = started.elapsed().as_millis(),
+                        "icon downloaded"
+                    );
+                }
                 if let Err(err) = store(dir, name, &bytes) {
                     tracing::warn!(error = %err, "caching an icon failed");
                 }
@@ -211,7 +402,9 @@ async fn download(client: &Client, dir: &Path, name: &str) -> Download {
         }
     }
     if missing {
-        tracing::info!("icon missing on every host");
+        if log {
+            tracing::info!("icon missing on every host");
+        }
         Download::Missing
     } else {
         Download::Failed
@@ -346,6 +539,22 @@ mod tests {
     }
 
     #[test]
+    fn missing_icons_are_remembered_until_the_version_changes() {
+        let dir = std::env::temp_dir().join(format!("moongazer-missing-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        assert!(read_missing(&dir).is_empty());
+        let names: HashSet<String> = ["UI_ItemIcon_1", "UI_ItemIcon_2"].map(str::to_owned).into();
+        write_missing(&dir, &names).unwrap();
+        let read: HashSet<String> = read_missing(&dir).into_iter().collect();
+        assert_eq!(read, names);
+        fs::write(dir.join(MISSING_FILE), "0.0.0\nUI_ItemIcon_1").unwrap();
+        assert!(read_missing(&dir).is_empty());
+        fs::write(dir.join(MISSING_FILE), format!("{VERSION}\n../x\nUI_A")).unwrap();
+        assert_eq!(read_missing(&dir), ["UI_A"]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn only_bodies_with_the_png_signature_are_icons() {
         assert!(is_png(b"\x89PNG\r\n\x1a\nrest"));
         assert!(!is_png(b"<!DOCTYPE html>"));
@@ -360,7 +569,8 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let icons = Icons::new().unwrap();
         for name in ["UI_Buff_Element_Ice", "UI_AvatarIcon_Shougun"] {
-            let downloaded = tauri::async_runtime::block_on(download(&icons.client, &dir, name));
+            let downloaded =
+                tauri::async_runtime::block_on(download(&icons.client, &dir, name, true));
             let Download::Found(bytes) = downloaded else {
                 panic!("{name} was not downloaded");
             };

@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wishes now know the banners of 7.2 phase II, so wishes on them are no longer all counted as lost
   50/50s. In English, the 6.5 phase II Chronicled Wish is no longer missing, and banner names no
   longer start with "Event Wish" or show one in Chinese.
+- Travelers' Tales: without Lauma, the tags and note on "Time to Say Farewell" are no longer faded
+  and are easy to read.
 
 ## [0.4.1] - 2026-11-29
 

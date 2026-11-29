@@ -227,12 +227,7 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
     ...(unmet && info.unsure ? [{ text: t.unsure(info.unsure), warn: true }] : []),
   ].filter(tip => tip.text)
   return (
-    <div
-      className={cn(
-        "grid grid-cols-[22px_minmax(0,1fr)_auto] gap-x-2.5 gap-y-1 border-(--separator) border-t px-3.5 py-3",
-        absent && "opacity-50",
-      )}
-    >
+    <div className="grid grid-cols-[22px_minmax(0,1fr)_auto] gap-x-2.5 gap-y-1 border-(--separator) border-t px-3.5 py-3">
       <span
         role="img"
         aria-label={t.status[status]}
@@ -244,7 +239,7 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
         {status === "recorded" && <Check size={11} strokeWidth={3.5} aria-hidden />}
       </span>
       <span className="flex flex-wrap items-center gap-1.5">
-        <b className="text-sm">{info.title}</b>
+        <b className={cn("text-sm", absent && "text-muted")}>{info.title}</b>
         <Tags row={row} />
       </span>
       <span />

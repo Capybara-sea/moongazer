@@ -3,45 +3,19 @@
 
 import qrCode from "@community/qq-group.svg"
 import { AlertDialog, Button } from "@heroui/react"
-import { Check, Copy, QrCode } from "lucide-react"
-import { useEffect, useState } from "react"
-import { useTip } from "@/components/Tip"
+import { QrCode } from "lucide-react"
+import { useState } from "react"
+import { CopyLink } from "@/components/CopyLink"
 import { text } from "@/i18n"
 
 const t = text.about
-const COPIED_MS = 1500
 
-/** The group's line under its title, with a button that copies the number. */
+/** The group's line under its title, the number a link that copies it. */
 export function GroupChatHint() {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), COPIED_MS)
-    return () => clearTimeout(timer)
-  }, [copied])
-  const Icon = copied ? Check : Copy
-  const label = copied ? t.groupNumberCopied : t.copyGroupNumber
-  const tip = useTip<HTMLButtonElement>(label)
   return (
     <>
-      {t.groupChatJoin} <span className="select-text text-foreground">{t.groupNumber}</span>
-      <button
-        {...tip.props}
-        type="button"
-        aria-label={label}
-        onClick={() => {
-          navigator.clipboard.writeText(t.groupNumber).then(
-            () => setCopied(true),
-            () => {
-              // The number stays selectable, to copy by hand.
-            },
-          )
-        }}
-        className="mx-0.5 inline-flex size-5 cursor-pointer items-center justify-center rounded-[5px] align-[-5px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground motion-reduce:transition-none"
-      >
-        <Icon aria-hidden className={copied ? "size-3.5 text-(--ok)" : "size-3.5"} />
-        {tip.bubble}
-      </button>
+      {t.groupChatJoin}{" "}
+      <CopyLink value={t.groupNumber} label={t.copyGroupNumber} copiedLabel={t.groupNumberCopied} />
       {t.groupChatRest}
     </>
   )

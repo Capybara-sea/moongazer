@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { CopyLink } from "@/components/CopyLink"
 import { DoneBadge } from "@/components/DoneBadge"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
@@ -20,7 +21,7 @@ export function SetDetail({ row, bag }: { row: SetRow; bag: boolean }) {
   return (
     <div className="flex flex-col gap-3 px-2.5 pt-1 pb-3.5">
       <UnitTable caption={t.units} units={row.units} bag={bag} />
-      <Materials row={row} bag={bag} />
+      <MaterialList title={bag ? t.materials : t.materialsWhole} materials={row.materials} />
     </div>
   )
 }
@@ -70,7 +71,12 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
             label={unit.info.name}
             className={cn("size-8 rounded-[7px]", iconTone(unit.info.rarity))}
           />
-          <span className="min-w-0 truncate">{unit.info.name}</span>
+          <CopyLink
+            value={unit.info.name}
+            label={t.copyName}
+            copiedLabel={t.copied}
+            className="text-inherit"
+          />
         </span>
       </td>
       <td className="text-right tabular">{formatNumber(unit.need)}</td>
@@ -104,15 +110,23 @@ function recipeText(unit: UnitRow) {
   return parts.length > 0 ? t.recipe(parts) : undefined
 }
 
-function Materials({ row, bag }: { row: SetRow; bag: boolean }) {
+type MaterialListProps = {
+  title: string
+  materials: { key: string; need: number; have: number }[]
+  /** What an empty list says; by default that nothing lacking can be made. */
+  empty?: string
+}
+
+/** Crafting materials, each with what the bag holds against what is needed. */
+export function MaterialList({ title, materials, empty = t.noMaterials }: MaterialListProps) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="font-semibold text-[13px]">{bag ? t.materials : t.materialsWhole}</span>
-      {row.materials.length === 0 ? (
-        <span className="text-[12px] text-muted">{t.noMaterials}</span>
+      <span className="font-semibold text-[13px]">{title}</span>
+      {materials.length === 0 ? (
+        <span className="text-[12px] text-muted">{empty}</span>
       ) : (
         <ul className="flex flex-wrap gap-2">
-          {row.materials.map(m => {
+          {materials.map(m => {
             const { name, icon } = lookup("materials", m.key)
             const lacking = m.need - m.have
             return (

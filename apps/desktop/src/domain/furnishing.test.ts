@@ -143,7 +143,7 @@ describe("claimNeed", () => {
       row(2, [unit(1, 3, 1)]),
       row(0, [unit(1, 9, 1), unit(3, 5, 0)]),
     ]
-    const need = claimNeed(view(rows, true))
+    const need = claimNeed(view(rows, true), new Map())
     expect(need.lacking).toBe(1)
     expect(need.items.map(u => [u.id, u.need, u.short, u.sets.length])).toEqual([
       [1, 3, 2, 2],
@@ -152,6 +152,25 @@ describe("claimNeed", () => {
   })
 
   it("leaves the shortage out without the bag's counts", () => {
-    expect(claimNeed(view([row(1, [unit(1, 2, 0)])], false)).lacking).toBeUndefined()
+    expect(claimNeed(view([row(1, [unit(1, 2, 0)])], false), new Map()).lacking).toBeUndefined()
+  })
+
+  it("costs making the lacking pieces of learned blueprints, the most lacking first", () => {
+    const made = (id: number, need: number, have: number, getting: UnitRow["getting"]) => ({
+      ...unit(id, need, have),
+      getting,
+      info: { name: "", rarity: 1, recipe: { FakeWood: 2, FakeDye: 1 } },
+    })
+    const rows = [
+      row(1, [made(1, 3, 1, "craft"), made(2, 1, 1, "craft"), made(3, 4, 0, "blueprint")]),
+    ]
+    const bag = new Map([
+      ["FakeWood", 1],
+      ["FakeDye", 5],
+    ])
+    expect(claimNeed(view(rows, true), bag).materials).toEqual([
+      { key: "FakeWood", need: 4, have: 1 },
+      { key: "FakeDye", need: 2, have: 5 },
+    ])
   })
 })

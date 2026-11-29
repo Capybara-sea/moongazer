@@ -89,6 +89,9 @@ export const furnishingPage: Text["furnishingPage"] = {
   materialsWhole: "Crafting materials (whole set)",
   materialShort: (count: number) => `${n(count)} short`,
   noMaterials: "No missing furnishings to craft",
+  materialsEnough: "The inventory has enough materials",
+  copyName: "Click to copy the name",
+  copied: "Copied",
   characterClaimable: (count: number, primogems: number) =>
     `${counted(count, "claim")} left · Primogems ×${n(primogems)}`,
   none: "No matching sets",

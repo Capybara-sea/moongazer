@@ -60,7 +60,9 @@ export function FurnishingPage() {
       {view && <Stats view={view} />}
       {view && shown === "sets" && <SetList view={view} />}
       {view && shown === "characters" && <CharacterList view={view} />}
-      {view && shown === "furnishings" && <NeedList view={view} />}
+      {view && account && shown === "furnishings" && (
+        <NeedList view={view} materials={account.materials} />
+      )}
     </div>
   )
 }

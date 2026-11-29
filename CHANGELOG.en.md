@@ -8,10 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Furnishing sets: click a furnishing's name to copy it for pasting in the game;
+  Furnishings needed also lists the materials for crafting the missing ones, against the
+  inventory.
+
 ### Changed
 
 - Banner history's table stays fixed in the window and scrolls on its own; drag it with the left
   mouse button to look around.
+- The QQ group number on About is now a link; click it to copy the number.
 
 ### Fixed
 

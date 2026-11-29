@@ -74,6 +74,9 @@ export const furnishingPage = {
   materialsWhole: "制作所需材料（整套）",
   materialShort: (count: number) => `差 ${n(count)}`,
   noMaterials: "暂无可制作的缺少摆设",
+  materialsEnough: "背包中的材料已足够",
+  copyName: "点击复制名称",
+  copied: "已复制",
   characterClaimable: (count: number, primogems: number) =>
     `可领取 ${n(count)} 次 · 原石 ×${n(primogems)}`,
   none: "无符合条件的套装",

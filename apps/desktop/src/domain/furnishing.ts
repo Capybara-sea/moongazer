@@ -163,8 +163,9 @@ export type NeedRow = UnitRow & { sets: string[] }
  * The furnishings the sets with a reward left to claim need: each furnishing as many as the set
  * needing most of it, since a set's pieces can be taken down for the next once its rewards are
  * claimed; the lacking first, most lacking first. With the bag's counts, how many kinds it lacks.
+ * Also what making the lacking ones costs against `materials`, the most lacking first.
  */
-export function claimNeed(view: FurnishingView) {
+export function claimNeed(view: FurnishingView, materials: Map<string, number>) {
   const need = new Map<number, NeedRow>()
   for (const row of view.rows) {
     if (row.claimable === 0) continue
@@ -183,6 +184,10 @@ export function claimNeed(view: FurnishingView) {
   return {
     items,
     lacking: view.bag ? items.filter(u => (u.short ?? 0) > 0).length : undefined,
+    materials: makingCost(
+      items.filter(u => (u.short ?? u.need) > 0),
+      materials,
+    ).sort((a, b) => b.need - b.have - (a.need - a.have)),
   }
 }
 

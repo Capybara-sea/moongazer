@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every game icon is downloaded ahead in the background, so pages do not wait for icons to load;
   this can be turned off in Settings.
 
+### Changed
+
+- Dialogs now share the glass look of menus and panels; with Glass effect off in Settings they are
+  solid.
+
 ### Fixed
 
 - Auto sync now links Teyvat.me Capture v1.18.7: after you open the namecard picker in the game,

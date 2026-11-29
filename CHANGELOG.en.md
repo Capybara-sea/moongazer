@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Auto sync now links Teyvat.me Capture v1.18.7: after you open the namecard picker in the game,
+  the namecards you own are saved too (not shown in the app yet).
+
 ## [0.4.1] - 2026-11-29
 
 ### Added

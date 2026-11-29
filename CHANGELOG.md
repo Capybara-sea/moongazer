@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-30
+
 ### 新增
 
 - 欢迎引导：第一次打开望月时引导设置语言、自动同步等常用选项，可在"关于"页重新打开。
@@ -196,7 +198,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Capybara-sea/moongazer/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Capybara-sea/moongazer/compare/v0.3.5...v0.4.0
 [0.3.5]: https://github.com/Capybara-sea/moongazer/compare/v0.3.4...v0.3.5

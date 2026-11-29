@@ -10,6 +10,14 @@
 ; while it runs (src/capture/helper.rs). The message follows the installer's
 ; language. Saved as UTF-8 with a BOM, so NSIS reads the Chinese text right.
 
+; The Chinese pages: Microsoft YaHei UI in place of the language file's
+; SimSun, which draws as a bitmap font at 100% scaling, and the app's Chinese
+; name in their text. Folders, shortcuts and the uninstall entry keep
+; PRODUCTNAME. This file is included before the languages load, which these
+; two still take; 2052 is LANG_SIMPCHINESE, not yet defined here.
+SetFont /LANG=2052 "Microsoft YaHei UI" 9
+LangString ^Name 2052 "望月"
+
 !macro MOONGAZER_CHECK_SYNC
   !define MoongazerId ${__LINE__}
   StrCpy $R8 0

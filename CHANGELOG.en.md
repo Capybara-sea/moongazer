@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dialogs now share the glass look of menus and panels; with Glass effect off in Settings they are
   solid.
+- The installer's Chinese pages use Microsoft YaHei UI and show the app's Chinese name.
 
 ### Fixed
 

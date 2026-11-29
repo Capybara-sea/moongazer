@@ -19,7 +19,9 @@ use teyvatme_core::good::Good;
 use teyvatme_core::player_data::{LoginParts, PlayerData};
 use teyvatme_core::wish::hub::{WishEvent, take_wish_events};
 use teyvatme_protocol::r#gen::protos::AvatarInfo;
-use teyvatme_protocol::{CommandMatch, ConnectionPacket, GamePacket, GameSniffer, KeyState};
+use teyvatme_protocol::{
+    CommandMatch, ConnectionPacket, GamePacket, GameSniffer, KeyState, SocialProfile,
+};
 use tokio::sync::mpsc;
 
 use super::anecdotes::Book;
@@ -79,6 +81,34 @@ pub struct Decoder {
     /// The login's events, which a one-event update is merged into.
     events: events::Events,
     furnishings: Furnishings,
+    profiles: Profiles,
+}
+
+/// The login's profile cards by UID. Upstream keeps the newest 8 and drops the oldest, which is
+/// the account's own from the login once 8 other players' came: the export lost the account's
+/// picture, name card, birthday and signature until the next login.
+#[derive(Default)]
+struct Profiles(HashMap<u32, SocialProfile>);
+
+impl Profiles {
+    /// Takes the batch's cards; whether it had any.
+    fn note(&mut self, classified: &[(u16, CommandMatch)]) -> bool {
+        let mut any = false;
+        for (_, found) in classified {
+            if let CommandMatch::Profile(card) = found {
+                self.0.insert(card.uid, card.clone());
+                any = true;
+            }
+        }
+        any
+    }
+
+    /// Puts the account's own card back in upstream's as the newest.
+    fn keep_own(&self, player_data: &mut PlayerData) {
+        if let Some(own) = player_data.account_uid().and_then(|uid| self.0.get(&uid)) {
+            player_data.process_profile(own.clone());
+        }
+    }
 }
 
 /// What one frame did.
@@ -149,6 +179,7 @@ impl Decoder {
             traveler: None,
             events: events::Events::default(),
             furnishings: Furnishings::default(),
+            profiles: Profiles::default(),
         }
     }
 
@@ -230,12 +261,15 @@ impl Decoder {
                     self.traveler = None;
                     self.events.new_login();
                     self.furnishings.new_login();
+                    self.profiles = Profiles::default();
                     fed.new_login = true;
                 }
                 DataVerdict::Hold => return,
             }
             // After the replacement: the login's UID is the new data's.
             decode::adopt_login_uid(&mut self.player_data, &verdict, report);
+            let cards = self.profiles.note(&classified);
+            expeditions_by_character(&mut classified);
             for (id, found) in &classified {
                 if let CommandMatch::Anecdotes(data) = found
                     && let Some(command) = commands.iter().find(|c| !c.sent && c.command_id == *id)
@@ -257,6 +291,9 @@ impl Decoder {
             self.player_data.set_clock(at_ms / 1000);
             fed.applied = true;
             fed.data |= decode::apply_commands(&mut self.player_data, classified).any();
+            if cards {
+                self.profiles.keep_own(&mut self.player_data);
+            }
         }
         // The book's notifies are nothing upstream reads (see anecdotes.rs).
         if key == KeyState::Session
@@ -338,6 +375,18 @@ impl Decoder {
     }
 }
 
+/// Upstream takes every expedition notify for all characters' and replaces what it holds, but
+/// the one the game sends as expeditions end lists only some (seen: five out went to one each
+/// time). Each now goes in by its character, as upstream does with the ones sent; after a new
+/// login's reset its whole list still lands whole.
+fn expeditions_by_character(classified: &mut [(u16, CommandMatch)]) {
+    for (_, found) in classified.iter_mut() {
+        if let CommandMatch::Expeditions(list) = found {
+            *found = CommandMatch::ExpeditionsSent(std::mem::take(list));
+        }
+    }
+}
+
 /// Which twin the account's Traveler is, by character id, if `avatars` has it.
 fn twin_of(avatars: &[AvatarInfo]) -> Option<u32> {
     avatars
@@ -349,6 +398,8 @@ fn twin_of(avatars: &[AvatarInfo]) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use teyvatme_game_data::AnimeGameData;
+    use teyvatme_protocol::Expedition;
+    use teyvatme_protocol::r#gen::protos::Item;
 
     use super::*;
 
@@ -382,5 +433,60 @@ mod tests {
         assert_eq!(twin_of(&lumine), Some(10000007));
         assert_eq!(twin_of(&[avatar(10000005, OWNED)]), Some(10000005));
         assert_eq!(twin_of(&[avatar(10000046, OWNED)]), None);
+    }
+
+    #[test]
+    fn the_accounts_own_profile_card_outlasts_eight_others() {
+        const UID: u32 = 100_000_001;
+        let mut data = PlayerData::new(AnimeGameData::new());
+        // An item's guid names its account's UID.
+        let mut item = Item::new();
+        item.guid = (u64::from(UID) << 32) | 1;
+        item.item_id = 104002;
+        item.set_material(Default::default());
+        data.process_items(&[item]);
+        let card = |uid: u32, name_card: u32| {
+            let card = SocialProfile {
+                uid,
+                texts: vec!["Fake".to_owned()],
+                name_card: Some(name_card),
+                ..SocialProfile::default()
+            };
+            (1, CommandMatch::Profile(card))
+        };
+        let others = (1..=8).map(|n| card(UID + n, 210_002)).collect();
+        let mut profiles = Profiles::default();
+        for batch in [vec![card(UID, 210_001)], others] {
+            let cards = profiles.note(&batch);
+            decode::apply_commands(&mut data, batch);
+            if cards {
+                profiles.keep_own(&mut data);
+            }
+        }
+        let name_card = data.gi_player().and_then(|player| player.name_card);
+        assert_eq!(name_card, Some(210_001));
+    }
+
+    #[test]
+    fn an_expedition_notify_of_one_character_keeps_the_others() {
+        let expedition = |guid: u64, state: u32| Expedition {
+            avatar_guid: guid,
+            state,
+            expedition_id: 101,
+            hours: 20,
+            start_time: 1_790_000_000,
+            shorten_ratio: 0.0,
+        };
+        let mut data = PlayerData::new(AnimeGameData::new());
+        let all = (1..=5).map(|guid| expedition(guid, 1)).collect();
+        for list in [all, vec![expedition(3, 2)]] {
+            let mut batch = vec![(1, CommandMatch::Expeditions(list))];
+            expeditions_by_character(&mut batch);
+            decode::apply_commands(&mut data, batch);
+        }
+        let out = data
+            .gi_tasks(1_800_000_000)
+            .and_then(|tasks| tasks.expeditions);
+        assert_eq!(out.map(|out| out.len()), Some(5));
     }
 }

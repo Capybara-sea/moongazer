@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- After auto sync reads several other players' profile cards, the overview no longer loses your
+  profile picture, name card, birthday and signature.
+- When expeditions end, the overview's expeditions no longer drop to one character.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added

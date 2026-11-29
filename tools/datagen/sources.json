@@ -2,7 +2,7 @@
   "snapMetadata": {
     "repo": "SnapHutaoRemasteringProject/Snap.Metadata",
     "branch": "main",
-    "commit": "7728ff9638974b49db5ecb7a67b6a46972a2d8b5"
+    "commit": "5acafba64ecff932bd4130bb9d546b9c5f434dac"
   },
   "genshinOptimizer": {
     "repo": "frzyc/genshin-optimizer",

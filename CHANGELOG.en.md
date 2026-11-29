@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Auto sync now links Teyvat.me Capture v1.18.7: after you open the namecard picker in the game,
   the namecards you own are saved too (not shown in the app yet).
+- Wishes now know the banners of 7.2 phase II, so wishes on them are no longer all counted as lost
+  50/50s. In English, the 6.5 phase II Chronicled Wish is no longer missing, and banner names no
+  longer start with "Event Wish" or show one in Chinese.
 
 ## [0.4.1] - 2026-11-29
 

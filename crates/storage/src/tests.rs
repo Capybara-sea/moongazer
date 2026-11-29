@@ -480,6 +480,7 @@ fn append(db: &Db, session: i64, old: &str, new: &str) -> Option<i64> {
         &export.summary(),
         &export.content_hash,
         &changes(old, new),
+        None,
     )
     .unwrap()
 }
@@ -777,4 +778,69 @@ fn a_v4_database_upgrades_empty_or_with_rows_and_has_no_wishes() {
         assert_eq!(db.wish_count(1).unwrap(), 0);
         assert_eq!(db.add_wishes(1, &[test_wish(1)]).unwrap(), 1);
     }
+}
+
+/// The causes kept with each batch, decompressed, oldest batch first.
+fn causes(db: &Db) -> Vec<Option<Vec<u8>>> {
+    let mut select = db
+        .conn
+        .prepare("SELECT causes FROM batches ORDER BY id")
+        .unwrap();
+    select
+        .query_map([], |row| row.get::<_, Option<Vec<u8>>>(0))
+        .unwrap()
+        .map(|row| row.unwrap().map(|bytes| decompress(&bytes).unwrap()))
+        .collect()
+}
+
+#[test]
+fn a_v5_database_upgrades_with_its_batches_and_no_causes() {
+    let dir = TempDir::new("v5");
+    let path = dir.0.join("moongazer.db");
+    let conn = old_database(&path, 5);
+    conn.execute(
+        "INSERT INTO batches (session, at, characters, weapons, artifacts, materials,
+             content_hash, changes) VALUES (99, 2000, 1, 0, 0, 0, x'00', x'00')",
+        [],
+    )
+    .unwrap();
+    drop(conn);
+    let mut db = Db::open(&path).unwrap();
+    assert_eq!(causes(&db), [None]);
+    let (login, ..) = session(&mut db);
+    assert_eq!(db.timeline(login.id).unwrap().len(), 3);
+}
+
+#[test]
+fn a_batch_keeps_its_causes_until_they_are_forgotten() {
+    let mut db = Db::open_in_memory().unwrap();
+    let text = |n: i64| export_text(n, 1, 1);
+    let login = saved(import_into(
+        &mut db,
+        &text(1000),
+        Check::Mark,
+        Some(Session::New),
+    ));
+    for (old, new) in [(1000, 2000), (2000, 3000)] {
+        let export = account::parse(text(new).as_bytes()).unwrap();
+        let cause = format!(r#"[{{"t":{new},"c":1,"k":"items"}}]"#);
+        db.append_batch(
+            login.id,
+            new,
+            &export.summary(),
+            &export.content_hash,
+            &changes(&text(old), &text(new)),
+            Some(cause.as_bytes()),
+        )
+        .unwrap()
+        .unwrap();
+    }
+    append(&db, login.id, &text(3000), &text(4000)).unwrap();
+    let kept = br#"[{"t":3000,"c":1,"k":"items"}]"#.to_vec();
+    assert_eq!(causes(&db)[1], Some(kept.clone()));
+    assert_eq!(causes(&db)[2], None);
+    assert_eq!(db.forget_causes(3000).unwrap(), 1);
+    assert_eq!(causes(&db), [None, Some(kept), None]);
+    // The changes stay.
+    assert_eq!(db.timeline(login.id).unwrap().len(), 3);
 }

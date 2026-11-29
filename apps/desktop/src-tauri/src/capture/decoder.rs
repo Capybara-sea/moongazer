@@ -25,6 +25,7 @@ use teyvatme_protocol::{
 use tokio::sync::mpsc;
 
 use super::anecdotes::Book;
+use super::causes::{self, Cause, Causes};
 use super::furnishings::Furnishings;
 use super::pack::Pack;
 use super::{commissions, events};
@@ -82,6 +83,7 @@ pub struct Decoder {
     events: events::Events,
     furnishings: Furnishings,
     profiles: Profiles,
+    causes: Causes,
 }
 
 /// The login's profile cards by UID. Upstream keeps the newest 8 and drops the oldest, which is
@@ -150,6 +152,8 @@ pub struct Exported {
     pub left_out: Option<String>,
     pub keyed: Keyed,
     pub account: Account,
+    /// The messages applied since the last export handed out with its own.
+    pub causes: Vec<Cause>,
 }
 
 /// Who the export is of, for the connection panel.
@@ -180,6 +184,7 @@ impl Decoder {
             events: events::Events::default(),
             furnishings: Furnishings::default(),
             profiles: Profiles::default(),
+            causes: Causes::default(),
         }
     }
 
@@ -262,6 +267,7 @@ impl Decoder {
                     self.events.new_login();
                     self.furnishings.new_login();
                     self.profiles = Profiles::default();
+                    self.causes.keep(false);
                     fed.new_login = true;
                 }
                 DataVerdict::Hold => return,
@@ -290,7 +296,18 @@ impl Decoder {
             self.events.merge(&mut classified);
             self.player_data.set_clock(at_ms / 1000);
             fed.applied = true;
-            fed.data |= decode::apply_commands(&mut self.player_data, classified).any();
+            // One at a time, to tell which were applied: upstream's apply is
+            // a plain loop over them.
+            let withheld = causes::withheld(&classified);
+            let mut applied = Vec::new();
+            for (id, found) in classified {
+                let kind = found.kind();
+                if decode::apply_commands(&mut self.player_data, vec![(id, found)]).any() {
+                    fed.data = true;
+                    applied.push((id, kind));
+                }
+            }
+            self.causes.note(at_ms, &commands, &applied, &withheld);
             if cards {
                 self.profiles.keep_own(&mut self.player_data);
             }
@@ -304,7 +321,10 @@ impl Decoder {
                 .iter()
                 .filter(|c| !c.sent && !read.contains(&c.command_id))
             {
-                changed |= book.update(&command.proto_data);
+                if book.update(&command.proto_data) {
+                    changed = true;
+                    self.causes.note_book(at_ms, command);
+                }
             }
             if changed {
                 self.player_data.set_clock(at_ms / 1000);
@@ -332,6 +352,16 @@ impl Decoder {
     /// Which parts of a login's data are held.
     pub fn login_parts(&self) -> LoginParts {
         self.player_data.login_parts()
+    }
+
+    /// Keeps the messages applied from now on (the login settled), or stops.
+    pub fn keep_causes(&mut self, on: bool) {
+        self.causes.keep(on);
+    }
+
+    /// The messages applied since they were last taken.
+    pub fn take_causes(&mut self) -> Vec<Cause> {
+        self.causes.take()
     }
 
     /// The account as a Leyline export saved at `now_ms`, or `None` until a
@@ -371,6 +401,7 @@ impl Decoder {
             left_out,
             keyed,
             account,
+            causes: Vec::new(),
         }))
     }
 }

@@ -12,7 +12,8 @@
 //! Auto sync also keeps, for good, what changed during a login, in batches
 //! (see `account::delta`). A login is a session, named by the id of its
 //! first snapshot (its login snapshot); its batches and later snapshots
-//! carry that id.
+//! carry that id. A batch also keeps the game's messages that led to it,
+//! until they are forgotten ([`Db::forget_causes`]).
 //!
 //! Each account's wish history is kept too ([`wishes`]).
 
@@ -44,6 +45,7 @@ const MIGRATIONS: &[Migration] = &[
     add_settings_and_review,
     add_sessions_and_batches,
     wishes::create_wishes,
+    add_batch_causes,
 ];
 
 fn create_snapshots(tx: &Transaction<'_>) -> Result<()> {
@@ -183,6 +185,17 @@ fn add_sessions_and_batches(tx: &Transaction<'_>) -> Result<()> {
             changes BLOB NOT NULL
         );
         CREATE INDEX batches_session ON batches (session, id);
+        ",
+    )?;
+    Ok(())
+}
+
+fn add_batch_causes(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "
+        -- The game's messages that led to the batch, a JSON array, deflated;
+        -- NULL when none were kept, or once forgotten.
+        ALTER TABLE batches ADD COLUMN causes BLOB;
         ",
     )?;
     Ok(())
@@ -462,8 +475,9 @@ impl Db {
     }
 
     /// Stores a batch of `session`'s changes (`changes`, their JSON) that
-    /// leads to an export read at `at`, with `summary` and `content_hash`.
-    /// Its id, or `None` when the session's login snapshot is gone.
+    /// leads to an export read at `at`, with `summary` and `content_hash`,
+    /// and the messages that led to it (`causes`, their JSON). Its id, or
+    /// `None` when the session's login snapshot is gone.
     pub fn append_batch(
         &self,
         session: i64,
@@ -471,12 +485,14 @@ impl Db {
         summary: &Summary,
         content_hash: &[u8; 32],
         changes: &[u8],
+        causes: Option<&[u8]>,
     ) -> Result<Option<i64>> {
         let inserted = self.conn.execute(
             &format!(
                 "INSERT INTO batches (session, at, characters, weapons, artifacts, artifacts_4,
-                     artifacts_3, materials, mora, primogems, essence, content_hash, changes)
-                 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
+                     artifacts_3, materials, mora, primogems, essence, content_hash, changes,
+                     causes)
+                 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
                  WHERE {IS_LOGIN}"
             ),
             params![
@@ -493,9 +509,19 @@ impl Db {
                 summary.essence,
                 &content_hash[..],
                 compress(changes)?,
+                causes.map(compress).transpose()?,
             ],
         )?;
         Ok((inserted > 0).then(|| self.conn.last_insert_rowid()))
+    }
+
+    /// Forgets the messages that led to the batches read before `before`.
+    /// How many batches had some.
+    pub fn forget_causes(&self, before: i64) -> Result<usize> {
+        Ok(self.conn.execute(
+            "UPDATE batches SET causes = NULL WHERE causes IS NOT NULL AND at < ?1",
+            [before],
+        )?)
     }
 
     /// A batch as its head row, whether or not the list shows it.

@@ -39,11 +39,13 @@ impl Storage {
             tracing::error!(error = %message, "opening the database failed");
             message
         });
-        Self {
+        let storage = Self {
             dir,
             db: Mutex::new(db),
             live: Mutex::new(None),
-        }
+        };
+        storage.forget_old_causes();
+        storage
     }
 
     fn lock(&self) -> MutexGuard<'_, Result<Db, String>> {
@@ -302,20 +304,37 @@ impl Storage {
     }
 
     /// Stores a batch of `session`'s changes, which lead to `export`, read
-    /// at `at`. Its id; `None` when the session's login snapshot is gone.
+    /// at `at`, with the messages that led to it (`causes`, their JSON). Its
+    /// id; `None` when the session's login snapshot is gone.
     pub fn append_batch(
         &self,
         session: i64,
         at: i64,
         export: &Export,
         changes: &[account::delta::Change],
+        causes: Option<&[u8]>,
     ) -> Result<Option<i64>, String> {
         let json = serde_json::to_vec(changes).map_err(|err| err.to_string())?;
         let summary = export.summary();
         let guard = self.lock();
         let db = guard.as_ref().map_err(Clone::clone)?;
-        db.append_batch(session, at, &summary, &export.content_hash, &json)
+        db.append_batch(session, at, &summary, &export.content_hash, &json, causes)
             .map_err(|err| format!("{err:#}"))
+    }
+
+    /// Forgets the messages that led to the batches read over 30 days ago:
+    /// on opening, and as each login settles.
+    pub fn forget_old_causes(&self) {
+        const KEPT_MS: i64 = 30 * 24 * 60 * 60 * 1000;
+        let guard = self.lock();
+        let Ok(db) = guard.as_ref() else {
+            return;
+        };
+        match db.forget_causes(now_ms() - KEPT_MS) {
+            Ok(0) => {}
+            Ok(batches) => tracing::info!(batches, "old batch causes forgotten"),
+            Err(err) => tracing::error!(error = %format!("{err:#}"), "forgetting causes failed"),
+        }
     }
 
     /// Makes `json`, the export batch `batch` led to, the live point. Its

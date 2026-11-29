@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Auto sync now keeps, for 30 days, the game messages that caused each recorded change, to help
+  track down problems.
+
 ### Fixed
 
 - After auto sync reads several other players' profile cards, the overview no longer loses your

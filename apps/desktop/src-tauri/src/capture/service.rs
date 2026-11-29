@@ -27,6 +27,7 @@ use teyvatme_core::decode::KeyReport;
 use teyvatme_protocol::KeyState;
 
 use super::carry::{self, Carry};
+use super::causes::Cause;
 use super::decoder::{Account, Decoder, Exported};
 use super::ipc::{Command, Report};
 use super::link::{Link, LinkError};
@@ -215,6 +216,10 @@ struct Chain {
     /// The account's challenge records its exports lack until the game
     /// sends them again (see carry.rs).
     carry: Carry,
+    /// The messages that led to the changes the next batch stores: held on
+    /// after a batch failed to store, as the next one counts its changes
+    /// again.
+    causes: Vec<Cause>,
 }
 
 /// What became of a batch.
@@ -783,7 +788,9 @@ impl Supervisor {
             unsaved: saved.is_none(),
             failed: false,
             carry,
+            causes: Vec::new(),
         });
+        self.app.state::<snapshots::Storage>().forget_old_causes();
     }
 
     /// The account's last challenge records and shop, from its newest kept exports.
@@ -827,6 +834,10 @@ impl Supervisor {
         if changes.is_empty() {
             return;
         }
+        // Only here: the messages of an export that changed nothing stored go
+        // with it. So do those of one a save overtook (rare): the save stored
+        // their changes in its own batch, without them.
+        chain.causes.append(&mut exported.causes);
         let unsaved = match self.append(at, &export, &changes) {
             Appended::Stored(batch) => {
                 let storage = self.app.state::<snapshots::Storage>();
@@ -867,6 +878,7 @@ impl Supervisor {
         if let Some(chain) = &self.chain {
             exported.json = carry::fill_text(std::mem::take(&mut exported.json), &chain.carry);
         }
+        let mut causes = std::mem::take(&mut exported.causes);
         let Some((export, json)) = self.take(exported) else {
             return;
         };
@@ -877,7 +889,7 @@ impl Supervisor {
         let mut session = None;
         // The changes since the last batch, and whether storing them failed.
         let mut pending = None;
-        if let Some(chain) = &self.chain {
+        if let Some(chain) = &mut self.chain {
             // One queued while a snapshot took a later export holds nothing new.
             if only_if_changed && at <= chain.last_at {
                 return;
@@ -888,6 +900,7 @@ impl Supervisor {
             }
             session = chain.session.map(Session::Of);
             if !changes.is_empty() {
+                chain.causes.append(&mut causes);
                 let failed = self.append(at, &export, &changes) == Appended::Failed;
                 pending = Some((changes, failed));
             }
@@ -908,6 +921,8 @@ impl Supervisor {
                     chain.failed = false;
                 }
                 chain.unsaved = false;
+                // The snapshot holds the changes a failed batch left.
+                chain.causes.clear();
             }
             chain.last = export.value;
             chain.last_at = at;
@@ -959,10 +974,14 @@ impl Supervisor {
             return Appended::Unstored;
         };
         let Some(session) = chain.session else {
+            chain.causes.clear();
             return Appended::Unstored;
         };
+        let causes = (!chain.causes.is_empty())
+            .then(|| serde_json::to_vec(&chain.causes).ok())
+            .flatten();
         let storage = self.app.state::<snapshots::Storage>();
-        match storage.append_batch(session, at, export, changes) {
+        let appended = match storage.append_batch(session, at, export, changes, causes.as_deref()) {
             Ok(Some(batch)) => Appended::Stored(batch),
             Ok(None) => {
                 tracing::warn!("the login snapshot was deleted; a new session starts");
@@ -975,7 +994,11 @@ impl Supervisor {
                 }
                 Appended::Failed
             }
+        };
+        if appended != Appended::Failed {
+            chain.causes.clear();
         }
+        appended
     }
 
     /// Lists a batch in the panel.

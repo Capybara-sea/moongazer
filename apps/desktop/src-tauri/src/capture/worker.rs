@@ -160,8 +160,9 @@ pub fn run(
                 }
                 if fed.reset
                     && settled
-                    && let Ok(Some(exported)) = decoder.export(now_ms())
+                    && let Ok(Some(mut exported)) = decoder.export(now_ms())
                 {
+                    exported.causes = decoder.take_causes();
                     out(Output::Ended(exported));
                 }
                 if let Some(chinese) = fed.chinese_client {
@@ -196,7 +197,7 @@ pub fn run(
                 only_if_changed,
                 reply,
             }) => {
-                let exported = decoder.export(now_ms()).unwrap_or_else(|_| {
+                let mut exported = decoder.export(now_ms()).unwrap_or_else(|_| {
                     out(Output::ExportFailed);
                     None
                 });
@@ -209,6 +210,9 @@ pub fn run(
                 if unchanged {
                     let _ = reply.send(None);
                     continue;
+                }
+                if let Some(exported) = &mut exported {
+                    exported.causes = decoder.take_causes();
                 }
                 // Only an export that reached the supervisor counts as handed
                 // out: one it gave up waiting for was never stored.
@@ -226,6 +230,7 @@ pub fn run(
             match decoder.export(now_ms()) {
                 Ok(Some(exported)) => {
                     settled = true;
+                    decoder.keep_causes(true);
                     out(Output::Settled(exported));
                 }
                 // The account went (a new login replaced it) in between.
@@ -236,7 +241,8 @@ pub fn run(
         if changes_due.is_some_and(|due| due <= now) {
             changes_due = None;
             changes_at = Some(now);
-            if settled && let Ok(Some(exported)) = decoder.export(now_ms()) {
+            if settled && let Ok(Some(mut exported)) = decoder.export(now_ms()) {
+                exported.causes = decoder.take_causes();
                 out(Output::Batch(exported));
             }
         }

@@ -10,6 +10,7 @@ import type { Account } from "@/domain/account"
 import { featuredHistory, itemOf, latestVersion, VERSIONS } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { useDragScroll } from "@/lib/useDragScroll"
 import { itemView } from "./items"
 
 const t = text.wishes.history
@@ -76,8 +77,10 @@ export function HistoryView({ account }: { account: Account | undefined }) {
   }, [kind, star, sort, account, latest])
   const fill = star === "5" ? "bg-(--gold-fg)" : "bg-(--purple-fg)"
   const sticky = "sticky z-1 bg-overlay"
+  const { handlers, dragging } = useDragScroll<HTMLDivElement>()
   return (
-    <div className="flex flex-col gap-4">
+    // Fills the page's height: the table scrolls on its own, and the legend stays under it.
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2.5">
         <Segmented
           label={t.kindLabel}
@@ -106,9 +109,15 @@ export function HistoryView({ account }: { account: Account | undefined }) {
       </div>
       <section
         aria-label={t.table}
-        className="glass overflow-hidden rounded-[14px] border border-border bg-surface"
+        className="glass flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-[14px] border border-border bg-surface"
       >
-        <div className="max-h-[1040px] overflow-auto">
+        <div
+          {...handlers}
+          className={cn(
+            "min-h-0 flex-1 select-none overflow-auto",
+            dragging ? "cursor-grabbing" : "cursor-grab",
+          )}
+        >
           <table className="border-separate border-spacing-0 text-[13px] tabular">
             <caption className="sr-only">{t.caption(t.stars[star], t.kinds[kind])}</caption>
             <thead>

@@ -125,6 +125,24 @@ function VersionBlock({ version, keep }: { version: Version; keep: (b: BannerPul
   )
 }
 
+/** A featured item's icon, with its name on hover. */
+function UpIcon({
+  id,
+  five = false,
+  className,
+}: {
+  id: number
+  five?: boolean
+  className: string
+}) {
+  const { name, icon } = itemView(id)
+  return (
+    <Tip content={five ? t.up5(name) : t.up4(name)} className="contents">
+      <GameIcon icon={icon} label={name} className={cn(className, iconTone(five ? 5 : 4))} />
+    </Tip>
+  )
+}
+
 function BannerCard({ pulls: b }: { pulls: BannerPulls }) {
   const pool = poolOf(b.banner.type)
   const result = b.gotUp ? "got" : b.pulls > 0 ? "missed" : "none"
@@ -152,35 +170,33 @@ function BannerCard({ pulls: b }: { pulls: BannerPulls }) {
         </span>
       </div>
       <b className="-mt-1.5 font-semibold text-[16px]">{b.banner.name}</b>
-      <div className="flex items-end gap-2">
-        {b.banner.up5.map(id => {
-          const { name, icon } = itemView(id)
-          return (
-            <Tip key={id} content={t.up5(name)} className="contents">
-              <GameIcon
-                icon={icon}
-                label={name}
-                className={cn("size-[52px] rounded-[12px]", iconTone(5))}
-              />
-            </Tip>
-          )
-        })}
-        <span aria-hidden className="mx-0.5 h-7 w-px flex-none self-center bg-(--separator)" />
-        <span className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-          {b.banner.up4.map(id => {
-            const { name, icon } = itemView(id)
-            return (
-              <Tip key={id} content={t.up4(name)} className="contents">
-                <GameIcon
-                  icon={icon}
-                  label={name}
-                  className={cn("size-[30px] rounded-[7px] text-[11px]", iconTone(4))}
-                />
-              </Tip>
-            )
-          })}
-        </span>
-      </div>
+      {pool === "chronicled" ? (
+        // Ten 5-stars to choose from and dozens of 4-stars: each set wraps on lines of its own.
+        <div className="flex flex-col gap-2">
+          <span className="flex flex-wrap gap-2">
+            {b.banner.up5.map(id => (
+              <UpIcon key={id} id={id} five className="size-[40px] rounded-[10px]" />
+            ))}
+          </span>
+          <span className="flex flex-wrap gap-1.5">
+            {b.banner.up4.map(id => (
+              <UpIcon key={id} id={id} className="size-[30px] rounded-[7px] text-[11px]" />
+            ))}
+          </span>
+        </div>
+      ) : (
+        <div className="flex items-end gap-2">
+          {b.banner.up5.map(id => (
+            <UpIcon key={id} id={id} five className="size-[52px] rounded-[12px]" />
+          ))}
+          <span aria-hidden className="mx-0.5 h-7 w-px flex-none self-center bg-(--separator)" />
+          <span className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+            {b.banner.up4.map(id => (
+              <UpIcon key={id} id={id} className="size-[30px] rounded-[7px] text-[11px]" />
+            ))}
+          </span>
+        </div>
+      )}
       <div className="flex min-h-[52px] items-center gap-3 rounded-[10px] bg-surface-secondary px-3 py-2">
         <span className="flex min-w-14 flex-col">
           <span className="font-semibold text-[20px] leading-[1.2] tabular">

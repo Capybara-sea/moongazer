@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Banner history's table stays fixed in the window and scrolls on its own; drag it with the left
+  mouse button to look around.
+
+### Fixed
+
+- Past banners: Chronicled Wish cards no longer lay their character and weapon icons outside the
+  card.
+
 ## [0.4.2] - 2026-11-30
 
 ### Added

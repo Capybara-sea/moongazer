@@ -6,6 +6,7 @@ import { Notice } from "@/components/Notice"
 import { Segmented } from "@/components/Segmented"
 import { summarizeAll } from "@/domain/wishes"
 import { text } from "@/i18n"
+import { cn } from "@/lib/cn"
 import { formatDate, formatDateTime } from "@/lib/format"
 import { navigate, useRoute } from "@/lib/route"
 import { accountName, useAccountStore, useCurrentAccount } from "@/stores/accountStore"
@@ -69,7 +70,13 @@ export function WishesPage() {
   const hasRecords = ready && records.length > 0
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
+    // The history's table takes the height left in the window and scrolls on its own.
+    <div
+      className={cn(
+        "mx-auto flex max-w-[1240px] flex-col gap-4 p-6",
+        view === "history" && "h-full",
+      )}
+    >
       {/* The same header in every view, with the title giving way, so the views never move;
           a view's own buttons are in the view. */}
       <header className="flex items-center gap-5">

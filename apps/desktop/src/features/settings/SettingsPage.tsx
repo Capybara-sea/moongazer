@@ -29,6 +29,7 @@ import {
   NotifyRow,
   WishAutoReadRow,
 } from "./rows"
+import { UpdateProbeRow, UpdateRouteRow } from "./updateRows"
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: text.theme.system },
@@ -48,6 +49,7 @@ export function SettingsPage() {
       <SyncSection />
       <WishSection />
       <NotificationsPanel />
+      <UpdatePanel />
       <DataPanel />
       <AppearancePanel />
     </div>
@@ -104,6 +106,15 @@ function SyncSection() {
       <p className="border-(--separator) border-t pt-3 pb-2.5 text-[12px] text-muted">
         {text.settings.syncNote}
       </p>
+    </Section>
+  )
+}
+
+function UpdatePanel() {
+  return (
+    <Section title={text.settings.update}>
+      <UpdateRouteRow />
+      <UpdateProbeRow />
     </Section>
   )
 }

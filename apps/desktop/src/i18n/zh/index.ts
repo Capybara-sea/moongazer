@@ -810,6 +810,20 @@ export const zh = {
     notify: "在后台时发系统通知",
     notifyHint:
       "望月运行时，若窗口已最小化、收起到托盘或被游戏遮挡，提醒和自动同步连接中断等消息也会以 Windows 通知发送；点击屏幕上弹出的通知可返回望月。",
+    update: "更新",
+    updateRoute: "更新线路",
+    updateRouteHint:
+      "检查和下载新版本的来源。自动：中文界面先使用国内镜像，英文界面先使用 GitHub，一条线路不可用时换另一条。",
+    updateRoutes: { auto: "自动", github: "GitHub", cnb: "国内镜像" },
+    probe: "检查连接",
+    probeHint: "分别读取两条线路的最新版本，并下载安装包的前 1 MB 估算速度。",
+    probeButton: "检查",
+    probing: "检查中…",
+    probeOk: (name: string, version: string, ms: string, speed: string) =>
+      `${name}：可访问，最新版本 ${version}，响应 ${ms} 毫秒，下载约 ${speed}`,
+    probeNoDownload: (name: string, version: string, error: string) =>
+      `${name}：可读取最新版本 ${version}，但下载失败：${error}`,
+    probeFailed: (name: string, error: string) => `${name}：无法访问：${error}`,
     data: "数据",
     dataDir: "数据位置",
     dataDirHint:

@@ -16,6 +16,7 @@ import {
   NotifyRow,
   WishAutoReadRow,
 } from "@/features/settings/rows"
+import { UpdateRouteRow } from "@/features/settings/updateRows"
 import { useSyncSide } from "@/features/sync/SyncCard"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -140,6 +141,7 @@ function General() {
       <CloseWindowRow />
       <NotifyRow />
       <IconPrefetchRow />
+      <UpdateRouteRow />
     </>
   )
 }

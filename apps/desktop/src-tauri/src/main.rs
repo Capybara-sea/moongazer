@@ -17,6 +17,7 @@ mod snapshots;
 mod tasks;
 mod text;
 mod update;
+mod update_route;
 mod webview2;
 #[expect(
     unsafe_code,
@@ -166,6 +167,7 @@ fn main() {
             icons::stop_icon_prefetch,
             update::app_info,
             update::check_update,
+            update_route::probe_update_sources,
             update::download_update,
             update::install_update,
             capture::service::capture_status,

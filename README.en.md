@@ -20,6 +20,8 @@
 
 Windows 10/11 (64-bit) · Free · English and Simplified Chinese interface · Early development
 
+In mainland China, download from the [CNB mirror](https://cnb.cool/capybara_sea/moongazer/-/releases/latest) instead: the files are the same as on GitHub
+
 </div>
 
 ## How it works
@@ -86,7 +88,7 @@ Windows 10/11 (64-bit) · Free · English and Simplified Chinese interface · Ea
 
 ## Download and installation
 
-1. Open the [download page](https://github.com/Capybara-sea/moongazer/releases/latest) (no GitHub account required). Do not use the green **Code** button on the repository's front page: it downloads the source code, which cannot be run directly.
+1. Open the [download page](https://github.com/Capybara-sea/moongazer/releases/latest) (no GitHub account required). In mainland China, where GitHub downloads are often slow, the [CNB mirror](https://cnb.cool/capybara_sea/moongazer/-/releases/latest) has the same files; its "附件" list is the Assets. Do not use the green **Code** button on the repository's front page: it downloads the source code, which cannot be run directly.
 2. Scroll down to **Assets** and download one of the two versions. Both have the same features; if unsure, choose the installer.
 
    |               | Installer (recommended)                                | Portable                                                       |
@@ -98,7 +100,7 @@ Windows 10/11 (64-bit) · Free · English and Simplified Chinese interface · Ea
    | Uninstalling  | Through Apps in Windows Settings                       | Delete the whole folder, data included                         |
    | Suitable for  | Most users                                             | Using without installing, or from another drive or a USB stick |
 
-   The other files under Assets (`.sig`, `latest.json`, `SHA256SUMS.txt`, `THIRD_PARTY_NOTICES.txt`, Source code) are not needed. If the page does not load or the download is slow, try again later.
+   The other files under Assets (`.sig`, `latest.json`, `SHA256SUMS.txt`, `THIRD_PARTY_NOTICES.txt`, Source code) are not needed. If the page does not load or the download is slow, try again later or use the CNB mirror.
 3. The following warnings may appear while downloading and running it, because Moongazer has no digital signature:
    - The browser reports that the file is not commonly downloaded: choose **Keep** in the downloads list (Edge asks again; click **Show more** → **Keep anyway**).
    - Running setup.exe or the extracted `Moongazer.exe` shows a blue "Windows protected your PC" box: after confirming the file came from the download page above, click **More info** → **Run anyway**.
@@ -123,7 +125,7 @@ As an alternative to auto sync, you can import a Leyline file (.json) exported b
 
 ## Updating
 
-Moongazer checks for new versions and downloads them in the background. When **Restart to update** (重启更新) appears, click it to finish updating. You can also click **Check for updates** (检查更新) on the About (关于) page. After a game update, if Moongazer reports that it needs updating, update Moongazer first.
+Moongazer checks for new versions and downloads them in the background. When **Restart to update** (重启更新) appears, click it to finish updating. You can also click **Check for updates** (检查更新) on the About (关于) page. In mainland China, where GitHub downloads are often slow, set **Update source** (更新线路) under Settings › Updates to **China mirror** (国内镜像); **Test connection** (检查连接) compares the two sources' speed. After a game update, if Moongazer reports that it needs updating, update Moongazer first.
 
 If an automatic update fails, update manually. Installer: run the new setup.exe and, on the "already installed" page, choose **Do not uninstall**. Portable: quit Moongazer, then replace `Moongazer.exe` with the one from the new zip, keeping the `app-data` folder. Your data is kept either way.
 
@@ -164,7 +166,7 @@ In the folder containing the file, hold Shift, right-click an empty area and cho
 Get-FileHash .\Moongazer*
 ```
 
-Compare the Hash shown with the value starting with sha256: next to that file on the download page (the button beside it copies the value; letter case does not matter). If they match, the file is the one released. With the [GitHub CLI](https://cli.github.com) installed and signed in, you can also run `gh attestation verify file-name --repo Capybara-sea/moongazer` to confirm it was built by this repository's GitHub Actions.
+Compare the Hash shown with the value starting with sha256: next to that file on the GitHub download page (the button beside it copies the value; letter case does not matter). If they match, the file is the one released; files from the CNB mirror are checked against the same GitHub values. With the [GitHub CLI](https://cli.github.com) installed and signed in, you can also run `gh attestation verify file-name --repo Capybara-sea/moongazer` to confirm it was built by this repository's GitHub Actions.
 
 </details>
 

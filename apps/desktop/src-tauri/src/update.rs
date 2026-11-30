@@ -19,6 +19,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::portable;
+use crate::update_route::{self, Source};
 
 /// The portable zip's entry in `latest.json`.
 const PORTABLE_TARGET: &str = "windows-x86_64-portable";
@@ -104,30 +105,56 @@ fn updates_enabled(app: &AppHandle) -> bool {
         .is_some_and(|endpoints| !endpoints.is_empty())
 }
 
+/// Checks `sources` in order: one that fails or takes too long gives way to
+/// the next. The update downloads from where its latest.json came from.
 #[tauri::command]
 pub async fn check_update(
     app: AppHandle,
     mode: State<'_, portable::Mode>,
     pending: State<'_, Pending>,
+    sources: Vec<Source>,
 ) -> Result<Option<UpdateInfo>, UpdateError> {
-    let mut builder = app.updater_builder();
+    if !updates_enabled(&app) || sources.is_empty() {
+        return Err(UpdateError::Check("no update source".to_owned()));
+    }
+    let check = |err: tauri_plugin_updater::Error| UpdateError::Check(err.to_string());
+    let mut builder = app
+        .updater_builder()
+        .endpoints(
+            sources
+                .iter()
+                .map(|&source| update_route::endpoint(source))
+                .collect(),
+        )
+        .map_err(check)?
+        .timeout(update_route::CHECK_TIMEOUT);
     if mode.portable {
         builder = builder.target(PORTABLE_TARGET);
     }
-    let updater = builder
+    let mut update = builder
         .build()
-        .map_err(|err| UpdateError::Check(err.to_string()))?;
-    let update = updater
+        .map_err(check)?
         .check()
         .await
-        .map_err(|err| UpdateError::Check(err.to_string()))?;
+        .map_err(check)?;
+    // The time limit is for finding the update: a download may take far longer.
+    if let Some(update) = update.as_mut() {
+        update.timeout = None;
+    }
     let info = update.as_ref().map(|u| UpdateInfo {
         version: u.version.clone(),
         notes: u.body.clone(),
     });
+    let from = update
+        .as_ref()
+        .map(|u| update_route::source_of(&u.download_url));
     *lock(&pending.update) = update;
     *lock(&pending.package) = None;
-    tracing::info!(available = info.is_some(), "update check finished");
+    tracing::info!(
+        available = info.is_some(),
+        from = ?from,
+        "update check finished"
+    );
     Ok(info)
 }
 

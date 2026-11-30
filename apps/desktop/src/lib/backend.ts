@@ -31,6 +31,17 @@ export type AppInfo = {
   testBuild: boolean
 }
 export type UpdateInfo = { version: string; notes: string | null }
+/** Where updates come from: GitHub, or the CNB mirror for mainland China. */
+export const UPDATE_SOURCES = ["github", "cnb"] as const
+export type UpdateSource = (typeof UPDATE_SOURCES)[number]
+/** How a source answered the connection test; speed in bytes a second. */
+export type SourceProbe = {
+  source: UpdateSource
+  version: string | null
+  millis: number | null
+  speed: number | null
+  error: string | null
+}
 export type UpdateProgress = { downloaded: number; total: number | null }
 
 export type Summary = {
@@ -258,8 +269,33 @@ export async function getAppInfo() {
   return parseAppInfo(await call("app_info"))
 }
 
-export async function checkUpdate() {
-  return parseUpdate(await call("check_update"))
+/** Checks `sources` in order: one that fails gives way to the next. */
+export async function checkUpdate(sources: readonly UpdateSource[]) {
+  return parseUpdate(await call("check_update", { sources }))
+}
+
+export function parseProbes(value: unknown): SourceProbe[] {
+  const isSource = (v: unknown): v is UpdateSource => UPDATE_SOURCES.some(s => s === v)
+  if (
+    Array.isArray(value) &&
+    value.every(
+      p =>
+        isRecord(p) &&
+        isSource(p.source) &&
+        isNullableString(p.version) &&
+        isNullableNumber(p.millis) &&
+        isNullableNumber(p.speed) &&
+        isNullableString(p.error),
+    )
+  ) {
+    return value as SourceProbe[]
+  }
+  throw protocolError("update source test")
+}
+
+/** Reads each source's latest version and the start of its installer, both at once. */
+export async function probeUpdateSources() {
+  return parseProbes(await call("probe_update_sources"))
 }
 
 export async function downloadUpdate() {

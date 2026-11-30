@@ -848,6 +848,21 @@ export const en: Text = {
     notify: "Send system notifications in the background",
     notifyHint:
       "While Moongazer is running and its window is minimized, in the tray or covered by the game, reminders and messages such as a lost auto sync connection are also sent as Windows notifications. Click a notification as it pops up to return to Moongazer.",
+    update: "Updates",
+    updateRoute: "Update source",
+    updateRouteHint:
+      "Where new versions are checked and downloaded from. Automatic tries the mirror in China first with the Chinese interface and GitHub first with the English one, and switches when one is not reachable.",
+    updateRoutes: { auto: "Automatic", github: "GitHub", cnb: "China mirror" },
+    probe: "Test connection",
+    probeHint:
+      "Reads the newest version from each source and downloads the first 1 MB of the installer to estimate the speed.",
+    probeButton: "Test",
+    probing: "Testing…",
+    probeOk: (name: string, version: string, ms: string, speed: string) =>
+      `${name}: reachable, newest version ${version}, answered in ${ms} ms, about ${speed}`,
+    probeNoDownload: (name: string, version: string, error: string) =>
+      `${name}: newest version ${version} read, but the download failed: ${error}`,
+    probeFailed: (name: string, error: string) => `${name}: not reachable: ${error}`,
     data: "Data",
     dataDir: "Data location",
     dataDirHint:

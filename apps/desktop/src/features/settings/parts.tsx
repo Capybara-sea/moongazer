@@ -45,6 +45,8 @@ type SegmentsProps<T extends string> = {
   options: readonly { value: T; label: string }[]
   /** `from` is the picked button's bounding box. */
   onPick: (value: T, from: DOMRect) => void
+  /** Under the label. */
+  hint?: string
   /** Under the label; the options are disabled when given. */
   disabledHint?: string
 }
@@ -55,13 +57,16 @@ export function Segments<T extends string>({
   value,
   options,
   onPick,
+  hint,
   disabledHint,
 }: SegmentsProps<T>) {
   return (
     <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="font-medium text-sm">{label}</span>
-        {disabledHint && <span className="text-[12px] text-muted">{disabledHint}</span>}
+        {(disabledHint ?? hint) && (
+          <span className="text-[12px] text-muted">{disabledHint ?? hint}</span>
+        )}
       </div>
       <Segmented
         label={label}

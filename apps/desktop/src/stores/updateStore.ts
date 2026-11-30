@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import { text } from "@/i18n"
+import { type Lang, lang, text } from "@/i18n"
 import {
   type AppInfo,
   checkUpdate,
@@ -13,6 +13,7 @@ import {
   toBackendError,
   type UpdateInfo,
   type UpdateProgress,
+  type UpdateSource,
 } from "@/lib/backend"
 import { readStored, writeStored } from "@/lib/storage"
 import { useRestartStore } from "@/stores/restartStore"
@@ -43,11 +44,29 @@ type UpdateState = {
   failed: "check" | "download" | "install" | null
   error: string | null
   autoCheck: boolean
+  route: UpdateRoute
   load: () => Promise<void>
   check: (manual?: boolean) => Promise<void>
   download: () => Promise<void>
   install: () => Promise<void>
   setAutoCheck: (on: boolean) => void
+  setRoute: (route: UpdateRoute) => void
+}
+
+/** Which source to update from: auto takes both, nearer first by the interface language. */
+export const UPDATE_ROUTES = ["auto", "github", "cnb"] as const
+export type UpdateRoute = (typeof UPDATE_ROUTES)[number]
+const ROUTE_KEY = "moongazer:update:route"
+
+/** The sources to check, in order: on auto, the mirror first for the Chinese interface. */
+export function sourcesFor(route: UpdateRoute, language: Lang): UpdateSource[] {
+  if (route !== "auto") return [route]
+  return language === "zh" ? ["cnb", "github"] : ["github", "cnb"]
+}
+
+function readRoute(): UpdateRoute {
+  const stored = readStored(ROUTE_KEY)
+  return UPDATE_ROUTES.find(route => route === stored) ?? "auto"
 }
 
 const AUTO_CHECK_KEY = "moongazer:update:autoCheck"
@@ -77,6 +96,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
   failed: null,
   error: null,
   autoCheck: readStored(AUTO_CHECK_KEY) !== "off",
+  route: readRoute(),
 
   async load() {
     try {
@@ -94,7 +114,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
     if (["checking", "downloading", "ready", "restarting"].includes(before)) return
     set({ status: "checking", failed: null, error: null })
     try {
-      const update = await checkUpdate()
+      const update = await checkUpdate(sourcesFor(get().route, lang))
       if (!update) {
         set({ update: null, status: "upToDate" })
         return
@@ -139,6 +159,11 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
     await useRestartStore
       .getState()
       .ask({ title: updateTitle, body: [updateBody], run: put }, false)
+  },
+
+  setRoute(route) {
+    writeStored(ROUTE_KEY, route)
+    set({ route })
   },
 
   setAutoCheck(on) {

@@ -24,11 +24,6 @@ function announceReviews(snapshots: Snapshot[] | null) {
   }
 }
 
-/** A head row that came while the window was hidden was not read; it is once the window shows. */
-function readWhenShown() {
-  if (!document.hidden) useAccountStore.getState().loadSkipped()
-}
-
 /**
  * Takes auto sync's events: the status and the changes for the panel, a
  * message when something goes wrong, the history read again after a save,
@@ -58,7 +53,6 @@ export function SyncEvents() {
       }),
       onSnapshotHead(head => useSnapshotStore.getState().setHead(head)),
     ]
-    document.addEventListener("visibilitychange", readWhenShown)
     // The history may have been read before this subscribed.
     announceReviews(useSnapshotStore.getState().snapshots)
     const unsubscribe = useSnapshotStore.subscribe((state, previous) => {
@@ -66,7 +60,6 @@ export function SyncEvents() {
     })
     return () => {
       unsubscribe()
-      document.removeEventListener("visibilitychange", readWhenShown)
       for (const unlisten of listening) void unlisten.then(stop => stop())
     }
   }, [])

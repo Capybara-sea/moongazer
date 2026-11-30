@@ -33,6 +33,21 @@ pub fn show_main(app: &AppHandle) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        set_page_shown(app, true);
+    }
+}
+
+/// Whether the page was last told that the main window shows.
+static PAGE_SHOWN: AtomicBool = AtomicBool::new(true);
+
+/// Tells the page whether the main window shows, once per change: minimized
+/// or in the tray it stops drawing, and `document.hidden` turns true.
+fn set_page_shown(app: &AppHandle, shown: bool) {
+    if PAGE_SHOWN.swap(shown, Ordering::Relaxed) == shown {
+        return;
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        crate::win::set_webview_visible(&window, shown);
     }
 }
 
@@ -192,6 +207,12 @@ pub fn set_close_quits(quits: bool) {
 /// Closing the main window hides it instead: the app keeps reminding from the
 /// tray until it is quit there. Set to quit, it quits as the tray's Quit does.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
+    if let WindowEvent::Resized(_) = event
+        && window.label() == "main"
+        && let Ok(minimized) = window.is_minimized()
+    {
+        set_page_shown(window.app_handle(), !minimized);
+    }
     if let WindowEvent::CloseRequested { api, .. } = event
         && window.label() == "main"
     {
@@ -203,6 +224,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         if let Err(err) = window.hide() {
             tracing::warn!(%err, "could not hide the window");
         }
+        set_page_shown(window.app_handle(), false);
         if let Err(err) = window.emit(HIDDEN_EVENT, ()) {
             tracing::warn!(%err, "could not tell the page the window was hidden");
         }

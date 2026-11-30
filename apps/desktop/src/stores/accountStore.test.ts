@@ -234,13 +234,11 @@ describe("the account the pages show", () => {
   const state = () => useAccountStore.getState()
 
   beforeEach(() => {
-    vi.stubGlobal("document", { hidden: false })
     vi.mocked(getSnapshotExport).mockImplementation(async () => ({}))
     reset()
   })
 
   afterEach(() => {
-    vi.unstubAllGlobals()
     vi.mocked(getSnapshotExport).mockImplementation(async () => null)
   })
 
@@ -371,29 +369,5 @@ describe("the chosen account across restarts", () => {
     expect(stored.get("moongazer:accounts:selected")).toBe("1")
     fresh.getState().selectAccount(null)
     expect(stored.get("moongazer:accounts:selected")).toBe("")
-  })
-})
-
-describe("loadSkipped", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it("reads the head rows a hidden window skipped that are still listed", async () => {
-    vi.mocked(getSnapshotExport).mockClear()
-    vi.stubGlobal("document", { hidden: true })
-    reset()
-    useAccountStore.setState({ selectedId: login.id })
-    useSnapshotStore.setState({ snapshots: list })
-    await useAccountStore.getState().load(latest.id)
-    await useAccountStore.getState().load(replaced.id)
-    expect(useAccountStore.getState().entries[latest.id]).toBeUndefined()
-
-    vi.stubGlobal("document", { hidden: false })
-    useAccountStore.getState().loadSkipped()
-    await vi.waitFor(() =>
-      expect(useAccountStore.getState().entries[latest.id]).toEqual({ status: "summaryOnly" }),
-    )
-    expect(getSnapshotExport).not.toHaveBeenCalledWith(replaced.id)
   })
 })

@@ -12,6 +12,22 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     IDYES, MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_YESNO, MESSAGEBOX_STYLE, MessageBoxW,
 };
 
+/// Tells WebView2 whether the window shows. Minimizing or hiding the window
+/// does not: the page kept drawing every frame and never saw itself hidden.
+/// Told it is hidden, it stops drawing and its timers slow down.
+pub fn set_webview_visible(window: &tauri::WebviewWindow, visible: bool) {
+    let sent = window.with_webview(move |webview| {
+        // SAFETY: the controller is a live COM pointer that wry hands out on
+        // the thread it belongs to, which is where this runs.
+        if let Err(err) = unsafe { webview.controller().SetIsVisible(visible) } {
+            tracing::warn!(%err, "could not tell the webview whether it shows");
+        }
+    });
+    if let Err(err) = sent {
+        tracing::warn!(%err, "could not reach the webview");
+    }
+}
+
 /// Whether Windows shows its own UI in Chinese.
 pub fn system_is_chinese() -> bool {
     const LANG_CHINESE: u16 = 0x04;

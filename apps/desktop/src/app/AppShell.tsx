@@ -15,7 +15,7 @@ import {
   Sword,
   Users,
 } from "lucide-react"
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Activity, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { MessageCenter } from "@/features/messages/MessageCenter"
 import { SyncShade } from "@/features/sync/SyncCard"
 import { text } from "@/i18n"
@@ -53,7 +53,9 @@ function pageIndex(page: PageKey) {
 /**
  * Title bar on top, side menu on the left and the page on the right. A page
  * stays mounted after its first visit and is only hidden, so forms, progress
- * and scroll positions survive switching.
+ * and scroll positions survive switching. A hidden page is frozen: its effects
+ * stop, so neither new data nor its clocks redraw it, and it catches up when
+ * shown again.
  */
 export function AppShell({ pages }: Props) {
   const page = usePage()
@@ -117,7 +119,9 @@ export function AppShell({ pages }: Props) {
                   p.key === front ? "z-2" : "z-1",
                 )}
               >
-                {pages[p.key]}
+                <Activity mode={p.key === page || p.key === leaving ? "visible" : "hidden"}>
+                  {pages[p.key]}
+                </Activity>
               </section>
             ) : null,
           )}

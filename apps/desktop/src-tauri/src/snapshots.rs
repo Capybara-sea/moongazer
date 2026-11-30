@@ -388,9 +388,11 @@ pub async fn snapshot_export(
     storage: State<'_, Storage>,
     id: i64,
 ) -> Result<Option<String>, SnapshotError> {
-    let text = if id < 0 {
-        head_export(&storage, id)?
-    } else {
+    if id < 0 {
+        // Not logged: one comes every 15 s while playing.
+        return head_export(&storage, id);
+    }
+    let text = {
         let raw = {
             let guard = storage.lock();
             let db = guard

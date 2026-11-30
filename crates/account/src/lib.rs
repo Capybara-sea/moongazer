@@ -10,7 +10,7 @@ mod good;
 
 use std::collections::BTreeSet;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use good::{Artifact, Character, Good, Player, Substat, Talent, Weapon};
@@ -42,6 +42,31 @@ pub struct Export {
 
 pub fn parse(bytes: &[u8]) -> Result<Export, ParseError> {
     let value: Value = serde_json::from_slice(bytes).map_err(ParseError::Json)?;
+    check(&value)?;
+    let content_hash = canonical::hash(&value);
+    // Parsed again from the bytes, not from `value`, so errors keep their
+    // line and column.
+    let data: Good = serde_json::from_slice(bytes).map_err(ParseError::Json)?;
+    Ok(Export {
+        data,
+        content_hash,
+        value,
+    })
+}
+
+/// As `parse`, from a value parsed already; its errors carry no line or column.
+pub fn from_value(value: Value) -> Result<Export, ParseError> {
+    check(&value)?;
+    let content_hash = canonical::hash(&value);
+    let data = Good::deserialize(&value).map_err(ParseError::Json)?;
+    Ok(Export {
+        data,
+        content_hash,
+        value,
+    })
+}
+
+fn check(value: &Value) -> Result<(), ParseError> {
     if value.get("format").and_then(Value::as_str) != Some("GOOD") {
         return Err(ParseError::NotGood);
     }
@@ -54,15 +79,7 @@ pub fn parse(bytes: &[u8]) -> Result<Export, ParseError> {
     if value.get("leyline").is_none() && value.get("gi_player").is_none() {
         return Err(ParseError::NotLeyline);
     }
-    let content_hash = canonical::hash(&value);
-    // Parsed again from the bytes, not from `value`, so errors keep their
-    // line and column.
-    let data: Good = serde_json::from_slice(bytes).map_err(ParseError::Json)?;
-    Ok(Export {
-        data,
-        content_hash,
-        value,
-    })
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]

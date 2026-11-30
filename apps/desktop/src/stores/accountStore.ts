@@ -59,19 +59,16 @@ type AccountState = {
   selectAccount: (token: number | null) => void
   /** A login settled: the pages go to its account, or follow until its first snapshot is listed. */
   selectLogin: (uid: number | null) => void
-  load: (id: number) => Promise<void>
   /**
-   * Reads what was left while the window was hidden: the current snapshot's
-   * export and the head rows asked for meanwhile that are still listed.
+   * Reads a snapshot's export once. The head row that comes every 15 s while
+   * playing is read with the window hidden too: the reminders go by it.
    */
-  loadSkipped: () => void
+  load: (id: number) => Promise<void>
 }
 
 /** Holds a token only, never a UID or a nickname. */
 const ACCOUNT_KEY = "moongazer:accounts:selected"
 
-/** Head rows asked for while the window was hidden. */
-const skipped = new Set<number>()
 /** The list the accounts were last grouped from. */
 let grouped: readonly Snapshot[] | null = null
 const NONE: Snapshot[] = []
@@ -111,12 +108,6 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
   async load(id) {
     if (get().entries[id]) return
-    // A head row comes every 15 s while playing; a hidden window reads the
-    // ones asked for when it shows again.
-    if (isHeadId(id) && document.hidden) {
-      skipped.add(id)
-      return
-    }
     // Not put back once dropped meanwhile: the row is no longer listed.
     const put = (entry: AccountEntry) =>
       set(s => (s.entries[id] ? { entries: { ...s.entries, [id]: entry } } : s))
@@ -133,17 +124,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
     }
     follow()
   },
-
-  loadSkipped() {
-    const listed = new Set(useSnapshotStore.getState().snapshots?.map(s => s.id))
-    const ids = [...skipped].filter(id => listed.has(id))
-    skipped.clear()
-    follow()
-    for (const id of ids) void get().load(id)
-  },
 }))
-
-const isHeadId = (id: number) => id < 0
 /** Whether the pages can show `snapshot`: its export is read, or not kept. */
 function isSettled(snapshot: Snapshot, entries: Entries) {
   const entry = entries[snapshot.id]

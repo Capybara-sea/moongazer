@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- While minimized or in the tray the window is no longer drawn, pages you have left no longer redraw
+  as new data comes in, and auto sync takes less of the computer during play.
+
 ### Fixed
 
 - Achievements: a hidden achievement that is in the game's data but cannot be got is no longer

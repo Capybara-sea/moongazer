@@ -381,6 +381,8 @@ struct Supervisor {
     compatible: bool,
     game: Option<Game>,
     next_scan: Instant,
+    /// The system's process list, read into the same buffer every scan.
+    processes: Vec<u64>,
     key: Option<KeyReport>,
     /// When the key situation last changed.
     key_since: Instant,
@@ -418,6 +420,7 @@ impl Supervisor {
             lost_server: None,
             game: None,
             next_scan: Instant::now(),
+            processes: Vec::new(),
             key: None,
             key_since: Instant::now(),
             connection_at: None,
@@ -773,11 +776,10 @@ impl Supervisor {
 
     /// A settled login's first export: saved as its login snapshot, it starts
     /// the session the login's batches go to.
-    fn on_settled(&mut self, mut exported: Exported) {
+    fn on_settled(&mut self, exported: Exported) {
         self.end_chain();
         let mut carry = self.carry_for(exported.account.uid);
-        exported.json = carry::fill_text(std::mem::take(&mut exported.json), &carry);
-        let Some((export, json)) = self.take(exported) else {
+        let Some((export, json)) = parse(self.take(exported), &carry) else {
             return;
         };
         carry.extend(carry::held(&export.value));
@@ -821,8 +823,7 @@ impl Supervisor {
         let Some(chain) = &mut self.chain else {
             return;
         };
-        exported.json = carry::fill_text(std::mem::take(&mut exported.json), &chain.carry);
-        let Some(export) = parse(&exported.json) else {
+        let Some((export, json)) = parse(std::mem::take(&mut exported.json), &chain.carry) else {
             return;
         };
         chain.carry.extend(carry::held(&export.value));
@@ -842,7 +843,7 @@ impl Supervisor {
         let unsaved = match self.append(at, &export, &changes) {
             Appended::Stored(batch) => {
                 let storage = self.app.state::<snapshots::Storage>();
-                if let Some(head) = storage.set_live(batch, exported.json) {
+                if let Some(head) = storage.set_live(batch, json) {
                     let _ = self.app.emit(HEAD_EVENT, head);
                 }
                 true
@@ -850,7 +851,7 @@ impl Supervisor {
             Appended::Gone => {
                 // This export starts a new session in its place.
                 self.app.state::<snapshots::Storage>().clear_live();
-                let saved = self.save_snapshot(&export, &exported.json, Some(Session::New));
+                let saved = self.save_snapshot(&export, &json, Some(Session::New));
                 if let Some(chain) = &mut self.chain {
                     chain.session = saved.as_ref().and_then(|saved| saved.session);
                     chain.failed = false;
@@ -876,11 +877,11 @@ impl Supervisor {
     /// With `only_if_changed`, nothing is saved when nothing changed since
     /// the last snapshot.
     fn store(&mut self, mut exported: Exported, only_if_changed: bool) {
-        if let Some(chain) = &self.chain {
-            exported.json = carry::fill_text(std::mem::take(&mut exported.json), &chain.carry);
-        }
         let mut causes = std::mem::take(&mut exported.causes);
-        let Some((export, json)) = self.take(exported) else {
+        let json = self.take(exported);
+        let none = Carry::new();
+        let carry = self.chain.as_ref().map_or(&none, |chain| &chain.carry);
+        let Some((export, json)) = parse(json, carry) else {
             return;
         };
         if let Some(chain) = &mut self.chain {
@@ -936,21 +937,28 @@ impl Supervisor {
         }
     }
 
-    /// A whole export's account and what it left out go to the panel. The
-    /// export parsed, and its text.
-    fn take(&mut self, exported: Exported) -> Option<(Export, String)> {
+    /// A whole export's account and what it left out go to the panel; its text.
+    fn take(&mut self, exported: Exported) -> String {
         if exported.account.uid.is_some() {
             self.status.account = Some(exported.account);
         }
         match exported.left_out {
-            Some(left_out) => self.status.problem = Some(Problem::DataOutdated { left_out }),
+            Some(left_out) => {
+                // Reasons and counts only, once per change. Entities the game
+                // data does not know mean the pack is older than the game.
+                if !matches!(&self.status.problem, Some(Problem::DataOutdated { left_out: was }) if *was == left_out)
+                {
+                    tracing::warn!(left_out = %left_out, "the export left entities out");
+                }
+                self.status.problem = Some(Problem::DataOutdated { left_out });
+            }
             None => {
                 if matches!(self.status.problem, Some(Problem::DataOutdated { .. })) {
                     self.status.problem = None;
                 }
             }
         }
-        Some((parse(&exported.json)?, exported.json))
+        exported.json
     }
 
     /// Saves an export as a snapshot of `session`; `None` when that failed.
@@ -1069,7 +1077,7 @@ impl Supervisor {
     }
 
     fn scan_game(&mut self) {
-        let found = crate::win::capture::find_process(&GAME_PROCESSES);
+        let found = crate::win::capture::find_process(&GAME_PROCESSES, &mut self.processes);
         match (&self.game, found) {
             (None, Some(found)) => {
                 self.game = Some(Game {
@@ -1251,12 +1259,20 @@ impl Supervisor {
 
 /// Parses one of auto sync's own exports, which always parse. Should one
 /// not, the reason is not logged: it can quote a value.
-fn parse(json: &str) -> Option<Export> {
-    let export = account::parse(json.as_bytes()).ok();
-    if export.is_none() {
+/// The export with the records it lacks put in from `carry`, parsed once,
+/// and its text.
+fn parse(json: String, carry: &Carry) -> Option<(Export, String)> {
+    let parsed = carry::parse_filled(json, carry)
+        .and_then(|(value, json)| Some((account::from_value(value).ok()?, json)));
+    if parsed.is_none() {
         tracing::error!("the export did not parse");
     }
-    export
+    parsed
+}
+
+/// Whether the game runs, by its process name.
+pub fn game_running() -> bool {
+    crate::win::capture::find_process(&GAME_PROCESSES, &mut Vec::new()).is_some()
 }
 
 /// When an export was read: its own timestamp, which auto sync's all have.

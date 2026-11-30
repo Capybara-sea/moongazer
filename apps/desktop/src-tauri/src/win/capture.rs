@@ -214,10 +214,11 @@ pub struct Running {
     pub started_ms: Option<u64>,
 }
 
-/// The first running process named one of `names` (case-insensitive), read
-/// from the system's process list: no process is opened.
-pub fn find_process(names: &[&str]) -> Option<Running> {
-    let list = process_list()?;
+/// The first running process named one of the ASCII `names`
+/// (case-insensitive), read from the system's process list: no process is
+/// opened. `list` holds the list (some 1 MB), kept to be read into again.
+pub fn find_process(names: &[&str], list: &mut Vec<u64>) -> Option<Running> {
+    read_process_list(list)?;
     let bytes = list.len() * size_of::<u64>();
     let mut offset = 0;
     while offset + size_of::<SYSTEM_PROCESS_INFORMATION>() <= bytes {
@@ -235,11 +236,7 @@ pub fn find_process(names: &[&str]) -> Option<Running> {
             // SAFETY: the name is `Length` bytes of UTF-16 inside `list`.
             let units =
                 unsafe { std::slice::from_raw_parts(image.Buffer, usize::from(image.Length) / 2) };
-            let name = String::from_utf16_lossy(units);
-            if let Some(found) = names
-                .iter()
-                .find(|wanted| wanted.eq_ignore_ascii_case(&name))
-            {
+            if let Some(found) = names.iter().find(|wanted| same_name(units, wanted)) {
                 return Some(Running {
                     name: (*found).to_owned(),
                     started_ms: started_ms(entry),
@@ -254,10 +251,20 @@ pub fn find_process(names: &[&str]) -> Option<Running> {
     None
 }
 
-/// What `NtQuerySystemInformation` lists for every process, in `u64`s so the
-/// entries are aligned.
-fn process_list() -> Option<Vec<u64>> {
-    let mut list = vec![0_u64; 128 * 1024];
+/// Whether `units` (UTF-16) spell the ASCII `name`, case aside.
+fn same_name(units: &[u16], name: &str) -> bool {
+    units.len() == name.len()
+        && units.iter().zip(name.bytes()).all(|(&unit, byte)| {
+            u8::try_from(unit).is_ok_and(|unit| unit.eq_ignore_ascii_case(&byte))
+        })
+}
+
+/// Reads what `NtQuerySystemInformation` lists for every process into
+/// `list`, in `u64`s so the entries are aligned.
+fn read_process_list(list: &mut Vec<u64>) -> Option<()> {
+    if list.is_empty() {
+        list.resize(128 * 1024, 0);
+    }
     // The list can grow between asking its size and reading it.
     for _ in 0..4 {
         let bytes = u32::try_from(list.len() * size_of::<u64>()).ok()?;
@@ -272,7 +279,7 @@ fn process_list() -> Option<Vec<u64>> {
             )
         };
         if status != STATUS_INFO_LENGTH_MISMATCH {
-            return (status >= 0).then_some(list);
+            return (status >= 0).then_some(());
         }
         list.resize((needed as usize).div_ceil(size_of::<u64>()) + 16 * 1024, 0);
     }
@@ -298,7 +305,7 @@ mod tests {
     fn finds_this_process_and_when_it_started() {
         let exe = std::env::current_exe().unwrap();
         let name = exe.file_name().unwrap().to_str().unwrap().to_uppercase();
-        let found = super::find_process(&["no-such-process.exe", &name]).unwrap();
+        let found = super::find_process(&["no-such-process.exe", &name], &mut Vec::new()).unwrap();
         assert_eq!(found.name, name);
         let started = found.started_ms.unwrap();
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();

@@ -466,6 +466,53 @@ fn a_v3_database_upgrades_empty_or_with_rows_outside_any_session() {
     }
 }
 
+#[test]
+fn a_v6_database_keeps_its_rows_and_exports_and_never_reuses_a_deleted_id() {
+    let dir = TempDir::new("v6");
+    let path = dir.0.join("moongazer.db");
+    let mut db = Db {
+        conn: old_database(&path, 6),
+    };
+    let first = export_text(1000, 1, 1);
+    let login = saved(import_into(
+        &mut db,
+        &first,
+        Check::Mark,
+        Some(Session::New),
+    ));
+    let plain = saved(import_into(
+        &mut db,
+        &export_text(2000, 2, 1),
+        Check::Mark,
+        None,
+    ));
+    let newest = saved(import_into(
+        &mut db,
+        &export_text(3000, 3, 1),
+        Check::Mark,
+        None,
+    ));
+    db.delete(newest.id).unwrap();
+    drop(db);
+
+    let mut db = Db::open(&path).unwrap();
+    let rows: Vec<_> = db
+        .list()
+        .unwrap()
+        .iter()
+        .map(|s| (s.id, s.session))
+        .collect();
+    assert_eq!(rows, [(plain.id, None), (login.id, Some(login.id))]);
+    assert_eq!(db.raw(login.id).unwrap().unwrap(), first.as_bytes());
+    let next = saved(import_into(
+        &mut db,
+        &export_text(4000, 4, 1),
+        Check::Mark,
+        None,
+    ));
+    assert!(next.id > newest.id);
+}
+
 /// The changes from export `old` to `new`, as auto sync stores them.
 fn changes(old: &str, new: &str) -> Vec<u8> {
     let value = |text: &str| account::parse(text.as_bytes()).unwrap().value;

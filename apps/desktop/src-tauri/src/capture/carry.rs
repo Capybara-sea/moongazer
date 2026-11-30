@@ -60,19 +60,16 @@ pub fn fill(export: &mut Value, carry: &Carry) -> bool {
     filled
 }
 
-/// `json` with the records it lacks put in from `carry`; as it was when it
-/// lacks none or does not parse.
-pub fn fill_text(json: String, carry: &Carry) -> String {
-    if carry.is_empty() {
-        return json;
-    }
-    let Ok(mut export) = serde_json::from_str::<Value>(&json) else {
-        return json;
-    };
+/// `json` parsed with the records it lacks put in from `carry`, and its text:
+/// written out again only when something was put in. `None` when it does not
+/// parse.
+pub fn parse_filled(json: String, carry: &Carry) -> Option<(Value, String)> {
+    let mut export = serde_json::from_str::<Value>(&json).ok()?;
     if !fill(&mut export, carry) {
-        return json;
+        return Some((export, json));
     }
-    serde_json::to_string(&export).unwrap_or(json)
+    let json = serde_json::to_string(&export).ok()?;
+    Some((export, json))
 }
 
 #[cfg(test)]
@@ -142,12 +139,11 @@ mod tests {
     fn text_stays_as_it_was_without_anything_to_put_in() {
         let carry = held(&json!({ "gi_endgame": { "stygian": { "records": [] } } }));
         let full = r#"{"gi_endgame":{"stygian":{"records":[5]}}}"#.to_owned();
-        assert_eq!(fill_text(full.clone(), &carry), full);
-        assert_eq!(fill_text("not json".to_owned(), &carry), "not json");
-        let filled = fill_text(r#"{"gi_endgame":{}}"#.to_owned(), &carry);
-        assert_eq!(
-            serde_json::from_str::<Value>(&filled).unwrap(),
-            json!({ "gi_endgame": { "stygian": { "records": [] } } })
-        );
+        assert_eq!(parse_filled(full.clone(), &carry).unwrap().1, full);
+        assert!(parse_filled("not json".to_owned(), &carry).is_none());
+        let (value, filled) = parse_filled(r#"{"gi_endgame":{}}"#.to_owned(), &carry).unwrap();
+        let expected = json!({ "gi_endgame": { "stygian": { "records": [] } } });
+        assert_eq!(serde_json::from_str::<Value>(&filled).unwrap(), expected);
+        assert_eq!(value, expected);
     }
 }

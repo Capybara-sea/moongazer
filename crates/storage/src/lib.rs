@@ -46,6 +46,7 @@ const MIGRATIONS: &[Migration] = &[
     add_sessions_and_batches,
     wishes::create_wishes,
     add_batch_causes,
+    move_exports_last,
 ];
 
 fn create_snapshots(tx: &Transaction<'_>) -> Result<()> {
@@ -201,6 +202,55 @@ fn add_batch_causes(tx: &Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
+/// Snapshots are rebuilt with the export last, and indexed by session: a
+/// column after a kept export is read by walking the export's overflow pages
+/// (about 40), and every batch of auto sync looks up its session's snapshots.
+/// The id sequence carries over, so a deleted newest id still goes unused.
+fn move_exports_last(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "
+        CREATE TABLE snapshots_v7 (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            taken_at INTEGER NOT NULL,
+            imported_at INTEGER NOT NULL,
+            format TEXT NOT NULL,
+            source TEXT NOT NULL,
+            uid INTEGER,
+            content_hash BLOB NOT NULL UNIQUE,
+            characters INTEGER NOT NULL,
+            weapons INTEGER NOT NULL,
+            artifacts INTEGER NOT NULL,
+            materials INTEGER NOT NULL,
+            mora INTEGER,
+            primogems INTEGER,
+            artifacts_4 INTEGER,
+            artifacts_3 INTEGER,
+            essence INTEGER,
+            review INTEGER NOT NULL DEFAULT 0,
+            -- Auto sync: the session's login snapshot id; NULL for imports.
+            session INTEGER,
+            -- The export, deflated; NULL once dropped.
+            raw BLOB
+        );
+        INSERT INTO snapshots_v7 (id, taken_at, imported_at, format, source, uid, content_hash,
+            characters, weapons, artifacts, materials, mora, primogems, artifacts_4,
+            artifacts_3, essence, review, session, raw)
+        SELECT id, taken_at, imported_at, format, source, uid, content_hash, characters,
+            weapons, artifacts, materials, mora, primogems, artifacts_4, artifacts_3, essence,
+            review, session, raw
+        FROM snapshots;
+        DELETE FROM sqlite_sequence WHERE name = 'snapshots_v7';
+        INSERT INTO sqlite_sequence (name, seq)
+            SELECT 'snapshots_v7', seq FROM sqlite_sequence WHERE name = 'snapshots';
+        DROP TABLE snapshots;
+        ALTER TABLE snapshots_v7 RENAME TO snapshots;
+        CREATE INDEX snapshots_taken_at ON snapshots (taken_at);
+        CREATE INDEX snapshots_session ON snapshots (session, taken_at);
+        ",
+    )?;
+    Ok(())
+}
+
 const COLUMNS: &str = "id, taken_at, imported_at, source, uid, characters, weapons, artifacts, \
                        artifacts_4, artifacts_3, materials, mora, primogems, essence, \
                        raw IS NOT NULL, review, session";
@@ -323,6 +373,9 @@ impl Db {
         conn.busy_timeout(Duration::from_secs(5))?;
         // The pragma answers with the mode, which stays "memory" in memory.
         let _mode: String = conn.query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))?;
+        // With WAL a commit need not wait for the disk: a power cut can lose
+        // the last few, never the file. Auto sync commits every 15 s in play.
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
         migrate(&mut conn)?;
         Ok(Self { conn })
     }

@@ -181,6 +181,22 @@ fn a_field_of_the_wrong_type_is_reported_with_its_position() {
     assert_eq!(err.line(), 2);
 }
 
+#[test]
+fn a_parsed_value_reads_as_the_same_file_does() {
+    for text in [BARE.to_owned(), leyline(100_000_007, 1_700_000_000_000)] {
+        let from_bytes = parse_str(&text).unwrap();
+        let from_value = from_value(serde_json::from_str(&text).unwrap()).unwrap();
+        assert_eq!(
+            format!("{:?}", from_value.data),
+            format!("{:?}", from_bytes.data)
+        );
+        assert_eq!(from_value.content_hash, from_bytes.content_hash);
+        assert_eq!(from_value.value, from_bytes.value);
+    }
+    let wrong = serde_json::json!({ "format": "GOOD", "version": 3, "characters": [] });
+    assert!(matches!(from_value(wrong), Err(ParseError::NotLeyline)));
+}
+
 fn summary(characters: u32, weapons: u32, artifacts: u32) -> Summary {
     Summary {
         characters,

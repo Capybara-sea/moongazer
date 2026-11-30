@@ -197,16 +197,18 @@ pub fn run(
                 only_if_changed,
                 reply,
             }) => {
-                let mut exported = decoder.export(now_ms()).unwrap_or_else(|_| {
+                let mut exported = decoder.export_keyed(now_ms()).unwrap_or_else(|_| {
                     out(Output::ExportFailed);
                     None
                 });
                 let unchanged = only_if_changed
-                    && exported.as_ref().zip(handed_out.as_ref()).is_some_and(
-                        |(exported, handed_out)| {
-                            delta::diff(handed_out, &exported.keyed).is_empty()
-                        },
-                    );
+                    && exported
+                        .as_ref()
+                        .and_then(|exported| exported.keyed.as_ref())
+                        .zip(handed_out.as_ref())
+                        .is_some_and(|(keyed, handed_out)| {
+                            delta::diff(handed_out, keyed).is_empty()
+                        });
                 if unchanged {
                     let _ = reply.send(None);
                     continue;
@@ -216,7 +218,9 @@ pub fn run(
                 }
                 // Only an export that reached the supervisor counts as handed
                 // out: one it gave up waiting for was never stored.
-                let keyed = exported.as_ref().map(|exported| exported.keyed.clone());
+                let keyed = exported
+                    .as_ref()
+                    .and_then(|exported| exported.keyed.clone());
                 if reply.send(exported).is_ok() && keyed.is_some() {
                     handed_out = keyed;
                 }

@@ -41,8 +41,8 @@ export function ReminderTimer() {
 function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) {
   const latest = latestKept(group)
   const entry = useAccountStore(s => (latest ? s.entries[latest.id] : undefined))
-  // While playing a new head row comes every 15 s, and none is read while the
-  // window is hidden: the reminders keep the last account read until then.
+  // While playing a new head row comes every 15 s: the reminders keep the
+  // last account read while the next is read.
   const [source, setSource] = useState<Source | null>(null)
   if (!latest && source) setSource(null)
   if (latest && entry?.status === "ready" && entry.account !== source?.account) {

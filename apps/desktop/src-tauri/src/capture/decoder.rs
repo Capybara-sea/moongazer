@@ -16,7 +16,7 @@ use teyvatme_core::decode::{
 };
 use teyvatme_core::delta::Keyed;
 use teyvatme_core::good::Good;
-use teyvatme_core::player_data::{LoginParts, PlayerData};
+use teyvatme_core::player_data::{ExportSettings, LoginParts, PlayerData};
 use teyvatme_core::wish::hub::{WishEvent, take_wish_events};
 use teyvatme_protocol::r#gen::protos::AvatarInfo;
 use teyvatme_protocol::{
@@ -150,7 +150,8 @@ pub struct Exported {
     /// Reasons and counts (`unknown_weapon: 2`) when entities the game data
     /// does not know were left out: the capture pack is older than the game.
     pub left_out: Option<String>,
-    pub keyed: Keyed,
+    /// Only a save's, which compares it with the one before.
+    pub keyed: Option<Keyed>,
     pub account: Account,
     /// The messages applied since the last export handed out with its own.
     pub causes: Vec<Cause>,
@@ -366,16 +367,26 @@ impl Decoder {
     /// The account as a Leyline export saved at `now_ms`, or `None` until a
     /// login's characters and inventory are in.
     pub fn export(&self, now_ms: u64) -> Result<Option<Exported>> {
+        self.export_with(now_ms, false)
+    }
+
+    /// As `export`, with its keyed form.
+    pub fn export_keyed(&self, now_ms: u64) -> Result<Option<Exported>> {
+        self.export_with(now_ms, true)
+    }
+
+    fn export_with(&self, now_ms: u64, keyed: bool) -> Result<Option<Exported>> {
         if !self.player_data.holds_account() {
             return Ok(None);
         }
-        let (mut good, report, keyed) = self.player_data.live_export(now_ms);
+        // Upstream's live_export, but the keyed form only when asked: it
+        // writes out and parses the whole export once more.
+        let (mut good, report) = self
+            .player_data
+            .export_at(&ExportSettings::for_tracker(), now_ms);
+        self.player_data.sharing().strip(&mut good);
+        let keyed = keyed.then(|| self.player_data.keyed(&good));
         let left_out = (!report.is_empty()).then(|| report.summary());
-        if let Some(left_out) = &left_out {
-            // Reasons and counts only. Entities the game data does not know
-            // mean the pack is older than the game.
-            tracing::warn!(left_out = %left_out, "the export left entities out");
-        }
         good.source = SOURCE.to_owned();
         // What a tracker upload leaves out (upstream 1.18): a saved export is
         // not an upload, and upstream's own exports leave it off too.

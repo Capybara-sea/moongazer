@@ -28,7 +28,7 @@ fn write(value: &Value, out: &mut Vec<u8>) {
             entries.sort_unstable_by(|a, b| a.0.cmp(b.0));
             out.push(b'{');
             for (key, item) in entries {
-                out.extend_from_slice(Value::from(key.as_str()).to_string().as_bytes());
+                write_json(key, out);
                 out.push(b':');
                 write(item, out);
                 out.push(b',');
@@ -52,6 +52,31 @@ fn write(value: &Value, out: &mut Vec<u8>) {
             }
             out.push(b']');
         }
-        scalar => out.extend_from_slice(scalar.to_string().as_bytes()),
+        scalar => write_json(scalar, out),
+    }
+}
+
+/// As `to_string` writes it, straight into `out`: an export has tens of
+/// thousands of keys and values.
+fn write_json(value: &(impl serde::Serialize + ?Sized), out: &mut Vec<u8>) {
+    serde_json::to_writer(out, value).expect("a string or a JSON value always writes to memory");
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn the_bytes_stay_as_saved_hashes_were_made_from() {
+        let value = json!({
+            "b": [3, "x\"y", null, true, 1.5, -2, { "k": "\u{7f}é\n\u{1}" }, [2, 1]],
+            "a": { "z": 0.1, "é": "π", "": 18446744073709551615u64 }
+        });
+        assert_eq!(
+            String::from_utf8(bytes(&value)).unwrap(),
+            "{\"a\":{\"\":18446744073709551615,\"z\":0.1,\"é\":\"π\",},\"b\":[\"x\\\"y\",-2,1.5,3,[1,2,],null,true,{\"k\":\"\u{7f}é\\n\\u0001\",},],}"
+        );
     }
 }

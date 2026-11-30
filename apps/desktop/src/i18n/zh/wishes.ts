@@ -65,7 +65,7 @@ export const wishes = {
     skipped: (count: number) => `已跳过 ${n(count)} 条其他卡池（如千星奇域）或无法读取的记录`,
     gap: "导入的记录与已有记录没有重叠，中间可能缺少一段",
     notUigf: "此文件不是 UIGF 文件",
-    oldVersion: (version: string) => `暂不支持 UIGF ${version}，仅支持 v4 及以上`,
+    oldVersion: (version: string) => `暂不支持 UIGF ${version}，仅支持 v2 至 v4`,
     noGenshin: "文件中没有原神的祈愿记录",
     noMatch: "文件中的账号在望月中均不存在，未导入",
     importFailed: "导入失败",
@@ -161,7 +161,7 @@ export const wishes = {
       "读取时用游戏发来的临时密钥联网访问官方的祈愿记录接口。密钥只保存在内存中，不写入文件和日志，约一天后失效。",
     importTitle: "导入文件",
     importBody:
-      "支持 UIGF v4 文件，例如 Teyvat.me Capture 的“保存记录…”导出的文件。可以补上游戏中已查不到的早期记录。",
+      "支持 UIGF v2 至 v4 的文件，例如 Teyvat.me Capture 的“保存记录…”导出的文件。可以补上游戏中已查不到的早期记录。",
     footnote: "游戏只能查到最近约 6 个月的记录；读取或导入后，望月会一直保留。",
   },
   autoReadSwitch: "自动读取祈愿记录",

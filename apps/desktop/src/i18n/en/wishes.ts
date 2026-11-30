@@ -78,7 +78,7 @@ export const wishes: Text["wishes"] = {
       `Skipped ${counted(count, "record")} of other banners (such as Miliastra Wonderland) or that could not be read`,
     gap: "The imported records do not overlap the ones kept; some in between may be missing",
     notUigf: "This is not a UIGF file",
-    oldVersion: (version: string) => `UIGF ${version} is not supported; only v4 and later`,
+    oldVersion: (version: string) => `UIGF ${version} is not supported; only v2 to v4 are`,
     noGenshin: "The file has no Genshin Impact wish history",
     noMatch: "None of the file's accounts is in Moongazer; nothing was imported",
     importFailed: "Import failed",
@@ -178,7 +178,7 @@ export const wishes: Text["wishes"] = {
       "Reading uses the temporary key the game sends to reach the official wish history service online. The key stays in memory only, is never written to files or logs, and expires after about a day.",
     importTitle: "Import a file",
     importBody:
-      'UIGF v4 files are supported, such as those saved with "Save records…" in Teyvat.me Capture. They can add records older than the game still shows.',
+      'UIGF v2 to v4 files are supported, such as those saved with "Save records…" in Teyvat.me Capture. They can add records older than the game still shows.',
     footnote:
       "The game shows only about the last 6 months; once read or imported, Moongazer keeps them.",
   },

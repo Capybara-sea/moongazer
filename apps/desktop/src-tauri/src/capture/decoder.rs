@@ -441,6 +441,7 @@ mod tests {
             data_id: String::new(),
             commission_cities: HashMap::new(),
             commission_rewards: Vec::new(),
+            item_names_chs: Default::default(),
         });
         let fed = decoder.feed(vec![0; 64], 0);
         assert!(!fed.data && !fed.connection && !fed.one_way);

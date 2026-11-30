@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! The wish history page's commands: the stored records, UIGF files in and
-//! out (<https://uigf.org>, version 4), and auto sync's reading of the game's
-//! history (`capture::wishes`).
+//! The wish history page's commands: the stored records, UIGF files in
+//! (<https://uigf.org>, versions 2 to 4) and out (version 4), and auto sync's
+//! reading of the game's history (`capture::wishes`).
 
 use std::collections::HashMap;
 
@@ -26,7 +26,7 @@ pub enum WishFileError {
     NotJson,
     /// JSON, but not a UIGF file.
     NotUigf,
-    /// A UIGF file older than version 4, which this does not read.
+    /// A UIGF file of a version this does not read: before 2, or after 4.
     OldVersion(String),
     Storage(String),
     Save(String),
@@ -228,9 +228,23 @@ struct FileWishes {
 fn parse(text: &str) -> Result<Vec<FileWishes>, WishFileError> {
     let root: Value = serde_json::from_str(text).map_err(|_| WishFileError::NotJson)?;
     let info = root.get("info").ok_or(WishFileError::NotUigf)?;
-    // Version 3 and before named it `uigf_version` and had one account.
+    // Versions 2 and 3 named it `uigf_version` and had one account, its
+    // records at the top.
     if let Some(old) = info.get("uigf_version") {
-        return Err(WishFileError::OldVersion(text_of(old).unwrap_or_default()));
+        let version = text_of(old).unwrap_or_default();
+        if !version.starts_with("v2") && !version.starts_with("v3") {
+            return Err(WishFileError::OldVersion(version));
+        }
+        let uid = info
+            .get("uid")
+            .and_then(number_of)
+            .ok_or(WishFileError::NotUigf)?;
+        // Version 3 names the times' UTC offset; version 2's are the server's.
+        let zone = info
+            .get("region_time_zone")
+            .and_then(Value::as_i64)
+            .unwrap_or_else(|| timezone(uid));
+        return Ok(vec![account(uid, zone, root.get("list"))?]);
     }
     let version = info.get("version").and_then(text_of).unwrap_or_default();
     if !version.starts_with("v4") {
@@ -247,24 +261,28 @@ fn parse(text: &str) -> Result<Vec<FileWishes>, WishFileError> {
     let accounts = accounts.as_array().ok_or(WishFileError::NotUigf)?;
     accounts
         .iter()
-        .map(|account| {
-            let uid = account
+        .map(|entry| {
+            let uid = entry
                 .get("uid")
                 .and_then(number_of)
                 .ok_or(WishFileError::NotUigf)?;
-            let timezone = account.get("timezone").and_then(Value::as_i64).unwrap_or(8);
-            let list = account
-                .get("list")
-                .and_then(Value::as_array)
-                .ok_or(WishFileError::NotUigf)?;
-            let wishes: Vec<Wish> = list.iter().filter_map(|r| record(r, timezone)).collect();
-            Ok(FileWishes {
-                uid,
-                skipped: list.len() - wishes.len(),
-                wishes,
-            })
+            let zone = entry.get("timezone").and_then(Value::as_i64).unwrap_or(8);
+            account(uid, zone, entry.get("list"))
         })
         .collect()
+}
+
+/// An account's records, their times at UTC+`zone` hours.
+fn account(uid: u64, zone: i64, list: Option<&Value>) -> Result<FileWishes, WishFileError> {
+    let list = list
+        .and_then(Value::as_array)
+        .ok_or(WishFileError::NotUigf)?;
+    let wishes: Vec<Wish> = list.iter().filter_map(|r| record(r, zone)).collect();
+    Ok(FileWishes {
+        uid,
+        skipped: list.len() - wishes.len(),
+        wishes,
+    })
 }
 
 /// A record as stored; `None` for another banner's or one that cannot be read.
@@ -454,8 +472,48 @@ mod tests {
     fn older_and_other_files_are_told_apart() {
         assert!(matches!(parse("not json"), Err(WishFileError::NotJson)));
         assert!(matches!(parse("{}"), Err(WishFileError::NotUigf)));
-        let v3 = r#"{ "info": { "uid": "1", "uigf_version": "v3.0" }, "list": [] }"#;
-        assert!(matches!(parse(v3), Err(WishFileError::OldVersion(v)) if v == "v3.0"));
+        let v1 = r#"{ "info": { "uid": "1", "uigf_version": "v1.0" }, "list": [] }"#;
+        assert!(matches!(parse(v1), Err(WishFileError::OldVersion(v)) if v == "v1.0"));
+        let no_uid = r#"{ "info": { "uigf_version": "v2.2" }, "list": [] }"#;
+        assert!(matches!(parse(no_uid), Err(WishFileError::NotUigf)));
+    }
+
+    #[test]
+    fn a_v2_file_is_one_account_in_its_servers_time() {
+        // A Chinese tool's file: names and item types in Chinese, no item ids.
+        let v2 = r#"{
+            "info": { "uid": "100000001", "lang": "zh-cn", "export_timestamp": 1,
+                      "export_app": "Test", "export_app_version": "1", "uigf_version": "v2.2" },
+            "list": [
+                { "gacha_type": "301", "item_id": "", "count": "1", "time": "2021-01-02 03:04:05",
+                  "name": "Test Hero", "item_type": "\u89d2\u8272", "rank_type": "5",
+                  "id": "1610000000000000001", "uigf_gacha_type": "301" },
+                { "gacha_type": "1000", "time": "2021-01-02 03:04:06", "name": "x",
+                  "item_type": "x", "rank_type": "3", "id": "1610000000000000002" }
+            ]
+        }"#;
+        let accounts = parse(v2).unwrap();
+        assert_eq!(accounts.len(), 1);
+        let account = &accounts[0];
+        assert_eq!(account.uid, 100_000_001);
+        assert_eq!(account.skipped, 1);
+        let wish = &account.wishes[0];
+        assert_eq!(wish.time, parse_time("2021-01-02 03:04:05", 8).unwrap());
+        assert_eq!(wish.item_id, 0);
+        assert_eq!(wish.item_type, "\u{89d2}\u{8272}");
+    }
+
+    #[test]
+    fn a_v3_file_reads_its_times_at_the_offset_it_names() {
+        let v3 = r#"{
+            "info": { "uid": 600000001, "uigf_version": "v3.0", "region_time_zone": 8 },
+            "list": [
+                { "gacha_type": "200", "time": "2023-01-02 03:04:05", "name": "Test Blade",
+                  "item_type": "Weapon", "rank_type": "3", "id": "1670000000000000001" }
+            ]
+        }"#;
+        let wish = &parse(v3).unwrap()[0].wishes[0];
+        assert_eq!(wish.time, parse_time("2023-01-02 03:04:05", 8).unwrap());
     }
 
     #[test]

@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   card.
 - Auto sync no longer misses every login when it starts after the game has been running for about
   8 hours or more, such as when Moongazer restarts to update.
+- Cards and text no longer shift by a pixel as a page finishes rising in, and the element icon on
+  character avatars sits centered.
 
 ## [0.4.2] - 2026-11-30
 

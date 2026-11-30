@@ -425,6 +425,13 @@ button#decorum-tb-close:hover {
  * panels and other parts move instead: blur and opacity on an ancestor would
  * cut the panels off from the glow behind them. They share their block's
  * delay through --rise-delay.
+ *
+ * Size and blur settle in 160 ms, the blur linearly, which keeps it close to
+ * the 480 ms curve while it shows, and the block still slides on: Chromium
+ * draws a block under a filter at a whole pixel, and the edges of a scaled one
+ * a little differently, so ending them with the slide moved what sits between
+ * pixels as it came to rest. The size is the scale property so that it can
+ * end before the slide.
  */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]) {
@@ -432,10 +439,13 @@ button#decorum-tb-close:hover {
     [data-page] > * > :has(.glass) > :not(:has(.glass)),
     [data-page] > * > :has(.glass) .glass {
       /* The border too, quick and at once: this replaces a card's own hover transition. */
-      transition-property: opacity, transform, filter, border-color;
-      transition-duration: 480ms, 480ms, 480ms, 150ms;
-      transition-timing-function: var(--ease-out-soft);
-      transition-delay: var(--rise-delay, 0ms), var(--rise-delay, 0ms), var(--rise-delay, 0ms), 0ms;
+      transition-property: opacity, transform, scale, filter, border-color;
+      transition-duration: 480ms, 480ms, 160ms, 160ms, 150ms;
+      transition-timing-function:
+        var(--ease-out-soft), var(--ease-out-soft), ease-out, linear, var(--ease-out-soft);
+      transition-delay:
+        var(--rise-delay, 0ms), var(--rise-delay, 0ms), var(--rise-delay, 0ms),
+        var(--rise-delay, 0ms), 0ms;
     }
     [data-page] > * > :nth-child(2) {
       --rise-delay: 70ms;
@@ -464,7 +474,8 @@ button#decorum-tb-close:hover {
       [data-page] > * > :has(.glass) > :not(:has(.glass)):not([data-moved], [data-moved] *),
       [data-page] > * > :has(.glass) .glass:not([data-moved], [data-moved] *) {
         opacity: 0;
-        transform: translateY(var(--page-shift, 12px)) scale(0.985);
+        transform: translateY(var(--page-shift, 12px));
+        scale: 0.985;
         filter: blur(6px);
       }
     }

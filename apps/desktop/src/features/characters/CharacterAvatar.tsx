@@ -8,17 +8,20 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { ELEMENT_TINT } from "./elementStyles"
 
-/** Box, corner and element badge sizes: list cards, the detail page's column, its header. */
+/**
+ * Box, corner and element badge sizes: list cards, the detail page's column, its header.
+ * Badge and icon differ by an even number of pixels, so the icon lies on whole pixels in the middle.
+ */
 const SIZES = {
   card: {
     box: "size-[52px] rounded-[12px] text-[18px]",
     badge: "size-[22px]",
-    icon: "size-[13px]",
+    icon: "size-[14px]",
   },
   rail: {
     box: "size-[54px] rounded-[12px] text-[18px]",
     badge: "size-[18px]",
-    icon: "size-[11px]",
+    icon: "size-3",
   },
   hero: { box: "size-24 rounded-[20px] text-[32px]", badge: "size-8", icon: "size-[18px]" },
 } as const

@@ -7,6 +7,7 @@ import { toBackendError } from "@/lib/backend"
 import { getSyncSettings, setWishAutoRead } from "@/lib/backend/sync"
 import {
   getWishes,
+  getWishUids,
   refileWishes,
   type WishImport,
   type WishProgress,
@@ -35,6 +36,10 @@ export type WishNotice =
  */
 type WishState = {
   uid: number | null
+  /** Accounts with local wish records, including those without a snapshot. */
+  wishUids: number[]
+  /** A selection for the wishes page alone; null follows the current account. */
+  pickedUid: number | null
   records: WishRecord[]
   readAt: number | null
   status: "idle" | "loading" | "ready" | "failed"
@@ -50,6 +55,8 @@ type WishState = {
   /** The pool display popover is open. */
   displayOpen: boolean
   load: (uid: number, again?: boolean) => Promise<void>
+  refreshUids: () => Promise<void>
+  pickUid: (uid: number | null) => void
   /** Moves the records some exports wrote as 301 to the second character banner, saved too; how many. */
   refile: () => Promise<number>
   loadAutoRead: () => Promise<void>
@@ -62,8 +69,13 @@ type WishState = {
   onRead: (end: WishReadEnd) => void
 }
 
+let wishRequest = 0
+let uidRequest = 0
+
 export const useWishStore = create<WishState>((set, get) => ({
   uid: null,
+  wishUids: [],
+  pickedUid: null,
   records: [],
   readAt: null,
   status: "idle",
@@ -77,17 +89,31 @@ export const useWishStore = create<WishState>((set, get) => ({
   displayOpen: false,
   async load(uid, again = false) {
     if (!again && get().uid === uid && get().status !== "failed") return
+    const request = ++wishRequest
     if (get().uid !== uid) {
       set({ uid, records: [], readAt: null, status: "loading", error: null, notice: null })
     }
     try {
       const stored = await getWishes(uid)
-      if (get().uid !== uid) return
+      if (request !== wishRequest) return
       set({ records: stored.records, readAt: stored.readAt, status: "ready", error: null })
     } catch (error) {
-      if (get().uid !== uid) return
+      if (request !== wishRequest) return
       set({ status: "failed", error: toBackendError(error).message })
     }
+  },
+  async refreshUids() {
+    const request = ++uidRequest
+    const wishUids = await getWishUids()
+    if (request === uidRequest) {
+      set(s => ({
+        wishUids,
+        pickedUid: s.pickedUid !== null && wishUids.includes(s.pickedUid) ? s.pickedUid : null,
+      }))
+    }
+  },
+  pickUid(pickedUid) {
+    set({ pickedUid })
   },
   async refile() {
     const { uid, records } = get()

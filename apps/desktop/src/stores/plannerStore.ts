@@ -13,31 +13,44 @@ import { getPlannerData, savePlannerData, toBackendError } from "@/lib/backend"
  */
 type PlannerState = {
   uid: number | null
+  pickedUid: number | null
   plan: Plan
   status: "idle" | "loading" | "ready" | "failed"
   error: string | null
   saveError: string | null
   load: (uid: number) => Promise<void>
+  invalidate: () => void
+  pickUid: (uid: number | null) => void
   change: (edit: (plan: Plan) => Plan) => void
 }
 
 export const usePlannerStore = create<PlannerState>((set, get) => ({
   uid: null,
+  pickedUid: null,
   plan: EMPTY_PLAN,
   status: "idle",
   error: null,
   saveError: null,
   async load(uid) {
     if (get().uid === uid && get().status !== "failed") return
+    const request = ++loading
     set({ uid, plan: EMPTY_PLAN, status: "loading", error: null, saveError: null })
     try {
+      await saving
       const saved = await getPlannerData(uid)
-      if (get().uid !== uid) return
+      if (request !== loading) return
       set({ plan: saved === null ? EMPTY_PLAN : parsePlan(saved), status: "ready" })
     } catch (error) {
-      if (get().uid !== uid) return
+      if (request !== loading) return
       set({ status: "failed", error: toBackendError(error).message })
     }
+  },
+  invalidate() {
+    loading++
+    set({ uid: null, status: "idle", saveError: null })
+  },
+  pickUid(pickedUid) {
+    set({ pickedUid })
   },
   change(edit) {
     const { uid, plan, status } = get()
@@ -59,3 +72,14 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
 }))
 
 let saving: Promise<void> = Promise.resolve()
+let loading = 0
+
+/** Imports and editor saves both write the same per-account plan. */
+export function afterPlannerSaves<T>(run: () => Promise<T>): Promise<T> {
+  const result = saving.then(run)
+  saving = result.then(
+    () => {},
+    () => {},
+  )
+  return result
+}

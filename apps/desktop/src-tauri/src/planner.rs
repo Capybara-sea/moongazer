@@ -7,19 +7,25 @@
 
 use tauri::State;
 
+use crate::hutao::planning::Catalog;
 use crate::snapshots::{SnapshotError, Storage};
 
-pub(crate) fn key(uid: u64) -> String {
-    format!("planner:{uid}")
-}
+pub(crate) use storage::planner_key as key;
 
 /// The account's planner; `None` before its first save.
 #[tauri::command]
 pub async fn planner_data(
     storage: State<'_, Storage>,
     uid: u64,
+    hutao: Catalog,
 ) -> Result<Option<String>, SnapshotError> {
-    storage.read_setting(&key(uid))
+    storage
+        .with_db(|db| db.planner_with_hutao(uid, |project, entries| hutao.goals(project, entries)))
+}
+
+#[tauri::command]
+pub async fn hutao_planner_uids(storage: State<'_, Storage>) -> Result<Vec<u64>, SnapshotError> {
+    storage.with_db(|db| db.hutao_planner_uids())
 }
 
 #[tauri::command]

@@ -17,6 +17,7 @@ import {
   spincrystalPage,
 } from "./collection"
 import { faq } from "./faq"
+import { hutao } from "./hutao"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
@@ -351,6 +352,7 @@ export const zh = {
   upgrade,
   welcome,
   wishes,
+  hutao,
   faq,
   collections: {
     title: "收集",

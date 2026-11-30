@@ -27,6 +27,7 @@ type Props = {
   value: string
   options: readonly Option[]
   onChange: (value: string) => void
+  isDisabled?: boolean
   /** A fixed width, for options of very different lengths: the select would change size with each pick. */
   className?: string
 }
@@ -35,12 +36,21 @@ type Props = {
  * A select with its muted label inside the same frame, as in "Sort [Level v]".
  * HeroUI's, not the native one, whose list ignores the theme and the glass.
  */
-export function LabeledSelect({ label, mark, value, options, onChange, className }: Props) {
+export function LabeledSelect({
+  label,
+  mark,
+  value,
+  options,
+  onChange,
+  isDisabled,
+  className,
+}: Props) {
   const picked = options.find(option => option.value === value)
   const icons = options.some(option => option.icon)
   return (
     <Select
       aria-label={label}
+      isDisabled={isDisabled}
       value={value}
       onChange={key => {
         if (key !== null) onChange(String(key))

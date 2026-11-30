@@ -69,28 +69,19 @@ impl Db {
     /// Adds the wishes not stored yet, in one transaction; how many were new.
     pub fn add_wishes(&mut self, uid: u64, wishes: &[Wish]) -> Result<usize> {
         let tx = self.conn.transaction()?;
-        let mut added = 0;
-        {
-            let mut insert = tx.prepare(
-                "INSERT OR IGNORE INTO wishes
-                     (uid, id, gacha_type, item_id, name, item_type, rank, time)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-            )?;
-            for wish in wishes {
-                added += insert.execute(params![
-                    uid,
-                    wish.id,
-                    wish.gacha_type,
-                    wish.item_id,
-                    wish.name,
-                    wish.item_type,
-                    wish.rank,
-                    wish.time
-                ])?;
-            }
-        }
+        let added = insert_wishes(&tx, uid, wishes)?;
         tx.commit()?;
         Ok(added)
+    }
+
+    /// Accounts with wish records, including accounts without a game snapshot.
+    pub fn wish_uids(&self) -> Result<Vec<u64>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT DISTINCT uid FROM wishes ORDER BY uid")?;
+        Ok(statement
+            .query_map([], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?)
     }
 
     /// Whether the account has the wish `id` already.
@@ -154,6 +145,28 @@ impl Db {
         tx.commit()?;
         Ok(moved)
     }
+}
+
+pub(super) fn insert_wishes(tx: &Transaction<'_>, uid: u64, wishes: &[Wish]) -> Result<usize> {
+    let mut insert = tx.prepare(
+        "INSERT INTO wishes (uid, id, gacha_type, item_id, name, item_type, rank, time)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT (uid, id) DO NOTHING",
+    )?;
+    let mut added = 0;
+    for wish in wishes {
+        added += insert.execute(params![
+            uid,
+            wish.id,
+            wish.gacha_type,
+            wish.item_id,
+            wish.name,
+            wish.item_type,
+            wish.rank,
+            wish.time
+        ])?;
+    }
+    Ok(added)
 }
 
 #[cfg(test)]

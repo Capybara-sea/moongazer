@@ -25,7 +25,7 @@ import { itemView, LUCK_BARS, TAG_TONES } from "./items"
 
 const t = text.wishes
 const PAGE_SIZE = 50
-const RANKS = [5, 4, 3] as const
+const RANKS = [5, 4, 3, 0] as const
 
 type Props = {
   /** The pool shown, "all", or null when closed. */
@@ -40,7 +40,7 @@ type Props = {
 
 /** Every record, newest first, 50 to a page; three-stars are off until asked for. */
 export function FullRecords({ pool, name, records, shown, onPool, onClose }: Props) {
-  const [ranks, setRanks] = useState<ReadonlySet<number>>(() => new Set([5, 4]))
+  const [ranks, setRanks] = useState<ReadonlySet<number>>(() => new Set([5, 4, 0]))
   const [query, setQuery] = useState("")
   const [page, setPage] = useState(0)
   const all = useMemo(() => {
@@ -101,22 +101,24 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                   </FilterChip>
                 ))}
                 <span aria-hidden className="mx-1 h-[18px] w-px bg-(--separator)" />
-                {RANKS.map(rank => (
-                  <FilterChip
-                    key={rank}
-                    pressed={ranks.has(rank)}
-                    onPress={() => toggle(rank)}
-                    selected={cn(
-                      rank === 5 && "border-(--gold-fg) bg-(--gold-bg) text-(--gold-fg)",
-                      rank === 4 && "border-(--purple-fg) bg-(--purple-bg) text-(--purple-fg)",
-                      rank === 3 &&
-                        "border-(--accent-text) bg-(--accent-soft) text-(--accent-text)",
-                    )}
-                    className="h-7 px-2.5 text-[12px]"
-                  >
-                    {t.full.star(rank)}
-                  </FilterChip>
-                ))}
+                {RANKS.filter(rank => rank > 0 || inPool.some(row => row.pull.rank === 0)).map(
+                  rank => (
+                    <FilterChip
+                      key={rank}
+                      pressed={ranks.has(rank)}
+                      onPress={() => toggle(rank)}
+                      selected={cn(
+                        rank === 5 && "border-(--gold-fg) bg-(--gold-bg) text-(--gold-fg)",
+                        rank === 4 && "border-(--purple-fg) bg-(--purple-bg) text-(--purple-fg)",
+                        rank === 3 &&
+                          "border-(--accent-text) bg-(--accent-soft) text-(--accent-text)",
+                      )}
+                      className="h-7 px-2.5 text-[12px]"
+                    >
+                      {rank === 0 ? text.hutao.unknownRank : t.full.star(rank)}
+                    </FilterChip>
+                  ),
+                )}
                 <div className="ml-auto flex w-[200px] flex-col">
                   <SearchBox
                     value={query}

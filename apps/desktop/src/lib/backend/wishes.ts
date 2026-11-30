@@ -119,6 +119,14 @@ export async function getWishes(uid: number) {
   return parseStoredWishes(await call("wish_records", { uid }))
 }
 
+export async function getWishUids(): Promise<number[]> {
+  const value = await call("wish_uids")
+  if (Array.isArray(value) && value.every(uid => Number.isSafeInteger(uid) && uid > 0)) {
+    return value
+  }
+  throw protocolError("wish account list")
+}
+
 /** Moves the account's records `ids` from the character event's first banner (301) to its second (400). */
 export async function refileWishes(uid: number, ids: string[]) {
   const moved = await call("refile_wishes", { uid, ids })

@@ -41,9 +41,7 @@ export function RecordsView({ uid, name, records, pools, snapshot, account }: Pr
   return (
     <>
       <div className="flex items-center gap-4">
-        <div className="min-w-0 flex-1">
-          <AutoReadLine uid={uid} />
-        </div>
+        <div className="min-w-0 flex-1">{snapshot && <AutoReadLine uid={uid} />}</div>
         <div className="flex flex-none items-center gap-2">
           <PoolDisplay pools={pools} />
           <ImportButton uid={uid} />

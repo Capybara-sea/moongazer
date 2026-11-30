@@ -20,6 +20,11 @@ use crate::snapshots::{SnapshotError, Storage};
 /// events (301 and 400), the weapon event and the chronicled wish.
 pub const GACHA_TYPES: [u32; 6] = [100, 200, 301, 302, 400, 500];
 
+#[tauri::command]
+pub async fn wish_uids(storage: State<'_, Storage>) -> Result<Vec<u64>, SnapshotError> {
+    storage.with_db(|db| db.wish_uids())
+}
+
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", content = "message", rename_all = "camelCase")]
 pub enum WishFileError {

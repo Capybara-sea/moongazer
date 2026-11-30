@@ -19,6 +19,7 @@ import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
+import { HutaoImportRow } from "./HutaoImport"
 import { ROW_BUTTON, Row, Section, Segments } from "./parts"
 import {
   AutoStartRow,
@@ -184,6 +185,7 @@ function DataPanel() {
         </div>
       </div>
       <Row title={text.settings.snapshots} hint={text.settings.snapshotsHint} />
+      <HutaoImportRow />
       <IconPrefetchRow />
     </Section>
   )

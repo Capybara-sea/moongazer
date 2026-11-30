@@ -84,28 +84,19 @@ impl Db {
     /// The name and type of those with an item id are not kept.
     pub fn add_wishes(&mut self, uid: u64, wishes: &[Wish]) -> Result<usize> {
         let tx = self.conn.transaction()?;
-        let mut added = 0;
-        {
-            let mut insert = tx.prepare(
-                "INSERT OR IGNORE INTO wishes
-                     (uid, id, gacha_type, item_id, name, item_type, time)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            )?;
-            for wish in wishes {
-                let named = wish.item_id == 0;
-                added += insert.execute(params![
-                    uid,
-                    wish.id,
-                    wish.gacha_type,
-                    wish.item_id,
-                    if named { wish.name.as_str() } else { "" },
-                    if named { wish.item_type.as_str() } else { "" },
-                    wish.time
-                ])?;
-            }
-        }
+        let added = insert_wishes(&tx, uid, wishes)?;
         tx.commit()?;
         Ok(added)
+    }
+
+    /// Accounts with wish records, including accounts without a game snapshot.
+    pub fn wish_uids(&self) -> Result<Vec<u64>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT DISTINCT uid FROM wishes ORDER BY uid")?;
+        Ok(statement
+            .query_map([], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?)
     }
 
     /// Whether the account has the wish `id` already.
@@ -171,6 +162,28 @@ impl Db {
         tx.commit()?;
         Ok(moved)
     }
+}
+
+pub(super) fn insert_wishes(tx: &Transaction<'_>, uid: u64, wishes: &[Wish]) -> Result<usize> {
+    let mut insert = tx.prepare(
+        "INSERT INTO wishes (uid, id, gacha_type, item_id, name, item_type, time)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT (uid, id) DO NOTHING",
+    )?;
+    let mut added = 0;
+    for wish in wishes {
+        let named = wish.item_id == 0;
+        added += insert.execute(params![
+            uid,
+            wish.id,
+            wish.gacha_type,
+            wish.item_id,
+            if named { wish.name.as_str() } else { "" },
+            if named { wish.item_type.as_str() } else { "" },
+            wish.time
+        ])?;
+    }
+    Ok(added)
 }
 
 #[cfg(test)]

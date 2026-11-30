@@ -8,6 +8,7 @@
 mod background;
 mod capture;
 mod data_location;
+mod hutao;
 mod icons;
 mod logging;
 mod planner;
@@ -93,6 +94,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(mode)
+        .manage(hutao::ImportState::default())
         .manage(update::Pending::default())
         .manage(icons::Icons::new().unwrap_or_else(|err| fatal(&err.to_string())))
         .register_asynchronous_uri_scheme_protocol(icons::SCHEME, icons::protocol)
@@ -145,6 +147,13 @@ fn main() {
             data_location::data_dir,
             data_location::plan_data_dir,
             data_location::move_data_dir,
+            hutao::scan_hutao,
+            hutao::pick_hutao_folder,
+            hutao::preview_hutao,
+            hutao::cancel_hutao_preview,
+            hutao::import_hutao,
+            hutao::challenge_history_uids,
+            hutao::challenge_history,
             snapshots::open_data_dir,
             snapshots::open_log_dir,
             snapshots::open_homepage,
@@ -152,12 +161,14 @@ fn main() {
             snapshots::open_video_search,
             snapshots::open_travelers_tales,
             planner::planner_data,
+            planner::hutao_planner_uids,
             planner::save_planner_data,
             tasks::tasks_data,
             tasks::save_tasks_data,
             reminders::reminders_data,
             reminders::save_reminders_data,
             wishes::wish_records,
+            wishes::wish_uids,
             wishes::refile_wishes,
             wishes::read_wish_file,
             wishes::import_wish_file,

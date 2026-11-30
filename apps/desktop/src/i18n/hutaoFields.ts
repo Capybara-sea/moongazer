@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 DGP-Studio (https://github.com/DGP-Studio)
+
+import { lang } from "./lang"
+
+/** Labels of the fields kept from Snap Hutao's past challenge records. */
+const fields: Record<string, [zh: string, en: string]> = {
+  at: ["记录时间", "Recorded at"],
+  levels: ["各间详情", "Chamber details"],
+  id: ["ID", "ID"],
+  name: ["名称", "Name"],
+  element: ["元素", "Element"],
+  level: ["等级", "Level"],
+  rarity: ["星级", "Rarity"],
+  rank: ["星级", "Rarity"],
+  season: ["期次", "Season"],
+  start_at: ["开始时间", "Started at"],
+  end_at: ["结束时间", "Ended at"],
+  max_floor: ["最高层间", "Furthest chamber"],
+  total_star: ["总星数", "Total stars"],
+  total_battle_times: ["战斗次数", "Battles"],
+  total_win_times: ["胜利次数", "Wins"],
+  is_unlock: ["已解锁", "Unlocked"],
+  floors: ["楼层", "Floors"],
+  index: ["序号", "Number"],
+  star: ["星数", "Stars"],
+  max_star: ["最高星数", "Maximum stars"],
+  battles: ["战斗", "Battles"],
+  avatars: ["队伍", "Team"],
+  avatar_id: ["角色 ID", "Character ID"],
+  avatar_type: ["角色类型", "Character type"],
+  has_data: ["有挑战记录", "Has a challenge record"],
+  has_detail_data: ["有挑战明细", "Has challenge details"],
+  stat: ["成绩", "Results"],
+  difficulty_id: ["难度", "Difficulty"],
+  heraldry: ["徽章难度", "Badge difficulty"],
+  max_round_id: ["最高幕数", "Furthest act"],
+  medal_num: ["明星章数", "Stars"],
+  get_medal_round_list: ["取得明星章的幕", "Acts with stars"],
+  tarot_finished_cnt: ["已完成秘闻", "Arcana challenges completed"],
+  rounds_data: ["各幕详情", "Act details"],
+  round_id: ["幕数", "Act"],
+  is_get_medal: ["获得明星章", "Star earned"],
+  is_tarot: ["秘闻挑战", "Arcana challenge"],
+  tarot_serial_no: ["秘闻编号", "Arcana number"],
+  single: ["单人", "Solo"],
+  mp: ["多人", "Co-op"],
+  best: ["最佳成绩", "Best result"],
+  difficulty: ["难度", "Difficulty"],
+  second: ["耗时（秒）", "Time (seconds)"],
+  challenge: ["关卡", "Stages"],
+  teams: ["队伍", "Team"],
+}
+
+export const hutaoFieldLabel = (field: string) => fields[field]?.[lang === "en" ? 1 : 0] ?? field

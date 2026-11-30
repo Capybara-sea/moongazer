@@ -1,0 +1,169 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Capybara_sea
+
+# Mirrors a published release to CNB (cnb.cool), which mainland China reaches
+# far faster than GitHub: pushes main and the release's tag, makes a CNB
+# release with the Chinese notes, uploads the installer, the portable zip and
+# SHA256SUMS.txt, downloads them back without a token to check them against
+# the checksums, and only then makes it CNB's latest when it is GitHub's.
+# Run it by hand to mirror a release again.
+
+name: CNB mirror
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to mirror, such as v0.4.4
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CNB_REPO: capybara_sea/moongazer
+  CNB_API: https://api.cnb.cool
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+concurrency:
+  group: cnb-mirror-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+# Explicit bash adds pipefail; the default Linux shell does not.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mirror:
+    if: github.repository == 'Capybara-sea/moongazer'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history and every branch: the first push to CNB needs it.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag and the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version tag: $TAG"; exit 1; }
+          git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" > /dev/null \
+            || { echo "no such tag: $TAG"; exit 1; }
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          [ "$draft" = false ] || { echo "$TAG is not published"; exit 1; }
+
+      - name: Download the release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern '*_x64-setup.exe' --pattern '*_x64-portable.zip' --pattern SHA256SUMS.txt
+          [ "$(ls dist | wc -l)" -eq 3 ] || { ls dist; echo "expected 3 files"; exit 1; }
+          (cd dist && sha256sum --check --ignore-missing --strict SHA256SUMS.txt)
+
+      - name: Write the release notes
+        # The Chinese section of this version, as CHANGELOG.md has it at the tag.
+        # Read from a file: awk stops early, which would cut off a pipe.
+        run: |
+          git show "$TAG:CHANGELOG.md" > "$RUNNER_TEMP/CHANGELOG.md"
+          awk -v heading="## [${TAG#v}]" '
+            index($0, heading) == 1 { on = 1; next }
+            on && (/^## \[/ || /^\[[^]]+\]: /) { exit }
+            on { print }
+          ' "$RUNNER_TEMP/CHANGELOG.md" | sed '/./,$!d' > notes.md
+          grep -q '^- ' notes.md || { echo "no notes for $TAG"; exit 1; }
+          printf -- '\n---\n\n[GitHub](https://github.com/%s/releases/tag/%s)\n' \
+            "$GITHUB_REPOSITORY" "$TAG" >> notes.md
+
+      - name: Push main and the tag
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        # A header, not the token in the URL: the token is not URL-encoded there.
+        # No force: GitHub's main never rewrites, so a refused push is a fault.
+        run: |
+          auth=$(printf 'cnb:%s' "$CNB_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          for attempt in 1 2 3; do
+            if git -c http.extraHeader="Authorization: Basic $auth" push \
+              "https://cnb.cool/$CNB_REPO.git" \
+              refs/remotes/origin/main:refs/heads/main "refs/tags/$TAG:refs/tags/$TAG"; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1
+
+      - name: Make the CNB release and upload the files
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        # Not the latest yet: the last step makes it so once the files check out,
+        # so the latest link never leads to a release without them.
+        run: |
+          api() {
+            curl -sS --fail-with-body -H "Authorization: Bearer $CNB_TOKEN" \
+              -H 'Accept: application/vnd.cnb.api+json' "$@"
+          }
+          id=$(api "$CNB_API/$CNB_REPO/-/releases/tags/$TAG" 2> /dev/null | jq -r '.id // empty' || true)
+          if [ -z "$id" ]; then
+            id=$(jq -n --arg tag "$TAG" --rawfile body notes.md \
+              '{tag_name: $tag, name: $tag, body: $body, draft: false, prerelease: false,
+                make_latest: "false"}' \
+              | api -X POST -H 'Content-Type: application/json' --data-binary @- \
+                "$CNB_API/$CNB_REPO/-/releases" | jq -r .id)
+          fi
+          [[ -n "$id" && "$id" != null ]] || { echo "no CNB release for $TAG"; exit 1; }
+          echo "RELEASE_ID=$id" >> "$GITHUB_ENV"
+          # Each try takes a new upload address: an address is good for a short time only.
+          for file in dist/*; do
+            name=$(basename "$file")
+            for attempt in 1 2 3; do
+              start=$SECONDS
+              if upload=$(jq -n --arg name "$name" --argjson size "$(stat -c%s "$file")" \
+                  '{asset_name: $name, size: $size, overwrite: true, ttl: 0}' \
+                  | api -X POST -H 'Content-Type: application/json' --data-binary @- \
+                    "$CNB_API/$CNB_REPO/-/releases/$id/asset-upload-url") \
+                && curl -fsS --max-time 1200 -T "$file" -H 'Content-Type: application/octet-stream' \
+                  "$(jq -r .upload_url <<< "$upload")" > /dev/null \
+                && api -X POST "$(jq -r .verify_url <<< "$upload")" > /dev/null; then
+                echo "uploaded $name in $((SECONDS - start)) s" \
+                  "(address good for $(jq -r .expires_in_sec <<< "$upload") s)"
+                continue 2
+              fi
+              sleep $((attempt * 5))
+            done
+            echo "could not upload $name"
+            exit 1
+          done
+
+      - name: Download them back as a visitor
+        run: |
+          mkdir back
+          for file in dist/*; do
+            name=$(basename "$file")
+            curl -fsSL --retry 3 --retry-all-errors --max-time 1200 -o "back/$name" \
+              "https://cnb.cool/$CNB_REPO/-/releases/download/$TAG/$name"
+          done
+          cmp back/SHA256SUMS.txt dist/SHA256SUMS.txt
+          (cd back && sha256sum --check --ignore-missing --strict SHA256SUMS.txt)
+
+      - name: Make it CNB's latest when it is GitHub's
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [ "$latest" = "$TAG" ]; then
+            curl -sS --fail-with-body -X PATCH -H "Authorization: Bearer $CNB_TOKEN" \
+              -H 'Accept: application/vnd.cnb.api+json' -H 'Content-Type: application/json' \
+              --data '{"make_latest": "true"}' "$CNB_API/$CNB_REPO/-/releases/$RELEASE_ID" > /dev/null
+            echo "$TAG is now CNB's latest"
+          else
+            echo "$TAG is not GitHub's latest ($latest): left as it is"
+          fi
+          echo "https://cnb.cool/$CNB_REPO/-/releases/tag/$TAG"

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-11-30
+
 ### Added
 
 - Furnishing sets: click a furnishing's name to copy it for pasting in the game;
@@ -295,7 +297,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Capybara-sea/moongazer/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Capybara-sea/moongazer/compare/v0.3.5...v0.4.0

@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-11-30
+
 ### 新增
 
 - 摆设套装：点击摆设名称即可复制，方便在游戏中粘贴；"所需摆设"列出制作缺少的摆设所需的材料，并与背包比较。
@@ -216,7 +218,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Capybara-sea/moongazer/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Capybara-sea/moongazer/compare/v0.3.5...v0.4.0

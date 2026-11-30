@@ -11,17 +11,17 @@ import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { isUnknown } from "@/domain/customCharacter"
 import { currentBosses, projectResin, RESIN_CAP } from "@/domain/daily"
-import { gameWeekday } from "@/domain/gameTime"
 import { materialData } from "@/domain/names"
 import type { MaterialTotal } from "@/domain/plan"
+import { domainDay, tomorrowDay } from "@/domain/planner"
 import { BURST_MODES, burstFor, resinState } from "@/domain/resinPlan"
-import { farmToday, farmTomorrow } from "@/domain/today"
+import { farmToday } from "@/domain/today"
 import { cellLabel, lineView, MaterialIcon } from "@/features/planner/MaterialCell"
 import { usePlannerCards } from "@/features/planner/usePlannerCards"
 import { formatCountdown } from "@/features/tasks/taskText"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatNumber } from "@/lib/format"
+import { formatMonthDay, formatNumber, formatTime } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { usePlannerStore } from "@/stores/plannerStore"
 import { useBurstMode } from "./burstMode"
@@ -121,7 +121,7 @@ export function ResinPlanCard({ account, takenAt, now }: Props) {
             </Row>
           )}
           {planned ? (
-            <PlanRows short={short} totals={totals} weekday={gameWeekday(now)} />
+            <PlanRows short={short} totals={totals} now={now} />
           ) : (
             (blocked || ready) && (
               <Row label={r.places.plan}>
@@ -153,7 +153,7 @@ export function ResinPlanCard({ account, takenAt, now }: Props) {
 type PlanRowsProps = {
   short: ReturnType<typeof shortBySource>
   totals: ReadonlyMap<string, MaterialTotal>
-  weekday: number
+  now: number
 }
 
 /**
@@ -161,9 +161,12 @@ type PlanRowsProps = {
  * when none of today's is short), the world bosses, the ley line blossoms,
  * and what costs no resin; a row each that has anything, else that all is there.
  */
-function PlanRows({ short, totals, weekday }: PlanRowsProps) {
-  const open = farmToday(totals, weekday)
-  const tomorrow = open.length === 0 && weekday !== SUNDAY ? farmTomorrow(totals, weekday) : []
+function PlanRows({ short, totals, now }: PlanRowsProps) {
+  const day = domainDay(now)
+  const open = farmToday(totals, day)
+  // On a day every domain is open, nothing short among them is left for tomorrow either.
+  const allOpen = day.allOpen !== undefined || day.weekday === SUNDAY
+  const tomorrow = open.length === 0 && !allOpen ? farmToday(totals, tomorrowDay(now)) : []
   const blossoms = blossomText(short)
   const free = freeText(short)
   const rows: ReactNode[] = []
@@ -172,7 +175,13 @@ function PlanRows({ short, totals, weekday }: PlanRowsProps) {
       <Row
         key="domains"
         label={r.places.domains}
-        tip={weekday === SUNDAY ? text.planner.sunday : undefined}
+        tip={
+          day.allOpen !== undefined
+            ? text.planner.firstWeek(`${formatMonthDay(day.allOpen)} ${formatTime(day.allOpen)}`)
+            : day.weekday === SUNDAY
+              ? text.planner.sunday
+              : undefined
+        }
         value={r.short(open.length)}
       >
         <Icons totals={open} />

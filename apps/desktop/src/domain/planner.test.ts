@@ -252,7 +252,7 @@ describe("open days", () => {
   it("follows the domains' weekly turns", () => {
     const group = openGroup("TeachingsOfProsperity")
     expect(group).toBe(0)
-    expect([0, 1, 2, 3, 4, 5, 6].map(day => openOn(group ?? -1, day))).toEqual([
+    expect([0, 1, 2, 3, 4, 5, 6].map(weekday => openOn(group ?? -1, { weekday }))).toEqual([
       true,
       false,
       false,
@@ -261,6 +261,7 @@ describe("open days", () => {
       false,
       true,
     ])
+    expect(openOn(group ?? -1, { weekday: 1, allOpen: Date.UTC(2026, 0, 1) })).toBe(true)
   })
 
   it("turns the day at 04:00 China time", () => {

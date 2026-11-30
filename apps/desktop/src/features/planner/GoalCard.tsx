@@ -18,6 +18,7 @@ import {
 } from "@/domain/plan"
 import {
   compareStages,
+  type DomainDay,
   isExp,
   type Line,
   openGroup,
@@ -29,6 +30,7 @@ import {
 } from "@/domain/planner"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { formatMonthDay, formatTime } from "@/lib/format"
 import { type CardDrag, dimmed, GoalHeader, goalTitleId } from "./GoalHeader"
 import { MaterialCell } from "./MaterialCell"
 import { RankBadge } from "./RankBadge"
@@ -71,7 +73,7 @@ type Props = {
   flash?: boolean
   /** Every card's materials, for who else needs each. */
   totals: ReadonlyMap<string, MaterialTotal>
-  weekday: number
+  day: DomainDay
   drag?: CardDrag
   onEdit: () => void
   onReplace: () => void
@@ -83,7 +85,7 @@ type Props = {
  * any part but its controls; the row of goals, which opens the editor on a
  * click, counts as a part.
  */
-export function GoalCard({ card, flash, totals, weekday, drag, onEdit, onReplace }: Props) {
+export function GoalCard({ card, flash, totals, day, drag, onEdit, onReplace }: Props) {
   const { goal, from, caps, lines, stageKeys, off } = card
   const toStage = isWeaponGoal(goal) ? goal.to : goal.to.stage
   const halvedBy = moraNote(card)
@@ -183,7 +185,7 @@ export function GoalCard({ card, flash, totals, weekday, drag, onEdit, onReplace
           </div>
         ),
       )}
-      <Footer card={card} weekday={weekday} />
+      <Footer card={card} day={day} />
     </article>
   )
 }
@@ -256,7 +258,7 @@ export function cardStatus(card: Card): { label: string; tone: string } | undefi
   return undefined
 }
 
-function Footer({ card, weekday }: { card: Card; weekday: number }) {
+function Footer({ card, day }: { card: Card; day: DomainDay }) {
   const groups = new Set(
     card.lines.flatMap(line => {
       const group = openGroup(line.key)
@@ -264,7 +266,7 @@ function Footer({ card, weekday }: { card: Card; weekday: number }) {
     }),
   )
   const what = isWeaponGoal(card.goal) ? t.weaponMaterials : t.books
-  const today = [...groups].some(group => openOn(group, weekday))
+  const today = [...groups].some(group => openOn(group, day))
   const days =
     groups.size === 0
       ? undefined
@@ -285,7 +287,14 @@ function Footer({ card, weekday }: { card: Card; weekday: number }) {
         <span className="text-muted">{t.daysUnknown(what)}</span>
       ) : (
         days && (
-          <Tip content={t.abundance} className={today ? "text-(--accent-text)" : "text-muted"}>
+          <Tip
+            content={
+              day.allOpen === undefined
+                ? t.abundance
+                : t.firstWeek(`${formatMonthDay(day.allOpen)} ${formatTime(day.allOpen)}`)
+            }
+            className={today ? "text-(--accent-text)" : "text-muted"}
+          >
             {days}
           </Tip>
         )

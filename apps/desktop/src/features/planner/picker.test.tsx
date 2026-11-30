@@ -209,7 +209,7 @@ describe("a custom weapon's card", () => {
       <GoalCard
         card={card}
         totals={materialTotals([card])}
-        weekday={0}
+        day={{ weekday: 0 }}
         onEdit={noop}
         onReplace={noop}
       />,

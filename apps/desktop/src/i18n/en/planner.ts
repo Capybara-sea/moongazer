@@ -145,6 +145,8 @@ export const planner: Text["planner"] = {
   todayHint: "Short materials from Domains open today",
   todayNone: "No short materials from Domains open today",
   sunday: "All Domains are open on Sunday",
+  firstWeek: (until: string) =>
+    `First week of new wishes: all unlocked talent and weapon Domains are open all day, until ${until}`,
   listSeparator: LIST,
   clauseSeparator: " · ",
   summary: "Summary",

@@ -62,7 +62,7 @@ function render(card: Card) {
     <GoalCard
       card={card}
       totals={materialTotals([card])}
-      weekday={0}
+      day={{ weekday: 0 }}
       onEdit={noop}
       onReplace={noop}
     />,
@@ -265,7 +265,9 @@ describe("a card switched off", () => {
   it("is left out of today's and the summary's materials", () => {
     const off = materialTotals([cardOf({ ...sword, off: true })])
     expect(renderToStaticMarkup(<SummaryPanel totals={off} />)).toContain(t.summaryEmpty)
-    expect(renderToStaticMarkup(<TodayPanel totals={off} weekday={0} />)).toContain(t.todayNone)
+    expect(renderToStaticMarkup(<TodayPanel totals={off} day={{ weekday: 0 }} />)).toContain(
+      t.todayNone,
+    )
     const on = materialTotals([cardOf(sword)])
     expect(renderToStaticMarkup(<SummaryPanel totals={on} />)).not.toContain(t.summaryEmpty)
   })

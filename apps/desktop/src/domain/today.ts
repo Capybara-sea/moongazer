@@ -11,6 +11,7 @@ import { type Card, type MaterialTotal, stepCost } from "@/domain/plan"
 import {
   type Conversion,
   combineSteps,
+  type DomainDay,
   openGroup,
   openOn,
   type Step,
@@ -22,22 +23,17 @@ type Totals = ReadonlyMap<string, MaterialTotal>
 
 /**
  * The domain materials (talent books, weapon ascension materials) still short
- * after combining that drop on `weekday` (0 Monday): by the game's material
+ * after combining that drop on `day`: by the game's material
  * type, lower tiers first.
  */
-export function farmToday(totals: Totals, weekday: number): MaterialTotal[] {
+export function farmToday(totals: Totals, day: DomainDay): MaterialTotal[] {
   const rank = (key: string) => materialData(key).typeOrder ?? 999
   return [...totals.values()]
     .filter(total => {
       const group = openGroup(total.key)
-      return group !== undefined && total.have < total.need && openOn(group, weekday)
+      return group !== undefined && total.have < total.need && openOn(group, day)
     })
     .toSorted((a, b) => rank(a.key) - rank(b.key) || tierOf(a.key) - tierOf(b.key))
-}
-
-/** Those that drop the day after `weekday`, for a day none drops. */
-export function farmTomorrow(totals: Totals, weekday: number): MaterialTotal[] {
-  return farmToday(totals, (weekday + 1) % 7)
 }
 
 /** A level and its cap, as in 80/90. */

@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Stygian Onslaught counts as done with every fight won at difficulty 5 or higher (was 6).
+- In the first week of each wish phase, the planner and resin plan count every talent and weapon
+  Domain as open all day.
 - Banner history's table stays fixed in the window and scrolls on its own; drag it with the left
   mouse button to look around.
 - The QQ group number on About is now a link; click it to copy the number.

@@ -120,6 +120,7 @@ export const planner = {
   todayHint: "今天开放的秘境中不足的材料",
   todayNone: "今天开放的秘境中无不足的材料",
   sunday: "周日所有秘境都开放",
+  firstWeek: (until: string) => `祈愿开启首周，已解锁的天赋和武器秘境全天开放，至 ${until}`,
   listSeparator: "、",
   clauseSeparator: "，",
   summary: "汇总",

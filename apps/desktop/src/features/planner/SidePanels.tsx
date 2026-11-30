@@ -21,10 +21,11 @@ import {
   WORLD_BOSS_GROUP,
 } from "@/domain/plan"
 import { moveSummaryGroup } from "@/domain/planEdits"
-import { tierOf } from "@/domain/planner"
+import { type DomainDay, tierOf } from "@/domain/planner"
 import { farmToday } from "@/domain/today"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { formatMonthDay, formatTime } from "@/lib/format"
 import { useDragOrder } from "@/lib/useDragOrder"
 import { usePlannerStore } from "@/stores/plannerStore"
 import {
@@ -136,8 +137,9 @@ export function TotalCell({ total }: { total: MaterialTotal }) {
 }
 
 /** Today's weekday, and the domain materials still short that drop today. */
-export function TodayPanel({ totals, weekday }: { totals: Totals; weekday: number }) {
-  const open = farmToday(totals, weekday)
+export function TodayPanel({ totals, day }: { totals: Totals; day: DomainDay }) {
+  const { weekday, allOpen } = day
+  const open = farmToday(totals, day)
   return (
     <Panel>
       <h2 className="font-semibold text-[15px]">{t.today(weekday)}</h2>
@@ -155,7 +157,15 @@ export function TodayPanel({ totals, weekday }: { totals: Totals; weekday: numbe
         ))}
       </ol>
       <p className="text-[12px] text-muted">
-        {weekday === 6 ? t.sunday : open.length > 0 ? t.todayHint : t.todayNone}
+        {allOpen !== undefined ? (
+          <FirstWeek until={allOpen} />
+        ) : weekday === 6 ? (
+          t.sunday
+        ) : open.length > 0 ? (
+          t.todayHint
+        ) : (
+          t.todayNone
+        )}
       </p>
       {open.length > 0 && (
         <ul className={CELLS}>
@@ -166,6 +176,19 @@ export function TodayPanel({ totals, weekday }: { totals: Totals; weekday: numbe
       )}
       <p className="text-[11px] text-muted">{t.abundance}</p>
     </Panel>
+  )
+}
+
+/** The first-week note, its end time kept on one line: a date breaks at its hyphen. */
+function FirstWeek({ until }: { until: number }) {
+  const when = `${formatMonthDay(until)} ${formatTime(until)}`
+  const [lead, ...rest] = t.firstWeek(when).split(when)
+  return (
+    <>
+      {lead}
+      <span className="whitespace-nowrap">{when}</span>
+      {rest.join(when)}
+    </>
   )
 }
 

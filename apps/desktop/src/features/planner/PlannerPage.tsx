@@ -5,8 +5,8 @@ import { Button } from "@heroui/react"
 import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Notice } from "@/components/Notice"
-import { gameWeekday } from "@/domain/gameTime"
 import { moveGoal, replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
+import { domainDay } from "@/domain/planner"
 import { text } from "@/i18n"
 import { formatDateTime } from "@/lib/format"
 import { motionAllowed } from "@/lib/motion"
@@ -58,7 +58,7 @@ function useJump(ready: boolean) {
 /** Goals for raising characters and weapons, against the current account's bag. */
 export function PlannerPage() {
   const { snapshot, account, uid, plan, ready, failed, cards, totals } = usePlannerCards()
-  const weekday = gameWeekday(useNow())
+  const day = domainDay(useNow())
   const error = usePlannerStore(s => s.error)
   const saveError = usePlannerStore(s => s.saveError)
   const flash = useJump(ready)
@@ -102,7 +102,7 @@ export function PlannerPage() {
           {/* Under the cards in a narrow window, where they would push the cards out of view. */}
           <div className="order-last flex flex-col gap-4 lg:order-first">
             {cards.length > 0 && <UpgradePanel cards={cards} />}
-            <TodayPanel totals={totals} weekday={weekday} />
+            <TodayPanel totals={totals} day={day} />
             <SummaryPanel totals={totals} order={plan.summaryOrder} />
           </div>
           {cards.length === 0 ? (
@@ -115,7 +115,7 @@ export function PlannerPage() {
                   card={card}
                   flash={card.goal.id === flash}
                   totals={totals}
-                  weekday={weekday}
+                  day={day}
                   drag={
                     cards.length > 1
                       ? {

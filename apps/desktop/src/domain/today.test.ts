@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from "vitest"
 import type { Account } from "@/domain/account"
+import { wishes } from "@/domain/gameData"
+import { gameDay, gameDayStart } from "@/domain/gameTime"
 import {
   type CharacterGoal,
   type Goal,
@@ -10,8 +12,8 @@ import {
   planCards,
   type WeaponGoal,
 } from "@/domain/plan"
-import { plannerBag } from "@/domain/planner"
-import { farmToday, farmTomorrow, upgradeRows } from "@/domain/today"
+import { domainDay, plannerBag, tomorrowDay } from "@/domain/planner"
+import { farmToday, upgradeRows } from "@/domain/today"
 
 function account(characters: Account["characters"]): Account {
   return {
@@ -47,13 +49,13 @@ describe("farming today", () => {
   const keys = (list: MaterialTotal[]) => list.map(t => t.key)
 
   it("lists the domain materials still short that drop that day, books first, low tiers first", () => {
-    expect(keys(farmToday(totals, 1))).toEqual([
+    expect(keys(farmToday(totals, { weekday: 1 }))).toEqual([
       "GuideToElegance",
       "PhilosophiesOfElegance",
       "MistVeiledPrimoElixir",
     ])
-    expect(keys(farmToday(totals, 0))).toEqual(["TeachingsOfFreedom"])
-    expect(keys(farmToday(totals, 6))).toEqual([
+    expect(keys(farmToday(totals, { weekday: 0 }))).toEqual(["TeachingsOfFreedom"])
+    expect(keys(farmToday(totals, { weekday: 6 }))).toEqual([
       "TeachingsOfFreedom",
       "GuideToElegance",
       "PhilosophiesOfElegance",
@@ -61,10 +63,35 @@ describe("farming today", () => {
     ])
   })
 
-  it("lists what drops the next day, Sunday after Saturday and Monday after Sunday", () => {
-    expect(keys(farmTomorrow(totals, 0))).toEqual(keys(farmToday(totals, 1)))
-    expect(keys(farmTomorrow(totals, 5))).toEqual(keys(farmToday(totals, 6)))
-    expect(keys(farmTomorrow(totals, 6))).toEqual(["TeachingsOfFreedom"])
+  it("lists every domain's in the first week of a wish phase, as on Sunday", () => {
+    const allOpen = Date.UTC(2026, 0, 1)
+    expect(keys(farmToday(totals, { weekday: 0, allOpen }))).toEqual(
+      keys(farmToday(totals, { weekday: 6 })),
+    )
+  })
+})
+
+describe("domainDay", () => {
+  // The banner table grows with each game version, so the phase is picked from it.
+  const opened = wishes.banners.filter(b => b.type === 301).at(-1)?.from
+  if (opened === undefined) throw new Error("the table lacks wishes")
+  const until = gameDayStart(gameDay(opened) + 7)
+
+  it("opens every domain from a wish phase's opening to the reset seven game days on", () => {
+    expect(domainDay(opened).allOpen).toBe(until)
+    expect(domainDay(until - 1).allOpen).toBe(until)
+    expect(domainDay(until).allOpen).toBeUndefined()
+    expect(domainDay(opened - 1).allOpen).not.toBe(until)
+  })
+
+  it("counts tomorrow as open when a phase opens after tomorrow's reset", () => {
+    // A version's first phase opens at 06:00, after the 04:00 reset.
+    const update = wishes.banners.filter(b => b.type === 301 && b.phase === 1).at(-1)?.from
+    if (update === undefined) throw new Error("the table lacks first phases")
+    const eve = gameDayStart(gameDay(update) - 1) + 8 * 3_600_000
+    expect(tomorrowDay(eve).allOpen).toBe(gameDayStart(gameDay(update) + 7))
+    // On the window's last day, tomorrow is a plain weekday again.
+    expect(tomorrowDay(until - 3_600_000).allOpen).toBeUndefined()
   })
 })
 

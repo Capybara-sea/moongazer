@@ -2,19 +2,18 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Button } from "@heroui/react"
-import { useState } from "react"
 import { text } from "@/i18n"
-import { probeUpdateSources, type SourceProbe, toBackendError } from "@/lib/backend"
+import { type SourceProbe, UPDATE_ROUTES } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
-import { UPDATE_ROUTES, useUpdateStore } from "@/stores/updateStore"
-import { Segments } from "./parts"
+import { useUpdateStore } from "@/stores/updateStore"
+import { ROW_BUTTON, Segments } from "./parts"
 
 const t = text.settings
 
 const ROUTES = UPDATE_ROUTES.map(route => ({ value: route, label: t.updateRoutes[route] }))
 
-/** Where updates come from; the settings page and the welcome guide both show it. */
+/** Where updates come from; the About page's update card and the welcome guide both show it. */
 export function UpdateRouteRow() {
   const route = useUpdateStore(s => s.route)
   return (
@@ -45,20 +44,7 @@ export function probeLine(probe: SourceProbe) {
 
 /** Tries both sources on demand: whether each answers, and how fast it downloads. */
 export function UpdateProbeRow() {
-  const [running, setRunning] = useState(false)
-  const [probes, setProbes] = useState<SourceProbe[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const probe = async () => {
-    setRunning(true)
-    setError(null)
-    try {
-      setProbes(await probeUpdateSources())
-    } catch (e) {
-      setError(toBackendError(e).message)
-    } finally {
-      setRunning(false)
-    }
-  }
+  const { running, probes, error } = useUpdateStore(s => s.test)
   return (
     <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -75,13 +61,15 @@ export function UpdateProbeRow() {
             {probeLine(p)}
           </span>
         ))}
-        {error && <span className="select-text text-[12px] text-(--err)">{error}</span>}
+        {error && (
+          <span className="select-text text-[12px] text-(--err)">{`${t.probeError}: ${error}`}</span>
+        )}
       </div>
       <Button
         variant="secondary"
         isDisabled={running}
-        onPress={() => void probe()}
-        className="h-9 flex-none rounded-[9px] px-3.5 text-[13px]"
+        onPress={() => void useUpdateStore.getState().testSources()}
+        className={cn(ROW_BUTTON, "min-w-22")}
       >
         {running ? t.probing : t.probeButton}
       </Button>

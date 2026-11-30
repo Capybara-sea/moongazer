@@ -70,6 +70,8 @@ jobs:
           (cd dist && sha256sum --check --ignore-missing --strict SHA256SUMS.txt)
           # The updater's manifest with its links moved to CNB; the rest stays.
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir github --pattern latest.json
+          awk '$2 == "latest.json"' dist/SHA256SUMS.txt > manifest-sum.txt
+          (cd github && sha256sum --check --strict ../manifest-sum.txt)
           mkdir cnb
           jq --arg from "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/" \
             --arg to "https://cnb.cool/$CNB_REPO/-/releases/download/$TAG/" \
@@ -163,7 +165,9 @@ jobs:
           done
           cmp back/SHA256SUMS.txt dist/SHA256SUMS.txt
           cmp back/latest.json cnb/latest.json
-          (cd back && sha256sum --check --ignore-missing --strict SHA256SUMS.txt)
+          # SHA256SUMS.txt has GitHub's latest.json, not this one: cmp checked it.
+          awk '$2 != "latest.json"' back/SHA256SUMS.txt > sums-without-manifest.txt
+          (cd back && sha256sum --check --ignore-missing --strict ../sums-without-manifest.txt)
 
       - name: Make it CNB's latest when it is GitHub's
         env:

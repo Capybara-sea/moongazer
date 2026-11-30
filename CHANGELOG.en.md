@@ -12,9 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Wish records: older UIGF v2 and v3 files can be imported, and records named only in Chinese,
   without item ids, are matched to their characters and weapons.
-- Update source: new versions can come from GitHub or the mirror in China (CNB). By default the
-  interface language picks one and the other takes over when it is not reachable; Settings can test
-  both and show their download speed.
+- Update source: new versions can come from GitHub or the China mirror (CNB). By default both are
+  checked at once, one that cannot be reached is passed over, and when both have the new version it
+  downloads from the faster one; the About page can test both and show their download speed.
 
 ## [0.4.4] - 2026-11-30
 

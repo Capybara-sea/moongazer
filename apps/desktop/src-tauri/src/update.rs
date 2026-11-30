@@ -19,7 +19,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::portable;
-use crate::update_route::{self, Source};
+use crate::update_route::{self, Route};
 
 /// The portable zip's entry in `latest.json`.
 const PORTABLE_TARGET: &str = "windows-x86_64-portable";
@@ -95,67 +95,138 @@ pub fn app_info(app: AppHandle, mode: State<'_, portable::Mode>) -> AppInfo {
     }
 }
 
-fn updates_enabled(app: &AppHandle) -> bool {
+/// `plugins.updater.endpoints` in tauri.conf.json.
+fn configured_endpoints(app: &AppHandle) -> Vec<String> {
     app.config()
         .plugins
         .0
         .get("updater")
         .and_then(|config| config.get("endpoints"))
         .and_then(|endpoints| endpoints.as_array())
-        .is_some_and(|endpoints| !endpoints.is_empty())
+        .map(|endpoints| {
+            endpoints
+                .iter()
+                .filter_map(|url| url.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
-/// Checks `sources` in order: one that fails or takes too long gives way to
-/// the next. The update downloads from where its latest.json came from.
+fn updates_enabled(app: &AppHandle) -> bool {
+    !configured_endpoints(app).is_empty()
+}
+
+/// Checks the sources `route` names. The update downloads from where its
+/// latest.json came from.
 #[tauri::command]
 pub async fn check_update(
     app: AppHandle,
     mode: State<'_, portable::Mode>,
     pending: State<'_, Pending>,
-    sources: Vec<Source>,
+    route: Route,
 ) -> Result<Option<UpdateInfo>, UpdateError> {
-    if !updates_enabled(&app) || sources.is_empty() {
-        return Err(UpdateError::Check("no update source".to_owned()));
+    let endpoints = update_route::endpoints(&configured_endpoints(&app), route);
+    let found = match endpoints.as_slice() {
+        [] => return Err(UpdateError::Check("no update source".to_owned())),
+        // One alone has no time limit: there is nothing to give way to.
+        [endpoint] => check_source(&app, mode.portable, endpoint.clone(), false)
+            .await
+            .map_err(|err| UpdateError::Check(err.to_string()))?,
+        _ => check_all(&app, mode.portable, endpoints).await?,
+    };
+    Ok(keep_found(&pending, found))
+}
+
+/// Checks every source at once and passes over those that fail. The newest
+/// version found wins, so a mirror a release behind cannot hide it; when more
+/// than one source has it, the update comes from the one that downloads
+/// fastest.
+async fn check_all(
+    app: &AppHandle,
+    portable: bool,
+    endpoints: Vec<tauri::Url>,
+) -> Result<Option<Update>, UpdateError> {
+    let checks: Vec<_> = endpoints
+        .into_iter()
+        .map(|endpoint| {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let source = update_route::source_of(&endpoint);
+                (source, check_source(&app, portable, endpoint, true).await)
+            })
+        })
+        .collect();
+    let mut found = Vec::new();
+    let mut current = false;
+    let mut failed = None;
+    for check in checks {
+        match check.await {
+            Ok((_, Ok(Some(update)))) => found.push(update),
+            Ok((_, Ok(None))) => current = true,
+            Ok((source, Err(err))) => {
+                tracing::warn!(?source, error = %err, "update source failed");
+                failed = Some(err.to_string());
+            }
+            Err(err) => failed = Some(err.to_string()),
+        }
     }
-    let check = |err: tauri_plugin_updater::Error| UpdateError::Check(err.to_string());
-    let mut builder = app
-        .updater_builder()
-        .endpoints(
-            sources
-                .iter()
-                .map(|&source| update_route::endpoint(source))
-                .collect(),
-        )
-        .map_err(check)?
-        .timeout(update_route::CHECK_TIMEOUT);
-    if mode.portable {
+    let newest = found
+        .iter()
+        .map(|u| update_route::version_key(&u.version))
+        .max();
+    found.retain(|u| Some(update_route::version_key(&u.version)) == newest);
+    if found.len() > 1 {
+        let urls = found.iter().map(|u| u.download_url.clone()).collect();
+        let speeds = update_route::speeds(urls).await;
+        let sources: Vec<_> = found
+            .iter()
+            .map(|u| update_route::source_of(&u.download_url))
+            .collect();
+        tracing::info!(?sources, ?speeds, "update downloads sampled");
+        if let Some(index) = update_route::fastest(&speeds) {
+            found.swap(0, index);
+        }
+    }
+    match found.into_iter().next() {
+        Some(update) => Ok(Some(update)),
+        None if current => Ok(None),
+        None => Err(UpdateError::Check(
+            failed.unwrap_or_else(|| "no update source".to_owned()),
+        )),
+    }
+}
+
+async fn check_source(
+    app: &AppHandle,
+    portable: bool,
+    endpoint: tauri::Url,
+    limited: bool,
+) -> tauri_plugin_updater::Result<Option<Update>> {
+    let mut builder = app.updater_builder().endpoints(vec![endpoint])?;
+    // Only the check: the updater gives the update it finds no time limit
+    // for the download.
+    if limited {
+        builder = builder.timeout(update_route::CHECK_TIMEOUT);
+    }
+    if portable {
         builder = builder.target(PORTABLE_TARGET);
     }
-    let mut update = builder
-        .build()
-        .map_err(check)?
-        .check()
-        .await
-        .map_err(check)?;
-    // The time limit is for finding the update: a download may take far longer.
-    if let Some(update) = update.as_mut() {
-        update.timeout = None;
-    }
+    builder.build()?.check().await
+}
+
+/// Keeps what a check found for the download, dropping an earlier package.
+fn keep_found(pending: &Pending, update: Option<Update>) -> Option<UpdateInfo> {
     let info = update.as_ref().map(|u| UpdateInfo {
         version: u.version.clone(),
         notes: u.body.clone(),
     });
-    let from = update
+    let source = update
         .as_ref()
         .map(|u| update_route::source_of(&u.download_url));
     *lock(&pending.update) = update;
     *lock(&pending.package) = None;
-    tracing::info!(
-        available = info.is_some(),
-        from = ?from,
-        "update check finished"
-    );
-    Ok(info)
+    tracing::info!(available = info.is_some(), ?source, "update check finished");
+    info
 }
 
 /// `page` is our own field in latest.json; without it, the zip itself.

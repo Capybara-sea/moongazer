@@ -19,7 +19,7 @@ import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
-import { Row, Section, Segments } from "./parts"
+import { ROW_BUTTON, Row, Section, Segments } from "./parts"
 import {
   AutoStartRow,
   CloseWindowRow,
@@ -29,7 +29,6 @@ import {
   NotifyRow,
   WishAutoReadRow,
 } from "./rows"
-import { UpdateProbeRow, UpdateRouteRow } from "./updateRows"
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: text.theme.system },
@@ -49,7 +48,6 @@ export function SettingsPage() {
       <SyncSection />
       <WishSection />
       <NotificationsPanel />
-      <UpdatePanel />
       <DataPanel />
       <AppearancePanel />
     </div>
@@ -110,15 +108,6 @@ function SyncSection() {
   )
 }
 
-function UpdatePanel() {
-  return (
-    <Section title={text.settings.update}>
-      <UpdateRouteRow />
-      <UpdateProbeRow />
-    </Section>
-  )
-}
-
 function NotificationsPanel() {
   return (
     <Section title={text.settings.notifications}>
@@ -126,9 +115,6 @@ function NotificationsPanel() {
     </Section>
   )
 }
-
-const BUTTON =
-  "h-9 flex-none gap-1.5 rounded-[9px] border border-border bg-transparent px-3.5 font-normal text-[13px] text-foreground"
 
 function moveFailed(e: unknown) {
   const error = toBackendError(e)
@@ -171,13 +157,13 @@ function DataPanel() {
         </div>
         <div className="flex flex-none gap-2">
           {data?.movable && !data.isDefault && (
-            <Button variant="secondary" onPress={() => void change(true)} className={BUTTON}>
+            <Button variant="secondary" onPress={() => void change(true)} className={ROW_BUTTON}>
               <RotateCcw aria-hidden className="m-0 size-[15px]" />
               {text.settings.resetDir}
             </Button>
           )}
           {data?.movable && (
-            <Button variant="secondary" onPress={() => void change(false)} className={BUTTON}>
+            <Button variant="secondary" onPress={() => void change(false)} className={ROW_BUTTON}>
               <FolderInput aria-hidden className="m-0 size-[15px]" />
               {text.settings.changeDir}
             </Button>
@@ -190,7 +176,7 @@ function DataPanel() {
                 setError(`${text.settings.openFailed}: ${toBackendError(e).message}`),
               )
             }}
-            className={BUTTON}
+            className={ROW_BUTTON}
           >
             <FolderOpen aria-hidden className="m-0 size-[15px]" />
             {text.settings.openDir}

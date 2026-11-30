@@ -5,7 +5,11 @@ import type { ReactNode } from "react"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
 
-/** The settings page's rows, which the welcome guide shows too. */
+/** The settings page's rows, which the welcome guide and the About page's update card use too. */
+
+/** The outlined button a row ends with. */
+export const ROW_BUTTON =
+  "h-9 flex-none gap-1.5 rounded-[9px] border border-border bg-transparent px-3.5 font-normal text-[13px] text-foreground"
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

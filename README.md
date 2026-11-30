@@ -20,7 +20,7 @@
 
 Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开发中
 
-国内用户也可从 [CNB 镜像](https://cnb.cool/capybara_sea/moongazer/-/releases/latest)下载，文件与 GitHub 发布页相同
+国内用户也可从[国内镜像（CNB）](https://cnb.cool/capybara_sea/moongazer/-/releases/latest)下载，安装包和便携版与 GitHub 发布页相同
 
 </div>
 
@@ -87,7 +87,7 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开
 
 ## 下载与安装
 
-1. 打开[下载页](https://github.com/Capybara-sea/moongazer/releases/latest)（无需注册 GitHub 账号）。国内下载缓慢时，可改用 [CNB 镜像](https://cnb.cool/capybara_sea/moongazer/-/releases/latest)，文件相同，页面上 Assets 一栏名为“附件”。请勿点击仓库首页绿色的 **Code** 按钮，该按钮下载的是源代码，无法直接运行。
+1. 打开[下载页](https://github.com/Capybara-sea/moongazer/releases/latest)（无需注册 GitHub 账号）。国内下载缓慢时，可改用[国内镜像（CNB）](https://cnb.cool/capybara_sea/moongazer/-/releases/latest)，安装包和便携版相同，页面上 Assets 一栏名为“附件”。请勿点击仓库首页绿色的 **Code** 按钮，该按钮下载的是源代码，无法直接运行。
 2. 在下载页向下滚动至 **Assets**，下载以下两个版本之一。两个版本功能相同，不确定时请选择安装版。
 
    | 对比项   | 安装版（推荐）                            | 便携版                                   |
@@ -99,7 +99,7 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开
    | 卸载方式 | 在 Windows 设置的“应用”中卸载             | 删除整个文件夹，数据一并删除             |
    | 适用场景 | 大多数用户                                | 不希望安装，或需放在其他磁盘、U 盘中使用 |
 
-   Assets 中的其他文件（`.sig`、`latest.json`、`SHA256SUMS.txt`、`THIRD_PARTY_NOTICES.txt`、Source code）均无需下载。如下载页无法打开或下载缓慢，请稍后重试或改用 CNB 镜像。
+   Assets 中的其他文件（`.sig`、`latest.json`、`SHA256SUMS.txt`、`THIRD_PARTY_NOTICES.txt`、Source code）均无需下载。如下载页无法打开或下载缓慢，请稍后重试或改用国内镜像。
 3. 下载和运行时可能出现以下提示，原因均为望月没有数字签名：
    - 浏览器提示此文件不常被下载：在下载列表中选择“保留”（Edge 会再次询问，请点击“显示更多”→“仍然保留”）。
    - 运行 setup.exe 或解压后的 `Moongazer.exe` 时，Windows 显示蓝色的“Windows 已保护你的电脑”：确认文件来自上述下载页后，点击“更多信息”→“仍要运行”。
@@ -124,7 +124,7 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开
 
 ## 更新
 
-望月会自动检查新版本并在后台下载，出现“重启更新”时点击即可完成更新。也可在“关于”页点击“检查更新”。国内下载缓慢时，可在“设置 › 更新”中将更新线路改为“国内镜像”，并用“检查连接”比较两条线路的速度。游戏版本更新后，如望月提示需要更新，请先更新望月。
+望月会自动检查新版本并在后台下载，出现“重启更新”时点击即可完成更新。也可在“关于”页点击“检查更新”。更新线路默认为自动：同时检测 GitHub 和国内镜像，跳过不可用的一条，两条均有新版本时从下载较快的一条下载；也可在“关于”页的“更新”中固定线路，并用“检查连接”比较两条线路的速度。游戏版本更新后，如望月提示需要更新，请先更新望月。
 
 自动更新失败时，可手动更新：安装版运行新版 setup.exe，出现“已安装”页面时选择“请勿卸载”；便携版需先退出望月，再用新 zip 中的 `Moongazer.exe` 替换旧文件，保留 `app-data` 文件夹。两种方式均不会丢失数据。
 
@@ -165,7 +165,7 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开
 Get-FileHash .\Moongazer*
 ```
 
-将显示的 Hash 与 GitHub 下载页上该文件旁以 sha256: 开头的值（可点击旁边的按钮复制）进行对照，两者一致（不区分大小写）即为发布时的原始文件（从 CNB 镜像下载的文件也与 GitHub 下载页上的值对照）。如已安装并登录 [GitHub CLI](https://cli.github.com)，还可运行 `gh attestation verify 文件名 --repo Capybara-sea/moongazer`，确认文件由本仓库的 GitHub Actions 构建。
+将显示的 Hash 与 GitHub 下载页上该文件旁以 sha256: 开头的值（可点击旁边的按钮复制）进行对照，两者一致（不区分大小写）即为发布时的原始文件（从国内镜像下载的文件也与 GitHub 下载页上的值对照）。如已安装并登录 [GitHub CLI](https://cli.github.com)，还可运行 `gh attestation verify 文件名 --repo Capybara-sea/moongazer`，确认文件由本仓库的 GitHub Actions 构建。
 
 </details>
 

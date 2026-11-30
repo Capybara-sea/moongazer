@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import { type Lang, lang, text } from "@/i18n"
+import { text } from "@/i18n"
 import {
   type AppInfo,
   checkUpdate,
@@ -10,11 +10,15 @@ import {
   getAppInfo,
   installUpdate,
   onUpdateProgress,
+  probeUpdateSources,
+  type SourceProbe,
   toBackendError,
+  UPDATE_ROUTES,
   type UpdateInfo,
   type UpdateProgress,
-  type UpdateSource,
+  type UpdateRoute,
 } from "@/lib/backend"
+import { isOneOf } from "@/lib/backend/shared"
 import { readStored, writeStored } from "@/lib/storage"
 import { useRestartStore } from "@/stores/restartStore"
 
@@ -45,28 +49,24 @@ type UpdateState = {
   error: string | null
   autoCheck: boolean
   route: UpdateRoute
+  test: SourceTest
   load: () => Promise<void>
   check: (manual?: boolean) => Promise<void>
   download: () => Promise<void>
   install: () => Promise<void>
   setAutoCheck: (on: boolean) => void
   setRoute: (route: UpdateRoute) => void
+  testSources: () => Promise<void>
 }
 
-/** Which source to update from: auto takes both, nearer first by the interface language. */
-export const UPDATE_ROUTES = ["auto", "github", "cnb"] as const
-export type UpdateRoute = (typeof UPDATE_ROUTES)[number]
+/** The connection test; kept here so one still running shows again when the page reopens. */
+type SourceTest = { running: boolean; probes: SourceProbe[] | null; error: string | null }
+
 const ROUTE_KEY = "moongazer:update:route"
-
-/** The sources to check, in order: on auto, the mirror first for the Chinese interface. */
-export function sourcesFor(route: UpdateRoute, language: Lang): UpdateSource[] {
-  if (route !== "auto") return [route]
-  return language === "zh" ? ["cnb", "github"] : ["github", "cnb"]
-}
 
 function readRoute(): UpdateRoute {
   const stored = readStored(ROUTE_KEY)
-  return UPDATE_ROUTES.find(route => route === stored) ?? "auto"
+  return isOneOf(UPDATE_ROUTES, stored) ? stored : "auto"
 }
 
 const AUTO_CHECK_KEY = "moongazer:update:autoCheck"
@@ -97,6 +97,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
   error: null,
   autoCheck: readStored(AUTO_CHECK_KEY) !== "off",
   route: readRoute(),
+  test: { running: false, probes: null, error: null },
 
   async load() {
     try {
@@ -110,11 +111,11 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
 
   /** Automatic checks (manual = false) fail quietly; the next one may work. */
   async check(manual = true) {
-    const before = get().status
+    const { status: before, failed, error, route } = get()
     if (["checking", "downloading", "ready", "restarting"].includes(before)) return
     set({ status: "checking", failed: null, error: null })
     try {
-      const update = await checkUpdate(sourcesFor(get().route, lang))
+      const update = await checkUpdate(route)
       if (!update) {
         set({ update: null, status: "upToDate" })
         return
@@ -122,9 +123,14 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
       set({ update })
       if (get().info?.updatesInPlace) await get().download()
       else set({ status: "available" })
-    } catch (error) {
-      if (manual) set({ status: "error", failed: "check", error: toBackendError(error).message })
-      else set({ status: before })
+    } catch (e) {
+      const moved = get().route !== route
+      if (manual && !moved)
+        set({ status: "error", failed: "check", error: toBackendError(e).message })
+      // A failure on a route left behind, this one or an earlier one, says
+      // nothing about the route picked now.
+      else if (moved && before === "error") set({ status: "idle" })
+      else set({ status: before, failed, error })
     }
   },
 
@@ -162,8 +168,21 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
   },
 
   setRoute(route) {
+    if (route === get().route) return
     writeStored(ROUTE_KEY, route)
-    set({ route })
+    // A failed check was made on the other route.
+    if (get().failed === "check") set({ route, status: "idle", failed: null, error: null })
+    else set({ route })
+  },
+
+  async testSources() {
+    if (get().test.running) return
+    set({ test: { running: true, probes: null, error: null } })
+    try {
+      set({ test: { running: false, probes: await probeUpdateSources(), error: null } })
+    } catch (error) {
+      set({ test: { running: false, probes: null, error: toBackendError(error).message } })
+    }
   },
 
   setAutoCheck(on) {

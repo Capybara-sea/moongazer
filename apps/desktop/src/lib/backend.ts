@@ -14,6 +14,7 @@ import {
   isNullableNumber,
   isNullableString,
   isNumber,
+  isOneOf,
   isRecord,
   isStrings,
   protocolError,
@@ -34,6 +35,9 @@ export type UpdateInfo = { version: string; notes: string | null }
 /** Where updates come from: GitHub, or the CNB mirror for mainland China. */
 export const UPDATE_SOURCES = ["github", "cnb"] as const
 export type UpdateSource = (typeof UPDATE_SOURCES)[number]
+/** The source picked on the About page; auto checks both and takes the faster. */
+export const UPDATE_ROUTES = ["auto", ...UPDATE_SOURCES] as const
+export type UpdateRoute = (typeof UPDATE_ROUTES)[number]
 /** How a source answered the connection test; speed in bytes a second. */
 export type SourceProbe = {
   source: UpdateSource
@@ -269,19 +273,21 @@ export async function getAppInfo() {
   return parseAppInfo(await call("app_info"))
 }
 
-/** Checks `sources` in order: one that fails gives way to the next. */
-export async function checkUpdate(sources: readonly UpdateSource[]) {
-  return parseUpdate(await call("check_update", { sources }))
+/**
+ * Checks the sources `route` names. Auto checks both at once, takes the newer
+ * version and, when both have it, the one that downloads faster.
+ */
+export async function checkUpdate(route: UpdateRoute) {
+  return parseUpdate(await call("check_update", { route }))
 }
 
 export function parseProbes(value: unknown): SourceProbe[] {
-  const isSource = (v: unknown): v is UpdateSource => UPDATE_SOURCES.some(s => s === v)
   if (
     Array.isArray(value) &&
     value.every(
       p =>
         isRecord(p) &&
-        isSource(p.source) &&
+        isOneOf(UPDATE_SOURCES, p.source) &&
         isNullableString(p.version) &&
         isNullableNumber(p.millis) &&
         isNullableNumber(p.speed) &&

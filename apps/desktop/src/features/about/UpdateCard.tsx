@@ -6,6 +6,8 @@ import { RotateCw } from "lucide-react"
 import { Panel } from "@/components/Panel"
 import { StatusDot, type Tone } from "@/components/StatusDot"
 import { Switch } from "@/components/Switch"
+import { Row } from "@/features/settings/parts"
+import { UpdateProbeRow, UpdateRouteRow } from "@/features/settings/updateRows"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { type UpdateStatus, useUpdateStore } from "@/stores/updateStore"
@@ -96,17 +98,18 @@ export function UpdateCard() {
           </Button>
         )}
       </div>
-      <div className="flex items-center justify-between gap-6 border-(--separator) border-t pt-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium text-sm">{text.update.autoCheck}</span>
-          <span className="text-[12px] text-muted">{text.update.autoCheckHint}</span>
-        </div>
-        <Switch
-          checked={autoCheck}
-          label={text.update.autoCheck}
-          disabled={disabled}
-          onChange={on => useUpdateStore.getState().setAutoCheck(on)}
-        />
+      {/* The rows as on the settings page; the last one's padding stands in for the card's. */}
+      <div className="-mb-3 flex flex-col">
+        <Row title={text.update.autoCheck} hint={text.update.autoCheckHint}>
+          <Switch
+            checked={autoCheck}
+            label={text.update.autoCheck}
+            disabled={disabled}
+            onChange={on => useUpdateStore.getState().setAutoCheck(on)}
+          />
+        </Row>
+        <UpdateRouteRow />
+        <UpdateProbeRow />
       </div>
     </Panel>
   )

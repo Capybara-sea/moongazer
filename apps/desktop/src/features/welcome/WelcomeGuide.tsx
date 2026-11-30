@@ -30,7 +30,8 @@ const STEPS = [Welcome, General, Sync, Wishes, Done]
 /**
  * On the first run, once the snapshot list is read and empty, a few steps
  * through the settings that matter first; About opens it again. Each setting
- * takes effect as it changes, the settings page's own rows, so skipping keeps
+ * takes effect as it changes, the settings page's own rows (the update
+ * source's is the About page's), so skipping keeps
  * the defaults. Skip, Esc and the last step's button all count as seen.
  */
 export function WelcomeGuide() {

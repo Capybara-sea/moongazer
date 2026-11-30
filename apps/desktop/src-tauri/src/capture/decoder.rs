@@ -28,7 +28,7 @@ use super::anecdotes::Book;
 use super::causes::{self, Cause, Causes};
 use super::furnishings::Furnishings;
 use super::pack::Pack;
-use super::{commissions, events};
+use super::{commissions, events, expeditions};
 
 /// What the export names as its source, in place of upstream's own name.
 const SOURCE: &str = "Moongazer";
@@ -238,7 +238,7 @@ impl Decoder {
         if key == KeyState::Session && !commands.is_empty() {
             fed.session_traffic = true;
         }
-        let mut classified = decode::classify_commands(&commands);
+        let mut classified = expeditions::classify(&commands);
         commissions::fill_in(&mut classified, &commands, &self.commission_cities);
         // Wish history messages are not account data. The client's version
         // also says which server this is.

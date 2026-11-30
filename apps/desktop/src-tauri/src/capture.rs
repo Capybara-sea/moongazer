@@ -25,6 +25,7 @@ mod causes;
 mod commissions;
 mod decoder;
 mod events;
+mod expeditions;
 mod furnishings;
 pub mod grant;
 pub mod helper;

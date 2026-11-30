@@ -304,7 +304,7 @@ pub(super) fn parse(bytes: &[u8]) -> Option<Vec<Field<'_>>> {
 
 /// The fields as a message again; None for a fixed-size one, which the
 /// login's message has none of.
-fn encode<'a>(fields: impl Iterator<Item = &'a Field<'a>>) -> Option<Vec<u8>> {
+pub(super) fn encode<'a>(fields: impl Iterator<Item = &'a Field<'a>>) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     for field in fields {
         match field.value {

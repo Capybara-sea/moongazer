@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Expeditions: after collecting rewards, or sending characters while others are still out, the
+  overview updates at once, without opening the expedition screen again.
+
 ## [0.4.7] - 2026-12-01
 
 ### Changed

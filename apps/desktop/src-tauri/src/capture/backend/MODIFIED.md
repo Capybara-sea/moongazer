@@ -43,6 +43,9 @@ against v1.17.28 and applying that diff here.
   otherwise `PktmonBackend::new(false)` (`CapturePath::Auto`). The savefile,
   pcap and unsupported-OS branches and the `cfg_attr(not(windows), ...)` are
   gone.
+- Not upstream: when `PktmonBackend::new(false)` fails (a PC without
+  PktMonApi.dll), it tries `RawSocketBackend` before giving up, logging a
+  warning for each; if that fails too, pktmon's error is returned.
 
 ## `dedupe.rs`
 

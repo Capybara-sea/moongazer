@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On a PC without Windows' packet monitor (pktmon), auto sync no longer keeps saying it cannot
+  read network data; it reads another way instead.
+
 ## [0.4.3] - 2026-11-30
 
 ### Added

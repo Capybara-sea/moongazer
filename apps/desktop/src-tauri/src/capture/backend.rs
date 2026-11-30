@@ -152,7 +152,21 @@ pub fn create_capture(compatible: bool) -> Result<Box<dyn CaptureBackend>> {
             }
         }
     } else {
-        Ok(Box::new(pktmon_backend::PktmonBackend::new(false)?))
+        match pktmon_backend::PktmonBackend::new(false) {
+            Ok(backend) => Ok(Box::new(backend)),
+            // Some Windows installs have no PktMonApi.dll at all; raw sockets
+            // need only Winsock.
+            Err(e) => {
+                tracing::warn!("pktmon unavailable, using raw socket capture: {e}");
+                match raw_backend::RawSocketBackend::new() {
+                    Ok(backend) => Ok(Box::new(backend)),
+                    Err(raw) => {
+                        tracing::warn!("raw socket capture unavailable too: {raw}");
+                        Err(e)
+                    }
+                }
+            }
+        }
     }
 }
 

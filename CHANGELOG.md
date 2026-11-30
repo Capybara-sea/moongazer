@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-11-30
+
 ### 修复
 
 - 系统缺少 Windows 抓包组件 pktmon 时，自动同步不再一直显示"无法读取网络数据"，改用另一种方式读取。
@@ -222,7 +224,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Capybara-sea/moongazer/compare/v0.4.0...v0.4.1

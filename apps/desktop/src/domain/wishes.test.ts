@@ -4,11 +4,13 @@
 import { describe, expect, it } from "vitest"
 import {
   BANNERS,
+  bannerOf,
   bannerPulls,
   featuredHistory,
   isStandard,
   itemOf,
   latestVersion,
+  misfiledIds,
   pullsByPool,
   RADIANCE_FROM,
   summarize,
@@ -23,6 +25,12 @@ const banner = BANNERS.find(
 const standard = [10000016, 10000003, 10000041].find(isStandard)
 if (!banner || standard === undefined) throw new Error("the bundled data has no such banner")
 const featured = banner.up5[0] ?? 0
+// The character event's second banner of the same time, and its featured five-star.
+const otherBanner = BANNERS.find(
+  b => b.type === 400 && b.from === banner.from && !b.up5.includes(featured),
+)
+const theirs = otherBanner?.up5[0]
+if (!otherBanner || theirs === undefined) throw new Error("the bundled data has no such banner")
 
 let nextId = 1
 /** `filler` three-stars and then one of `rank`, on `gachaType` within the banner. */
@@ -105,6 +113,36 @@ describe("wish pools", () => {
     const summary = summarize("character", pullsByPool(records).character)
     expect(summary.radiance).toBe(1)
     expect(summary.guaranteed).toBe(true)
+  })
+
+  it("counts the other banner's featured five-star as won when an export wrote it as 301", () => {
+    const [first, second] = pullsByPool([
+      ...wishes(0, 5, theirs),
+      ...wishes(0, 5, standard),
+    ]).character
+    expect([first?.tag, second?.tag]).toEqual(["won", "lost"])
+    expect(first && bannerOf(first)).toBe(otherBanner)
+    expect(second && bannerOf(second)).toBe(banner)
+  })
+
+  it("finds the second banner's wish an export wrote as 301 by its five-star", () => {
+    const at = (time: number, itemId: number, rank: number): WishRecord => ({
+      id: String(nextId++),
+      gachaType: 301,
+      itemId,
+      rank,
+      time,
+      name: "",
+    })
+    const tenPull = banner.from + 60_000
+    const records = [
+      at(banner.from, 11301, 3),
+      ...Array.from({ length: 9 }, () => at(tenPull, 11301, 3)),
+      at(tenPull, theirs, 5),
+      at(tenPull + 60_000, standard, 5),
+    ]
+    expect(misfiledIds(records)).toEqual(records.slice(1, 11).map(r => r.id))
+    expect(misfiledIds(wishes(9, 5, featured))).toEqual([])
   })
 
   it("lists every pool, the novice wish counting wishes made", () => {

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Wish records: when a file from another tool wrote both character event wishes as one, the other
+  banner's featured character is no longer tagged Lost, and the guarantees and Radiance count after
+  it are right again; importing such a file offers a fix, which moves the wish that gave that
+  character back to that banner, in Past banners too.
+
 ## [0.4.5] - 2026-11-30
 
 ### Added

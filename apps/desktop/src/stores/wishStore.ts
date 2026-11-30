@@ -2,11 +2,12 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import type { WishRecord } from "@/domain/wishes"
+import { misfiledIds, type WishRecord } from "@/domain/wishes"
 import { toBackendError } from "@/lib/backend"
 import { getSyncSettings, setWishAutoRead } from "@/lib/backend/sync"
 import {
   getWishes,
+  refileWishes,
   type WishImport,
   type WishProgress,
   type WishReadEnd,
@@ -16,10 +17,15 @@ import { readStored, writeStored } from "@/lib/storage"
 const HIDE_EMPTY_KEY = "moongazer:wishes:hideEmpty"
 const HIDE_NOVICE_KEY = "moongazer:wishes:hideNovice"
 
-/** What the page says after an import or an export, until it is closed. A read ends in a toast. */
+/**
+ * What the page says after an import, an export or a fix, until it is closed.
+ * `misfiled`: the shown account's records the import found on the wrong
+ * character banner. A read ends in a toast.
+ */
 export type WishNotice =
-  | { kind: "import"; results: WishImport[]; uid: number }
+  | { kind: "import"; results: WishImport[]; uid: number; misfiled: number }
   | { kind: "export"; count: number; path: string }
+  | { kind: "refiled"; count: number }
   | { kind: "error"; message: string }
 
 /**
@@ -44,6 +50,8 @@ type WishState = {
   /** The pool display popover is open. */
   displayOpen: boolean
   load: (uid: number, again?: boolean) => Promise<void>
+  /** Moves the records some exports wrote as 301 to the second character banner, saved too; how many. */
+  refile: () => Promise<number>
   loadAutoRead: () => Promise<void>
   setAutoRead: (on: boolean) => Promise<void>
   setHideEmpty: (on: boolean) => void
@@ -80,6 +88,16 @@ export const useWishStore = create<WishState>((set, get) => ({
       if (get().uid !== uid) return
       set({ status: "failed", error: toBackendError(error).message })
     }
+  },
+  async refile() {
+    const { uid, records } = get()
+    const ids = new Set(misfiledIds(records))
+    if (uid === null || ids.size === 0) return 0
+    const moved = await refileWishes(uid, [...ids])
+    if (get().uid === uid) {
+      set({ records: get().records.map(r => (ids.has(r.id) ? { ...r, gachaType: 400 } : r)) })
+    }
+    return moved
   },
   async loadAutoRead() {
     try {

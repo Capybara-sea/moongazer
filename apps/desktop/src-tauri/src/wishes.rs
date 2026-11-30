@@ -113,6 +113,23 @@ pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<Strin
     Ok(json!({ "records": rows, "readAt": read_at }).to_string())
 }
 
+/// Moves the account's wishes `ids` (as text) from the character event's
+/// first banner to its second: records some exports wrote as 301, which the
+/// page finds by the banner data. How many moved.
+#[tauri::command]
+pub async fn refile_wishes(
+    storage: State<'_, Storage>,
+    uid: u64,
+    ids: Vec<String>,
+) -> Result<usize, SnapshotError> {
+    let ids: Vec<u64> = ids.iter().filter_map(|id| id.parse().ok()).collect();
+    let moved = storage.with_db(|db| db.move_to_second_banner(uid, &ids))?;
+    if moved > 0 {
+        tracing::info!(moved, "wishes moved to the second character banner");
+    }
+    Ok(moved)
+}
+
 #[tauri::command]
 pub fn open_uigf() -> Result<(), SnapshotError> {
     tauri_plugin_opener::open_url(UIGF_PAGE, None::<&str>)

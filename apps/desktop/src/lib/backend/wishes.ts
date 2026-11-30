@@ -119,6 +119,13 @@ export async function getWishes(uid: number) {
   return parseStoredWishes(await call("wish_records", { uid }))
 }
 
+/** Moves the account's records `ids` from the character event's first banner (301) to its second (400). */
+export async function refileWishes(uid: number, ids: string[]) {
+  const moved = await call("refile_wishes", { uid, ids })
+  if (!isNumber(moved)) throw protocolError("refiled wishes")
+  return moved
+}
+
 /** The accounts a UIGF file has; fails with `notJson`, `notUigf` or `oldVersion`. */
 export async function readWishFile(text: string) {
   return parseFileAccounts(await call("read_wish_file", { text }))

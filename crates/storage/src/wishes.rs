@@ -137,6 +137,23 @@ impl Db {
         tx.commit()?;
         Ok(filled)
     }
+
+    /// Moves the account's wishes `ids` stored on the character event's first
+    /// banner (301) to its second (400), in one transaction; how many moved.
+    pub fn move_to_second_banner(&mut self, uid: u64, ids: &[u64]) -> Result<usize> {
+        let tx = self.conn.transaction()?;
+        let mut moved = 0;
+        {
+            let mut update = tx.prepare(
+                "UPDATE wishes SET gacha_type = 400 WHERE uid = ?1 AND id = ?2 AND gacha_type = 301",
+            )?;
+            for id in ids {
+                moved += update.execute(params![uid, id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(moved)
+    }
 }
 
 #[cfg(test)]
@@ -199,6 +216,19 @@ mod tests {
         // Another account's are left alone, and filling again finds nothing.
         assert_eq!(db.wishes(2).unwrap()[0].item_id, 0);
         assert_eq!(db.fill_item_ids(1, id_of).unwrap(), 0);
+    }
+
+    #[test]
+    fn only_wishes_on_the_first_character_banner_move_to_the_second() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.add_wishes(1, &[wish(1, 301), wish(2, 301), wish(3, 302)])
+            .unwrap();
+        db.add_wishes(2, &[wish(1, 301)]).unwrap();
+        assert_eq!(db.move_to_second_banner(1, &[1, 3, 4]).unwrap(), 1);
+        let types: Vec<u32> = db.wishes(1).unwrap().iter().map(|w| w.gacha_type).collect();
+        assert_eq!(types, [400, 301, 302]);
+        assert_eq!(db.wishes(2).unwrap()[0].gacha_type, 301);
+        assert_eq!(db.move_to_second_banner(1, &[1]).unwrap(), 0);
     }
 
     #[test]

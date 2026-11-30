@@ -69,6 +69,11 @@ export const wishes = {
     noGenshin: "文件中没有原神的祈愿记录",
     noMatch: "文件中的账号在望月中均不存在，未导入",
     importFailed: "导入失败",
+    misfiled: (count: number) =>
+      `其中 ${n(count)} 条记录应属于「角色活动祈愿-2」，文件中记为「角色活动祈愿」`,
+    fix: "修复",
+    refiled: (count: number) => `已将 ${n(count)} 条记录改回「角色活动祈愿-2」`,
+    refileFailed: "修复失败",
     exported: (count: number, file: string) => `已导出 ${n(count)} 条（UIGF v4）：${file}`,
     exportFailed: "导出失败",
     reveal: "打开所在文件夹",

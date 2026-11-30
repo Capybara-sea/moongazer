@@ -6,7 +6,7 @@ import { useState } from "react"
 import type { Account } from "@/domain/account"
 import { type PoolKey, type PoolSummary, poolOf, type Tag, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
-import type { Snapshot } from "@/lib/backend"
+import { type Snapshot, toBackendError } from "@/lib/backend"
 import { revealFile } from "@/lib/backend/wishes"
 import { cn } from "@/lib/cn"
 import { formatDateTime, maskUid } from "@/lib/format"
@@ -166,11 +166,12 @@ export function NoticeBar({ uid }: { uid: number }) {
         <button
           type="button"
           onClick={() => void revealFile(notice.path).catch(() => {})}
-          className="h-[30px] flex-none cursor-pointer rounded-[8px] border border-border px-3 text-[12px] hover:bg-default/60"
+          className={NOTICE_BUTTON}
         >
           {t.notice.reveal}
         </button>
       )}
+      {notice.kind === "import" && notice.misfiled > 0 && <FixButton />}
       <button
         type="button"
         aria-label={t.notice.close}
@@ -180,6 +181,33 @@ export function NoticeBar({ uid }: { uid: number }) {
         <X aria-hidden size={15} />
       </button>
     </div>
+  )
+}
+
+const NOTICE_BUTTON =
+  "h-[30px] flex-none cursor-pointer rounded-[8px] border border-border px-3 text-[12px] hover:bg-default/60 disabled:cursor-default disabled:opacity-60"
+
+/** Moves the records the import found on the wrong character banner to the right one. */
+function FixButton() {
+  const [busy, setBusy] = useState(false)
+  const fix = async () => {
+    setBusy(true)
+    const store = useWishStore.getState()
+    try {
+      store.setNotice({ kind: "refiled", count: await store.refile() })
+    } catch (error) {
+      store.setNotice({
+        kind: "error",
+        message: `${t.notice.refileFailed}: ${toBackendError(error).message}`,
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button type="button" disabled={busy} onClick={() => void fix()} className={NOTICE_BUTTON}>
+      {t.notice.fix}
+    </button>
   )
 }
 
@@ -196,8 +224,11 @@ function noticeLines(notice: WishNotice, uid: number): string[] {
       if (unknown > 0) lines.push(t.notice.unknownItems(unknown))
       if (skipped > 0) lines.push(t.notice.skipped(skipped))
       if (notice.results.some(r => r.gap)) lines.push(t.notice.gap)
+      if (notice.misfiled > 0) lines.push(t.notice.misfiled(notice.misfiled))
       return lines
     }
+    case "refiled":
+      return [t.notice.refiled(notice.count)]
     case "export": {
       const file = notice.path.split(/[\\/]/).at(-1) ?? notice.path
       return [t.notice.exported(notice.count, file)]

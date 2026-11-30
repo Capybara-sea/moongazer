@@ -82,6 +82,11 @@ export const wishes: Text["wishes"] = {
     noGenshin: "The file has no Genshin Impact wish history",
     noMatch: "None of the file's accounts is in Moongazer; nothing was imported",
     importFailed: "Import failed",
+    misfiled: (count: number) =>
+      `${counted(count, "record")} belong to Character Event Wish-2; the file has them as Character Event Wish`,
+    fix: "Fix",
+    refiled: (count: number) => `Moved ${counted(count, "record")} back to Character Event Wish-2`,
+    refileFailed: "Fixing failed",
     exported: (count: number, file: string) =>
       `Exported ${counted(count, "record")} (UIGF v4): ${file}`,
     exportFailed: "Export failed",

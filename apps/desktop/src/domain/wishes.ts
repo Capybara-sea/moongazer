@@ -92,12 +92,34 @@ export function poolOf(gachaType: number): PoolKey | undefined {
   return POOL_OF[gachaType]
 }
 
-/** The event banner a record was wished on, by its type and time. */
+/**
+ * The event banner a record was wished on, by its type and time. A character
+ * event five-star featured on the other banner of its time was wished there:
+ * some exports write both banners' records as 301.
+ */
 export function bannerOf(record: WishRecord): Banner | undefined {
-  return BANNERS.find(
-    banner =>
-      banner.type === record.gachaType && banner.from <= record.time && record.time <= banner.to,
+  const at = BANNERS.filter(banner => banner.from <= record.time && record.time <= banner.to)
+  const own = at.find(banner => banner.type === record.gachaType)
+  if (poolOf(record.gachaType) !== "character" || record.rank !== 5) return own
+  if (own?.up5.includes(record.itemId)) return own
+  const other = at.find(
+    banner => poolOf(banner.type) === "character" && banner.up5.includes(record.itemId),
   )
+  return other ?? own
+}
+
+/**
+ * The ids of records typed 301 that were wished on the character event's
+ * second banner (400): a five-star featured only there, and the rest of its
+ * wish, whose records share its time. The others cannot be told apart.
+ */
+export function misfiledIds(records: readonly WishRecord[]): string[] {
+  const times = new Set(
+    records
+      .filter(r => r.gachaType === 301 && r.rank === 5 && bannerOf(r)?.type === 400)
+      .map(r => r.time),
+  )
+  return records.filter(r => r.gachaType === 301 && times.has(r.time)).map(r => r.id)
 }
 
 /** A record in its pool, with its place in the pity counts. */

@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-11-30
+
 ### 新增
 
 - 祈愿记录：可导入较早的 UIGF v2、v3 文件；只有中文名称、没有物品编号的记录也能对应到角色和武器。
@@ -229,7 +231,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...HEAD
+[0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...v0.4.2

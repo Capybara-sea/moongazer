@@ -80,6 +80,12 @@ const EXIT_WAIT: Duration = Duration::from_secs(5);
 /// How long an export for a snapshot may take (a key search can hold the
 /// decoding thread for seconds).
 const EXPORT_WAIT: Duration = Duration::from_secs(20);
+/// A login not read this long after its key, with pktmon's real-time stream
+/// missing writes from `MISSED_BEFORE_LOGIN` before the key on, lost packets
+/// to the copies pktmon's components report: pktmon moves to the network
+/// interfaces only.
+const NARROW_AFTER: u64 = 30_000;
+const MISSED_BEFORE_LOGIN: u64 = 15_000;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -142,7 +148,8 @@ pub enum Problem {
     PackOutdated,
     /// The export left out entities the game data does not know.
     DataOutdated { left_out: String },
-    /// Moved to the compatible capture; this login is likely lost.
+    /// Moved to another way of capturing (raw sockets, or pktmon on the
+    /// network interfaces only); this login is likely lost.
     SwitchedToCompatible,
     /// Sync was stopped for an update that then failed to install.
     UpdateFailed,
@@ -361,6 +368,10 @@ struct Run {
     /// The first frame of this game session, once one came.
     first_frame_ms: Option<u64>,
     silence_restarted: bool,
+    /// When pktmon's real-time stream last said it missed writes (unix ms).
+    missed_at: Option<u64>,
+    /// pktmon delivered Wi-Fi frames: this capture is not narrowed.
+    wifi: bool,
 }
 
 struct Supervisor {
@@ -379,6 +390,8 @@ struct Supervisor {
     /// The game's server when an interrupted sync ended, still shown.
     lost_server: Option<Server>,
     compatible: bool,
+    /// pktmon captures on the network interfaces only.
+    narrow: bool,
     game: Option<Game>,
     next_scan: Instant,
     /// The system's process list, read into the same buffer every scan.
@@ -405,6 +418,7 @@ impl Supervisor {
         let status = shared.lock().unwrap_or_else(|e| e.into_inner()).clone();
         Self {
             compatible: settings::compatible_capture(&app),
+            narrow: settings::narrow_capture(&app),
             wishes: Reader::new(settings::wish_auto_read(&app)),
             app,
             owner,
@@ -546,9 +560,7 @@ impl Supervisor {
             }
         };
         self.starting = false;
-        let started = link.send(&Command::Start {
-            compatible: self.compatible,
-        });
+        let started = link.send(&self.start_command());
         self.run = Some(Run {
             id,
             link,
@@ -560,6 +572,8 @@ impl Supervisor {
             frames_from_ms: now_ms(),
             first_frame_ms: None,
             silence_restarted: false,
+            missed_at: None,
+            wifi: false,
         });
         if started.is_err() {
             // The pipe broke already: the reader reports the closed link.
@@ -691,6 +705,13 @@ impl Supervisor {
                 tracing::warn!("merged datagrams on the real-time stream");
                 self.switch_to_compatible();
             }
+            Report::Missed(_) => run.missed_at = Some(now_ms()),
+            Report::Wifi => {
+                run.wifi = true;
+                if self.narrow {
+                    self.widen();
+                }
+            }
             Report::Hello { .. } | Report::Frame(_) | Report::Log(_) => {}
         }
     }
@@ -741,10 +762,67 @@ impl Supervisor {
         self.compatible = true;
         settings::set_compatible_capture(&self.app, true);
         self.status.problem = Some(Problem::SwitchedToCompatible);
+        self.restart_capture();
+    }
+
+    /// Moves pktmon to the network interfaces for good: this PC lost a login
+    /// to the copies the components stacked on them report. That login is
+    /// lost; its key is forgotten, so the panel asks for the next one.
+    fn switch_to_narrow(&mut self) {
+        tracing::warn!(
+            "the login lost packets pktmon could not write; capturing on interfaces only"
+        );
+        self.narrow = true;
+        settings::set_narrow_capture(&self.app, true);
+        self.forget_login();
+    }
+
+    /// Back to every data source for good: this PC's frames came from Wi-Fi,
+    /// where a capture on the interfaces only gets nothing outbound.
+    fn widen(&mut self) {
+        tracing::warn!("Wi-Fi frames on a narrowed capture; capturing on every data source again");
+        self.narrow = false;
+        settings::set_narrow_capture(&self.app, false);
+        self.forget_login();
+    }
+
+    /// Restarts the capture and drops the login under way, which the panel
+    /// then asks the player to make again.
+    fn forget_login(&mut self) {
+        self.key = None;
+        self.connection_at = None;
+        self.status.login_at = None;
+        self.status.problem = Some(Problem::SwitchedToCompatible);
+        self.restart_capture();
+    }
+
+    fn start_command(&self) -> Command {
+        Command::Start {
+            compatible: self.compatible,
+            narrow: self.narrow,
+        }
+    }
+
+    fn restart_capture(&mut self) {
+        let command = self.start_command();
         if let Some(run) = &mut self.run {
             run.capture = Capture::Starting;
-            let _ = run.link.send(&Command::Start { compatible: true });
+            let _ = run.link.send(&command);
         }
+    }
+
+    /// This login lost packets to pktmon's missed writes (see `NARROW_AFTER`),
+    /// on a capture that is not narrowed yet and has seen no Wi-Fi frames.
+    fn lost_to_missed_writes(&self) -> bool {
+        let Some(run) = &self.run else {
+            return false;
+        };
+        matches!(run.capture, Capture::Running)
+            && !self.compatible
+            && !self.narrow
+            && !run.wifi
+            && !self.status.settled
+            && login_lost(self.status.login_at, run.missed_at, now_ms())
     }
 
     fn save_now(&mut self) {
@@ -1037,15 +1115,17 @@ impl Supervisor {
             self.scan_game();
         }
         let game_running = self.game.is_some();
+        if self.lost_to_missed_writes() {
+            self.switch_to_narrow();
+        }
+        let command = self.start_command();
         let Some(run) = &mut self.run else {
             return;
         };
         match run.capture {
             Capture::Failed { retry_at } if now >= retry_at => {
                 run.capture = Capture::Starting;
-                let _ = run.link.send(&Command::Start {
-                    compatible: self.compatible,
-                });
+                let _ = run.link.send(&command);
             }
             Capture::Running => {
                 let last_frame = run.last_frame.load(Ordering::Relaxed);
@@ -1067,9 +1147,7 @@ impl Supervisor {
                     );
                     run.silence_restarted = true;
                     run.capture = Capture::Starting;
-                    let _ = run.link.send(&Command::Start {
-                        compatible: self.compatible,
-                    });
+                    let _ = run.link.send(&command);
                 }
             }
             Capture::Failed { .. } | Capture::Starting => {}
@@ -1257,6 +1335,17 @@ impl Supervisor {
     }
 }
 
+/// Whether a login with its key at `login_at` was lost to pktmon's missed
+/// writes, the last at `missed_at` (unix ms): still unread `NARROW_AFTER`
+/// after the key, with writes missed from `MISSED_BEFORE_LOGIN` before it on.
+fn login_lost(login_at: Option<u64>, missed_at: Option<u64>, now: u64) -> bool {
+    let (Some(login_at), Some(missed_at)) = (login_at, missed_at) else {
+        return false;
+    };
+    now.saturating_sub(login_at) >= NARROW_AFTER
+        && missed_at.saturating_add(MISSED_BEFORE_LOGIN) >= login_at
+}
+
 /// Parses one of auto sync's own exports, which always parse. Should one
 /// not, the reason is not logged: it can quote a value.
 /// The export with the records it lacks put in from `carry`, parsed once,
@@ -1280,4 +1369,30 @@ fn taken_at(export: &Export) -> i64 {
     export
         .taken_at()
         .unwrap_or_else(|| i64::try_from(now_ms()).unwrap_or(i64::MAX))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_login_is_lost_to_missed_writes_only_when_unread_after_them() {
+        let login = 1_000_000;
+        let later = login + NARROW_AFTER;
+        // Writes missed during the login's burst, still unread 30 s on.
+        assert!(login_lost(Some(login), Some(login + 300), later));
+        // ...or just before its key.
+        assert!(login_lost(Some(login), Some(login - 2_000), later));
+        // Too soon to tell, or nothing missed.
+        assert!(!login_lost(Some(login), Some(login + 300), later - 1));
+        assert!(!login_lost(Some(login), None, later));
+        // Writes missed long before this login belong to another.
+        assert!(!login_lost(
+            Some(login),
+            Some(login - MISSED_BEFORE_LOGIN - 1),
+            later
+        ));
+        // No login.
+        assert!(!login_lost(None, Some(login), later));
+    }
 }

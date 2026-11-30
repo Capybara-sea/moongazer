@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Achievements: a hidden achievement that is in the game's data but cannot be got is no longer
   listed, so there are 1,909 in all.
+- Auto sync: on some PCs it kept reading the account and never finished; it now changes how it
+  reads, and entering the game once more from the title screen, as it asks, finishes the sync.
 
 ## [0.4.6] - 2026-11-30
 

@@ -19,6 +19,9 @@ const AUTO_START: &str = "sync.autoStart";
 const GRANT: &str = "sync.grant";
 /// Captures with raw sockets, set once a PC turned out to need it.
 const COMPATIBLE: &str = "sync.compatibleCapture";
+/// Has pktmon capture on the network interfaces only, set once a PC lost a
+/// login to the copies the components stacked on them report.
+const NARROW: &str = "sync.narrowCapture";
 /// Reads the wish history when the game's history opens. Off by default: it
 /// sends the game's key to the game's API.
 const WISH_AUTO_READ: &str = "wishes.autoRead";
@@ -65,6 +68,16 @@ pub fn set_compatible_capture(app: &AppHandle, on: bool) {
         .set_setting(COMPATIBLE, &on.to_string())
     {
         tracing::error!(error = ?err, "saving the compatible capture setting failed");
+    }
+}
+
+pub fn narrow_capture(app: &AppHandle) -> bool {
+    flag(app, NARROW)
+}
+
+pub fn set_narrow_capture(app: &AppHandle, on: bool) {
+    if let Err(err) = app.state::<Storage>().set_setting(NARROW, &on.to_string()) {
+        tracing::error!(error = ?err, "saving the narrow capture setting failed");
     }
 }
 

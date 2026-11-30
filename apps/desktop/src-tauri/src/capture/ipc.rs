@@ -12,7 +12,7 @@ use std::io::{self, ErrorKind, Read, Write};
 
 /// Bumped whenever a message changes, so an app and a capture mode from
 /// different builds refuse each other instead of misreading.
-pub const PROTOCOL: u32 = 1;
+pub const PROTOCOL: u32 = 2;
 
 /// A merged datagram is at most a 64 KiB IP packet, in an Ethernet frame.
 const MAX_MESSAGE: usize = 128 * 1024;
@@ -21,8 +21,9 @@ const MAX_MESSAGE: usize = 128 * 1024;
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
     /// Starts capturing, stopping a running capture first. `compatible`
-    /// captures with raw sockets instead of pktmon's real-time stream.
-    Start { compatible: bool },
+    /// captures with raw sockets instead of pktmon's real-time stream;
+    /// `narrow` has pktmon capture on the network interfaces only.
+    Start { compatible: bool, narrow: bool },
     /// Stops capturing and exits. A closed pipe means the same.
     Bye,
 }
@@ -42,6 +43,11 @@ pub enum Report {
     /// pktmon's real-time stream delivered a merged game datagram: only the
     /// compatible capture reads such a PC whole.
     Merged,
+    /// pktmon's real-time stream could not write this many more packets.
+    Missed(u64),
+    /// pktmon delivered a Wi-Fi adapter's 802.11 frames: capturing on the
+    /// network interfaces only would lose this PC's sends.
+    Wifi,
     /// One formatted log line.
     Log(String),
 }
@@ -49,7 +55,9 @@ pub enum Report {
 impl Command {
     pub fn write(&self, out: &mut impl Write) -> io::Result<()> {
         match self {
-            Self::Start { compatible } => write_message(out, 0, &[u8::from(*compatible)]),
+            Self::Start { compatible, narrow } => {
+                write_message(out, 0, &[u8::from(*compatible), u8::from(*narrow)])
+            }
             Self::Bye => write_message(out, 1, &[]),
         }
     }
@@ -60,8 +68,9 @@ impl Command {
             return Ok(None);
         };
         Ok(Some(match (tag, body.as_slice()) {
-            (0, [flag]) => Self::Start {
-                compatible: *flag != 0,
+            (0, [compatible, narrow]) => Self::Start {
+                compatible: *compatible != 0,
+                narrow: *narrow != 0,
             },
             (1, []) => Self::Bye,
             _ => return Err(invalid("unknown command")),
@@ -78,6 +87,8 @@ impl Report {
             Self::Failed(reason) => write_message(out, 3, reason.as_bytes()),
             Self::Merged => write_message(out, 4, &[]),
             Self::Log(line) => write_message(out, 5, line.as_bytes()),
+            Self::Missed(count) => write_message(out, 6, &count.to_le_bytes()),
+            Self::Wifi => write_message(out, 7, &[]),
         }
     }
 
@@ -99,6 +110,11 @@ impl Report {
             3 => Self::Failed(text(body)),
             4 if body.is_empty() => Self::Merged,
             5 => Self::Log(text(body)),
+            6 => Self::Missed(u64::from_le_bytes(
+                body.try_into()
+                    .map_err(|_| invalid("a missed count of the wrong size"))?,
+            )),
+            7 if body.is_empty() => Self::Wifi,
             _ => return Err(invalid("unknown report")),
         }))
     }
@@ -154,8 +170,14 @@ mod tests {
     #[test]
     fn every_command_reads_back_as_written() {
         let commands = [
-            Command::Start { compatible: true },
-            Command::Start { compatible: false },
+            Command::Start {
+                compatible: true,
+                narrow: false,
+            },
+            Command::Start {
+                compatible: false,
+                narrow: true,
+            },
             Command::Bye,
         ];
         let mut pipe = Vec::new();
@@ -179,6 +201,8 @@ mod tests {
             Report::Failed("no interface accepted".to_owned()),
             Report::Merged,
             Report::Log("INFO capture started".to_owned()),
+            Report::Missed(4285),
+            Report::Wifi,
         ];
         let mut pipe = Vec::new();
         for report in &reports {

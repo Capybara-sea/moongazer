@@ -17,7 +17,7 @@ use pktmon::{Capture, CapturePath, PacketPayload};
 use super::dedupe::{DEDUPE_CAPACITY, DEDUPE_WINDOW, Deduper};
 use super::{
     CaptureBackend, CaptureError, CapturedFrame, DUPLICATES_DROPPED, MERGED_DATAGRAMS_SEEN,
-    PORT_RANGE, Result, is_merged_datagram,
+    PORT_RANGE, Result, WIFI_FRAMES_SEEN, is_merged_datagram,
 };
 
 /// Length of an Ethernet II header (destination MAC, source MAC, ethertype).
@@ -65,7 +65,13 @@ pub struct PktmonBackend {
     dedupe: Deduper,
     /// Watching for merged datagrams: on the real-time stream, until the first.
     watch_merging: bool,
+    /// Not upstream: the network interfaces a narrowed capture was given, and
+    /// when to look for ones that appeared since (a VPN turned on later).
+    narrowed: Option<(HashSet<u32>, Instant)>,
 }
+
+/// How often a narrowed capture looks for new network interfaces.
+const RELIST_EVERY: Duration = Duration::from_secs(30);
 
 impl PktmonBackend {
     /// `compatible` reads pktmon's ETW path; otherwise its real-time stream,
@@ -77,7 +83,7 @@ impl PktmonBackend {
     /// capture another program had running on it (the `pktmon` command, other
     /// tools), so the game is always captured. The stream gives each program a
     /// session of its own. Neither ever unloads the pktmon driver.
-    pub fn new(compatible: bool) -> Result<Self> {
+    pub fn new(compatible: bool, narrow: bool) -> Result<Self> {
         let path = if compatible {
             CapturePath::Etw
         } else {
@@ -120,12 +126,13 @@ impl PktmonBackend {
         // What pktmon can capture on, once per start: on one PC it delivered
         // only the client's sends, as bare IP packets, and nothing in the
         // log said which adapters its hook was on.
+        let mut narrowed = None;
         match capture.data_sources() {
             Ok(sources) => {
                 // Adapters and the components pktmon can capture on now;
                 // the rest (unbound filters) would be most of the list.
                 for source in sources
-                    .into_iter()
+                    .iter()
                     .filter(|source| source.present || source.network_interface)
                 {
                     tracing::info!(
@@ -135,6 +142,12 @@ impl PktmonBackend {
                         interface = source.network_interface,
                         "pktmon data source"
                     );
+                }
+                if narrow && !compatible {
+                    let mut added = HashSet::new();
+                    if add_interfaces(&mut capture, &sources, &mut added) {
+                        narrowed = Some((added, Instant::now() + RELIST_EVERY));
+                    }
                 }
             }
             Err(e) => tracing::info!("pktmon data sources not listed: {e}"),
@@ -153,10 +166,29 @@ impl PktmonBackend {
             warned_payload_kinds: HashSet::new(),
             dedupe: Deduper::new(DEDUPE_CAPACITY, DEDUPE_WINDOW),
             watch_merging: !compatible,
+            narrowed,
         })
     }
 
+    /// Adds the network interfaces that appeared since the capture was
+    /// narrowed, at most every `RELIST_EVERY`.
+    fn relist(&mut self) {
+        let Some((added, next)) = &mut self.narrowed else {
+            return;
+        };
+        if Instant::now() < *next {
+            return;
+        }
+        *next = Instant::now() + RELIST_EVERY;
+        if let Ok(sources) = self.capture.data_sources() {
+            add_interfaces(&mut self.capture, &sources, added);
+        }
+    }
+
     fn note_payload(&mut self, note: PayloadNote) {
+        if note == PayloadNote::ConvertedWifi {
+            WIFI_FRAMES_SEEN.store(true, Ordering::Relaxed);
+        }
         let key = note.key();
         if !self.warned_payload_kinds.insert(key) {
             return;
@@ -178,6 +210,46 @@ impl PktmonBackend {
             ),
         }
     }
+}
+
+/// Not upstream: narrows the capture to the network interfaces not in `added`
+/// yet, and adds them there; true when the capture is narrowed. pktmon matches
+/// by id, so other entries sharing an id come too. The components stacked on
+/// an interface report every datagram again: on one PC each came about 15
+/// times and the real-time stream dropped thousands of packets at every login.
+/// Upstream measured that on Wi-Fi such a session gets nothing outbound
+/// (crates/pktmon/VENDORED.md); the app narrows only PCs without Wi-Fi frames.
+/// With none added (the ETW path takes none) the session captures on every
+/// data source. `present` is not a filter: it says which details an entry
+/// carries.
+fn add_interfaces(
+    capture: &mut Capture,
+    sources: &[pktmon::DataSource],
+    added: &mut HashSet<u32>,
+) -> bool {
+    let mut new: Vec<u32> = sources
+        .iter()
+        .filter(|source| source.network_interface && !added.contains(&source.id))
+        .map(|source| source.id)
+        .collect();
+    new.sort_unstable();
+    new.dedup();
+    if new.is_empty() {
+        return !added.is_empty();
+    }
+    match capture.add_data_sources(&new) {
+        Ok(0) => tracing::warn!(interfaces = new.len(), "pktmon took none of the interfaces"),
+        Ok(entries) => {
+            tracing::info!(
+                interfaces = new.len(),
+                entries,
+                "pktmon narrowed to the interfaces"
+            );
+            added.extend(new);
+        }
+        Err(e) => tracing::warn!("pktmon not narrowed to the interfaces: {e}"),
+    }
+    !added.is_empty()
 }
 
 /// Turn a pktmon payload into the Ethernet frame the packet parser expects.
@@ -313,6 +385,7 @@ fn payload_kind(payload: &PacketPayload) -> &'static str {
 
 impl CaptureBackend for PktmonBackend {
     fn next_packet(&mut self, timeout: Duration) -> Result<Option<CapturedFrame>> {
+        self.relist();
         let deadline = Instant::now() + timeout;
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());

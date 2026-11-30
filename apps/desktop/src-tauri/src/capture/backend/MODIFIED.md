@@ -46,6 +46,9 @@ against v1.17.28 and applying that diff here.
 - Not upstream: when `PktmonBackend::new(false)` fails (a PC without
   PktMonApi.dll), it tries `RawSocketBackend` before giving up, logging a
   warning for each; if that fails too, pktmon's error is returned.
+- Not upstream: `create_capture` takes `narrow` too and passes it to
+  `PktmonBackend::new` for the real-time stream (`false` for the ETW
+  fallback). `WIFI_FRAMES_SEEN` is added next to `MERGED_DATAGRAMS_SEEN`.
 
 ## `dedupe.rs`
 
@@ -62,6 +65,18 @@ against v1.17.28 and applying that diff here.
   `CaptureClosed`, as the stream's end was.
 - The "pktmon data source" log line no longer has the `name` and
   `description` fields (adapter names). The ids and flags stay.
+- Not upstream: `new(compatible, narrow)`. With `narrow` (real-time stream
+  only), after listing the data sources (now by reference) it calls
+  `add_interfaces`, which adds every network interface (by id) with
+  `Capture::add_data_sources`, so the session captures on them only and not
+  on every component stacked on each. The field `narrowed` keeps the ids
+  added; `next_packet` first calls `relist`, which every 30 s adds the
+  interfaces that appeared since. The app narrows only a PC that lost a login
+  to missed writes and showed no Wi-Fi frames: upstream does not narrow,
+  because on Wi-Fi such a session gets nothing outbound
+  (crates/pktmon/VENDORED.md).
+- Not upstream: `note_payload` sets `WIFI_FRAMES_SEEN` on
+  `ConvertedWifi`.
 - Imports: `Packet`, `async_trait` and `futures` removed; `Duration` and
   `RecvTimeoutError` added.
 

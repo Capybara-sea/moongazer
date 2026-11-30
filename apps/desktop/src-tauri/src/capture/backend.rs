@@ -33,6 +33,12 @@ pub static DUPLICATES_DROPPED: AtomicU64 = AtomicU64::new(0);
 /// included.
 pub static MERGED_DATAGRAMS_SEEN: AtomicBool = AtomicBool::new(false);
 
+/// Set when pktmon delivered a Wi-Fi adapter's 802.11 frames. Not upstream:
+/// on such an adapter a capture on the network interfaces only gets nothing
+/// outbound (upstream's crates/pktmon/VENDORED.md), so the app does not
+/// narrow it.
+pub static WIFI_FRAMES_SEEN: AtomicBool = AtomicBool::new(false);
+
 /// Events and buffers pktmon's ETW session has lost so far (compatible
 /// capture), for the stats line; `None` when that session isn't running.
 pub fn etw_losses() -> Option<(u32, u32)> {
@@ -141,18 +147,19 @@ pub trait CaptureBackend: Send {
 /// `compatible` (Windows) captures through raw sockets in receive-all mode
 /// instead of pktmon's real-time stream, which drops merged packets; see
 /// [`MERGED_DATAGRAMS_SEEN`]. pktmon's ETW path is the fallback when no
-/// receive-all socket can be opened.
-pub fn create_capture(compatible: bool) -> Result<Box<dyn CaptureBackend>> {
+/// receive-all socket can be opened. Not upstream: `narrow` has the real-time
+/// stream capture on the network interfaces only.
+pub fn create_capture(compatible: bool, narrow: bool) -> Result<Box<dyn CaptureBackend>> {
     if compatible {
         match raw_backend::RawSocketBackend::new() {
             Ok(backend) => Ok(Box::new(backend)),
             Err(e) => {
                 tracing::warn!("raw socket capture unavailable, using pktmon's ETW path: {e}");
-                Ok(Box::new(pktmon_backend::PktmonBackend::new(true)?))
+                Ok(Box::new(pktmon_backend::PktmonBackend::new(true, false)?))
             }
         }
     } else {
-        match pktmon_backend::PktmonBackend::new(false) {
+        match pktmon_backend::PktmonBackend::new(false, narrow) {
             Ok(backend) => Ok(Box::new(backend)),
             // Some Windows installs have no PktMonApi.dll at all; raw sockets
             // need only Winsock.

@@ -8,7 +8,7 @@
 # China mirror source; the signatures are the files' own), downloads them back
 # without a token to check them, and only then makes it CNB's latest when it
 # is GitHub's.
-# Run it by hand to mirror a release again.
+# Run it by hand to mirror a release again; that rewrites its notes too.
 
 name: CNB mirror
 
@@ -82,16 +82,27 @@ jobs:
             ' github/latest.json > cnb/latest.json
 
       - name: Write the release notes
-        # The Chinese section of this version, as CHANGELOG.md has it at the tag.
-        # Read from a file: awk stops early, which would cut off a pipe.
+        # What to download, in Chinese, from main's release-download.md (the
+        # release page's) with the files' own names and without the line that
+        # points here; then the Chinese section of this version, as CHANGELOG.md
+        # has it at the tag. Read from files: awk stops early, which would cut
+        # off a pipe.
         run: |
+          git show refs/remotes/origin/main:xtask/release-download.md > "$RUNNER_TEMP/download.md"
+          setup=$(cd dist && ls -- *_x64-setup.exe)
+          portable=$(cd dist && ls -- *_x64-portable.zip)
+          awk '/^---$/ { exit } !/cnb\.cool/ { print }' "$RUNNER_TEMP/download.md" \
+            | sed -e "s/{setup}/$setup/g" -e "s/{portable}/$portable/g" \
+              -e "s/{product}/${setup%%_*}/g" -e "s/{version}/${TAG#v}/g" > notes.md
+          grep -qF "$setup" notes.md || { echo "no download notes"; exit 1; }
           git show "$TAG:CHANGELOG.md" > "$RUNNER_TEMP/CHANGELOG.md"
           awk -v heading="## [${TAG#v}]" '
             index($0, heading) == 1 { on = 1; next }
             on && (/^## \[/ || /^\[[^]]+\]: /) { exit }
             on { print }
-          ' "$RUNNER_TEMP/CHANGELOG.md" | sed '/./,$!d' > notes.md
-          grep -q '^- ' notes.md || { echo "no notes for $TAG"; exit 1; }
+          ' "$RUNNER_TEMP/CHANGELOG.md" | sed '/./,$!d' > "$RUNNER_TEMP/section.md"
+          grep -q '^- ' "$RUNNER_TEMP/section.md" || { echo "no notes for $TAG"; exit 1; }
+          cat "$RUNNER_TEMP/section.md" >> notes.md
           printf -- '\n---\n\n[GitHub](https://github.com/%s/releases/tag/%s)\n' \
             "$GITHUB_REPOSITORY" "$TAG" >> notes.md
 
@@ -130,6 +141,11 @@ jobs:
                 make_latest: "false"}' \
               | api -X POST -H 'Content-Type: application/json' --data-binary @- \
                 "$CNB_API/$CNB_REPO/-/releases" | jq -r .id)
+          else
+            jq -n --rawfile body notes.md '{body: $body}' \
+              | api -X PATCH -H 'Content-Type: application/json' --data-binary @- \
+                "$CNB_API/$CNB_REPO/-/releases/$id" > /dev/null
+            echo "rewrote the notes of the CNB release"
           fi
           [[ -n "$id" && "$id" != null ]] || { echo "no CNB release for $TAG"; exit 1; }
           echo "RELEASE_ID=$id" >> "$GITHUB_ENV"

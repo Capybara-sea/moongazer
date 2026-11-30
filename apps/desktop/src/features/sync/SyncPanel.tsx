@@ -233,7 +233,27 @@ function act(action: Action) {
   void run()
 }
 
-/** The state's buttons and the link to the settings; a start or stop on its way holds them. */
+/** "label ›", closing the panel for another page. */
+function PanelLink({ label, to }: { label: string; to: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        close()
+        to()
+      }}
+      className="flex h-9 cursor-pointer items-center gap-1 rounded-[8px] px-1.5 text-(--accent-text) text-[13px] transition-colors hover:bg-default/60 motion-reduce:transition-none"
+    >
+      {label}
+      <ChevronRight aria-hidden className="size-3.5" />
+    </button>
+  )
+}
+
+/**
+ * The state's buttons and the links to the FAQ and the settings; a start or
+ * stop on its way holds the buttons.
+ */
 function Actions({ status }: { status: CaptureStatus }) {
   const busy = useCaptureStore(s => s.busy)
   const { primary, secondary, note } = actionsOf(status)
@@ -258,17 +278,11 @@ function Actions({ status }: { status: CaptureStatus }) {
             {LABEL[action]}
           </Button>
         ))}
-        <button
-          type="button"
-          onClick={() => {
-            close()
-            navigate("settings")
-          }}
-          className="ml-auto flex h-9 cursor-pointer items-center gap-1 rounded-[8px] px-1.5 text-(--accent-text) text-[13px] transition-colors hover:bg-default/60 motion-reduce:transition-none"
-        >
-          {t.settings}
-          <ChevronRight aria-hidden className="size-3.5" />
-        </button>
+        <div className="ml-auto flex">
+          {/* For a sync that will not connect; an accelerator is the first question. */}
+          <PanelLink label={text.faq.title} to={() => navigate("about", "faq")} />
+          <PanelLink label={t.settings} to={() => navigate("settings")} />
+        </div>
       </div>
       {note && <span className="text-[11px] text-muted">{note}</span>}
     </div>

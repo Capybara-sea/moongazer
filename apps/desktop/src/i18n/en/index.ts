@@ -10,6 +10,7 @@ import {
   furnishingPage,
   spincrystalPage,
 } from "./collection"
+import { faq } from "./faq"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
@@ -374,6 +375,7 @@ export const en: Text = {
   upgrade,
   welcome,
   wishes,
+  faq,
   collections: {
     title: "Collection",
     outfits: "Outfits",

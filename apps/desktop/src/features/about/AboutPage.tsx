@@ -12,6 +12,7 @@ import { useRoute } from "@/lib/route"
 import { useUpdateStore } from "@/stores/updateStore"
 import { useWelcomeStore } from "@/stores/welcomeStore"
 import { ChangelogPage } from "./ChangelogPage"
+import { FaqPage } from "./FaqPage"
 import { GroupChatHint, GroupQrButton } from "./GroupChat"
 import { LicensesPage } from "./LicensesPage"
 import { SUBPAGES, SubpageLink } from "./subpages"
@@ -19,9 +20,9 @@ import { UpdateCard } from "./UpdateCard"
 
 /**
  * About, or a page inside it: the third-party licenses at #/about/licenses,
- * the changelog at #/about/changelog. The page stays mounted while others are
- * shown, so it keeps its own view rather than reading the route of whatever
- * page is in front.
+ * the changelog at #/about/changelog, the FAQ at #/about/faq. The page stays
+ * mounted while others are shown, so it keeps its own view rather than
+ * reading the route of whatever page is in front.
  */
 export function AboutPage() {
   const route = useRoute()
@@ -29,6 +30,7 @@ export function AboutPage() {
   if (route.page === "about" && route.param !== view) setView(route.param)
   if (view === SUBPAGES.licenses) return <LicensesPage />
   if (view === SUBPAGES.changelog) return <ChangelogPage />
+  if (view === SUBPAGES.faq) return <FaqPage />
   return <About />
 }
 
@@ -77,7 +79,10 @@ function About() {
       </Panel>
       <UpdateCard />
       <Panel aria-label={text.about.help} className="gap-0 pt-4 pb-1.5">
-        <h2 className="mb-1.5 font-semibold text-[15px]">{text.about.help}</h2>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <h2 className="font-semibold text-[15px]">{text.about.help}</h2>
+          <SubpageLink to={SUBPAGES.faq} label={text.faq.title} />
+        </div>
         <ActionRow
           title={text.about.log}
           hint={text.about.logHint}

@@ -16,6 +16,7 @@ import {
   furnishingPage,
   spincrystalPage,
 } from "./collection"
+import { faq } from "./faq"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
@@ -350,6 +351,7 @@ export const zh = {
   upgrade,
   welcome,
   wishes,
+  faq,
   collections: {
     title: "收集",
     outfits: "衣装",

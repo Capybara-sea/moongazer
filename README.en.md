@@ -136,6 +136,20 @@ If an automatic update fails, update manually. Installer: run the new setup.exe 
 
 ## FAQ
 
+Moongazer's About (关于) page also has a FAQ inside the app.
+
+<details>
+<summary>Auto sync stays at “Waiting to enter Teyvat” (等待进入提瓦特) with an accelerator on?</summary>
+
+Auto sync reads the network data between the game and its server. Some accelerators send the game's data along another path, where Moongazer cannot read it. Try these in turn:
+
+1. Switch the accelerator to another mode (such as routing, process or network adapter mode), then quit the game completely, start it again and log in.
+2. Turn the accelerator off for one login, and turn it back on once the account has been read. Changes in the game after that are synced the next time you log in with the accelerator off.
+
+If it still cannot be read, click **Open log folder** (打开日志文件夹) on the About page and send the newest log file to the developer (for example in the community group below), together with the accelerator and mode you use.
+
+</details>
+
 <details>
 <summary>Where is the data stored? How do I back it up or move it to a new PC?</summary>
 

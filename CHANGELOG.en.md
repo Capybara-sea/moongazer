@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A FAQ, opened from the About page or the sync panel, including what to do when auto sync cannot
+  read the game with an accelerator on.
+
 ### Fixed
 
 - Wish records: when a file from another tool wrote both character event wishes as one, the other

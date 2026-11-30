@@ -6,7 +6,7 @@ import { text } from "@/i18n"
 import { navigate } from "@/lib/route"
 
 /** About's pages inside it, at #/about/<name>. */
-export const SUBPAGES = { licenses: "licenses", changelog: "changelog" } as const
+export const SUBPAGES = { licenses: "licenses", changelog: "changelog", faq: "faq" } as const
 export type Subpage = (typeof SUBPAGES)[keyof typeof SUBPAGES]
 
 /** "‹ About / title" at the top of a page inside About. */

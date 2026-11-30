@@ -338,6 +338,8 @@ body {
   --glow-a: rgb(22 104 220 / 0.36);
   --glow-b: rgb(120 80 220 / 0.28);
 }
+/* The glows stay still: drifting, they had every glass panel's blur redrawn
+   each frame, which games running beside the app felt. */
 body::before,
 body::after {
   content: "";
@@ -351,32 +353,6 @@ body::before {
 }
 body::after {
   background: radial-gradient(760px 480px at 16.2% 85.4%, var(--glow-b), transparent 65%);
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion="true"]) {
-    body::before {
-      animation: sky-drift-a 26s ease-in-out infinite alternate;
-    }
-    body::after {
-      animation: sky-drift-b 19s ease-in-out infinite alternate;
-    }
-  }
-}
-@keyframes sky-drift-a {
-  50% {
-    opacity: 0.7;
-  }
-  to {
-    transform: translate(-6%, 4%) scale(1.1);
-  }
-}
-@keyframes sky-drift-b {
-  45% {
-    opacity: 0.55;
-  }
-  to {
-    transform: translate(6%, -4%) scale(1.1);
-  }
 }
 
 /*

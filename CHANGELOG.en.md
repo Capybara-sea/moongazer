@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Performance improvements.
 - While minimized or in the tray the window is no longer drawn, pages you have left no longer redraw
   as new data comes in, and auto sync takes less of the computer during play.
 

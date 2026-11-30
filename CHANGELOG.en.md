@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Achievements: a hidden achievement that is in the game's data but cannot be got is no longer
+  listed, so there are 1,909 in all.
+
 ## [0.4.6] - 2026-11-30
 
 ### Added

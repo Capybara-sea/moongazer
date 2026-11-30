@@ -17,6 +17,10 @@ export const travelerNames: Record<string, string> = {
 // How the game's Chinese text marks test and retired items.
 export const unusedItem = /^\(test\)|（废弃）/
 
+// Achievements the game's data has, not marked retired, that no player is known to have got; Snap's
+// achievement list leaves them out too. 84517 (善事有善报) waits on commission quest 2005990.
+export const unobtainableAchievements = new Set([84517])
+
 // For the overview page. Written by hand: the game's city table has its names only in obfuscated
 // fields, and the game's text has no names at all for offerings 1-9 or the theater's difficulties.
 // Offerings are listed only under a city they are known to belong to: 9-24 by their scene point's

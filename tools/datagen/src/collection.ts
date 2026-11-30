@@ -3,7 +3,7 @@
 
 import type { Game } from "./agdItems.ts"
 import { download } from "./download.ts"
-import { anecdoteGuide, anecdoteRules } from "./manual.ts"
+import { anecdoteGuide, anecdoteRules, unobtainableAchievements } from "./manual.ts"
 import { list, num, plain, type Raw, str } from "./tables.ts"
 
 type Pin = { repo: string; commit: string }
@@ -113,8 +113,12 @@ export async function buildCollection(
   const primogems = primogemRewards(rewards)
   const versions = new Map(snapAchievements.map(row => [row.Id, row.Version]))
   const questTypes = new Map(quests.map(row => [row.id, row.type]))
+  for (const id of unobtainableAchievements) {
+    if (!achievementRows.some(row => row.id === id))
+      throw new Error(`no achievement ${id} to leave out`)
+  }
   const achievements = achievementRows
-    .filter(row => !row.isDisuse)
+    .filter(row => !row.isDisuse && !unobtainableAchievements.has(num(row, "id")))
     .map(row => achievement(g, row, primogems, versions, questTypes))
   const used = new Set(achievements.map(a => a.goal))
   const goalOrder = new Map<number, number>()

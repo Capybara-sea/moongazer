@@ -363,7 +363,7 @@ const PHASES = [...new Set(wishes.banners.filter(b => b.type === 301).map(b => b
  * The domains' day at `at`. Since 6.0 every unlocked talent and weapon domain
  * is open all day in the first week of a wish phase: from its opening to the
  * daily reset seven game days on. The notes give a version's first phase as
- * the example; the second is taken to be alike, which is not confirmed.
+ * the example; the second is alike, as seen in 7.2's.
  */
 export function domainDay(at: number): DomainDay {
   const opened = PHASES.findLast(from => from <= at)

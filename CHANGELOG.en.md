@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-01
+
 ### Changed
 
 - Performance improvements.
@@ -341,7 +343,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...HEAD
+[0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...v0.4.4

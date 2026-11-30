@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-01
+
 ### 变更
 
 - 性能优化。
@@ -251,7 +253,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...HEAD
+[0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...v0.4.4

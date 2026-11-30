@@ -11,7 +11,8 @@ import { STANDING_TASKS } from "@/domain/standingTasks"
 import type { CustomTask } from "@/domain/tasks"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { type Prefs, withHidden } from "./taskFilter"
+import type { Prefs } from "@/stores/todoPrefsStore"
+import { withHidden } from "./taskFilter"
 
 const t = text.tasks
 

@@ -11,6 +11,7 @@ import {
   spincrystalPage,
 } from "./collection"
 import { planner } from "./planner"
+import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
 import { welcome } from "./welcome"
 import { wishes } from "./wishes"
@@ -235,7 +236,7 @@ export const en: Text = {
     deleteSyncing: "This account is syncing. Stop sync to delete it.",
     deleteTitle: "Delete this account?",
     deleteBody: (name: string, uid: string, snapshots: number) =>
-      `All ${snapshots.toLocaleString("en-US")} ${plural(snapshots, "snapshot", "snapshots")} of "${name}" (UID ${uid}), its sync timeline (with the game messages behind its changes), its wish records, and its planner and to-do settings will be deleted. This cannot be undone.`,
+      `All ${snapshots.toLocaleString("en-US")} ${plural(snapshots, "snapshot", "snapshots")} of "${name}" (UID ${uid}), its sync timeline (with the game messages behind its changes), its wish records, and its planner, to-do and reminder settings will be deleted. This cannot be undone.`,
     deleteFailed: "Failed to delete",
   },
   tiles: {
@@ -368,6 +369,7 @@ export const en: Text = {
   cookingPage,
   planner,
   tasks,
+  reminders,
   resinPlan,
   upgrade,
   welcome,
@@ -845,7 +847,7 @@ export const en: Text = {
     notifications: "Notifications",
     notify: "Send system notifications in the background",
     notifyHint:
-      "While Moongazer is running and its window is minimized, in the tray or covered by the game, messages such as a lost auto sync connection are also sent as Windows notifications. Click a notification as it pops up to return to Moongazer.",
+      "While Moongazer is running and its window is minimized, in the tray or covered by the game, reminders and messages such as a lost auto sync connection are also sent as Windows notifications. Click a notification as it pops up to return to Moongazer.",
     data: "Data",
     dataDir: "Data location",
     dataDirHint:
@@ -1036,28 +1038,6 @@ export const en: Text = {
     today: "Today",
     yesterday: "Yesterday",
     earlier: "Earlier",
-    resinFull: "Original Resin is full",
-    resinFullBody: (cap: number) => `${cap}/${cap}. It no longer regenerates once full.`,
-    expeditionsDone: "All expeditions complete",
-    expeditionsDoneBody: (n: number) =>
-      `Rewards are ready for ${n} ${plural(n, "expedition", "expeditions")}.`,
-    transformerReady: "Parametric Transformer is ready",
-    transformerReadyBody: "The cooldown is over.",
-    welkinEnding: (days: number) =>
-      `Blessing of the Welkin Moon: ${days} ${plural(days, "day", "days")} left`,
-    welkinEndingBody: "Once it ends, the daily 90 Primogems stop.",
-    commissionsUnclaimed: "Commission reward not claimed today",
-    commissionsUnclaimedBody: (finished: number, total: number, reset: string) =>
-      `${finished}/${total} done; resets at ${reset}.`,
-    realmNearlyFull: "Realm Currency is nearly full",
-    realmNearlyFullBody: (value: string, limit: string) =>
-      `${value}/${limit}; it stops accumulating once full.`,
-    abyssEnding: "Spiral Abyss resets soon",
-    abyssEndingBody: (stars: number, max: number, at: string) =>
-      `${stars}/${max} stars this period; resets ${at}.`,
-    theaterEnding: "Imaginarium Theater resets soon",
-    theaterEndingBody: (stars: number, max: number, at: string) =>
-      `${stars}/${max} stars this season; resets ${at}.`,
     /** After a reminder's title where two or more accounts are saved: "Original Resin is full · Nickname". */
     ofAccount: (name: string) => ` · ${name}`,
     syncInterrupted: "Auto sync connection lost",

@@ -14,6 +14,7 @@ import { MaterialsPage } from "@/features/materials/MaterialsPage"
 import { BackgroundEvents } from "@/features/messages/BackgroundEvents"
 import { OverviewPage } from "@/features/overview/OverviewPage"
 import { PlannerPage } from "@/features/planner/PlannerPage"
+import { ReminderTimer } from "@/features/reminders/ReminderTimer"
 import { IconPrefetch } from "@/features/settings/IconPrefetch"
 import { SettingsPage } from "@/features/settings/SettingsPage"
 import { AutoStartDialog } from "@/features/sync/AutoStartDialog"
@@ -52,7 +53,7 @@ export function App() {
       <AutoStartDialog />
       <WhatsNewDialog />
       <WelcomeGuide />
-      {/* Reminders (features/messages/ReminderTimer) stay off until they are confirmed. */}
+      <ReminderTimer />
       <BackgroundEvents />
       <SyncEvents />
       <WishEvents />

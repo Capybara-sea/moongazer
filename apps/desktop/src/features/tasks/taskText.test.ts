@@ -5,17 +5,16 @@ import { describe, expect, it } from "vitest"
 import { gameDayOf, gameDayStart } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import type { Auto, StandingDetail, StandingTask } from "@/domain/standingTasks"
-import type { CustomRow, CustomTask, EventRow, StandingRow } from "@/domain/tasks"
-import { text } from "@/i18n"
 import {
-  dayInput,
-  formatCountdown,
-  parseDayInput,
-  repeatText,
+  type CustomRow,
+  type CustomTask,
+  type EventRow,
   rowCountdown,
-  rowDetail,
   rowName,
-} from "./taskText"
+  type StandingRow,
+} from "@/domain/tasks"
+import { text } from "@/i18n"
+import { dayInput, formatCountdown, parseDayInput, repeatText, rowDetail } from "./taskText"
 
 const t = text.tasks
 const MINUTE = 60_000

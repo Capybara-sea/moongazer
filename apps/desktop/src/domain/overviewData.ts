@@ -84,6 +84,18 @@ export function abyssStart(season: number) {
   return toMs(table.abyss[String(season)])
 }
 
+const ABYSS_STARTS = Object.values(table.abyss)
+  .map(start => start * 1000)
+  .sort((a, b) => a - b)
+
+/** The Spiral Abyss period running at `at`, while the table has the one after it to end it. */
+export function abyssPeriodAt(at: number) {
+  const i = ABYSS_STARTS.findLastIndex(start => start <= at)
+  const start = ABYSS_STARTS[i]
+  const end = ABYSS_STARTS[i + 1]
+  return start === undefined || end === undefined ? undefined : { start, end }
+}
+
 /** The Realm Currency an hour at `comfort` Adeptal Energy: that of the highest level it reaches. */
 export function realmRate(comfort: number) {
   return table.realmRates.findLast(level => comfort >= level.comfort)?.perHour

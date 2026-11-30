@@ -70,7 +70,7 @@ Windows 10/11 (64-bit) · Free · English and Simplified Chinese interface · Ea
 - **Collection** (收集): achievements, Travelers' Tales, furnishing sets, spincrystals and cooking.
 - **Wishes** (祈愿): wish history by banner with pity and past banners, UIGF import and export, and what the wishes you have are likely to bring.
 - **Planner** (规划): set goals for characters and weapons, and see the missing materials and what to craft first.
-- **Reminders**: Original Resin full, expeditions complete, commission rewards unclaimed, Spiral Abyss about to reset and more; also sent as Windows notifications while Moongazer runs in the background.
+- **Reminders**: set per account on the overview's cards when each comes, such as Original Resin reaching an amount, Daily Commissions a while before reset or the Spiral Abyss before it ends; also sent as Windows notifications while Moongazer runs in the background.
 - **Multiple accounts**, switched automatically when you log in to the game.
 - Planned: artifact optimizer.
 

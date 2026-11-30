@@ -28,6 +28,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatMonthDay, formatNumber, formatTime } from "@/lib/format"
 import { useNow } from "@/lib/useNow"
+import { ReminderBell } from "./ReminderBell"
 
 const t = text.daily
 
@@ -39,6 +40,8 @@ const CHIPS = {
   claimed: "bg-(--accent-soft) text-(--accent-text)",
 } as const
 
+type CardProps = { account: Account; takenAt: number; uid: number | null }
+
 const slots = (n: number) => Array.from({ length: n }, (_, i) => i)
 const monthDayTime = (ms: number) => `${formatMonthDay(ms)} ${formatTime(ms)}`
 
@@ -47,13 +50,14 @@ const monthDayTime = (ms: number) => `${formatMonthDay(ms)} ${formatTime(ms)}`
  * when a reset has passed since; what the export gives as times moves on to now,
  * and Realm Currency is counted on at the rate its Adeptal Energy gives.
  */
-export function DailyCard({ account, takenAt }: { account: Account; takenAt: number }) {
+export function DailyCard({ account, takenAt, uid }: CardProps) {
   const now = useNow()
   const tasks = account.tasks
   return (
     <Panel aria-label={t.title} className="min-w-0 flex-[1_1_380px] gap-0 px-[18px] pt-3.5 pb-2">
       <CardHeader title={t.title}>
         <span className="tabular text-[12px] text-muted">{t.asOf(monthDayTime(takenAt))}</span>
+        <ReminderBell card="daily" uid={uid} />
       </CardHeader>
       {/* One grid for all rows, so the values take one width and the bars end together; English
       labels run past 76 px. */}

@@ -220,7 +220,8 @@ pub async fn delete_snapshot(storage: State<'_, Storage>, id: i64) -> Result<(),
 }
 
 /// Deletes an account: all its snapshots with their sessions' batches, its
-/// wishes, and its planner and tasks. `uid` `None` is the snapshots of no account.
+/// wishes, and its planner, tasks and reminder settings. `uid` `None` is the
+/// snapshots of no account.
 #[tauri::command]
 pub async fn delete_account(
     storage: State<'_, Storage>,
@@ -231,6 +232,7 @@ pub async fn delete_account(
             vec![
                 crate::planner::key(uid),
                 crate::tasks::key(uid),
+                crate::reminders::key(uid),
                 crate::wishes::read_at_key(uid),
             ]
         })

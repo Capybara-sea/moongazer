@@ -28,17 +28,6 @@ export function formatCountdown(ms: number) {
   return t.countdown.minutes(minutes)
 }
 
-export function rowName(row: TaskRow) {
-  switch (row.kind) {
-    case "standing":
-      return t.standing[row.task]
-    case "event":
-      return row.name ?? t.eventUnnamed(row.activityId)
-    case "custom":
-      return row.custom.name
-  }
-}
-
 /** The line under a row's name; none when there is nothing to say. */
 export function rowDetail(row: TaskRow): string | undefined {
   switch (row.kind) {
@@ -78,15 +67,6 @@ function customDetail(task: CustomTask, startsAt: number | undefined) {
   }
   if (task.note) parts.push(task.note)
   return parts.join(t.detail.separator)
-}
-
-/**
- * What a row counts down to: the end of its period or an event's end; none
- * for a task that never starts over by itself, nor a task not started.
- */
-export function rowCountdown(row: TaskRow): number | undefined {
-  if (row.kind === "custom") return row.startsAt === undefined ? row.endsAt : undefined
-  return row.endsAt
 }
 
 const pad = (n: number) => String(n).padStart(2, "0")

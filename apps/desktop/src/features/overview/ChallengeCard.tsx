@@ -11,6 +11,7 @@ import { HoverPreview } from "@/components/HoverPreview"
 import { Panel } from "@/components/Panel"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
+import { allStars, currentStygian } from "@/domain/challenges"
 import { ELEMENT_ICONS } from "@/domain/elements"
 import { serverMonthDay } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
@@ -30,15 +31,13 @@ import { formatMonthDay, formatTime } from "@/lib/format"
 import { useNow } from "@/lib/useNow"
 import {
   type ActState,
-  allStars,
   currentAbyssPeriod,
-  currentStygian,
   fightTime,
-  stygianFullClear,
   stygianSummary,
   theaterActs,
   timeLeft,
 } from "./challenges"
+import { ReminderBell } from "./ReminderBell"
 
 const t = text.challenges
 
@@ -47,6 +46,8 @@ const PIPS: Record<ActState, string> = {
   passed: "border-transparent bg-(--accent-soft) text-muted",
   ahead: "border-(--field-border)",
 }
+
+type CardProps = { account: Account; takenAt: number; uid: number | null }
 
 /** One fact of a record, as the game writes it: "best record  Lunar Mode act 10". */
 type Fact = { label?: string; value: string; star?: boolean; tip?: string }
@@ -59,7 +60,7 @@ type Challenge = {
   start?: number
   end?: number
   facts: Fact[]
-  /** The period is done: every star, or Stygian's full clear. */
+  /** The period is done: every star, or every Stygian fight won at difficulty 5 or harder. */
   done?: boolean
   acts?: ActState[]
   blessing?: AbyssBlessing
@@ -72,7 +73,7 @@ type Challenge = {
  * The Spiral Abyss, Imaginarium Theater and Stygian Onslaught periods running
  * when the snapshot was taken, with the time left until they end.
  */
-export function ChallengeCard({ account, takenAt }: { account: Account; takenAt: number }) {
+export function ChallengeCard({ account, takenAt, uid }: CardProps) {
   const now = useNow()
   const rows = [abyss(account, now), theater(account, now), stygian(account, takenAt, now)]
   return (
@@ -81,6 +82,7 @@ export function ChallengeCard({ account, takenAt }: { account: Account; takenAt:
         <span className="tabular text-[12px] text-muted">
           {text.daily.asOf(`${formatMonthDay(takenAt)} ${formatTime(takenAt)}`)}
         </span>
+        <ReminderBell card="challenges" uid={uid} />
       </CardHeader>
       {rows.map(challenge => (
         <Row key={challenge.name} {...challenge} />
@@ -150,7 +152,7 @@ function theater(account: Account, now: number): Challenge {
 
 function stygian(account: Account, takenAt: number, now: number): Challenge {
   const records = account.endgame?.stygian
-  const { end, record } = currentStygian(records, STYGIAN_SEASONS, takenAt)
+  const { end, record, cleared } = currentStygian(records, STYGIAN_SEASONS, takenAt)
   const earlier = STYGIAN_SEASONS.map(season => season.end).filter(
     other => end !== undefined && other < end,
   )
@@ -182,7 +184,7 @@ function stygian(account: Account, takenAt: number, now: number): Challenge {
     name: t.stygian,
     ...period,
     facts,
-    done: stygianFullClear(record),
+    done: cleared,
     teams: record.fights.map(fight => fight.team).filter(team => team.length > 0),
   }
 }

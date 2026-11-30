@@ -40,13 +40,18 @@ export function formatDuration(ms: number) {
  * Resin now and when it is full. At or above the cap (Fragile Resin can take
  * it past) the export has no next point and nothing changes.
  */
-export function projectResin({ value, nextAt }: Resin, now: number) {
+export function projectResin(resin: Resin, now: number) {
+  const { value, nextAt } = resin
   if (nextAt === undefined || value >= RESIN_CAP) return { value, fullAt: undefined }
   const gained = now >= nextAt ? 1 + Math.floor((now - nextAt) / RESIN_EVERY) : 0
-  return {
-    value: Math.min(RESIN_CAP, value + gained),
-    fullAt: nextAt + (RESIN_CAP - value - 1) * RESIN_EVERY,
-  }
+  return { value: Math.min(RESIN_CAP, value + gained), fullAt: resinReachesAt(resin, RESIN_CAP) }
+}
+
+/** When resin comes to `amount` (at most the cap); none when it is there already or never comes. */
+export function resinReachesAt({ value, nextAt }: Resin, amount: number) {
+  const target = Math.min(amount, RESIN_CAP)
+  if (nextAt === undefined || value >= target) return undefined
+  return nextAt + (target - value - 1) * RESIN_EVERY
 }
 
 /**
@@ -55,15 +60,27 @@ export function projectResin({ value, nextAt }: Resin, now: number) {
  * each whole hour since and the full time is the latest it can be: it may be full up to an hour
  * sooner. Without Adeptal Energy there is no rate and nothing changes.
  */
-export function projectRealm({ value, limit, comfort }: Realm, takenAt: number, now: number) {
+export function projectRealm(realm: Realm, takenAt: number, now: number) {
+  const { value, limit, comfort } = realm
   const perHour = comfort === undefined ? undefined : realmRate(comfort)
   if (perHour === undefined || value >= limit) return { value, fullAt: undefined, perHour }
   const hours = Math.max(0, Math.floor((now - takenAt) / HOUR))
   return {
     value: Math.min(limit, value + hours * perHour),
-    fullAt: takenAt + Math.ceil((limit - value) / perHour) * HOUR,
+    fullAt: realmReachesAt(realm, takenAt, limit),
     perHour,
   }
+}
+
+/**
+ * When Realm Currency comes to `amount` (at most the limit), counted on from the snapshot as
+ * `projectRealm` does, so the latest it can be; none when it is there already or has no rate.
+ */
+export function realmReachesAt({ value, limit, comfort }: Realm, takenAt: number, amount: number) {
+  const target = Math.min(amount, limit)
+  const perHour = comfort === undefined ? undefined : realmRate(comfort)
+  if (perHour === undefined || value >= target) return undefined
+  return takenAt + Math.ceil((target - value) / perHour) * HOUR
 }
 
 /**

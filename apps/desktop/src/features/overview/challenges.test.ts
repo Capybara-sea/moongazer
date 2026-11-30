@@ -3,17 +3,9 @@
 
 import { describe, expect, it } from "vitest"
 import type { StygianRecord, Theater } from "@/domain/account"
+import { allStars, currentStygian } from "@/domain/challenges"
 import { text } from "@/i18n"
-import {
-  allStars,
-  currentAbyssPeriod,
-  currentStygian,
-  fightTime,
-  stygianFullClear,
-  stygianSummary,
-  theaterActs,
-  timeLeft,
-} from "./challenges"
+import { currentAbyssPeriod, fightTime, stygianSummary, theaterActs, timeLeft } from "./challenges"
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -110,7 +102,11 @@ describe("stygian onslaught", () => {
   })
 
   it("runs the season that ends first after now", () => {
-    expect(currentStygian([], seasons, 12 * DAY)).toEqual({ end: 20 * DAY, record: undefined })
+    expect(currentStygian([], seasons, 12 * DAY)).toEqual({
+      end: 20 * DAY,
+      record: undefined,
+      cleared: false,
+    })
     expect(currentStygian([], seasons, 10 * DAY).end).toBe(20 * DAY)
   })
 
@@ -125,6 +121,7 @@ describe("stygian onslaught", () => {
     expect(currentStygian(records, seasons, 33 * DAY)).toEqual({
       end: undefined,
       record: records[2],
+      cleared: false,
     })
   })
 
@@ -148,18 +145,24 @@ describe("stygian onslaught", () => {
     })
   })
 
-  it("counts a full clear only with every fight won at the hardest difficulty", () => {
+  it("counts the season done with every fight won at difficulty 5 or harder in any record", () => {
     const fights = (...done: boolean[]) => done.map(won => ({ time: 60, done: won, team: [] }))
-    const run = (difficulty: number, won: boolean[]): StygianRecord => ({
-      season: 1,
+    const run = (difficulty: number, won: boolean[], at = 15 * DAY): StygianRecord => ({
+      season: 2,
       difficulty,
-      at: 0,
+      at,
       fights: fights(...won),
     })
-    expect(stygianFullClear(run(6, [true, true, true]))).toBe(true)
-    expect(stygianFullClear(run(6, [true, false, true]))).toBe(false)
-    expect(stygianFullClear(run(5, [true, true, true]))).toBe(false)
-    expect(stygianFullClear(run(6, []))).toBe(false)
+    const cleared = (...records: StygianRecord[]) =>
+      currentStygian(records, seasons, 17 * DAY).cleared
+    expect(cleared(run(6, [true, true, true]))).toBe(true)
+    expect(cleared(run(5, [true, true, true]))).toBe(true)
+    expect(cleared(run(6, [true, false, true]))).toBe(false)
+    expect(cleared(run(4, [true, true, true]))).toBe(false)
+    expect(cleared(run(6, []))).toBe(false)
+    // A later try that fell short does not undo the clear.
+    expect(cleared(run(5, [true, true]), run(6, [true, false], 16 * DAY))).toBe(true)
+    expect(cleared({ ...run(6, [true, true]), season: 1 })).toBe(false)
   })
 
   it("has no fastest or total time when no fight was won", () => {

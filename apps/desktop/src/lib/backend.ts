@@ -407,6 +407,17 @@ export async function saveTasksData(uid: number, data: unknown) {
   await call("save_tasks_data", { uid, data: JSON.stringify(data) })
 }
 
+/** The account's reminder settings as saved, unparsed; null before the first save. */
+export async function getRemindersData(uid: number): Promise<string | null> {
+  const value = await call("reminders_data", { uid })
+  if (isNullableString(value)) return value
+  throw protocolError("reminders data")
+}
+
+export async function saveRemindersData(uid: number, data: unknown) {
+  await call("save_reminders_data", { uid, data: JSON.stringify(data) })
+}
+
 /**
  * Best effort: outside the Tauri window (a plain browser on the dev server)
  * `getCurrentWindow` throws synchronously, and the title is not worth a crash.

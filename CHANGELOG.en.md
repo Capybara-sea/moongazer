@@ -13,9 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Furnishing sets: click a furnishing's name to copy it for pasting in the game;
   Furnishings needed also lists the materials for crafting the missing ones, against the
   inventory.
+- Reminders: the bell on the overview's daily, current challenges and to-do cards sets, per
+  account, when each reminder comes, such as Original Resin reaching an amount, Daily Commissions
+  a while before reset or the Spiral Abyss before it ends. They go to the message center, and out
+  as Windows notifications while Moongazer runs in the background.
 
 ### Changed
 
+- Stygian Onslaught counts as done with every fight won at difficulty 5 or higher (was 6).
 - Banner history's table stays fixed in the window and scrolls on its own; drag it with the left
   mouse button to look around.
 - The QQ group number on About is now a link; click it to copy the number.

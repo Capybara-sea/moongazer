@@ -3,19 +3,20 @@
 
 import { Button } from "@heroui/react"
 import { Plus } from "lucide-react"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { CardHeader } from "@/components/CardHeader"
 import { CheckboxField } from "@/components/CheckboxField"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
 import { Tip } from "@/components/Tip"
 import { gameDay } from "@/domain/gameTime"
-import type { TaskRow } from "@/domain/tasks"
+import { onTodo, type TaskRow } from "@/domain/tasks"
 import { text } from "@/i18n"
+import { useTodoPrefs } from "@/stores/todoPrefsStore"
 import { CustomTaskDialog, type Editing } from "./CustomTaskDialog"
 import { ShownTasks } from "./ShownTasks"
 import { TaskItem } from "./TaskItem"
-import { inTab, isShown, onTodo, TABS, type Tab, tabCounts, useTodoPrefs } from "./taskFilter"
+import { inTab, isShown, TABS, type Tab, tabCounts } from "./taskFilter"
 import type { TaskBoard } from "./useTaskBoard"
 
 const t = text.tasks
@@ -24,6 +25,8 @@ type Props = {
   board: TaskBoard
   uid: number | null
   now: number
+  /** The overview's reminder bell for the to-do. */
+  bell: ReactNode
 }
 
 /**
@@ -31,7 +34,7 @@ type Props = {
  * the challenge card), the standing tasks and the player's own, by tab. Done
  * ones fade where they are, unless hidden. Two columns from the default window up.
  */
-export function TodoCard({ board, uid, now }: Props) {
+export function TodoCard({ board, uid, now, bell }: Props) {
   const [prefs, setPrefs] = useTodoPrefs()
   const [tab, setTab] = useState<Tab>("all")
   // Rows done here while done ones are hidden stay till the tab or the switch changes, so the
@@ -82,6 +85,7 @@ export function TodoCard({ board, uid, now }: Props) {
           editable={editable}
           onEdit={task => setEditing({ task, isNew: false })}
         />
+        {bell}
         <Tip content={t.newTask} className="flex">
           <Button
             variant="secondary"

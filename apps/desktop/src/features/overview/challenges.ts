@@ -4,15 +4,12 @@
 /** Which period of each challenge is running, and what the export says about it. */
 
 import type { AbyssPeriod, StygianRecord, Theater } from "@/domain/account"
-import type { StygianSeason } from "@/domain/overviewData"
 import { text } from "@/i18n"
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 /** No difficulty has more acts. Lunar Mode's two extra bouts add to maxStars but are not acts. */
 const MAX_ACTS = 10
-/** The hardest Stygian Onslaught difficulty: the game's table has six (7.1, per Capture). */
-const STYGIAN_TOP = 6
 
 export type ActState = "starred" | "passed" | "ahead"
 
@@ -48,44 +45,6 @@ export function theaterActs(record: Theater): ActState[] | undefined {
   if (!starred || record.maxStars === 0) return undefined
   return Array.from({ length: Math.min(record.maxStars, MAX_ACTS) }, (_, i) =>
     starred.includes(i + 1) ? "starred" : i < record.acts ? "passed" : "ahead",
-  )
-}
-
-/**
- * The Stygian Onslaught season running at `at`, the first to end after it
- * (seasons do not overlap), with the latest record of it. Past the table's
- * last season the running one is not in the table: then its end is unknown
- * and its record is the latest of a season the table lacks.
- */
-export function currentStygian(
-  records: StygianRecord[] | undefined,
-  seasons: readonly StygianSeason[],
-  at: number,
-) {
-  let running: StygianSeason | undefined
-  for (const season of seasons) {
-    if (season.end > at && (!running || season.end < running.end)) running = season
-  }
-  const known = new Set(seasons.map(s => s.season))
-  let record: StygianRecord | undefined
-  for (const r of records ?? []) {
-    const ofRunning = running ? r.season === running.season : !known.has(r.season)
-    if (ofRunning && (!record || r.at > record.at)) record = r
-  }
-  return { end: running?.end, record }
-}
-
-/** Every star the period offers is won: the Abyss's 36, or the chosen theater difficulty's. */
-export function allStars(stars: number, maxStars: number) {
-  return maxStars > 0 && stars >= maxStars
-}
-
-/** Every fight won at the hardest difficulty, the most a Stygian season offers. */
-export function stygianFullClear(record: StygianRecord) {
-  return (
-    record.difficulty >= STYGIAN_TOP &&
-    record.fights.length > 0 &&
-    record.fights.every(fight => fight.done)
   )
 }
 

@@ -17,6 +17,7 @@ import {
   spincrystalPage,
 } from "./collection"
 import { planner } from "./planner"
+import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
 import { welcome } from "./welcome"
 import { wishes } from "./wishes"
@@ -212,7 +213,7 @@ export const zh = {
     deleteSyncing: "正在同步此账号，停止同步后才能删除",
     deleteTitle: "删除此账号？",
     deleteBody: (name: string, uid: string, snapshots: number) =>
-      `将删除「${name}」（UID ${uid}）的全部 ${snapshots.toLocaleString("en-US")} 份快照、同步时间线（含引起变化的游戏消息）、祈愿记录，以及此账号的规划和待办设置。删除后无法恢复。`,
+      `将删除「${name}」（UID ${uid}）的全部 ${snapshots.toLocaleString("en-US")} 份快照、同步时间线（含引起变化的游戏消息）、祈愿记录，以及此账号的规划、待办和提醒设置。删除后无法恢复。`,
     deleteFailed: "删除失败",
   },
   tiles: {
@@ -344,6 +345,7 @@ export const zh = {
   cookingPage,
   planner,
   tasks,
+  reminders,
   resinPlan,
   upgrade,
   welcome,
@@ -807,7 +809,7 @@ export const zh = {
     notifications: "通知",
     notify: "在后台时发系统通知",
     notifyHint:
-      "望月运行时，若窗口已最小化、收起到托盘或被游戏遮挡，自动同步连接中断等消息也会以 Windows 通知发送；点击屏幕上弹出的通知可返回望月。",
+      "望月运行时，若窗口已最小化、收起到托盘或被游戏遮挡，提醒和自动同步连接中断等消息也会以 Windows 通知发送；点击屏幕上弹出的通知可返回望月。",
     data: "数据",
     dataDir: "数据位置",
     dataDirHint:
@@ -984,25 +986,6 @@ export const zh = {
     today: "今天",
     yesterday: "昨天",
     earlier: "更早",
-    resinFull: "原粹树脂已回满",
-    resinFullBody: (cap: number) => `${cap}/${cap}，已达上限，不再恢复。`,
-    expeditionsDone: "探索派遣已全部完成",
-    expeditionsDoneBody: (n: number) => `${n} 个派遣可领取奖励。`,
-    transformerReady: "参量质变仪已可使用",
-    transformerReadyBody: "冷却已结束。",
-    welkinEnding: (days: number) => `空月祝福还剩 ${days} 天`,
-    welkinEndingBody: "到期后将无法领取每日 90 原石。",
-    commissionsUnclaimed: "今日委托奖励未领取",
-    commissionsUnclaimedBody: (finished: number, total: number, reset: string) =>
-      `${finished}/${total} 已完成，${reset} 重置。`,
-    realmNearlyFull: "洞天宝钱即将存满",
-    realmNearlyFullBody: (value: string, limit: string) => `${value}/${limit}，存满后不再增加。`,
-    abyssEnding: "深境螺旋即将重置",
-    abyssEndingBody: (stars: number, max: number, at: string) =>
-      `本期 ${stars}/${max} 星，${at} 重置。`,
-    theaterEnding: "幻想真境剧诗即将重置",
-    theaterEndingBody: (stars: number, max: number, at: string) =>
-      `本期 ${stars}/${max} 星，${at} 重置。`,
     /** After a reminder's title where two or more accounts are saved: "原粹树脂已回满 · 昵称". */
     ofAccount: (name: string) => ` · ${name}`,
     syncInterrupted: "自动同步连接中断",

@@ -33,6 +33,7 @@ describe("DailyCard", () => {
           transformer: { usedAt: 0, readyAt: 1 },
         })}
         takenAt={Date.now()}
+        uid={null}
       />,
     )
     const bars: [string, string][] = [
@@ -54,6 +55,7 @@ describe("DailyCard", () => {
         <DailyCard
           account={account({ realm: { value: 450, limit: 2400, comfort } })}
           takenAt={Date.now()}
+          uid={null}
         />,
       )
     // The rate table is regenerated with every game version, so the level is picked from it.

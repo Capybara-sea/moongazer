@@ -4,16 +4,15 @@
 import { describe, expect, it } from "vitest"
 import { ACTIVITY_GROUPS } from "@/domain/activities"
 import { STANDING_TASKS } from "@/domain/standingTasks"
-import type { CustomRow, EventRow, StandingRow, TaskRow } from "@/domain/tasks"
 import {
-  inTab,
-  isShown,
+  type CustomRow,
+  type EventRow,
   onTodo,
-  type Prefs,
-  parseHidden,
-  tabCounts,
-  withHidden,
-} from "./taskFilter"
+  type StandingRow,
+  type TaskRow,
+} from "@/domain/tasks"
+import { type Prefs, parseHidden } from "@/stores/todoPrefsStore"
+import { inTab, isShown, tabCounts, withHidden } from "./taskFilter"
 
 const base = { periodKey: "1", auto: "manual", judged: false, done: false } as const
 

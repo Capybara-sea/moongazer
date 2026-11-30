@@ -27,6 +27,7 @@ import { ImportResults } from "./ImportResults"
 import { MonthTable } from "./MonthTable"
 import { RecentSnapshots, sourceLabel } from "./RecentSnapshots"
 import { RegionGrid } from "./RegionGrid"
+import { ReminderBell } from "./ReminderBell"
 import { ResinPlanCard } from "./ResinPlanCard"
 import { ReviewNotices } from "./ReviewNotices"
 import { SnapshotPicker } from "./SnapshotPicker"
@@ -130,8 +131,8 @@ function TodayBlocks({ account, snapshot, latest }: TodayProps) {
   return (
     <>
       <div className="flex flex-wrap items-stretch gap-4">
-        <DailyCard account={account} takenAt={snapshot.takenAt} />
-        <ChallengeCard account={account} takenAt={snapshot.takenAt} />
+        <DailyCard account={account} takenAt={snapshot.takenAt} uid={snapshot.uid} />
+        <ChallengeCard account={account} takenAt={snapshot.takenAt} uid={snapshot.uid} />
       </div>
       {latest ? <Plans account={account} snapshot={snapshot} /> : <LatestOnly />}
     </>
@@ -144,7 +145,12 @@ function Plans({ account, snapshot }: { account: Account; snapshot: Snapshot }) 
   const board = useTaskBoard(account, snapshot.uid, now)
   return (
     <div className="flex flex-wrap items-start gap-4">
-      <TodoCard board={board} uid={snapshot.uid} now={now} />
+      <TodoCard
+        board={board}
+        uid={snapshot.uid}
+        now={now}
+        bell={<ReminderBell card="todo" uid={snapshot.uid} />}
+      />
       <ResinPlanCard account={account} takenAt={snapshot.takenAt} now={now} />
     </div>
   )

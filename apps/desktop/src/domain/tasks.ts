@@ -26,6 +26,7 @@ import {
   type StandingTask,
   standing,
 } from "@/domain/standingTasks"
+import { text } from "@/i18n"
 
 export const REPEATS = ["daily", "weekly", "days"] as const
 export type Repeat = (typeof REPEATS)[number]
@@ -325,4 +326,32 @@ export function parseTasksDoc(text: string | null): TasksDoc {
     ...new Set(listed.filter(id => typeof id === "string" && /^event:\d+$/.test(id)) as string[]),
   ]
   return { version: 1, custom, checks, manual }
+}
+
+/** The Stygian Onslaught's event type, which the challenge card shows. */
+const STYGIAN = "LEY_LINE_CHALLENGE"
+
+/** Whether the to-do card lists a row: all but the Stygian Onslaught's event. */
+export function onTodo(row: TaskRow) {
+  return row.kind !== "event" || activity(row.activityId).type !== STYGIAN
+}
+
+export function rowName(row: TaskRow) {
+  switch (row.kind) {
+    case "standing":
+      return text.tasks.standing[row.task]
+    case "event":
+      return row.name ?? text.tasks.eventUnnamed(row.activityId)
+    case "custom":
+      return row.custom.name
+  }
+}
+
+/**
+ * What a row counts down to: the end of its period or an event's end; none
+ * for a task that never starts over by itself, nor a task not started.
+ */
+export function rowCountdown(row: TaskRow): number | undefined {
+  if (row.kind === "custom") return row.startsAt === undefined ? row.endsAt : undefined
+  return row.endsAt
 }

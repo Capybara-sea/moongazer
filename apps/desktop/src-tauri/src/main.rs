@@ -12,6 +12,7 @@ mod icons;
 mod logging;
 mod planner;
 mod portable;
+mod reminders;
 mod snapshots;
 mod tasks;
 mod text;
@@ -153,6 +154,8 @@ fn main() {
             planner::save_planner_data,
             tasks::tasks_data,
             tasks::save_tasks_data,
+            reminders::reminders_data,
+            reminders::save_reminders_data,
             wishes::wish_records,
             wishes::read_wish_file,
             wishes::import_wish_file,

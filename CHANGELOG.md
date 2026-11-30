@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-11-30
+
 ### 新增
 
 - 新增常见问题，可在关于页或同步面板中打开，包括使用加速器时自动同步无法读取的处理方法。
@@ -239,7 +241,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...HEAD
+[0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...v0.4.3

@@ -269,7 +269,7 @@ pub fn release_notes(zh: &str, en: &str, wanted: &Heading) -> Option<String> {
 }
 
 /// What to download, in Chinese, a `---` line, then in English, with
-/// `{setup}`, `{portable}` and `{product}` to fill in.
+/// `{setup}`, `{portable}`, `{product}` and `{version}` to fill in.
 const DOWNLOAD: &str = include_str!("../release-download.md");
 
 /// The release page: in each language, what to download first, then the
@@ -284,6 +284,7 @@ pub fn release_page(zh: &str, en: &str, version: Version, product: &str) -> Opti
             .replace("{setup}", &dist::setup_name(product, &name))
             .replace("{portable}", &dist::portable_name(product, &name))
             .replace("{product}", product)
+            .replace("{version}", &name)
     };
     let wanted = Heading::Release {
         version,
@@ -416,6 +417,7 @@ mod tests {
         assert!(zh.contains("`App_0.1.0_x64-setup.exe`"));
         assert!(zh.contains("`App_0.1.0_x64-portable.zip`"));
         assert!(zh.contains("`App.exe`"));
+        assert!(zh.contains("/-/releases/tag/v0.1.0)"));
         assert!(zh.ends_with("### Added\n\n- First."));
         assert!(en.starts_with("### Download\n\n"));
         assert!(en.contains("`App_0.1.0_x64-setup.exe`"));

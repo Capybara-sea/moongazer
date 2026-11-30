@@ -60,6 +60,7 @@ const CJK_ALLOWLIST: &[&str] = &[
     "apps/desktop/src-tauri/src/text.rs",
     "apps/desktop/src-tauri/installer-hooks.nsh",
     "tools/datagen/src/manual.ts",
+    "xtask/release-download.md",
 ];
 /// Public wording that must not claim safety or ban avoidance (warnings only).
 const WORDING_FILES: &[&str] = CJK_ALLOWLIST;

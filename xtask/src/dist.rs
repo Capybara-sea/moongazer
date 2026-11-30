@@ -143,12 +143,30 @@ impl Release {
     }
 
     fn setup(&self) -> String {
-        format!("{}_{}_x64-setup.exe", self.product, self.version)
+        setup_name(&self.product, &self.version)
     }
 
     fn portable(&self) -> String {
-        format!("{}_{}_x64-portable.zip", self.product, self.version)
+        portable_name(&self.product, &self.version)
     }
+}
+
+/// The installer's file name, as the release page names it too.
+pub fn setup_name(product: &str, version: &str) -> String {
+    format!("{product}_{version}_x64-setup.exe")
+}
+
+/// The portable zip's file name, as the release page names it too.
+pub fn portable_name(product: &str, version: &str) -> String {
+    format!("{product}_{version}_x64-portable.zip")
+}
+
+/// The app's product name, which the release files are named after.
+pub fn product_name(root: &Path) -> Result<String> {
+    read_json(&root.join(TAURI_CONF))?["productName"]
+        .as_str()
+        .map(str::to_owned)
+        .context("tauri.conf.json has no productName")
 }
 
 pub fn run(root: &Path, args: &[&str]) -> Result<()> {

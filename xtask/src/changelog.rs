@@ -9,6 +9,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 
+use crate::dist;
 use crate::util::parse_version;
 
 /// The Chinese changelog, the one the repository shows first: the same version
@@ -267,23 +268,50 @@ pub fn release_notes(zh: &str, en: &str, wanted: &Heading) -> Option<String> {
     Some(format!("{zh}\n\n---\n\n{en}"))
 }
 
-/// `cargo xtask changelog <X.Y.Z|Unreleased>`: that version's release notes.
+/// What to download, in Chinese, a `---` line, then in English, with
+/// `{setup}`, `{portable}` and `{product}` to fill in.
+const DOWNLOAD: &str = include_str!("../release-download.md");
+
+/// The release page: in each language, what to download first, then the
+/// version's notes. The app's own update notes leave the download part out.
+pub fn release_page(zh: &str, en: &str, version: Version, product: &str) -> Option<String> {
+    let name = fmt_version(version);
+    let (zh_download, en_download) = DOWNLOAD
+        .split_once("\n---\n")
+        .expect("release-download.md has a --- line between its languages");
+    let fill = |text: &str| {
+        text.trim()
+            .replace("{setup}", &dist::setup_name(product, &name))
+            .replace("{portable}", &dist::portable_name(product, &name))
+            .replace("{product}", product)
+    };
+    let wanted = Heading::Release {
+        version,
+        date: String::new(),
+    };
+    let zh = section(zh, &wanted)?;
+    let en = section(en, &wanted)?;
+    Some(format!(
+        "{}\n\n{zh}\n\n---\n\n{}\n\n{en}",
+        fill(zh_download),
+        fill(en_download)
+    ))
+}
+
+/// `cargo xtask changelog <X.Y.Z|Unreleased>`: that version's release page,
+/// or the unreleased notes.
 pub fn print_section(root: &Path, which: &str) -> Result<()> {
     let read =
         |file: &str| fs::read_to_string(root.join(file)).with_context(|| format!("reading {file}"));
     let (zh, en) = (read(FILE_ZH)?, read(FILE_EN)?);
-    let wanted = if which.eq_ignore_ascii_case(UNRELEASED) {
-        Heading::Unreleased
+    let notes = if which.eq_ignore_ascii_case(UNRELEASED) {
+        release_notes(&zh, &en, &Heading::Unreleased)
     } else {
         let version = parse_version(which.trim_start_matches('v'))
             .with_context(|| format!("`{which}` is not X.Y.Z or Unreleased"))?;
-        Heading::Release {
-            version,
-            date: String::new(),
-        }
-    };
-    let notes = release_notes(&zh, &en, &wanted)
-        .with_context(|| format!("no section for `{which}` in {FILE_ZH} and {FILE_EN}"))?;
+        release_page(&zh, &en, version, &dist::product_name(root)?)
+    }
+    .with_context(|| format!("no section for `{which}` in {FILE_ZH} and {FILE_EN}"))?;
     println!("{notes}");
     Ok(())
 }
@@ -379,6 +407,24 @@ mod tests {
         };
         assert_eq!(release_notes(&zh, ONE_RELEASE, &v020), None);
         assert_eq!(release_notes(EMPTY, ONE_RELEASE, &v010), None);
+    }
+
+    #[test]
+    fn the_release_page_says_what_to_download_in_each_language_first() {
+        let page = release_page(ONE_RELEASE, ONE_RELEASE, (0, 1, 0), "App").expect("page");
+        let (zh, en) = page.split_once("\n\n---\n\n").expect("two halves");
+        assert!(zh.contains("`App_0.1.0_x64-setup.exe`"));
+        assert!(zh.contains("`App_0.1.0_x64-portable.zip`"));
+        assert!(zh.contains("`App.exe`"));
+        assert!(zh.ends_with("### Added\n\n- First."));
+        assert!(en.starts_with("### Download\n\n"));
+        assert!(en.contains("`App_0.1.0_x64-setup.exe`"));
+        assert!(en.ends_with("### Added\n\n- First."));
+        assert!(!page.contains('{'));
+        assert_eq!(
+            release_page(ONE_RELEASE, ONE_RELEASE, (0, 2, 0), "App"),
+            None
+        );
     }
 
     #[test]

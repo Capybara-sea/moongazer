@@ -20,7 +20,8 @@ use teyvatme_core::player_data::{ExportSettings, LoginParts, PlayerData};
 use teyvatme_core::wish::hub::{WishEvent, take_wish_events};
 use teyvatme_protocol::r#gen::protos::AvatarInfo;
 use teyvatme_protocol::{
-    CommandMatch, ConnectionPacket, GamePacket, GameSniffer, KeyState, SocialProfile,
+    CommandMatch, ConnectionPacket, GamePacket, GameSniffer, KeyState, PacketDirection,
+    SocialProfile,
 };
 use tokio::sync::mpsc;
 
@@ -35,6 +36,14 @@ const SOURCE: &str = "Moongazer";
 
 /// The game's UDP ports, which tell a frame's direction.
 const GAME_PORTS: [u16; 2] = [22101, 22102];
+
+/// The first and last words of the 20-byte datagram a client opens a
+/// connection with, and of the server's answer to it.
+const HANDSHAKE: [u32; 2] = [0xFF, 0xFFFF_FFFF];
+const HANDSHAKE_ANSWER: [u32; 2] = [0x145, 0x1451_4545];
+/// How long after a client's handshake the server's answer can come and
+/// still be the answer to it.
+const HANDSHAKE_ANSWER_WITHIN_MS: u64 = 10_000;
 
 /// The twins' character ids, Aether's and Lumine's.
 const TWINS: [u32; 2] = [10000005, 10000007];
@@ -84,6 +93,8 @@ pub struct Decoder {
     furnishings: Furnishings,
     profiles: Profiles,
     causes: Causes,
+    /// When a client's handshake last went by (unix milliseconds).
+    handshake_ms: Option<u64>,
 }
 
 /// The login's profile cards by UID. Upstream keeps the newest 8 and drops the oldest, which is
@@ -186,6 +197,7 @@ impl Decoder {
             furnishings: Furnishings::default(),
             profiles: Profiles::default(),
             causes: Causes::default(),
+            handshake_ms: None,
         }
     }
 
@@ -198,8 +210,21 @@ impl Decoder {
     /// Takes one Ethernet frame, seen at `at_ms` (unix milliseconds).
     /// Recovering the session key happens in here and can take seconds.
     pub fn feed(&mut self, frame: Vec<u8>, at_ms: u64) -> Fed {
-        self.stats
-            .note_frame(0, decode::frame_direction(&frame, GAME_PORTS));
+        let direction = decode::frame_direction(&frame, GAME_PORTS);
+        self.stats.note_frame(0, direction);
+        if let Some(handshake) = self.missed_handshake(&frame, direction, at_ms) {
+            self.decode(handshake);
+        }
+        self.decode(frame);
+        let mut fed = Fed::default();
+        while let Ok(event) = self.events_rx.try_recv() {
+            self.handle(event, at_ms, &mut fed);
+        }
+        fed.one_way = self.stats.one_way_login(self.sniffer.key_recovery_failed());
+        fed
+    }
+
+    fn decode(&mut self, frame: Vec<u8>) {
         decode::decode_one_packet(
             &mut self.sniffer,
             &mut self.generation,
@@ -207,12 +232,37 @@ impl Decoder {
             &self.events_tx,
             &mut self.stats,
         );
-        let mut fed = Fed::default();
-        while let Ok(event) = self.events_rx.try_recv() {
-            self.handle(event, at_ms, &mut fed);
+    }
+
+    /// The client's handshake, when `frame` is the server's answer to one the
+    /// capture did not deliver. Upstream starts over for a new connection only
+    /// once it sees the client's handshake: a capture of the server's side
+    /// alone (one PC's raw sockets, its game behind a tunnel adapter,
+    /// 2026-12-01) read the first login and none after it.
+    fn missed_handshake(
+        &mut self,
+        frame: &[u8],
+        direction: Option<PacketDirection>,
+        at_ms: u64,
+    ) -> Option<Vec<u8>> {
+        let words = connection_words(frame)?;
+        match direction? {
+            PacketDirection::Sent => {
+                if words == HANDSHAKE {
+                    self.handshake_ms = Some(at_ms);
+                }
+                None
+            }
+            PacketDirection::Received => {
+                let delivered = self
+                    .handshake_ms
+                    .is_some_and(|at| at_ms.saturating_sub(at) <= HANDSHAKE_ANSWER_WITHIN_MS);
+                if words != HANDSHAKE_ANSWER || delivered {
+                    return None;
+                }
+                handshake_answered_by(frame)
+            }
         }
-        fed.one_way = self.stats.one_way_login(self.sniffer.key_recovery_failed());
-        fed
     }
 
     fn handle(&mut self, event: SnifferEvent, at_ms: u64, fed: &mut Fed) {
@@ -416,6 +466,54 @@ impl Decoder {
     }
 }
 
+/// Where an Ethernet frame's IPv4 header and its UDP header start, read as
+/// `decode::frame_direction` reads them (one 802.1Q tag skipped).
+fn udp_offsets(frame: &[u8]) -> Option<(usize, usize)> {
+    let ip_at = if frame.get(12..14)? == [0x81, 0x00] {
+        18
+    } else {
+        14
+    };
+    let ip = frame.get(ip_at..)?;
+    if frame.get(ip_at - 2..ip_at)? != [0x08, 0x00] || ip.first()? >> 4 != 4 || *ip.get(9)? != 17 {
+        return None;
+    }
+    Some((ip_at, ip_at + usize::from(ip[0] & 0x0f) * 4))
+}
+
+/// The first and last words of a frame's UDP payload when it is a 20-byte
+/// connection datagram.
+fn connection_words(frame: &[u8]) -> Option<[u32; 2]> {
+    let (_, udp_at) = udp_offsets(frame)?;
+    let udp = frame.get(udp_at..)?;
+    if u16::from_be_bytes(*udp.get(4..6)?.first_chunk()?) != 8 + 20 {
+        return None;
+    }
+    let payload = udp.get(8..28)?;
+    Some([
+        u32::from_be_bytes(*payload.first_chunk()?),
+        u32::from_be_bytes(*payload.last_chunk()?),
+    ])
+}
+
+/// The client's handshake `answer` replies to: its IPv4 addresses and UDP
+/// ports swapped, a handshake for its payload.
+fn handshake_answered_by(answer: &[u8]) -> Option<Vec<u8>> {
+    let (ip_at, udp_at) = udp_offsets(answer)?;
+    let mut frame = answer.to_vec();
+    frame.get_mut(ip_at + 12..ip_at + 20)?.rotate_left(4);
+    frame.get_mut(udp_at..udp_at + 4)?.rotate_left(2);
+    // No UDP checksum, which IPv4 allows.
+    frame.get_mut(udp_at + 6..udp_at + 8)?.fill(0);
+    let mut payload = [0; 20];
+    payload[..4].copy_from_slice(&HANDSHAKE[0].to_be_bytes());
+    payload[16..].copy_from_slice(&HANDSHAKE[1].to_be_bytes());
+    frame
+        .get_mut(udp_at + 8..udp_at + 8 + 20)?
+        .copy_from_slice(&payload);
+    Some(frame)
+}
+
 /// Upstream takes every expedition notify for all characters' and replaces what it holds, but
 /// the one the game sends as expeditions end lists only some (seen: five out went to one each
 /// time). Each now goes in by its character, as upstream does with the ones sent; after a new
@@ -444,19 +542,131 @@ mod tests {
 
     use super::*;
 
-    #[test]
-    fn a_frame_that_is_not_game_traffic_brings_nothing_to_export() {
-        let mut decoder = Decoder::new(Pack {
+    fn decoder() -> Decoder {
+        Decoder::new(Pack {
             keys: HashMap::new(),
             game_data: AnimeGameData::new(),
             data_id: String::new(),
             commission_cities: HashMap::new(),
             commission_rewards: Vec::new(),
             item_names_chs: Default::default(),
-        });
+        })
+    }
+
+    #[test]
+    fn a_frame_that_is_not_game_traffic_brings_nothing_to_export() {
+        let mut decoder = decoder();
         let fed = decoder.feed(vec![0; 64], 0);
         assert!(!fed.data && !fed.connection && !fed.one_way);
         assert!(decoder.export(0).unwrap().is_none());
+    }
+
+    const CLIENT: ([u8; 4], u16) = ([10, 0, 0, 2], 50000);
+    const SERVER: ([u8; 4], u16) = ([10, 0, 0, 1], 22102);
+
+    /// An Ethernet II / IPv4 / UDP frame, checksums left zero.
+    fn udp_frame(from: ([u8; 4], u16), to: ([u8; 4], u16), payload: &[u8]) -> Vec<u8> {
+        let udp_len = u16::try_from(8 + payload.len()).unwrap();
+        let mut frame = vec![0; 12];
+        frame.extend_from_slice(&[0x08, 0x00, 0x45, 0]);
+        frame.extend_from_slice(&(20 + udp_len).to_be_bytes());
+        frame.extend_from_slice(&[0, 0, 0x40, 0, 64, 17, 0, 0]);
+        frame.extend_from_slice(&from.0);
+        frame.extend_from_slice(&to.0);
+        frame.extend_from_slice(&from.1.to_be_bytes());
+        frame.extend_from_slice(&to.1.to_be_bytes());
+        frame.extend_from_slice(&udp_len.to_be_bytes());
+        frame.extend_from_slice(&[0, 0]);
+        frame.extend_from_slice(payload);
+        frame
+    }
+
+    /// A 20-byte connection datagram with `words` first and last.
+    fn connection(words: [u32; 2], middle: u8) -> Vec<u8> {
+        let mut payload = words[0].to_be_bytes().to_vec();
+        payload.extend_from_slice(&[middle; 12]);
+        payload.extend_from_slice(&words[1].to_be_bytes());
+        payload
+    }
+
+    #[test]
+    fn the_servers_answer_to_a_handshake_the_capture_missed_brings_that_handshake() {
+        let mut decoder = decoder();
+        let answer = udp_frame(SERVER, CLIENT, &connection(HANDSHAKE_ANSWER, 7));
+        let handshake = decoder.missed_handshake(&answer, Some(PacketDirection::Received), 1_000);
+        assert_eq!(
+            handshake,
+            Some(udp_frame(CLIENT, SERVER, &connection(HANDSHAKE, 0)))
+        );
+        // The same behind an 802.1Q tag.
+        let tagged = |mut frame: Vec<u8>| {
+            frame.splice(12..12, [0x81, 0x00, 0x00, 0x01]);
+            frame
+        };
+        assert_eq!(
+            decoder.missed_handshake(
+                &tagged(answer.clone()),
+                Some(PacketDirection::Received),
+                1_000
+            ),
+            Some(tagged(udp_frame(CLIENT, SERVER, &connection(HANDSHAKE, 0))))
+        );
+        // No key yet, so upstream starts over on it at once; the answer alone
+        // would not.
+        assert!(decoder.feed(answer, 1_000).reset);
+    }
+
+    #[test]
+    fn a_client_datagram_other_than_a_handshake_is_not_one_an_answer_replies_to() {
+        let mut decoder = decoder();
+        let disconnect = udp_frame(CLIENT, SERVER, &connection([0x194, 0x1941_9494], 0));
+        let answer = udp_frame(SERVER, CLIENT, &connection(HANDSHAKE_ANSWER, 7));
+        decoder.feed(disconnect, 1_000);
+        assert!(decoder.feed(answer, 1_100).reset);
+    }
+
+    #[test]
+    fn an_answer_to_a_handshake_the_capture_delivered_brings_no_other() {
+        let mut decoder = decoder();
+        let handshake = udp_frame(CLIENT, SERVER, &connection(HANDSHAKE, 0));
+        let answer = udp_frame(SERVER, CLIENT, &connection(HANDSHAKE_ANSWER, 7));
+        assert!(decoder.feed(handshake, 1_000).reset);
+        assert!(!decoder.feed(answer.clone(), 1_100).reset);
+        // One coming much later answers a handshake of its own.
+        assert!(
+            decoder
+                .feed(answer, 1_000 + HANDSHAKE_ANSWER_WITHIN_MS + 1)
+                .reset
+        );
+    }
+
+    #[test]
+    fn other_connection_datagrams_bring_no_handshake() {
+        let mut decoder = decoder();
+        // Disconnects, and another code the game sends both ways, seen in a
+        // recording; then half an answer each way.
+        for words in [
+            [0x194, 0x1941_9494],
+            [0x227, 0x2272_2727],
+            [0x145, 0],
+            [0, 0x1451_4545],
+        ] {
+            let frame = udp_frame(SERVER, CLIENT, &connection(words, 7));
+            assert!(
+                decoder
+                    .missed_handshake(&frame, Some(PacketDirection::Received), 1_000)
+                    .is_none()
+            );
+        }
+        // A KCP segment that happens to start and end like an answer.
+        let mut segment = connection(HANDSHAKE_ANSWER, 7);
+        segment.insert(4, 0);
+        let frame = udp_frame(SERVER, CLIENT, &segment);
+        assert!(
+            decoder
+                .missed_handshake(&frame, Some(PacketDirection::Received), 1_000)
+                .is_none()
+        );
     }
 
     #[test]

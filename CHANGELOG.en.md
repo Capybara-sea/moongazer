@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Expeditions: after collecting rewards, or sending characters while others are still out, the
   overview updates at once, without opening the expedition screen again.
+- Auto sync: on some networks, it no longer stays at "Waiting to enter Teyvat" after you return
+  to the title screen and enter again.
 
 ## [0.4.7] - 2026-12-01
 

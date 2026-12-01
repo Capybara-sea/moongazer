@@ -690,7 +690,7 @@ export const en: Text = {
     },
     askAutoStart: {
       title: "Turn on sync whenever Moongazer opens?",
-      body: "Moongazer will turn on Core sync at startup once its capture helper is authorized.",
+      body: "Moongazer turns on auto sync at startup once the capture helper is authorized.",
       later: "You can change this in Settings later.",
       no: "Not now",
       yes: "Turn on",
@@ -815,38 +815,38 @@ export const en: Text = {
     openLog: "View log",
     settings: "Sync settings",
     startNote:
-      "Core's capture helper needs administrator permission. The first time you turn on sync, you can authorize Core to start its helper automatically.",
+      "The capture helper needs administrator permission. The first time you turn on sync, you can allow the background sync service to start the helper automatically.",
     failed: "Action failed",
   },
   settings: {
     core: {
-      title: "Background service",
-      status: "Core status",
-      statusHint: "Moongazer connects to or starts the service shared with the CLI when it opens.",
-      checking: "Checking Core…",
-      start: "Start Core",
+      title: "Background Sync Service",
+      status: "Service status",
+      statusHint: "Moongazer connects to the background sync service when it opens and starts it if needed.",
+      checking: "Checking service…",
+      start: "Start service",
       states: {
         offline: "Stopped",
         ready: "Running",
         stopping: "Shutting down",
         unavailable: "Connection unavailable",
       },
-      keepRunning: "Keep Core running",
+      keepRunning: "Keep service running after quitting",
       keepRunningHint:
-        "Turn off to stop Core when you quit Moongazer. Hiding to the tray keeps it running.",
-      autoSync: "Core auto sync",
+        "Turn this off to stop the background sync service when you quit Moongazer. The service keeps running when you hide Moongazer to the system tray.",
+      autoSync: "Auto sync",
     },
     title: "Settings",
     sync: "Auto sync",
-    autoStart: "Turn on Core sync when Moongazer opens",
+    autoStart: "Turn on sync when Moongazer opens",
     autoStartHint:
-      "Moongazer turns on sync at startup once the helper is authorized. Turn on Core auto sync manually to authorize it for the first time.",
+      "Moongazer turns on sync at startup once the helper is authorized. Turn on auto sync manually to authorize it for the first time.",
     grant: "Do not ask for administrator permission again",
     grantHint:
-      "Core installs a capture helper in Program Files and registers a scheduled task after you approve it. Authorize it again after a Core update. Other programs running as the same Windows user can start the helper and receive the game's network data. Turning this off asks for permission to remove the task and helper.",
+      "The background sync service installs a capture helper in Program Files and registers a scheduled task after you approve it. Authorize it again after the service updates. Other programs running as the same Windows user can start the helper and receive the game's network data. Turning this off asks for permission to remove the task and helper.",
     grantStates: {
       missing: "Not allowed yet; one yes the next time auto sync turns on is enough.",
-      outdated: "Core was updated. Turn on auto sync manually to authorize it again.",
+      outdated: "The background sync service was updated. Turn on auto sync manually to authorize it again.",
       ready: "Allowed.",
     },
     grantUnavailable:

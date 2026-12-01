@@ -11,7 +11,7 @@ function parseStatus(value: unknown): CoreStatus {
   if (isRecord(value) && isOneOf(STATES, value.state) && isNullableString(value.error)) {
     return { state: value.state, error: value.error }
   }
-  throw protocolError("Core status")
+  throw protocolError("background sync service status")
 }
 
 export async function getCoreSettings(): Promise<CoreSettings> {
@@ -19,7 +19,7 @@ export async function getCoreSettings(): Promise<CoreSettings> {
   if (isRecord(value) && typeof value.keepRunning === "boolean") {
     return { keepRunning: value.keepRunning, status: parseStatus(value.status) }
   }
-  throw protocolError("Core settings")
+  throw protocolError("background sync service settings")
 }
 
 export async function setCoreKeepRunning(on: boolean) {

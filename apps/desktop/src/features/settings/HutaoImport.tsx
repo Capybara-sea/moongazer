@@ -24,6 +24,7 @@ import { useAccountStore } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { afterPlannerSaves, usePlannerStore } from "@/stores/plannerStore"
 import { useWishStore } from "@/stores/wishStore"
+import { HutaoCloudRestore } from "./HutaoCloudRestore"
 import { datasetDates, datasetName, HutaoDialog, hutaoError, hutaoUidLabel } from "./HutaoDialog"
 import { ROW_BUTTON, Row } from "./parts"
 
@@ -157,10 +158,13 @@ export function HutaoImportRow() {
   return (
     <>
       <Row title={t.title} hint={t.hint}>
-        <Button variant="secondary" className={ROW_BUTTON} onPress={start}>
-          <FolderInput aria-hidden className="size-[15px]" />
-          {t.start}
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" className={ROW_BUTTON} onPress={start}>
+            <FolderInput aria-hidden className="size-[15px]" />
+            {t.start}
+          </Button>
+          <HutaoCloudRestore />
+        </div>
       </Row>
       <HutaoDialog
         open={step !== null}

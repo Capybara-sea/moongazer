@@ -4,6 +4,7 @@
 //! Snap Hutao's settings import. A confirmation refers to the selection
 //! from a single prepared preview, with the source already closed.
 
+pub(crate) mod cloud;
 mod payload;
 pub(crate) mod planning;
 mod read;

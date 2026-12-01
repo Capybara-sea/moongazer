@@ -28,6 +28,7 @@ export type AchievementInfo = {
 type Table = {
   achievementGoals: { id: number; name: string; icon: string }[]
   achievements: AchievementInfo[]
+  achievementsLeftOut: number[]
 }
 
 const table: Table = data
@@ -87,7 +88,7 @@ const scale = (info: AchievementInfo, n: number) =>
 export function achievementView(state: Achievements | undefined): AchievementView {
   const done = state?.done ?? new Map<number, number | undefined>()
   const progress = state?.progress ?? null
-  const known = new Set(table.achievements.map(a => a.id))
+  const known = new Set([...table.achievements.map(a => a.id), ...table.achievementsLeftOut])
   const inSnapshot = (id: number) => !progress || done.has(id) || progress.has(id)
   const series: AchievementSeries[] = []
   const goals = new Map<number, { done: number; total: number }>()

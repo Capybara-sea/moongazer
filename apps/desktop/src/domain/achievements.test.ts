@@ -87,6 +87,16 @@ describe("achievementView", () => {
     expect(view.primogems.earned).toBe(one.primogems)
     expect(view.primogems.total).toBe(all.reduce((sum, a) => sum + a.primogems, 0))
   })
+
+  it("does not count achievements the list leaves out as newer", () => {
+    const [leftOut] = data.achievementsLeftOut
+    if (leftOut === undefined) throw new Error("no achievement left out")
+    const withLeftOut = state([])
+    withLeftOut.progress?.set(leftOut, { current: 0, total: 1 })
+    const view = achievementView(withLeftOut)
+    expect(view.newer).toBe(0)
+    expect(view.total).toBe(all.length)
+  })
 })
 
 describe("visibleSeries", () => {

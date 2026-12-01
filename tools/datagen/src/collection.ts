@@ -55,6 +55,9 @@ export type Collection = {
   /** The goals in the game's order, with the game's icon name. */
   achievementGoals: { id: number; name: string; icon: string }[]
   achievements: Achievement[]
+  /** Achievements the game data has but the list leaves out (retired or unobtainable), which an
+   * account may still carry, so the page does not count them as a newer version's. */
+  achievementsLeftOut: number[]
   anecdoteAreas: Record<string, string>
   anecdotes: Anecdote[]
   /** Variant ids the export may use for a main entry: each pair of players meets only one. */
@@ -117,9 +120,15 @@ export async function buildCollection(
     if (!achievementRows.some(row => row.id === id))
       throw new Error(`no achievement ${id} to leave out`)
   }
+  const listed = (row: (typeof achievementRows)[number]) =>
+    !row.isDisuse && !unobtainableAchievements.has(num(row, "id"))
   const achievements = achievementRows
-    .filter(row => !row.isDisuse && !unobtainableAchievements.has(num(row, "id")))
+    .filter(listed)
     .map(row => achievement(g, row, primogems, versions, questTypes))
+  const achievementsLeftOut = achievementRows
+    .filter(row => !listed(row))
+    .map(row => num(row, "id"))
+    .sort((a, b) => a - b)
   const used = new Set(achievements.map(a => a.goal))
   const goalOrder = new Map<number, number>()
   const achievementGoals = goals
@@ -143,6 +152,7 @@ export async function buildCollection(
   return {
     achievementGoals,
     achievements,
+    achievementsLeftOut,
     ...(await anecdotes(g, characters, primogems, new Set(quests.map(row => num(row, "id"))))),
     anecdoteRules,
   }

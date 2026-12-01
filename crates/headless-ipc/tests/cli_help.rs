@@ -34,3 +34,20 @@ fn help_is_plain_text_for_root_and_subcommands() -> Result<(), Box<dyn std::erro
     }
     Ok(())
 }
+
+#[test]
+fn invalid_control_arguments_go_to_stderr_and_snapshot_errors_stay_json()
+-> Result<(), Box<dyn std::error::Error>> {
+    let cli = env!("CARGO_BIN_EXE_moongazer-cli");
+    let control = Command::new(cli).args(["status", "--unused"]).output()?;
+    assert_eq!(control.status.code(), Some(2));
+    assert!(control.stdout.is_empty());
+    assert!(String::from_utf8(control.stderr)?.contains("moongazer-cli status: invalid_arguments"));
+
+    let snapshot = Command::new(cli).arg("snapshot").output()?;
+    assert_eq!(snapshot.status.code(), Some(2));
+    assert!(snapshot.stderr.is_empty());
+    let reply: moongazer_ipc::api::Reply = serde_json::from_slice(&snapshot.stdout)?;
+    assert_eq!(reply.status, "invalid_arguments");
+    Ok(())
+}

@@ -7,9 +7,24 @@ session. The binaries do not load Tauri.
 Use `moongazer-cli --help` to list commands and `moongazer-cli <command> --help`
 to read a command's options.
 
+## Windows
+
+From the directory where the Windows binaries are installed, run:
+
+```powershell
+.\moongazer-cli.exe init
+```
+
+This adds the directory to the current Windows user's PATH without administrator
+privileges. Open a new terminal to use `moongazer-cli` by name.
+
+### Examples in Windows PowerShell
+
 ```powershell
 .\moongazer-cli.exe start
 .\moongazer-cli.exe status
+.\moongazer-cli.exe auto-sync status
+.\moongazer-cli.exe auto-sync start --authorize
 .\moongazer-cli.exe import --uid 100000001 --file .\account.leyline.json
 .\moongazer-cli.exe snapshot --uid 100000001 --section materials --max-age 86400
 .\moongazer-cli.exe materials --uid 100000001 Primogem
@@ -17,11 +32,20 @@ to read a command's options.
 .\moongazer-cli.exe stop
 ```
 
+`auto-sync start` starts Core's continuous capture across game logins;
+`auto-sync status` reports its state and `auto-sync stop` stops it. On first
+use, add `--authorize` and approve the Windows elevation prompt. The grant is
+remembered by default. Later runs can omit `--authorize` and use the saved
+grant. This is separate from `sync start`, which captures one matching login.
+
 The Core is the sole writer of `%LOCALAPPDATA%\MoongazerCore\moongazer-core.db`.
 The desktop and CLI read the same Core account history. The desktop still
 opens older history and UI settings stored in its original local database.
-The control and snapshot commands reply in UTF-8 JSON with
-`version`, `status` and `data`. A status other than `ok` exits nonzero.
+`snapshot` replies in UTF-8 JSON with `version`, `status` and `data`.
+`sync start` prints just the session ID. `start`, `status`, `stop`,
+`sync wait`, `sync stop` and `import` print one `key=value` pair per line.
+`status` prints a readable Core and automatic-sync summary.
+Control and inventory errors go to stderr, and failed commands exit nonzero.
 Snapshot times are Unix milliseconds. A missing section has
 `coverage: "unobserved"` and `data: null`. Incomplete game-data coverage is
 reported as `partial`.
@@ -38,6 +62,12 @@ desktop reuses the same Core.
 The desktop release includes Core. For development, place the compiled
 `moongazer-core.exe` in `target/headless` with the capture pack documented
 below, or next to the desktop executable with its pack.
+
+Generate shell completions with `moongazer-cli completions <bash|zsh|fish|powershell>`.
+For Bash, source the generated script from your shell profile. For Zsh, save it
+as `_moongazer-cli` in a directory listed in `$fpath`, then run `compinit`.
+For Fish, save it as `~/.config/fish/completions/moongazer-cli.fish`. For
+PowerShell, add the generated script to your `$PROFILE`.
 
 `materials` prints tab-separated material keys and counts with no header.
 Pass an exact, case-sensitive key to print just its count. Both forms accept
@@ -87,3 +117,64 @@ ready, then log into the chosen account. `sync wait --session <ID>` returns
 when that login's snapshot has been saved. Capture closes after a matching
 snapshot or timeout, and Core stays available for queries. Use
 `sync stop --session <ID>` to cancel that capture or `stop` to shut down Core.
+
+## WSL
+
+To use the same CLI from WSL, run one of these from Windows PowerShell:
+
+```powershell
+.\moongazer-cli.exe init --wsl
+.\moongazer-cli.exe init --wsl Ubuntu
+```
+
+The first command uses the default WSL distribution. The second selects a
+distribution by name. Use `wsl.exe --list --quiet` to list installed
+distributions. Setup installs a launcher for the distribution's default user
+at `~/.local/bin/moongazer-cli`. If that directory is missing from PATH, add
+the following to your Bash or Zsh configuration and reopen the WSL shell:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+The WSL launcher uses Windows interoperability to call the Windows CLI. It
+converts Linux paths passed to `import --file` to Windows paths.
+
+### Examples in WSL Bash
+
+Replace the sample UID with your game UID. On the first automatic sync start,
+approve the Windows authorization prompt.
+
+```bash
+uid=100000001
+moongazer-cli start
+moongazer-cli status
+moongazer-cli auto-sync start --authorize
+moongazer-cli auto-sync status
+```
+
+After signing in to the game and saving a snapshot, query it from WSL:
+
+```bash
+moongazer-cli materials --uid "$uid" Primogem
+moongazer-cli materials --uid "$uid" | grep -P '^Primogem\t'
+moongazer-cli characters --uid "$uid"
+moongazer-cli weapons --uid "$uid" --character unequipped
+moongazer-cli artifacts --uid "$uid" --slot circlet
+moongazer-cli snapshot --uid "$uid" --section materials --max-age 86400
+```
+
+To import a local Leyline file or stop automatic sync:
+
+```bash
+moongazer-cli import --uid "$uid" --file ./account.leyline.json
+moongazer-cli auto-sync stop
+```
+
+For a one-time sync, run the first command before logging in and the second
+after entering the game:
+
+```bash
+session=$(moongazer-cli sync start --uid "$uid" --authorize)
+moongazer-cli sync wait --session "$session"
+```

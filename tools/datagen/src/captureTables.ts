@@ -42,9 +42,11 @@ const WEAPONS = "ExcelBinOutput/WeaponExcelConfigData.json"
 /** 7.2 names 169 avatars (test bodies too) and 272 weapons. */
 const MIN_NAMES = { characters: 100, weapons: 200 }
 
-const [upstreamManifest, out] = process.argv.slice(2)
-if (!upstreamManifest || !out || process.argv.length !== 4) {
-  throw new Error("usage: node src/captureTables.ts <upstream's game-data/manifest.json> <out>")
+const [upstreamManifest, out, mode, ...extra] = process.argv.slice(2)
+if (!upstreamManifest || !out || (mode !== undefined && mode !== "--headless") || extra.length) {
+  throw new Error(
+    "usage: node src/captureTables.ts <upstream's game-data/manifest.json> <out> [--headless]",
+  )
 }
 
 const sources = JSON.parse(
@@ -96,11 +98,11 @@ if (rewards.length < MIN_LEVELS) throw new Error(`${LEVELS}: only ${rewards.leng
 await writeFile(join(out, "commission-rewards.json"), `${JSON.stringify(rewards)}\n`)
 
 // Every row with a name, test entries too, as upstream reads its English ones.
-const chs = await textMap({ repo, commit }, "CHS")
 const names = { characters: {} as Record<number, string>, weapons: {} as Record<number, string> }
 const ranks: Record<number, number> = {}
 /** A character's `qualityType` in stars; the `_SP` one is Aloy's. */
 const STARS: Record<string, number> = { QUALITY_ORANGE: 5, QUALITY_ORANGE_SP: 5, QUALITY_PURPLE: 4 }
+const chs = mode === "--headless" ? undefined : await textMap({ repo, commit }, "CHS")
 for (const [kind, path] of [
   ["characters", AVATARS],
   ["weapons", WEAPONS],
@@ -108,8 +110,8 @@ for (const [kind, path] of [
   let ranked = 0
   for (const row of list(JSON.parse(await download(repo, commit, path)), path)) {
     if (typeof row.id !== "number") continue
-    const name = chs(row.nameTextMapHash)
-    if (name !== "") names[kind][row.id] = name
+    const name = chs?.(row.nameTextMapHash)
+    if (name) names[kind][row.id] = name
     const rank = kind === "characters" ? STARS[String(row.qualityType)] : row.rankLevel
     if (typeof rank === "number") {
       ranks[row.id] = rank
@@ -117,7 +119,7 @@ for (const [kind, path] of [
     }
   }
   const count = Object.keys(names[kind]).length
-  if (count < MIN_NAMES[kind]) throw new Error(`${path}: only ${count} names read`)
+  if (chs && count < MIN_NAMES[kind]) throw new Error(`${path}: only ${count} names read`)
   if (ranked < MIN_NAMES[kind]) throw new Error(`${path}: only ${ranked} ranks read`)
 }
 await writeFile(join(out, "item-names-chs.json"), `${JSON.stringify(names)}\n`)

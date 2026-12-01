@@ -4,9 +4,6 @@
 //! The app's Windows FFI: native dialogs that work without the webview, and
 //! what auto sync needs from Windows.
 
-pub mod capture;
-pub mod grant;
-
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     IDYES, MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_YESNO, MESSAGEBOX_STYLE, MessageBoxW,

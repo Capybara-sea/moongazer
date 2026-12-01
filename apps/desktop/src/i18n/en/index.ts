@@ -688,7 +688,7 @@ export const en: Text = {
     },
     askAutoStart: {
       title: "Turn on sync whenever Moongazer opens?",
-      body: "You will not need to turn it on each time. Unless allowed, Windows asks for administrator permission every time Moongazer opens.",
+      body: "Moongazer will turn on Core sync at startup once its capture helper is authorized.",
       later: "You can change this in Settings later.",
       no: "Not now",
       yes: "Turn on",
@@ -813,21 +813,38 @@ export const en: Text = {
     openLog: "View log",
     settings: "Sync settings",
     startNote:
-      "Unless allowed before, Windows will ask for administrator permission; after one yes it no longer asks (this can be changed in Settings). Only the separate process Moongazer starts for syncing (the sync helper) needs it; it only receives network data and does not parse it.",
+      "Core's capture helper needs administrator permission. The first time you turn on sync, you can authorize Core to start its helper automatically.",
     failed: "Action failed",
   },
   settings: {
+    core: {
+      title: "Background service",
+      status: "Core status",
+      statusHint: "Moongazer connects to or starts the service shared with the CLI when it opens.",
+      checking: "Checking Core…",
+      start: "Start Core",
+      states: {
+        offline: "Stopped",
+        ready: "Running",
+        stopping: "Shutting down",
+        unavailable: "Connection unavailable",
+      },
+      keepRunning: "Keep Core running",
+      keepRunningHint:
+        "Turn off to stop Core when you quit Moongazer. Hiding to the tray keeps it running.",
+      autoSync: "Core auto sync",
+    },
     title: "Settings",
     sync: "Auto sync",
-    autoStart: "Turn on when Moongazer opens",
+    autoStart: "Turn on Core sync when Moongazer opens",
     autoStartHint:
-      "Only the separate process Moongazer starts for syncing (the sync helper) needs administrator permission; it only receives network data and does not parse it. Unless allowed, Windows asks for it every time sync turns on.",
+      "Moongazer turns on sync at startup once the helper is authorized. Turn on Core auto sync manually to authorize it for the first time.",
     grant: "Do not ask for administrator permission again",
     grantHint:
-      "After one yes when auto sync turns on, Moongazer copies itself into Program Files (which only administrators can change) and adds a scheduled task that runs the sync helper with the highest privileges, so turning on no longer asks. After Moongazer updates, it asks once more. Once allowed, other programs running as this account can also start the sync helper without asking and receive the game's network data. Turning this off deletes the task and the copy, which asks for administrator permission once.",
+      "Core installs a capture helper in Program Files and registers a scheduled task after you approve it. Authorize it again after a Core update. Other programs running as the same Windows user can start the helper and receive the game's network data. Turning this off asks for permission to remove the task and helper.",
     grantStates: {
       missing: "Not allowed yet; one yes the next time auto sync turns on is enough.",
-      outdated: "Moongazer was updated; the next time auto sync turns on asks once more.",
+      outdated: "Core was updated. Turn on auto sync manually to authorize it again.",
       ready: "Allowed.",
     },
     grantUnavailable:

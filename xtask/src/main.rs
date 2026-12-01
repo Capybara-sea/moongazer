@@ -49,6 +49,7 @@ commands:
                                   (--text: also the plain text shipped with the app)
   pack                            build the capture pack: upstream's keys and a game database
                                   from the pinned AnimeGameData tables
+  pack-headless                   build the Core capture pack without wish-history name tables
 ";
 
 fn main() -> ExitCode {
@@ -85,6 +86,7 @@ fn run(args: &[String]) -> Result<()> {
         },
         Some("notices") => notices::run(&root, &rest),
         Some("pack") => pack::run(&root),
+        Some("pack-headless") => pack::headless(&root),
         Some("help" | "-h" | "--help") | None => {
             print!("{USAGE}");
             Ok(())

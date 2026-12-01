@@ -163,7 +163,7 @@ impl Run {
         match *game {
             Some((at, running)) if at.elapsed() < GAME_CHECK => running,
             _ => {
-                let running = crate::capture::service::game_running();
+                let running = moongazer_headless::game_running();
                 *game = Some((Instant::now(), running));
                 running
             }

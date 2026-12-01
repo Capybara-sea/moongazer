@@ -14,7 +14,7 @@ use std::sync::{Mutex, MutexGuard, mpsc};
 
 use anyhow::Context;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
@@ -295,23 +295,6 @@ pub async fn install_update(
             .map_err(|err| UpdateError::Install(err.to_string()));
     }
 
-    // The capture mode runs this same exe, which the update replaces; it has
-    // to be gone first. Checked before the package is taken, so a failure
-    // keeps it for another try.
-    let sync = tauri::Manager::try_state::<crate::capture::service::AutoSync>(&app);
-    let sync_was_on = sync
-        .as_ref()
-        .is_some_and(|sync| sync.status().phase != crate::capture::service::Phase::Off);
-    if let Some(sync) = &sync
-        && !sync.shutdown()
-    {
-        if sync_was_on {
-            sync.update_failed();
-        }
-        return Err(UpdateError::Install(
-            "auto sync's capture mode did not exit".to_owned(),
-        ));
-    }
     let package = lock(&pending.package)
         .take()
         .ok_or(UpdateError::NothingPending)?;
@@ -330,9 +313,6 @@ pub async fn install_update(
     if installed.is_err() {
         // Kept, so the user can try again without downloading it again.
         *lock(&pending.package) = Some(package);
-        if sync_was_on && let Some(sync) = &sync {
-            sync.update_failed();
-        }
     }
     installed
 }
@@ -372,6 +352,9 @@ pub fn relaunch(app: &AppHandle, args: &[OsString]) -> std::io::Result<()> {
         tracing::warn!("the single-instance lock was not released");
     }
     Command::new(&exe).args(args).spawn()?;
+    if let Some(core) = app.try_state::<crate::core_service::Runtime>() {
+        core.preserve_for_restart();
+    }
     app.exit(0);
     Ok(())
 }

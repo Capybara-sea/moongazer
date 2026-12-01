@@ -124,13 +124,13 @@ struct TrayItems {
     open: MenuItem<tauri::Wry>,
     quit: MenuItem<tauri::Wry>,
     sync: MenuItem<tauri::Wry>,
-    phase: Mutex<crate::capture::service::Phase>,
+    phase: Mutex<moongazer_headless::CapturePhase>,
 }
 
 /// Shows auto sync's state in the tray menu and the tray icon's tooltip.
-pub fn sync_status(app: &AppHandle, status: &crate::capture::service::Status) {
+pub fn sync_status(app: &AppHandle, phase: moongazer_headless::CapturePhase) {
     if let Some(items) = app.try_state::<TrayItems>() {
-        *items.phase.lock().unwrap_or_else(PoisonError::into_inner) = status.phase;
+        *items.phase.lock().unwrap_or_else(PoisonError::into_inner) = phase;
     }
     refresh_tray(app);
 }
@@ -168,7 +168,7 @@ fn set_label(item: &MenuItem<tauri::Wry>, label: &str) {
 
 /// Writes auto sync's line; the tooltip with its state when that is worth one.
 fn sync_line(items: &TrayItems, name: &str) -> Option<String> {
-    use crate::capture::service::Phase;
+    use moongazer_headless::CapturePhase as Phase;
     let text = &text::text().sync;
     let phase = *items.phase.lock().unwrap_or_else(PoisonError::into_inner);
     set_label(

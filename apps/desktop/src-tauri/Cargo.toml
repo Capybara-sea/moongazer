@@ -42,6 +42,7 @@ tracing-subscriber.workspace = true
 zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
 
 [target.'cfg(windows)'.dependencies]
+moongazer-headless = { path = "../../../crates/headless" }
 pktmon.workspace = true
 socket2.workspace = true
 windows.workspace = true

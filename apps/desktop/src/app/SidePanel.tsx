@@ -12,7 +12,7 @@ import {
   useShownAccount,
 } from "@/features/accounts/AccountSwitcher"
 import { SyncLoadFailed, SyncSummary, useSyncSide } from "@/features/sync/SyncCard"
-import { SyncPanel } from "@/features/sync/SyncPanel"
+import { CoreSyncControl } from "@/features/sync/SyncPanel"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useAccountStore } from "@/stores/accountStore"
@@ -27,7 +27,7 @@ const ARROW = <ChevronRight aria-hidden className="size-3.5 flex-none self-start
  * The side menu's bottom: the account the pages show and auto sync's state
  * in one block. In a tall window each has its own lines; in a short one they
  * share two. It opens a panel beside the side menu with every account and the
- * auto sync panel.
+ * Core's auto sync switch.
  * Deleting an account asks outside the panel, which closes on the click.
  */
 export function SidePanel() {
@@ -35,7 +35,7 @@ export function SidePanel() {
   const open = useCaptureStore(s => s.panelOpen)
   const accounts = useAccountStore(s => s.accounts)
   const shown = useShownAccount()
-  const { side, now } = useSyncSide(shown?.group.uid ?? null)
+  const { side } = useSyncSide(shown?.group.uid ?? null)
   const [deleting, setDeleting] = useState<AccountGroup | null>(null)
   const dialog = <DeleteAccountDialog account={deleting} onClose={() => setDeleting(null)} />
   // Nothing to show yet while auto sync's state is read, with one account.
@@ -104,7 +104,7 @@ export function SidePanel() {
                 <span aria-hidden className="mx-5 block h-px bg-(--separator)" />
               </>
             )}
-            {status ? <SyncPanel now={now} /> : side && <SyncLoadFailed />}
+            {status ? <CoreSyncControl className="p-[18px]" /> : side && <SyncLoadFailed />}
           </Popover.Dialog>
         </Popover.Content>
       </Popover>

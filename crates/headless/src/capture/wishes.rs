@@ -13,13 +13,12 @@
 
 use std::collections::HashMap;
 use std::ops::Range;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use storage::Wish;
-use tauri::{AppHandle, Emitter, Manager};
 use teyvatme_core::wish::Banner;
 use teyvatme_core::wish::api::{
     ApiRecord, FetchError, HttpError, HttpGet, HttpReply, LogClient, Pacing, Sleeper,
@@ -29,8 +28,8 @@ use teyvatme_core::wish::link::{PAGE_SIZE, WishKey};
 use teyvatme_core::wish::sync::Schedule;
 
 use super::pack::Pack;
-use crate::snapshots::Storage;
-use crate::wishes::{parse_time, timezone};
+use crate::desktop::Host;
+use crate::wish_time::{parse_time, timezone};
 
 /// How a read goes, after each page.
 pub const PROGRESS_EVENT: &str = "wishes-progress";
@@ -73,39 +72,34 @@ pub struct Item {
 }
 
 impl ItemIds {
-    /// From the game data built into the exe, read once; `None` when it
-    /// cannot be read.
-    pub fn built_in() -> Option<&'static Self> {
-        static IDS: OnceLock<Option<ItemIds>> = OnceLock::new();
-        IDS.get_or_init(|| match Pack::built_in() {
-            Ok(pack) => {
-                fn pairs(names: &HashMap<u32, String>) -> impl Iterator<Item = (u32, &str)> {
-                    names.iter().map(|(id, name)| (*id, name.as_str()))
-                }
-                let chs = &pack.item_names_chs;
-                Some(
-                    Self::new(
-                        pack.game_data.characters().chain(pairs(&chs.characters)),
-                        pack.game_data.weapons().chain(pairs(&chs.weapons)),
-                    )
-                    .with_items(
-                        pack.game_data.characters(),
-                        pack.game_data.weapons(),
-                        &pack.item_ranks,
-                    ),
-                )
-            }
-            Err(err) => {
-                tracing::warn!("no game data to name wish items by: {err:#}");
-                None
-            }
-        })
-        .as_ref()
+    pub(crate) fn from_pack(pack: &Pack) -> Self {
+        Self::from_data(
+            &pack.game_data,
+            &pack.item_names_chs.characters,
+            &pack.item_names_chs.weapons,
+            &pack.item_ranks,
+        )
+    }
+
+    pub fn from_data(
+        game_data: &teyvatme_game_data::AnimeGameData,
+        characters: &HashMap<u32, String>,
+        weapons: &HashMap<u32, String>,
+        ranks: &HashMap<u32, u8>,
+    ) -> Self {
+        fn pairs(names: &HashMap<u32, String>) -> impl Iterator<Item = (u32, &str)> {
+            names.iter().map(|(id, name)| (*id, name.as_str()))
+        }
+        Self::new(
+            game_data.characters().chain(pairs(characters)),
+            game_data.weapons().chain(pairs(weapons)),
+        )
+        .with_items(game_data.characters(), game_data.weapons(), ranks)
     }
 
     /// From `(id, name)` pairs. A name with several ids keeps the lowest:
     /// the later ones are the game's trial or quest copies.
-    pub(crate) fn new<'a>(
+    pub fn new<'a>(
         characters: impl IntoIterator<Item = (u32, &'a str)>,
         weapons: impl IntoIterator<Item = (u32, &'a str)>,
     ) -> Self {
@@ -130,7 +124,7 @@ impl ItemIds {
     }
 
     /// Adds every item with a known rank by id, named as the API names it.
-    pub(crate) fn with_items<'a>(
+    pub fn with_items<'a>(
         mut self,
         characters: impl IntoIterator<Item = (u32, &'a str)>,
         weapons: impl IntoIterator<Item = (u32, &'a str)>,
@@ -186,6 +180,7 @@ pub struct Reader {
     hub: WishHub,
     receivers: HubReceivers,
     schedule: Schedule,
+    items: Option<Arc<ItemIds>>,
     on: bool,
     /// A read is running on its thread.
     busy: Arc<AtomicBool>,
@@ -226,9 +221,14 @@ impl Reader {
             hub,
             receivers,
             schedule: Schedule::default(),
+            items: None,
             on,
             busy: Arc::default(),
         }
+    }
+
+    pub fn set_pack(&mut self, pack: &Pack) {
+        self.items = Some(Arc::new(ItemIds::from_pack(pack)));
     }
 
     pub fn set_on(&mut self, on: bool) {
@@ -250,7 +250,7 @@ impl Reader {
     }
 
     /// Takes the hub's triggers and starts a read when one is due.
-    pub fn tick(&mut self, app: &AppHandle) {
+    pub fn tick(&mut self, host: &Arc<Host>) {
         let now = Instant::now();
         while let Ok(trigger) = self.receivers.trigger_rx.try_recv() {
             match trigger {
@@ -275,7 +275,8 @@ impl Reader {
         };
         self.busy.store(true, Ordering::Release);
         let busy = self.busy.clone();
-        let app = app.clone();
+        let host = host.clone();
+        let items = self.items.clone();
         let login = self.receivers.login_rx.clone();
         let key_tx = self.hub.key_sender();
         let spawned = std::thread::Builder::new()
@@ -283,16 +284,27 @@ impl Reader {
             .spawn(move || {
                 let started = *login.borrow();
                 let stopped = || *login.borrow() != started;
-                let end = tauri::async_runtime::block_on(read(&app, key, uid, &banners, stopped));
+                let end = match tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                {
+                    Ok(runtime) => {
+                        runtime.block_on(read(&host, items.as_deref(), key, uid, &banners, stopped))
+                    }
+                    Err(_) => ReadEnd {
+                        uid,
+                        added: Vec::new(),
+                        error: Some("failed"),
+                    },
+                };
                 if end.error == Some("expired") {
                     key_tx.send_replace(None);
                 }
                 if end.error.is_none() {
-                    let at = crate::wishes::now_ms().to_string();
-                    let key = crate::wishes::read_at_key(u64::from(uid));
-                    let _ = app.state::<Storage>().set_setting(&key, &at);
+                    let at = super::now_ms().to_string();
+                    let _ = host.db().set_setting(&format!("wishes.readAt:{uid}"), &at);
                 }
-                let _ = app.emit(READ_EVENT, end);
+                host.emit(READ_EVENT, end);
                 busy.store(false, Ordering::Release);
             });
         if spawned.is_err() {
@@ -304,7 +316,8 @@ impl Reader {
 /// Reads `banners` of `uid`, storing each banner's new records once it is
 /// read to the first one already stored.
 async fn read(
-    app: &AppHandle,
+    host: &Host,
+    items: Option<&ItemIds>,
     key: WishKey,
     uid: u32,
     banners: &[Banner],
@@ -332,19 +345,19 @@ async fn read(
     };
     let endpoint = key.endpoint().to_owned();
     let mut log = LogClient::new(http, endpoint, key, ThreadSleep, Pacing::default());
-    let _ = app.emit(PROGRESS_EVENT, &progress);
+    host.emit(PROGRESS_EVENT, &progress);
     for (index, &banner) in banners.iter().enumerate() {
         log.next_banner();
-        match read_banner(app, &mut log, uid, banner, &stopped, |added| {
+        match read_banner(host, items, &mut log, uid, banner, &stopped, |added| {
             progress.banners[index].added = added;
-            let _ = app.emit(PROGRESS_EVENT, &progress);
+            host.emit(PROGRESS_EVENT, &progress);
         })
         .await
         {
             Ok(added) => {
                 tracing::info!(banner, added, "wish history: banner read");
                 progress.banners[index].done = true;
-                let _ = app.emit(PROGRESS_EVENT, &progress);
+                host.emit(PROGRESS_EVENT, &progress);
                 end.added.push((banner, added));
             }
             Err(error) => {
@@ -358,14 +371,14 @@ async fn read(
 }
 
 async fn read_banner(
-    app: &AppHandle,
+    host: &Host,
+    items: Option<&ItemIds>,
     log: &mut LogClient<Http, ThreadSleep>,
     uid: u32,
     banner: Banner,
     stopped: impl Fn() -> bool,
     mut on_page: impl FnMut(usize),
 ) -> Result<usize, &'static str> {
-    let storage = app.state::<Storage>();
     let zone = timezone(u64::from(uid));
     let uid_text = uid.to_string();
     let mut new = Vec::new();
@@ -392,17 +405,17 @@ async fn read_banner(
             .map(|record| wish(record, zone))
             .collect::<Option<_>>()
             .ok_or("failed")?;
-        if let Some(ids) = ItemIds::built_in() {
+        if let Some(ids) = items {
             ids.fill(&mut wishes);
         }
-        let known = storage
-            .with_db(|db| {
-                wishes
-                    .iter()
-                    .map(|wish| db.has_wish(u64::from(uid), wish.id))
-                    .collect::<anyhow::Result<Vec<bool>>>()
-            })
-            .map_err(|_| "failed")?;
+        let known = {
+            let db = host.db();
+            wishes
+                .iter()
+                .map(|wish| db.has_wish(u64::from(uid), wish.id))
+                .collect::<anyhow::Result<Vec<_>>>()
+                .map_err(|_| "failed")?
+        };
         let met = known.iter().any(|&known| known);
         for (wish, known) in wishes.into_iter().zip(known) {
             end_id = wish.id;
@@ -418,8 +431,8 @@ async fn read_banner(
     if stopped() {
         return Err("stopped");
     }
-    storage
-        .with_db(|db| db.add_wishes(u64::from(uid), &new))
+    host.db()
+        .add_wishes(u64::from(uid), &new)
         .map_err(|_| "failed")
 }
 

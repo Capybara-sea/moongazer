@@ -7,6 +7,7 @@
 
 mod background;
 mod capture;
+mod core_service;
 mod data_location;
 mod icons;
 mod logging;
@@ -35,27 +36,14 @@ use tauri_plugin_decorum::WebviewWindowExt;
 const DARK_BACKGROUND: Color = Color(0x14, 0x1c, 0x30, 0xff);
 
 fn main() {
-    // The elevated capture mode is this exe too, and branches off before
-    // anything of the app's own runs.
-    if let Some(code) = capture::helper::run_if_asked() {
-        std::process::exit(code);
-    }
     text::init();
 
     // Any panic ends the app with a dialog. Most startup failures (the window,
     // the webview, the log directory) are panics inside Tauri, and a panic in
     // a background thread would otherwise leave a half-working app behind.
-    // Only decoding may fail alone: auto sync then shows it as interrupted.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         default_hook(info);
-        if std::thread::current().name() == Some(capture::DECODER_THREAD) {
-            tracing::error!(
-                message = info.payload_as_str().unwrap_or(""),
-                "decoding panicked"
-            );
-            return;
-        }
         tracing::error!(%info, "panicked");
         // The location is a path on the build machine; it goes to the log only.
         fatal(info.payload_as_str().unwrap_or("unknown error"));
@@ -93,6 +81,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(mode)
+        .manage(core_service::Runtime::default())
         .manage(update::Pending::default())
         .manage(icons::Icons::new().unwrap_or_else(|err| fatal(&err.to_string())))
         .register_asynchronous_uri_scheme_protocol(icons::SCHEME, icons::protocol)
@@ -119,10 +108,7 @@ fn main() {
             window.show()?;
             background::tray(app.handle())?;
             background::on_notification_click(app.handle())?;
-            app.manage(capture::service::AutoSync::spawn(
-                app.handle(),
-                window.hwnd().ok().map(|hwnd| hwnd.0 as isize),
-            ));
+            core_service::start_in_background(app.handle());
             tracing::info!(
                 version = %app.package_info().version,
                 portable = is_portable,
@@ -135,6 +121,9 @@ fn main() {
             background::notify,
             background::set_language,
             background::set_close_quits,
+            core_service::core_settings,
+            core_service::set_core_keep_running,
+            core_service::start_core,
             snapshots::import_snapshot,
             snapshots::keep_snapshot,
             snapshots::delete_snapshot,
@@ -171,11 +160,11 @@ fn main() {
             update_route::probe_update_sources,
             update::download_update,
             update::install_update,
-            capture::service::capture_status,
-            capture::service::capture_changes,
-            capture::service::capture_start,
-            capture::service::capture_stop,
-            capture::service::capture_save_now,
+            core_service::capture_status,
+            core_service::capture_changes,
+            core_service::capture_start,
+            core_service::capture_stop,
+            core_service::capture_save_now,
             capture::settings::sync_settings,
             capture::settings::set_sync_auto_start,
             capture::settings::set_wish_auto_read,
@@ -198,8 +187,11 @@ fn main() {
 /// The app is exiting (not on a fatal error or an installer update, which
 /// exit at once; the capture mode then sees its pipe close and exits too).
 fn on_exit(app: &tauri::AppHandle) {
-    if let Some(sync) = app.try_state::<capture::service::AutoSync>() {
-        sync.shutdown();
+    if let (Some(core), Some(storage)) = (
+        app.try_state::<core_service::Runtime>(),
+        app.try_state::<snapshots::Storage>(),
+    ) {
+        core.shutdown(&storage);
     }
 }
 

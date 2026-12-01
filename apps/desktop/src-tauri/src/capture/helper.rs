@@ -164,11 +164,15 @@ fn run(name: &str, authorize: Option<&str>) -> Result<(), Failure> {
             Err(err) => break Err(anyhow::Error::from(err).context("reading a command")),
         };
         match command {
-            Command::Start { compatible, narrow } => {
+            Command::Start {
+                compatible,
+                narrow,
+                etw,
+            } => {
                 if let Some(running) = capture.take() {
                     running.stop();
                 }
-                capture = Some(Capture::start(compatible, narrow, up.clone()));
+                capture = Some(Capture::start(compatible, narrow, etw, up.clone()));
             }
             Command::Bye => break Ok(()),
         }
@@ -190,12 +194,12 @@ struct Capture {
 }
 
 impl Capture {
-    fn start(compatible: bool, narrow: bool, up: Up) -> Self {
+    fn start(compatible: bool, narrow: bool, etw: bool, up: Up) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let thread = std::thread::Builder::new()
             .name("moongazer-capture".to_owned())
-            .spawn(move || capture(compatible, narrow, &flag, &up))
+            .spawn(move || capture(compatible, narrow, etw, &flag, &up))
             .expect("a thread can be started");
         Self { stop, thread }
     }
@@ -208,20 +212,20 @@ impl Capture {
     }
 }
 
-fn capture(compatible: bool, narrow: bool, stop: &AtomicBool, up: &Up) {
+fn capture(compatible: bool, narrow: bool, etw: bool, stop: &AtomicBool, up: &Up) {
     MERGED_DATAGRAMS_SEEN.store(false, Ordering::Relaxed);
     WIFI_FRAMES_SEEN.store(false, Ordering::Relaxed);
     DUPLICATES_DROPPED.store(0, Ordering::Relaxed);
     let mut missed_told = MISSED_WRITES.load(Ordering::Relaxed);
-    let mut backend = match backend::create_capture(compatible, narrow) {
+    let mut backend = match backend::create_capture(compatible, narrow, etw) {
         Ok(backend) => backend,
         Err(err) => {
-            tracing::warn!(compatible, "capture did not start");
+            tracing::warn!(compatible, etw, "capture did not start");
             let _ = send(up, &Report::Failed(err.to_string()));
             return;
         }
     };
-    tracing::info!(compatible, narrow, "capture started");
+    tracing::info!(compatible, narrow, etw, "capture started");
     if send(up, &Report::Started).is_err() {
         return;
     }

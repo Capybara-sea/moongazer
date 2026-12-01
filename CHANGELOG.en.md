@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Auto sync: on some PCs that merge network packets, it no longer stays at "Waiting to enter
+  Teyvat" after switching to the compatible way of reading; it switches once more, and entering
+  again from the title screen is enough.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

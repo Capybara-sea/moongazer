@@ -22,6 +22,7 @@ const COMPATIBLE: &str = "sync.compatibleCapture";
 /// Has pktmon capture on the network interfaces only, set once a PC lost a
 /// login to the copies the components stacked on them report.
 const NARROW: &str = "sync.narrowCapture";
+const ETW: &str = "sync.etwCapture";
 /// Reads the wish history when the game's history opens. Off by default: it
 /// sends the game's key to the game's API.
 const WISH_AUTO_READ: &str = "wishes.autoRead";
@@ -78,6 +79,16 @@ pub fn narrow_capture(app: &AppHandle) -> bool {
 pub fn set_narrow_capture(app: &AppHandle, on: bool) {
     if let Err(err) = app.state::<Storage>().set_setting(NARROW, &on.to_string()) {
         tracing::error!(error = ?err, "saving the narrow capture setting failed");
+    }
+}
+
+pub fn etw_capture(app: &AppHandle) -> bool {
+    flag(app, ETW)
+}
+
+pub fn set_etw_capture(app: &AppHandle, on: bool) {
+    if let Err(err) = app.state::<Storage>().set_setting(ETW, &on.to_string()) {
+        tracing::error!(error = ?err, "saving the ETW capture setting failed");
     }
 }
 

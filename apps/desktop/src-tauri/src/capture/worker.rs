@@ -330,14 +330,16 @@ mod tests {
         let (events, outputs) = mpsc::channel();
         let timeout = Duration::from_secs(2);
         std::thread::scope(|scope| {
-            scope.spawn(|| {
+            let created = &created;
+            let clocks = &clocks;
+            scope.spawn(move || {
                 run(
                     || {
                         created.fetch_add(1, Ordering::Relaxed);
                         Ok(Some(super::super::decoder::tests::decoder()))
                     },
                     &receive,
-                    &clocks,
+                    clocks,
                     |event| {
                         let _ = events.send(event);
                     },

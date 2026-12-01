@@ -5,7 +5,8 @@ import { Button } from "@heroui/react"
 import { FolderInput, LoaderCircle } from "lucide-react"
 import { useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { LabeledSelect } from "@/components/LabeledSelect"
+import { hutaoPlannerCatalog } from "@/domain/hutao"
+import { ITEM_IDS } from "@/domain/wishes"
 import { text } from "@/i18n"
 import {
   cancelHutaoPreview,
@@ -19,13 +20,18 @@ import {
   scanHutao,
 } from "@/lib/backend/hutao"
 import { formatNumber } from "@/lib/format"
-import { navigate } from "@/lib/route"
-import { useAccountStore } from "@/stores/accountStore"
+import { useAccountStore, useUidLabel } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { afterPlannerSaves, usePlannerStore } from "@/stores/plannerStore"
 import { useWishStore } from "@/stores/wishStore"
 import { HutaoCloudRestore } from "./HutaoCloudRestore"
-import { datasetDates, datasetName, HutaoDialog, hutaoError, hutaoUidLabel } from "./HutaoDialog"
+import { datasetDates, datasetName, HutaoDialog, hutaoError } from "./HutaoDialog"
+import {
+  ImportResults,
+  type ProjectAccount,
+  ProjectAccountPicker,
+  projectUid,
+} from "./HutaoImportParts"
 import { ROW_BUTTON, Row } from "./parts"
 
 const t = text.hutao
@@ -35,13 +41,6 @@ type Step =
   | { kind: "preview"; preview: HutaoPreview }
   | { kind: "result"; preview: HutaoPreview; results: HutaoResult[] }
 
-type ProjectAccount = { value: string; manual: boolean }
-
-function projectUid(value: string): number | null {
-  const uid = value.trim()
-  return /^[1-9][0-9]{8,9}$/.test(uid) ? Number(uid) : null
-}
-
 export function HutaoImportRow() {
   const [step, setStep] = useState<Step | null>(null)
   const [folders, setFolders] = useState<HutaoFolder[]>([])
@@ -50,8 +49,8 @@ export function HutaoImportRow() {
   const [busy, setBusy] = useState<"reading" | "importing" | null>(null)
   const [error, setError] = useState<string | null>(null)
   const masked = useAppearanceStore(s => s.maskUid)
+  const uidLabel = useUidLabel(masked)
   const accounts = useAccountStore(s => s.accounts)
-  const names = useAccountStore(s => s.names)
   const wishUids = useWishStore(s => s.wishUids)
   const previewDatasets = step?.kind === "preview" ? step.preview.datasets : []
   const knownUids = new Set([
@@ -61,13 +60,7 @@ export function HutaoImportRow() {
   ])
   const accountOptions = [...knownUids]
     .filter((uid): uid is number => uid !== null && projectUid(String(uid)) !== null)
-    .map((uid, index) => {
-      const account = accounts.find(account => account.uid === uid)
-      const name =
-        (account && names[account.token]) || (masked ? text.accounts.unnamed(index + 1) : "")
-      const label = hutaoUidLabel(uid, masked)
-      return { value: String(uid), label: name ? `${name} · ${label}` : label }
-    })
+    .map(uid => ({ value: String(uid), label: uidLabel(uid) }))
   const projectAccount = (id: number, uid: number | null): ProjectAccount =>
     projectAccounts[id] ?? {
       value: uid === null ? "" : String(uid),
@@ -81,7 +74,7 @@ export function HutaoImportRow() {
   const canImport = selections.length > 0 && selections.length === selected.length
 
   async function openPreview(path: string) {
-    const preview = await previewHutao(path)
+    const preview = await previewHutao(path, ITEM_IDS, hutaoPlannerCatalog())
     setProjectAccounts({})
     setPicked(
       new Set(preview.datasets.filter(d => d.kind === "wishes" && d.records > 0).map(d => d.id)),
@@ -104,10 +97,7 @@ export function HutaoImportRow() {
   function start() {
     setStep({ kind: "sources" })
     setFolders([])
-    void useWishStore
-      .getState()
-      .refreshUids()
-      .catch(() => {})
+    void useWishStore.getState().refreshUids()
     void read(async () => {
       const found = await scanHutao()
       setFolders(found)
@@ -124,6 +114,7 @@ export function HutaoImportRow() {
   }
 
   function leave(back = false) {
+    // Best effort: the next preview or login replaces the session anyway.
     if (step?.kind === "preview") void cancelHutaoPreview(step.preview.session).catch(() => {})
     setStep(back ? { kind: "sources" } : null)
     setError(null)
@@ -137,7 +128,7 @@ export function HutaoImportRow() {
       if (selections.some(item => item.projectUid !== null)) usePlannerStore.getState().invalidate()
       setStep({ kind: "result", preview, results })
       const wishes = useWishStore.getState()
-      void wishes.refreshUids().catch(() => {})
+      void wishes.refreshUids()
       if (
         wishes.uid !== null &&
         preview.datasets.some(d => d.kind === "wishes" && d.uid === wishes.uid && picked.has(d.id))
@@ -270,7 +261,6 @@ export function HutaoImportRow() {
                       <ProjectAccountPicker
                         account={projectAccount(dataset.id, dataset.uid)}
                         options={accountOptions}
-                        originalUid={dataset.uid}
                         masked={masked}
                         disabled={busy !== null}
                         onChange={account =>
@@ -292,117 +282,14 @@ export function HutaoImportRow() {
           </>
         )}
         {step?.kind === "result" && (
-          <ul className="flex flex-col gap-2" aria-live="polite">
-            {step.results.map(result => {
-              const dataset = step.preview.datasets.find(d => d.id === result.id)
-              if (!dataset) return null
-              const uid = dataset.kind === "wishes" ? dataset.uid : null
-              return (
-                <li
-                  key={result.id}
-                  className="flex items-center justify-between gap-3 border-(--separator) border-b pb-2"
-                >
-                  <span className="min-w-0">
-                    <span className="block break-words font-medium">
-                      {datasetName({ ...dataset, uid: result.uid }, masked)}
-                    </span>
-                    <span className="text-xs text-muted">
-                      {t.resultLine(
-                        formatNumber(result.added),
-                        formatNumber(result.known),
-                        formatNumber(result.skipped),
-                      )}
-                    </span>
-                  </span>
-                  {uid !== null && (
-                    <Button
-                      variant="secondary"
-                      onPress={() => {
-                        useWishStore.getState().pickUid(uid)
-                        leave()
-                        navigate("wishes")
-                      }}
-                    >
-                      {t.viewWishes}
-                    </Button>
-                  )}
-                  {dataset.kind === "cultivation" && (
-                    <Button
-                      variant="secondary"
-                      onPress={() => {
-                        usePlannerStore.getState().pickUid(result.uid)
-                        leave()
-                        navigate("planner")
-                      }}
-                    >
-                      {t.viewPlanner}
-                    </Button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+          <ImportResults
+            preview={step.preview}
+            results={step.results}
+            masked={masked}
+            onLeave={() => leave()}
+          />
         )}
       </HutaoDialog>
     </>
-  )
-}
-
-function ProjectAccountPicker({
-  account,
-  options,
-  originalUid,
-  masked,
-  disabled,
-  onChange,
-}: {
-  account: ProjectAccount
-  options: { value: string; label: string }[]
-  originalUid: number | null
-  masked: boolean
-  disabled: boolean
-  onChange: (account: ProjectAccount) => void
-}) {
-  const uid = projectUid(account.value)
-  return (
-    <div className="flex flex-col items-start gap-1.5 px-2.5 pt-1.5">
-      {options.length > 0 && (
-        <LabeledSelect
-          label={t.projectAccount}
-          value={account.manual ? "manual" : account.value || "none"}
-          options={[
-            { value: "none", label: t.chooseProjectUid },
-            ...options,
-            { value: "manual", label: t.enterProjectUid },
-          ]}
-          onChange={choice =>
-            onChange({
-              value: choice === "manual" || choice === "none" ? "" : choice,
-              manual: choice === "manual",
-            })
-          }
-          isDisabled={disabled}
-        />
-      )}
-      {(account.manual || options.length === 0) && (
-        <label className="flex flex-col gap-1 text-xs">
-          <span>{t.enterProjectUid}</span>
-          <input
-            type={masked ? "password" : "text"}
-            inputMode="numeric"
-            autoComplete="off"
-            disabled={disabled}
-            aria-invalid={account.value !== "" && uid === null}
-            value={account.value}
-            onChange={event => onChange({ manual: true, value: event.currentTarget.value })}
-            className="h-9 rounded-[9px] border border-border bg-(--field-background) px-2.5"
-          />
-          {uid === null && <span className="text-muted">{t.uidFormat}</span>}
-        </label>
-      )}
-      {originalUid !== null && uid !== null && uid !== originalUid && (
-        <p className="text-xs text-muted">{t.changeProjectUid}</p>
-      )}
-    </div>
   )
 }

@@ -6,19 +6,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use chrono::{DateTime, FixedOffset};
 use rusqlite::{Connection, Row};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 
 use super::{
-    Data, Dataset, DatasetSummary, Diagnostic, ImportError, Kind, Prepared, payload,
-    valid_uid,
+    Data, Dataset, DatasetSummary, Diagnostic, ImportError, Kind, Prepared, payload, valid_uid,
 };
 use crate::wishes::GACHA_TYPES;
-use storage::{HutaoArchive, Wish};
+use storage::Wish;
 
-pub(super) fn read(
-    db: &Connection,
-    known: &HashSet<u32>,
-) -> Result<Prepared, ImportError> {
+pub(super) fn read(db: &Connection, known: &HashSet<u32>) -> Result<Prepared, ImportError> {
     let tables: Vec<String> = db
         .prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")
         .and_then(|mut stmt| stmt.query_map([], |row| row.get(0))?.collect())
@@ -258,34 +253,17 @@ struct Archive {
 }
 
 impl Archive {
-    fn finish(self, kind: Kind, key: String) -> Dataset {
+    fn finish(self, kind: Kind) -> Dataset {
         let summary = dataset_summary(
             kind,
-            self.name.clone(),
+            self.name,
             self.uid,
             self.entries.len(),
             self.skipped,
             self.dates,
         );
-        // The row queries all have stable ordering. The source location and
-        // time of import do not change the content of an archive.
-        let mut fingerprint = Sha256::new();
-        fingerprint.update(self.name.as_deref().unwrap_or("").as_bytes());
-        fingerprint.update([0]);
-        for entry in &self.entries {
-            fingerprint.update(entry.to_string().as_bytes());
-            fingerprint.update([0]);
-        }
         Dataset {
-            data: Data::History(HutaoArchive {
-                kind: kind.name(),
-                source_key: key,
-                fingerprint: fingerprint.finalize().into(),
-                name: self.name,
-                first_at: summary.first_at,
-                last_at: summary.last_at,
-                entries: self.entries,
-            }),
+            data: Data::History(self.entries),
             summary,
         }
     }
@@ -296,8 +274,8 @@ type Archives = BTreeMap<String, Archive>;
 fn finish(kind: Kind, groups: Archives, skipped: usize) -> ReadData {
     (
         groups
-            .into_iter()
-            .map(|(key, group)| group.finish(kind, key))
+            .into_values()
+            .map(|group| group.finish(kind))
             .collect(),
         skipped,
     )

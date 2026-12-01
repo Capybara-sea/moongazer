@@ -424,8 +424,7 @@ export async function openTravelersTales() {
 
 /** The account's planner as saved, parsed but not checked; null before the first save. */
 export async function getPlannerData(uid: number): Promise<unknown> {
-  const { hutaoPlannerCatalog } = await import("@/lib/backend/hutao")
-  const value = await call("planner_data", { uid, hutao: hutaoPlannerCatalog() })
+  const value = await call("planner_data", { uid })
   if (value === null) return null
   if (typeof value !== "string") throw protocolError("planner data")
   try {

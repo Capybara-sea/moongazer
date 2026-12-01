@@ -3,6 +3,7 @@
 
 import { create } from "zustand"
 import { misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
+import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { getSyncSettings, setWishAutoRead } from "@/lib/backend/sync"
 import {
@@ -105,12 +106,19 @@ export const useWishStore = create<WishState>((set, get) => ({
   },
   async refreshUids() {
     const request = ++uidRequest
-    const wishUids = await getWishUids()
-    if (request === uidRequest) {
-      set(s => ({
-        wishUids,
-        pickedUid: s.pickedUid !== null && wishUids.includes(s.pickedUid) ? s.pickedUid : null,
-      }))
+    try {
+      const wishUids = await getWishUids()
+      if (request === uidRequest) {
+        set(s => ({
+          wishUids,
+          pickedUid: s.pickedUid !== null && wishUids.includes(s.pickedUid) ? s.pickedUid : null,
+        }))
+      }
+    } catch (error) {
+      if (request === uidRequest) {
+        const message = `${text.hutao.uidsFailed}: ${toBackendError(error).message}`
+        set({ notice: { kind: "error", message } })
+      }
     }
   },
   pickUid(pickedUid) {

@@ -18,7 +18,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use storage::{HutaoArchive, HutaoImport, HutaoPlanConflict, Wish};
+use storage::{ChallengeSeasons, PlannerGoals, Wish};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -39,7 +39,6 @@ pub enum ImportError {
     PreviewExpired,
     InvalidSelection,
     ProjectUidRequired,
-    ProjectGoalConflict,
     Storage,
 }
 
@@ -138,12 +137,12 @@ impl Prepared {
     fn prepare_projects(&mut self, planner: &planning::Catalog) {
         for dataset in &mut self.datasets {
             if matches!(dataset.summary.kind, Kind::Cultivation)
-                && let Data::History(project) = &mut dataset.data
+                && let Data::History(entries) = &dataset.data
             {
-                let goals = planner.goals(&project.source_key, &project.entries);
+                let goals = planner.goals(entries);
                 dataset.summary.skipped += dataset.summary.records - goals.len();
                 dataset.summary.records = goals.len();
-                dataset.data = Data::Project(std::mem::take(project), goals);
+                dataset.data = Data::Project(goals);
             }
         }
     }
@@ -159,8 +158,10 @@ struct Diagnostic {
 
 enum Data {
     Wishes(Vec<Wish>),
-    History(HutaoArchive),
-    Project(HutaoArchive, Vec<Value>),
+    /// A challenge's seasons, or a project's entries till they become goals.
+    History(Vec<Value>),
+    /// A project's planner goals.
+    Project(Vec<Value>),
 }
 
 struct Dataset {
@@ -215,7 +216,6 @@ pub struct Preview {
 #[tauri::command]
 pub async fn preview_hutao(
     state: State<'_, ImportState>,
-    storage: State<'_, Storage>,
     directory: PathBuf,
     known: HashSet<u32>,
     planner: planning::Catalog,
@@ -226,7 +226,7 @@ pub async fn preview_hutao(
         session.prepared = None;
         session.generation
     };
-    let mut prepared = tauri::async_runtime::spawn_blocking(move || {
+    let prepared = tauri::async_runtime::spawn_blocking(move || {
         let mut prepared =
             source::with_copy(&directory, |connection| read::read(connection, &known))?;
         prepared.prepare_projects(&planner);
@@ -235,22 +235,6 @@ pub async fn preview_hutao(
     })
     .await
     .map_err(|_| ImportError::ReadSource)??;
-    if prepared
-        .datasets
-        .iter()
-        .any(|dataset| matches!(dataset.summary.kind, Kind::Cultivation))
-    {
-        let bindings = storage
-            .with_db(|db| db.hutao_project_uids())
-            .map_err(|_| ImportError::Storage)?;
-        for dataset in &mut prepared.datasets {
-            if matches!(dataset.summary.kind, Kind::Cultivation)
-                && let Data::Project(project, _) = &dataset.data
-            {
-                dataset.summary.uid = bindings.get(&project.source_key).copied();
-            }
-        }
-    }
     let mut session = state.0.lock().map_err(|_| ImportError::PreviewExpired)?;
     if session.generation != generation {
         return Err(ImportError::PreviewExpired);
@@ -321,7 +305,8 @@ pub async fn import_hutao(
         return Err(ImportError::InvalidSelection);
     }
     let mut wishes = Vec::new();
-    let mut archives = Vec::new();
+    let mut seasons = Vec::new();
+    let mut goals = Vec::new();
     let mut summaries = Vec::new();
     for dataset in &prepared.datasets {
         let Some(&project_uid) = selected.get(&dataset.summary.id) else {
@@ -330,38 +315,31 @@ pub async fn import_hutao(
         let uid = dataset.selected_uid(project_uid)?;
         match &dataset.data {
             Data::Wishes(rows) => wishes.push((uid, rows.as_slice())),
-            Data::History(archive) => archives.push(HutaoImport {
+            Data::History(records) => seasons.push(ChallengeSeasons {
                 uid,
-                archive,
-                goals: None,
+                kind: dataset.summary.kind.name(),
+                seasons: records,
             }),
-            Data::Project(archive, goals) => archives.push(HutaoImport {
+            Data::Project(project) => goals.push(PlannerGoals {
                 uid,
-                archive,
-                goals: Some(goals),
+                goals: project,
             }),
         }
         summaries.push((uid, &dataset.summary));
     }
-    let (wish_counts, archive_counts) = storage
-        .with_db(
-            |db| match db.import_hutao(&prepared.source, now_ms(), &wishes, &archives) {
-                Ok(counts) => Ok(Ok(counts)),
-                Err(error) if error.is::<HutaoPlanConflict>() => {
-                    Ok(Err(ImportError::ProjectGoalConflict))
-                }
-                Err(error) => Err(error),
-            },
-        )
-        .map_err(|_| ImportError::Storage)??;
-    let mut wish_counts = wish_counts.into_iter();
-    let mut archive_counts = archive_counts.into_iter();
+    let counts = storage
+        .with_db(|db| db.import_selection(&prepared.source, now_ms(), &wishes, &seasons, &goals))
+        .map_err(|_| ImportError::Storage)?;
+    let mut wish_counts = counts.wishes.into_iter();
+    let mut season_counts = counts.seasons.into_iter();
+    let mut goal_counts = counts.goals.into_iter();
     let results = summaries
         .into_iter()
         .map(|(uid, summary)| {
             let added = match summary.kind {
                 Kind::Wishes => wish_counts.next().unwrap_or(0),
-                _ => archive_counts.next().unwrap_or(0),
+                Kind::Cultivation => goal_counts.next().unwrap_or(0),
+                _ => season_counts.next().unwrap_or(0),
             };
             Imported {
                 id: summary.id,

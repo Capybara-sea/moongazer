@@ -176,11 +176,15 @@ fn restores_all_selected_accounts_and_skips_existing_ids() {
         .collect::<Vec<_>>();
     let mut db = storage::Db::open_in_memory().unwrap();
     assert_eq!(
-        db.import_hutao("HutaoCloud", 0, &imports, &[]).unwrap().0,
+        db.import_selection("HutaoCloud", 0, &imports, &[], &[])
+            .unwrap()
+            .wishes,
         [1, 1]
     );
     assert_eq!(
-        db.import_hutao("HutaoCloud", 0, &imports, &[]).unwrap().0,
+        db.import_selection("HutaoCloud", 0, &imports, &[], &[])
+            .unwrap()
+            .wishes,
         [0, 0]
     );
     let first = &db.wishes(100_000_001).unwrap()[0];

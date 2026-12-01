@@ -77,6 +77,7 @@ let loading = 0
 /** Imports and editor saves both write the same per-account plan. */
 export function afterPlannerSaves<T>(run: () => Promise<T>): Promise<T> {
   const result = saving.then(run)
+  // The next save only waits for this one; its failure is the caller's.
   saving = result.then(
     () => {},
     () => {},

@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Data: import wish records, cultivation projects and past Spiral Abyss,
+  Imaginarium Theater and Stygian Onslaught records from Snap Hutao, or restore wish records
+  from a Hutao Passport (thanks to Masterain98).
+- Challenge history on the overview; the wishes and planner pages can switch to accounts that
+  only have imported data.
+
 ### Changed
 
 - Uses less memory while minimized or in the tray, and keeps only the last 3 pages visited

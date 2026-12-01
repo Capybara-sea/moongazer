@@ -166,7 +166,7 @@ fn main() {
             snapshots::open_video_search,
             snapshots::open_travelers_tales,
             planner::planner_data,
-            planner::hutao_planner_uids,
+            planner::planner_uids,
             planner::save_planner_data,
             tasks::tasks_data,
             tasks::save_tasks_data,

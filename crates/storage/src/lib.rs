@@ -30,10 +30,10 @@ use flate2::write::DeflateEncoder;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use serde::Serialize;
 
-mod hutao;
+mod imports;
 mod wishes;
 
-pub use hutao::{HutaoArchive, HutaoImport, HutaoPlanConflict, hutao_goal_prefix, planner_key};
+pub use imports::{ChallengeSeasons, Imported, PlannerGoals, planner_key};
 pub use wishes::Wish;
 
 pub const FULL_SNAPSHOTS: u32 = 100;
@@ -50,8 +50,7 @@ const MIGRATIONS: &[Migration] = &[
     add_batch_causes,
     move_exports_last,
     wishes::drop_wish_details,
-    hutao::create_archives,
-    hutao::add_planner_receipts,
+    imports::create_challenge_seasons,
 ];
 
 fn create_snapshots(tx: &Transaction<'_>) -> Result<()> {

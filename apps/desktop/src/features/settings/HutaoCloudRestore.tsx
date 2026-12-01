@@ -5,6 +5,7 @@ import { Button } from "@heroui/react"
 import { CloudDownload, LoaderCircle } from "lucide-react"
 import { type FormEvent, useEffect, useId, useRef, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
+import { ITEM_IDS } from "@/domain/wishes"
 import { text } from "@/i18n"
 import {
   beginHutaoRestore,
@@ -41,6 +42,7 @@ export function HutaoCloudRestore() {
     () => () => {
       const id = attempt.current
       attempt.current = null
+      // Best effort: the next preview or login replaces the session anyway.
       if (id) void cancelHutaoRestore(id).catch(() => {})
     },
     [],
@@ -49,6 +51,7 @@ export function HutaoCloudRestore() {
   function leave(next: Step | null = null) {
     const id = attempt.current
     attempt.current = null
+    // Best effort: the next preview or login replaces the session anyway.
     if (id) void cancelHutaoRestore(id).catch(() => {})
     setStep(next)
     setSelected(new Set())
@@ -75,6 +78,7 @@ export function HutaoCloudRestore() {
     try {
       await beginHutaoRestore(id)
       if (attempt.current !== id) {
+        // Best effort: the next preview or login replaces the session anyway.
         void cancelHutaoRestore(id).catch(() => {})
         return
       }
@@ -95,9 +99,9 @@ export function HutaoCloudRestore() {
     setBusy(true)
     setError(null)
     try {
-      const results = await restoreHutaoWishes(id, [...selected])
+      const results = await restoreHutaoWishes(id, [...selected], ITEM_IDS)
       const wishes = useWishStore.getState()
-      void wishes.refreshUids().catch(() => {})
+      void wishes.refreshUids()
       if (wishes.uid !== null && results.some(result => result.uid === wishes.uid)) {
         void wishes.load(wishes.uid, true)
       }

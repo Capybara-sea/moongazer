@@ -47,9 +47,7 @@ export function ImportButton({ uid, primary = false }: { uid: number; primary?: 
     setBusy(true)
     try {
       const results = await importWishFile(fileText, uids)
-      void store()
-        .refreshUids()
-        .catch(() => {})
+      void store().refreshUids()
       const active = store()
       if (active.uid !== uid) return
       await active.load(uid, true)

@@ -9,12 +9,14 @@ import { Notice } from "@/components/Notice"
 import { moveGoal, replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
 import { domainDay } from "@/domain/planner"
 import { text } from "@/i18n"
+import { toBackendError } from "@/lib/backend"
 import { getHutaoUids } from "@/lib/backend/hutao"
-import { formatDateTime, maskUid } from "@/lib/format"
+import { formatDateTime } from "@/lib/format"
 import { motionAllowed } from "@/lib/motion"
 import { useRoute } from "@/lib/route"
 import { useDragOrder } from "@/lib/useDragOrder"
 import { useNow } from "@/lib/useNow"
+import { useUidLabel } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { usePlannerStore } from "@/stores/plannerStore"
 import { AddGoal, type Adding } from "./AddGoal"
@@ -62,8 +64,9 @@ function useJump(ready: boolean) {
 export function PlannerPage() {
   const route = useRoute()
   const [importedUids, setImportedUids] = useState<number[]>([])
+  const [uidsError, setUidsError] = useState<string | null>(null)
   const pickedUid = usePlannerStore(s => s.pickedUid)
-  const masked = useAppearanceStore(s => s.maskUid)
+  const uidLabel = useUidLabel(useAppearanceStore(s => s.maskUid))
   useEffect(() => {
     if (route.page !== "planner") return
     let active = true
@@ -71,10 +74,13 @@ export function PlannerPage() {
       uids => {
         if (!active) return
         setImportedUids(uids)
+        setUidsError(null)
         const store = usePlannerStore.getState()
         if (store.pickedUid !== null && !uids.includes(store.pickedUid)) store.pickUid(null)
       },
-      () => {},
+      error => {
+        if (active) setUidsError(toBackendError(error).message)
+      },
     )
     return () => {
       active = false
@@ -96,10 +102,7 @@ export function PlannerPage() {
   const [adding, setAdding] = useState<Adding | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const when = snapshot && (snapshot.live ? t.live : formatDateTime(snapshot.takenAt))
-  const accounts = importedUids.map((value, index) => ({
-    value: String(value),
-    label: masked ? `${text.accounts.unnamed(index + 1)} · UID ${maskUid(value)}` : `UID ${value}`,
-  }))
+  const accounts = importedUids.map(value => ({ value: String(value), label: uidLabel(value) }))
   if (currentUid !== null) accounts.unshift({ value: "current", label: text.hutao.followAccount })
   const selected = pickedUid ?? (currentUid === null ? uid : null)
   return (
@@ -142,6 +145,7 @@ export function PlannerPage() {
       {!snapshot && uid === null && <Notice title={t.noAccount} detail={t.noAccountDetail} />}
       {snapshot && uid === null && <Notice title={t.noUid} detail={t.noUidDetail} />}
       {offline && <Notice title={text.hutao.plannerOffline} />}
+      {uidsError && <Notice title={text.hutao.uidsFailed} detail={uidsError} />}
       {failed && <Notice title={t.loadFailed} detail={error ?? ""} />}
       {saveError && <Notice title={t.saveFailed} detail={saveError} />}
       {account && ready && (

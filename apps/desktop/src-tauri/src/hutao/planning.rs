@@ -28,21 +28,20 @@ pub enum TargetKind {
 }
 
 impl Catalog {
-    pub fn goals(&self, project: &str, entries: &[Value]) -> Vec<Value> {
-        let prefix = storage::hutao_goal_prefix(project);
+    /// A project's entries as planner goals, without ids: the plan gives them.
+    pub fn goals(&self, entries: &[Value]) -> Vec<Value> {
         entries
             .iter()
-            .filter_map(|entry| self.goal(&prefix, entry))
+            .filter_map(|entry| self.goal(entry))
             .collect()
     }
 
-    fn goal(&self, prefix: &str, entry: &Value) -> Option<Value> {
+    fn goal(&self, entry: &Value) -> Option<Value> {
         let target = u32::try_from(entry["target_id"].as_u64()?).ok()?;
         let item = self.items.get(&target)?;
-        let id = format!("{prefix}{target}");
         let levels = &entry["levels"];
         match (entry["target_type"].as_u64()?, &item.kind) {
-            (1, TargetKind::Character) => self.character(item, &id, levels),
+            (1, TargetKind::Character) => self.character(item, levels),
             (2, TargetKind::Weapon) => {
                 let level = levels["weapon_level_to"].as_u64()?;
                 let phase = level_phase(
@@ -52,14 +51,14 @@ impl Catalog {
                     levels["weapon_is_promoting"].as_bool() == Some(true),
                 )?;
                 Some(
-                    json!({ "id": id, "kind": "weapon", "key": item.key, "to": { "level": level, "phase": phase } }),
+                    json!({ "kind": "weapon", "key": item.key, "to": { "level": level, "phase": phase } }),
                 )
             }
             _ => None,
         }
     }
 
-    fn character(&self, item: &Item, id: &str, levels: &Value) -> Option<Value> {
+    fn character(&self, item: &Item, levels: &Value) -> Option<Value> {
         const TALENTS: [(&str, &str); 3] = [
             ("skill_a_level_from", "skill_a_level_to"),
             ("skill_e_level_from", "skill_e_level_to"),
@@ -93,7 +92,7 @@ impl Catalog {
             level = level.max(*item.caps.get(phase - 1)?);
         }
         Some(json!({
-            "id": id, "kind": "character", "key": item.key,
+            "kind": "character", "key": item.key,
             "to": { "stage": { "level": level, "phase": phase }, "talents": { "auto": auto, "skill": skill, "burst": burst } }
         }))
     }

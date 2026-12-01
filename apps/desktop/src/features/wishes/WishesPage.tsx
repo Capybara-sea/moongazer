@@ -5,13 +5,18 @@ import { useEffect, useMemo, useState } from "react"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { Segmented } from "@/components/Segmented"
-import { latestKept } from "@/domain/accounts"
 import { summarizeAll } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDate, formatDateTime, maskUid } from "@/lib/format"
 import { navigate, useRoute } from "@/lib/route"
-import { accountName, useAccountStore, useCurrentAccount } from "@/stores/accountStore"
+import {
+  accountName,
+  useAccountOf,
+  useAccountStore,
+  useCurrentAccount,
+  useUidLabel,
+} from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useWishStore } from "@/stores/wishStore"
 import { BannersView } from "./BannersView"
@@ -44,16 +49,11 @@ export function WishesPage() {
   const current = useCurrentAccount()
   const currentUid = current.snapshot?.uid ?? null
   const masked = useAppearanceStore(s => s.maskUid)
+  const uidLabel = useUidLabel(masked)
   const wishUids = useWishStore(s => s.wishUids)
   const pickedUid = useWishStore(s => s.pickedUid)
   const uid = pickedUid ?? currentUid ?? wishUids[0] ?? null
-  const group = useAccountStore(s =>
-    uid === null ? undefined : s.accounts.find(g => g.uid === uid),
-  )
-  const snapshot = uid === currentUid ? current.snapshot : group && latestKept(group)
-  const entry = useAccountStore(s => (snapshot ? s.entries[snapshot.id] : undefined))
-  const account =
-    uid === currentUid ? current.account : entry?.status === "ready" ? entry.account : undefined
+  const { group, snapshot, account } = useAccountOf(uid)
   const knownName = useAccountStore(s => group && accountName(s.accounts, s.names, group.token))
   const name = knownName ?? (uid === null ? undefined : `UID ${masked ? maskUid(uid) : uid}`)
   const records = useWishStore(s => s.records)
@@ -61,11 +61,7 @@ export function WishesPage() {
   const storeUid = useWishStore(s => s.uid)
   const error = useWishStore(s => s.error)
   useEffect(() => {
-    if (route.page === "wishes")
-      void useWishStore
-        .getState()
-        .refreshUids()
-        .catch(() => {})
+    if (route.page === "wishes") void useWishStore.getState().refreshUids()
   }, [route.page])
   useEffect(() => {
     if (uid !== null) void useWishStore.getState().load(uid)
@@ -88,10 +84,7 @@ export function WishesPage() {
         : t[view].subtitle
   const hasRecords = ready && records.length > 0
   const hasUnknownRanks = ready && records.some(record => record.rank === 0)
-  const options = wishUids.map(value => ({
-    value: String(value),
-    label: `UID ${masked ? maskUid(value) : value}`,
-  }))
+  const options = wishUids.map(value => ({ value: String(value), label: uidLabel(value) }))
   if (currentUid !== null) options.unshift({ value: "follow", label: text.hutao.followAccount })
   const value = pickedUid ?? (currentUid === null ? uid : null)
 

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 DGP-Studio (https://github.com/DGP-Studio)
 
-import { names } from "@/domain/gameData"
-import { characterCaps, isPlannable, talentPhase, weaponCaps } from "@/domain/planner"
-import { ITEM_IDS, itemOf } from "@/domain/wishes"
 import {
   call,
   isNullableNumber,
@@ -17,6 +14,12 @@ export const CHALLENGE_KINDS = ["abyss", "theater", "stygian"] as const
 export type ChallengeKind = (typeof CHALLENGE_KINDS)[number]
 const IMPORT_KINDS = ["wishes", "cultivation", ...CHALLENGE_KINDS] as const
 export type HutaoKind = (typeof IMPORT_KINDS)[number]
+
+/** What the planner needs to turn Snap Hutao's projects into goals, by item id. */
+export type HutaoPlannerCatalog = {
+  items: Record<number, { key: string; kind: "character" | "weapon"; caps: readonly number[] }>
+  talentPhases: number[]
+}
 
 export type HutaoFolder = { path: string; name: string; hasDatabase: boolean }
 export type HutaoDataset = {
@@ -93,35 +96,13 @@ export async function pickHutaoFolder() {
   throw protocolError("Snap Hutao folder")
 }
 
-function plannerMetadata() {
-  const weapons: Record<string, { rarity: number }> = names.weapons
-  const items: Record<
-    number,
-    { key: string; kind: "character" | "weapon"; caps: readonly number[] }
-  > = {}
-  for (const id of ITEM_IDS) {
-    const item = itemOf(id)
-    if (!item) continue
-    const kind = item.kind === "characters" ? "character" : "weapon"
-    if (!isPlannable(kind, item.key)) continue
-    items[id] = {
-      key: item.key,
-      kind,
-      caps: kind === "character" ? characterCaps() : weaponCaps(weapons[item.key]?.rarity ?? 5),
-    }
-  }
-  return { items, talentPhases: Array.from({ length: 10 }, (_, i) => talentPhase(i + 1)) }
-}
-
-let plannerCatalog: ReturnType<typeof plannerMetadata> | undefined
-export const hutaoPlannerCatalog = () => (plannerCatalog ??= plannerMetadata())
-
-export async function previewHutao(directory: string): Promise<HutaoPreview> {
-  const value = await call("preview_hutao", {
-    directory,
-    known: ITEM_IDS,
-    planner: hutaoPlannerCatalog(),
-  })
+/** `known`: the item ids the bundled data knows, to count the others. */
+export async function previewHutao(
+  directory: string,
+  known: readonly number[],
+  planner: HutaoPlannerCatalog,
+): Promise<HutaoPreview> {
+  const value = await call("preview_hutao", { directory, known, planner })
   if (!isRecord(value) || !integer(value.session) || typeof value.source !== "string") {
     throw protocolError("Snap Hutao preview")
   }
@@ -164,6 +145,7 @@ let pendingReservation: Promise<unknown> = Promise.resolve()
 
 export function beginHutaoRestore(attempt: string) {
   const reservation = pendingReservation
+    // An earlier reservation's failure is its own caller's; this one still goes.
     .catch(() => {})
     .then(() => call("begin_hutao_restore", { attempt }))
   pendingReservation = reservation
@@ -179,9 +161,13 @@ export async function loginHutaoRestore(attempt: string, email: string, password
   )
 }
 
-export async function restoreHutaoWishes(attempt: string, uids: number[]) {
+export async function restoreHutaoWishes(
+  attempt: string,
+  uids: number[],
+  known: readonly number[],
+) {
   return list(
-    await call("restore_hutao_wishes", { attempt, uids, known: ITEM_IDS }),
+    await call("restore_hutao_wishes", { attempt, uids, known }),
     (item): item is HutaoRestoreResult =>
       isRecord(item) &&
       integer(item.uid) &&
@@ -198,7 +184,7 @@ export async function cancelHutaoRestore(attempt: string) {
 
 export async function getHutaoUids(which: "planner" | "challenges") {
   return list(
-    await call(which === "planner" ? "hutao_planner_uids" : "challenge_history_uids"),
+    await call(which === "planner" ? "planner_uids" : "challenge_history_uids"),
     integer,
     "Snap Hutao account list",
   )

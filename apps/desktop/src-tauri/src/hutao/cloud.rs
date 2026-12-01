@@ -190,9 +190,10 @@ pub async fn restore_hutao_wishes(
     // Fetch and validate every selected account before writing any wishes.
     // Holding the session lock during commit makes it mutually exclusive with cancel.
     let mut current = state.lock_passport(&passport)?;
-    let (counts, _) = storage
-        .with_db(|db| db.import_hutao("HutaoCloud", now_ms(), &imports, &[]))
-        .map_err(|_| RestoreError::Storage)?;
+    let counts = storage
+        .with_db(|db| db.import_selection("HutaoCloud", now_ms(), &imports, &[], &[]))
+        .map_err(|_| RestoreError::Storage)?
+        .wishes;
     *current = None;
     drop(current);
     revoke(Some(passport));
@@ -423,11 +424,7 @@ impl Passport {
             .collect()
     }
 
-    async fn retrieve(
-        &self,
-        uid: u64,
-        remaining: usize,
-    ) -> Result<Vec<Wish>, RestoreError> {
+    async fn retrieve(&self, uid: u64, remaining: usize) -> Result<Vec<Wish>, RestoreError> {
         let request = self
             .client
             .post(format!("{HOMA}/GachaLog/Retrieve"))

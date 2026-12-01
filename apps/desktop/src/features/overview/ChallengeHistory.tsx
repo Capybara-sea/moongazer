@@ -7,10 +7,10 @@ import { useEffect, useState } from "react"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Pager } from "@/components/Pager"
 import { Segmented } from "@/components/Segmented"
+import { serverDay } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { itemOf } from "@/domain/wishes"
 import { text } from "@/i18n"
-import { hutaoFieldLabel } from "@/i18n/hutaoFields"
 import {
   CHALLENGE_KINDS,
   type ChallengeKind,
@@ -18,7 +18,8 @@ import {
   getHutaoUids,
 } from "@/lib/backend/hutao"
 import { isRecord } from "@/lib/backend/shared"
-import { formatDate, formatDateTime, formatNumber, maskUid } from "@/lib/format"
+import { formatDateTime, formatNumber } from "@/lib/format"
+import { useUidLabel } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 
 const t = text.hutao
@@ -58,7 +59,7 @@ export function ChallengeHistory({ uid }: { uid: number | null }) {
 }
 
 function HistoryContents({ currentUid }: { currentUid: number | null }) {
-  const masked = useAppearanceStore(s => s.maskUid)
+  const uidLabel = useUidLabel(useAppearanceStore(s => s.maskUid))
   const [accounts, setAccounts] = useState<number[] | null>(null)
   const [accountError, setAccountError] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
@@ -88,12 +89,7 @@ function HistoryContents({ currentUid }: { currentUid: number | null }) {
           <LabeledSelect
             label="UID"
             value={String(uid)}
-            options={candidates.map((value, index) => ({
-              value: String(value),
-              label: masked
-                ? `${text.accounts.unnamed(index + 1)} · ${maskUid(value)}`
-                : String(value),
-            }))}
+            options={candidates.map(value => ({ value: String(value), label: uidLabel(value) }))}
             onChange={value => setPicked(Number(value))}
           />
         )}
@@ -167,8 +163,8 @@ function SeasonCard({ entry, kind }: { entry: Season; kind: ChallengeKind }) {
 }
 
 function title(entry: Season, kind: ChallengeKind) {
-  const start = typeof entry.start_at === "number" ? formatDate(entry.start_at) : null
-  const end = typeof entry.end_at === "number" ? formatDate(entry.end_at) : null
+  const start = typeof entry.start_at === "number" ? serverDay(entry.start_at) : null
+  const end = typeof entry.end_at === "number" ? serverDay(entry.end_at) : null
   const date = start && end && start !== end ? `${start} – ${end}` : (start ?? end)
   const stars =
     kind === "abyss" ? entry.total_star : isRecord(entry.stat) ? entry.stat.medal_num : null
@@ -188,7 +184,7 @@ function Fields({ value }: { value: Record<string, unknown> }) {
     <dl className="my-1.5 flex flex-col gap-1 border-border border-l pl-3 text-xs">
       {Object.entries(value).flatMap(([field, item]) => {
         if (item === null || item === undefined) return []
-        const label = hutaoFieldLabel(field)
+        const label = text.hutao.fields[field] ?? field
         if (Array.isArray(item)) {
           return [
             <div key={field}>

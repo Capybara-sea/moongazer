@@ -3,11 +3,10 @@
 
 import { useEffect, useMemo } from "react"
 import { parseAccount } from "@/domain/account"
-import { latestKept } from "@/domain/accounts"
 import { materialTotals, planCards } from "@/domain/plan"
 import { plannerBag } from "@/domain/planner"
 import { usePage } from "@/lib/route"
-import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
+import { useAccountOf, useCurrentAccount } from "@/stores/accountStore"
 import { usePlannerStore } from "@/stores/plannerStore"
 
 /**
@@ -22,13 +21,10 @@ export function usePlannerCards(preference?: { selected: number | null; fallback
   const current = useCurrentAccount()
   const currentUid = current.snapshot?.uid ?? null
   const uid = preference?.selected ?? currentUid ?? preference?.fallback ?? null
-  const group = useAccountStore(s =>
-    uid === null ? undefined : s.accounts.find(g => g.uid === uid),
-  )
-  const snapshot = uid === currentUid ? current.snapshot : group && latestKept(group)
-  const entry = useAccountStore(s => (snapshot ? s.entries[snapshot.id] : undefined))
-  const offline = preference !== undefined && uid !== null && !snapshot?.hasRaw
-  const account = offline ? EMPTY_ACCOUNT : entry?.status === "ready" ? entry.account : undefined
+  const { snapshot, account: read } = useAccountOf(uid)
+  // An account only imported from Snap Hutao: its plan, with an empty bag.
+  const offline = preference !== undefined && uid !== null && snapshot === undefined
+  const account = offline ? EMPTY_ACCOUNT : read
   const page = usePage()
   const active = page === (preference ? "planner" : "overview")
   const storeUid = usePlannerStore(s => s.uid)

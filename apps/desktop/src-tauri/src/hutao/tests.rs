@@ -221,39 +221,35 @@ fn imports_only_supported_datasets_and_resolves_their_uids() {
         project.selected_uid(Some(123)),
         Err(ImportError::ProjectUidRequired)
     ));
-    let archives: Vec<_> = prepared
-        .datasets
-        .iter()
-        .filter_map(|d| match &d.data {
-            Data::History(archive) => {
+    let mut seasons = Vec::new();
+    let mut goals = Vec::new();
+    for d in &prepared.datasets {
+        match &d.data {
+            Data::History(records) => {
                 assert!(matches!(
                     d.selected_uid(Some(project_uid)),
                     Err(ImportError::InvalidSelection)
                 ));
-                Some(HutaoImport {
+                seasons.push(ChallengeSeasons {
                     uid: d.selected_uid(None).unwrap(),
-                    archive,
-                    goals: None,
-                })
+                    kind: d.summary.kind.name(),
+                    seasons: records,
+                });
             }
-            Data::Project(archive, goals) => Some(HutaoImport {
+            Data::Project(project) => goals.push(PlannerGoals {
                 uid: d.selected_uid(Some(project_uid)).unwrap(),
-                archive,
-                goals: Some(goals),
+                goals: project,
             }),
-            Data::Wishes(_) => None,
-        })
-        .collect();
-    assert_eq!(archives.len(), 5);
+            Data::Wishes(_) => {}
+        }
+    }
+    assert_eq!((seasons.len(), goals.len()), (4, 1));
     let mut destination = Db::open_in_memory().unwrap();
     let selected = [(first.summary.uid.unwrap(), wishes.as_slice())];
-    assert_eq!(
-        destination
-            .import_hutao("Hutao", 1, &selected, &archives)
-            .unwrap()
-            .0,
-        [2]
-    );
+    let counts = destination
+        .import_selection("Hutao", 1, &selected, &seasons, &goals)
+        .unwrap();
+    assert_eq!((counts.wishes, counts.goals), (vec![2], vec![2]));
     assert_eq!(destination.wish_uids().unwrap(), [123_456_789]);
     assert_eq!(destination.wishes(123_456_789).unwrap(), *wishes);
     let native: Value = serde_json::from_str(

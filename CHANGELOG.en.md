@@ -8,6 +8,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-02
+
+### Changed
+
+- Furnishing sets: the by-set view filters all sets, sets not obtained, or those with Primogems
+  to claim (the default); the first two show every companion, styled as to claim, claimed or not
+  owned.
+- The overview's current challenge bars now fill as the period goes by, nearly full on its last
+  day.
+
+### Fixed
+
+- Wish records: importing a UIGF file no longer does nothing at all on some PCs; Moongazer now
+  reads the chosen file itself, and says why and logs it when the file cannot be read.
+
+## [0.5.1] - 2026-12-02
+
+### Fixed
+
+- Auto sync: on some PCs that merge network packets, it no longer stays at "Waiting to enter
+  Teyvat" after switching to the compatible way of reading; it switches once more, and entering
+  again from the title screen is enough.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
@@ -377,7 +400,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7

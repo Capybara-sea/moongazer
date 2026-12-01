@@ -3,7 +3,7 @@
 
 import { AlertDialog, Button, Popover } from "@heroui/react"
 import { ChevronDown, ExternalLink, Upload } from "lucide-react"
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { ITEM_IDS, itemOf, misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
@@ -31,7 +31,6 @@ type Asking = { text: string; accounts: FileAccount[] }
  * ones Moongazer knows, to import (no account is made for a UID it does not).
  */
 export function ImportButton({ uid, primary = false }: { uid: number; primary?: boolean }) {
-  const input = useRef<HTMLInputElement>(null)
   const accounts = useAccountStore(s => s.accounts)
   const wishUids = useWishStore(s => s.wishUids)
   const known = useMemo(
@@ -72,12 +71,11 @@ export function ImportButton({ uid, primary = false }: { uid: number; primary?: 
     }
   }
 
-  const read = async (file: File) => {
-    let fileText: string
-    let inFile: FileAccount[]
+  const read = async () => {
+    let picked: Awaited<ReturnType<typeof readWishFile>>
+    setBusy(true)
     try {
-      fileText = await file.text()
-      inFile = await readWishFile(fileText)
+      picked = await readWishFile()
     } catch (error) {
       if (store().uid !== uid) return
       const failure = toBackendError(error)
@@ -89,8 +87,11 @@ export function ImportButton({ uid, primary = false }: { uid: number; primary?: 
             : `${t.notice.importFailed}: ${failure.message}`
       store().setNotice({ kind: "error", message })
       return
+    } finally {
+      setBusy(false)
     }
-    if (store().uid !== uid) return
+    if (picked === null || store().uid !== uid) return
+    const { text: fileText, accounts: inFile } = picked
     if (inFile.length === 0) {
       store().setNotice({ kind: "error", message: t.notice.noGenshin })
     } else if (inFile.length === 1 && inFile[0]?.uid === uid) {
@@ -105,22 +106,10 @@ export function ImportButton({ uid, primary = false }: { uid: number; primary?: 
 
   return (
     <>
-      <input
-        ref={input}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        onChange={e => {
-          const file = e.currentTarget.files?.[0]
-          // Cleared, so choosing the same file again fires another change.
-          e.currentTarget.value = ""
-          if (file) void read(file)
-        }}
-      />
       <Button
         variant={primary ? "primary" : "secondary"}
         isDisabled={busy}
-        onPress={() => input.current?.click()}
+        onPress={() => void read()}
         className="gap-2"
       >
         <Upload aria-hidden className="size-4" />

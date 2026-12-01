@@ -49,6 +49,8 @@ against v1.17.28 and applying that diff here.
 - Not upstream: `create_capture` takes `narrow` too and passes it to
   `PktmonBackend::new` for the real-time stream (`false` for the ETW
   fallback). `WIFI_FRAMES_SEEN` is added next to `MERGED_DATAGRAMS_SEEN`.
+- Not upstream: `create_capture` takes `etw` too: a compatible capture with
+  it goes to pktmon's ETW path at once instead of trying raw sockets first.
 
 ## `dedupe.rs`
 

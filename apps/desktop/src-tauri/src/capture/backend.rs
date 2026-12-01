@@ -151,9 +151,17 @@ pub trait CaptureBackend: Send {
 /// instead of pktmon's real-time stream, which drops merged packets; see
 /// [`MERGED_DATAGRAMS_SEEN`]. pktmon's ETW path is the fallback when no
 /// receive-all socket can be opened. Not upstream: `narrow` has the real-time
-/// stream capture on the network interfaces only.
-pub fn create_capture(compatible: bool, narrow: bool) -> Result<Box<dyn CaptureBackend>> {
-    if compatible {
+/// stream capture on the network interfaces only, and `etw` has the
+/// compatible capture take the ETW path at once: on some PCs the raw sockets
+/// get almost none of the game's packets.
+pub fn create_capture(
+    compatible: bool,
+    narrow: bool,
+    etw: bool,
+) -> Result<Box<dyn CaptureBackend>> {
+    if compatible && etw {
+        Ok(Box::new(pktmon_backend::PktmonBackend::new(true, false)?))
+    } else if compatible {
         match raw_backend::RawSocketBackend::new() {
             Ok(backend) => Ok(Box::new(backend)),
             Err(e) => {

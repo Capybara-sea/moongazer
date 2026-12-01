@@ -119,6 +119,7 @@ pub fn run(
         link.send(&Command::Start {
             compatible,
             narrow: false,
+            etw: false,
         })
         .map_err(|_| "helper_unavailable")?;
         let mut settle = Settle::default();

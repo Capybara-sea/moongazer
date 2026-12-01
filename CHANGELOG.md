@@ -6,6 +6,23 @@
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-02
+
+### 变更
+
+- 摆设套装：按套装查看时可筛选全部、未获得套装和可领原石（默认）；全部和未获得套装中显示所有伙伴，可领、已领、未拥有的样式不同。
+- 总览当前挑战的时间条改为按本期已过的时间读条，越接近结束越满。
+
+### 修复
+
+- 祈愿记录：部分电脑上导入 UIGF 文件时没有任何反应的问题，现在由望月直接读取所选文件，读取失败时会提示原因并写入日志。
+
+## [0.5.1] - 2026-12-02
+
+### 修复
+
+- 自动同步：部分会合并网络包的电脑上，改用兼容读取方式后一直显示"等待进入提瓦特"的问题，现在会自动再换一种读取方式，按提示返回标题界面重新进入一次即可。
+
 ## [0.5.0] - 2026-12-02
 
 ### 新增
@@ -278,7 +295,9 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7

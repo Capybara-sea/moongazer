@@ -87,6 +87,15 @@ const EXPORT_WAIT: Duration = Duration::from_secs(20);
 /// interfaces only.
 const NARROW_AFTER: u64 = 30_000;
 const MISSED_BEFORE_LOGIN: u64 = 15_000;
+/// The game's frames since the capture started that show the raw sockets get
+/// them: in Teyvat about 11 come a second, at a login thousands; the title
+/// screen brings a few a minute.
+const RAW_WORKS_FRAMES: u64 = 100;
+/// How long the game may run with no such window before the compatible
+/// capture leaves its raw sockets: right after switching to them (the game
+/// was mid-login), and otherwise (it may sit at the title screen a while).
+const RAW_GRACE_AFTER_SWITCH: Duration = Duration::from_secs(60);
+const RAW_GRACE: Duration = Duration::from_secs(180);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -369,6 +378,14 @@ struct Run {
     missed_at: Option<u64>,
     /// pktmon delivered Wi-Fi frames: this capture is not narrowed.
     wifi: bool,
+    /// Frames delivered this run.
+    frames: Arc<AtomicU64>,
+    /// Since when the game has run with the raw sockets bringing few frames,
+    /// and how many frames had come by then. Kept through capture restarts:
+    /// the silence watchdog's would otherwise start it over.
+    raw_quiet_since: Option<(Instant, u64)>,
+    /// The raw sockets brought the game's frames this run.
+    raw_works: bool,
 }
 
 struct Supervisor {
@@ -389,6 +406,10 @@ struct Supervisor {
     compatible: bool,
     /// pktmon captures on the network interfaces only.
     narrow: bool,
+    /// The compatible capture reads pktmon's ETW path, not raw sockets.
+    etw: bool,
+    /// How long raw sockets get to show they bring the game's frames.
+    raw_grace: Duration,
     game: Option<Game>,
     next_scan: Instant,
     /// The system's process list, read into the same buffer every scan.
@@ -416,6 +437,8 @@ impl Supervisor {
         Self {
             compatible: host.option("sync.compatibleCapture").as_deref() == Some("true"),
             narrow: host.option("sync.narrowCapture").as_deref() == Some("true"),
+            etw: host.option("sync.etwCapture").as_deref() == Some("true"),
+            raw_grace: RAW_GRACE,
             wishes: Reader::new(false),
             host,
             active,
@@ -517,14 +540,17 @@ impl Supervisor {
         let clocks = Arc::new(Clocks::default());
         let decoder = self.spawn_decoder(id, clocks.clone());
         let last_frame = Arc::new(AtomicU64::new(0));
+        let frame_count = Arc::new(AtomicU64::new(0));
         let deliver = {
             let events = self.events.clone();
             let frames = decoder.clone();
             let last_frame = last_frame.clone();
+            let frame_count = frame_count.clone();
             move |report: Option<Report>| match report {
                 Some(Report::Frame(frame)) => {
                     let at_ms = now_ms();
                     last_frame.store(at_ms, Ordering::Relaxed);
+                    frame_count.fetch_add(1, Ordering::Relaxed);
                     // Gone only after decoding stopped, which the supervisor
                     // hears about on its own.
                     let _ = frames.send(Input::Frame(frame, at_ms));
@@ -582,6 +608,9 @@ impl Supervisor {
             silence_restarted: false,
             missed_at: None,
             wifi: false,
+            frames: frame_count,
+            raw_quiet_since: None,
+            raw_works: false,
         });
         if started.is_err() {
             // The pipe broke already: the reader reports the closed link.
@@ -590,6 +619,7 @@ impl Supervisor {
         self.key = None;
         self.connection_at = None;
         self.game = None;
+        self.raw_grace = RAW_GRACE;
         self.next_scan = Instant::now();
     }
 
@@ -792,6 +822,7 @@ impl Supervisor {
             return;
         }
         self.compatible = true;
+        self.raw_grace = RAW_GRACE_AFTER_SWITCH;
         self.host.set_option("sync.compatibleCapture", true);
         self.status.problem = Some(Problem::SwitchedToCompatible);
         self.restart_capture();
@@ -818,6 +849,41 @@ impl Supervisor {
         self.forget_login();
     }
 
+    /// Moves the compatible capture to pktmon's ETW path for good: this PC's
+    /// raw sockets got almost none of the game's packets (2026-12-01: a PC
+    /// that merges incoming UDP, where they got none for minutes in game).
+    /// The ETW path loses a few percent there, unreported, but reads.
+    fn switch_to_etw(&mut self) {
+        tracing::warn!(
+            "the raw sockets got almost none of the game's frames; capturing through pktmon's ETW path"
+        );
+        self.etw = true;
+        self.host.set_option("sync.etwCapture", true);
+        self.forget_login();
+    }
+
+    /// Whether the compatible capture's raw sockets have had the game running
+    /// for `raw_grace` and brought few of its frames.
+    fn raw_starved(&mut self, now: Instant) -> bool {
+        let raw = self.compatible && !self.etw;
+        let game_running = self.game.is_some();
+        let grace = self.raw_grace;
+        let Some(run) = &mut self.run else {
+            return false;
+        };
+        let frames = run.frames.load(Ordering::Relaxed);
+        if !raw || !game_running || run.raw_works {
+            run.raw_quiet_since = None;
+            return false;
+        }
+        let (since, before) = *run.raw_quiet_since.get_or_insert((now, frames));
+        if frames.saturating_sub(before) >= RAW_WORKS_FRAMES {
+            run.raw_works = true;
+            return false;
+        }
+        matches!(run.capture, Capture::Running) && now.saturating_duration_since(since) >= grace
+    }
+
     /// Restarts the capture and drops the login under way, which the panel
     /// then asks the player to make again.
     fn forget_login(&mut self) {
@@ -832,6 +898,7 @@ impl Supervisor {
         Command::Start {
             compatible: self.compatible,
             narrow: self.narrow,
+            etw: self.etw,
         }
     }
 
@@ -1190,6 +1257,9 @@ impl Supervisor {
         if self.lost_to_missed_writes() {
             self.switch_to_narrow();
         }
+        if self.raw_starved(now) {
+            self.switch_to_etw();
+        }
         let command = self.start_command();
         let Some(run) = &mut self.run else {
             return;
@@ -1245,6 +1315,8 @@ impl Supervisor {
             }
             (Some(_), None) => {
                 self.game = None;
+                // The next game starts at the title screen, not mid-login.
+                self.raw_grace = RAW_GRACE;
                 self.key = None;
                 self.connection_at = None;
                 self.chinese_client = None;

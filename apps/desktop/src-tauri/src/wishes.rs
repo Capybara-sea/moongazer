@@ -39,6 +39,8 @@ pub enum WishFileError {
     OldVersion(String),
     Storage(String),
     Save(String),
+    /// The picked file could not be read.
+    Read(String),
 }
 
 impl From<SnapshotError> for WishFileError {
@@ -166,16 +168,46 @@ pub fn open_uigf() -> Result<(), SnapshotError> {
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
-/// The accounts a UIGF file has, to ask which to import.
+/// A UIGF file the user picked: its text, to import, and its accounts, to ask which.
+#[derive(Debug, Serialize)]
+pub struct PickedFile {
+    pub text: String,
+    pub accounts: Vec<FileAccount>,
+}
+
+/// Asks for a UIGF file and reads it; `None` when the user cancels. Read
+/// here rather than in the webview, where a file could fail to read without
+/// a word.
 #[tauri::command]
-pub async fn read_wish_file(text: String) -> Result<Vec<FileAccount>, WishFileError> {
-    Ok(parse(&text)?
-        .into_iter()
-        .map(|account| FileAccount {
-            uid: account.uid,
-            records: account.wishes.len(),
-        })
-        .collect())
+pub async fn read_wish_file(app: AppHandle) -> Result<Option<PickedFile>, WishFileError> {
+    let mut dialog = app.dialog().file().add_filter("UIGF", &["json"]);
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    let Some(picked) = dialog.blocking_pick_file() else {
+        return Ok(None);
+    };
+    let result = picked
+        .into_path()
+        .map_err(|err| WishFileError::Read(err.to_string()))
+        .and_then(|path| std::fs::read(path).map_err(|err| WishFileError::Read(err.to_string())))
+        .and_then(|bytes| {
+            let text = String::from_utf8_lossy(&bytes);
+            let text = text.strip_prefix('﻿').unwrap_or(&text).to_owned();
+            let accounts = parse(&text)?
+                .into_iter()
+                .map(|account| FileAccount {
+                    uid: account.uid,
+                    records: account.wishes.len(),
+                })
+                .collect();
+            Ok(PickedFile { text, accounts })
+        });
+    match &result {
+        Ok(file) => tracing::info!(accounts = file.accounts.len(), "wish file read"),
+        Err(err) => tracing::warn!(?err, "wish file not read"),
+    }
+    result.map(Some)
 }
 
 /// Imports the accounts `uids` of a UIGF file.

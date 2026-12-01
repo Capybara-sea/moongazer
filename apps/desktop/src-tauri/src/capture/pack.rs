@@ -11,6 +11,7 @@
 //! - `commission-rewards.json`: Katheryne's reward for the day's commissions,
 //!   by Adventure Rank.
 //! - `item-names-chs.json`: the Chinese names of characters and weapons, by id.
+//! - `item-ranks.json`: the star ranks of characters and weapons, by id.
 //! - `pack.json`: the upstream source the keys came from, and the id of the
 //!   data set the database was built from.
 
@@ -27,7 +28,7 @@ use teyvatme_game_data::AnimeGameData;
 /// The upstream source this build is linked against (see build.rs).
 const UPSTREAM: &str = env!("CAPTURE_UPSTREAM");
 
-/// The six files' contents.
+/// The seven files' contents.
 pub struct Files<'a> {
     pub manifest: &'a [u8],
     pub keys: &'a [u8],
@@ -35,6 +36,7 @@ pub struct Files<'a> {
     pub commission_cities: &'a [u8],
     pub commission_rewards: &'a [u8],
     pub item_names_chs: &'a [u8],
+    pub item_ranks: &'a [u8],
 }
 
 #[cfg(capture_pack)]
@@ -60,6 +62,10 @@ const BUILT_IN: Option<Files<'static>> = Some(Files {
         env!("CARGO_MANIFEST_DIR"),
         "/capture-pack/item-names-chs.json"
     )),
+    item_ranks: include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/capture-pack/item-ranks.json"
+    )),
 });
 #[cfg(not(capture_pack))]
 const BUILT_IN: Option<Files<'static>> = None;
@@ -80,6 +86,7 @@ pub struct Pack {
     /// `[lowest, highest, reward id]` for each range of Adventure Ranks.
     pub(super) commission_rewards: Vec<[u32; 3]>,
     pub(super) item_names_chs: ItemNames,
+    pub(super) item_ranks: HashMap<u32, u8>,
 }
 
 /// Names by id.
@@ -132,6 +139,7 @@ impl Pack {
             commission_cities: parse_json("commission-cities.json", files.commission_cities)?,
             commission_rewards: parse_json("commission-rewards.json", files.commission_rewards)?,
             item_names_chs: parse_json("item-names-chs.json", files.item_names_chs)?,
+            item_ranks: parse_json("item-ranks.json", files.item_ranks)?,
         })
     }
 }
@@ -169,6 +177,7 @@ mod tests {
             commission_cities: b"{}",
             commission_rewards: b"[]",
             item_names_chs: br#"{"characters":{},"weapons":{}}"#,
+            item_ranks: b"{}",
         };
         format!(
             "{:#}",

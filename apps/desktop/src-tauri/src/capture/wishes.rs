@@ -45,7 +45,9 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 /// bodies, never a wish.
 const CHARACTER_IDS: Range<u32> = 10_000_000..11_000_000;
 
-/// The item types as files in Chinese write them: "character", "weapon".
+/// The item types as the API writes them, and as files in Chinese write them.
+const CHARACTER: &str = "Character";
+const WEAPON: &str = "Weapon";
 const CHARACTER_CHS: &str = "\u{89d2}\u{8272}";
 const WEAPON_CHS: &str = "\u{6b66}\u{5668}";
 
@@ -53,10 +55,21 @@ const WEAPON_CHS: &str = "\u{6b66}\u{5668}";
 /// item id, the Chinese servers' too, and in English: upstream's link asks
 /// for `lang=en`, and upstream fills its own files' ids from its game data
 /// the same way. Files from Chinese tools name items in Chinese, often
-/// without an id. Names match exactly.
+/// without an id. Names match exactly. Other files name the id alone
+/// (UIGF v4 lets a record leave out the rest; Snap Hutao's do).
 pub struct ItemIds {
     characters: HashMap<String, u32>,
     weapons: HashMap<String, u32>,
+    items: HashMap<u32, Item>,
+}
+
+/// What a record that names only its item id is given.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Item {
+    pub rank: u8,
+    pub item_type: &'static str,
+    /// In English, as the API names it.
+    pub name: String,
 }
 
 impl ItemIds {
@@ -70,10 +83,17 @@ impl ItemIds {
                     names.iter().map(|(id, name)| (*id, name.as_str()))
                 }
                 let chs = &pack.item_names_chs;
-                Some(Self::new(
-                    pack.game_data.characters().chain(pairs(&chs.characters)),
-                    pack.game_data.weapons().chain(pairs(&chs.weapons)),
-                ))
+                Some(
+                    Self::new(
+                        pack.game_data.characters().chain(pairs(&chs.characters)),
+                        pack.game_data.weapons().chain(pairs(&chs.weapons)),
+                    )
+                    .with_items(
+                        pack.game_data.characters(),
+                        pack.game_data.weapons(),
+                        &pack.item_ranks,
+                    ),
+                )
             }
             Err(err) => {
                 tracing::warn!("no game data to name wish items by: {err:#}");
@@ -85,7 +105,7 @@ impl ItemIds {
 
     /// From `(id, name)` pairs. A name with several ids keeps the lowest:
     /// the later ones are the game's trial or quest copies.
-    fn new<'a>(
+    pub(crate) fn new<'a>(
         characters: impl IntoIterator<Item = (u32, &'a str)>,
         weapons: impl IntoIterator<Item = (u32, &'a str)>,
     ) -> Self {
@@ -105,14 +125,48 @@ impl ItemIds {
                     .filter(|(id, _)| CHARACTER_IDS.contains(id)),
             ),
             weapons: by_name(weapons),
+            items: HashMap::new(),
         }
+    }
+
+    /// Adds every item with a known rank by id, named as the API names it.
+    pub(crate) fn with_items<'a>(
+        mut self,
+        characters: impl IntoIterator<Item = (u32, &'a str)>,
+        weapons: impl IntoIterator<Item = (u32, &'a str)>,
+        ranks: &HashMap<u32, u8>,
+    ) -> Self {
+        let characters = characters
+            .into_iter()
+            .filter(|(id, _)| CHARACTER_IDS.contains(id))
+            .map(|pair| (pair, CHARACTER));
+        let weapons = weapons.into_iter().map(|pair| (pair, WEAPON));
+        for ((id, name), item_type) in characters.chain(weapons) {
+            if let Some(&rank) = ranks.get(&id) {
+                let name = name.to_owned();
+                self.items.insert(
+                    id,
+                    Item {
+                        rank,
+                        item_type,
+                        name,
+                    },
+                );
+            }
+        }
+        self
+    }
+
+    /// The item with id `id`, when the game data knows its rank.
+    pub fn item(&self, id: u32) -> Option<&Item> {
+        self.items.get(&id)
     }
 
     /// The id of the item a record names, by its `item_type`.
     pub fn id(&self, item_type: &str, name: &str) -> Option<u32> {
         match item_type {
-            "Character" | CHARACTER_CHS => self.characters.get(name),
-            "Weapon" | WEAPON_CHS => self.weapons.get(name),
+            CHARACTER | CHARACTER_CHS => self.characters.get(name),
+            WEAPON | WEAPON_CHS => self.weapons.get(name),
             _ => None,
         }
         .copied()

@@ -243,6 +243,11 @@ struct FileWishes {
 }
 
 fn parse(text: &str) -> Result<Vec<FileWishes>, WishFileError> {
+    parse_with(text, ItemIds::built_in())
+}
+
+/// `items` give the records that name only their item id the rest.
+fn parse_with(text: &str, items: Option<&ItemIds>) -> Result<Vec<FileWishes>, WishFileError> {
     let root: Value = serde_json::from_str(text).map_err(|_| WishFileError::NotJson)?;
     let info = root.get("info").ok_or(WishFileError::NotUigf)?;
     // Versions 2 and 3 named it `uigf_version` and had one account, its
@@ -261,7 +266,7 @@ fn parse(text: &str) -> Result<Vec<FileWishes>, WishFileError> {
             .get("region_time_zone")
             .and_then(Value::as_i64)
             .unwrap_or_else(|| timezone(uid));
-        return Ok(vec![account(uid, zone, root.get("list"))?]);
+        return Ok(vec![account(uid, zone, root.get("list"), items)?]);
     }
     let version = info.get("version").and_then(text_of).unwrap_or_default();
     if !version.starts_with("v4") {
@@ -284,17 +289,22 @@ fn parse(text: &str) -> Result<Vec<FileWishes>, WishFileError> {
                 .and_then(number_of)
                 .ok_or(WishFileError::NotUigf)?;
             let zone = entry.get("timezone").and_then(Value::as_i64).unwrap_or(8);
-            account(uid, zone, entry.get("list"))
+            account(uid, zone, entry.get("list"), items)
         })
         .collect()
 }
 
 /// An account's records, their times at UTC+`zone` hours.
-fn account(uid: u64, zone: i64, list: Option<&Value>) -> Result<FileWishes, WishFileError> {
+fn account(
+    uid: u64,
+    zone: i64,
+    list: Option<&Value>,
+    items: Option<&ItemIds>,
+) -> Result<FileWishes, WishFileError> {
     let list = list
         .and_then(Value::as_array)
         .ok_or(WishFileError::NotUigf)?;
-    let wishes: Vec<Wish> = list.iter().filter_map(|r| record(r, zone)).collect();
+    let wishes: Vec<Wish> = list.iter().filter_map(|r| record(r, zone, items)).collect();
     Ok(FileWishes {
         uid,
         skipped: list.len() - wishes.len(),
@@ -303,19 +313,29 @@ fn account(uid: u64, zone: i64, list: Option<&Value>) -> Result<FileWishes, Wish
 }
 
 /// A record as stored; `None` for another banner's or one that cannot be read.
-fn record(value: &Value, timezone: i64) -> Option<Wish> {
+/// A record that names only its item id gets the rest from `items`.
+fn record(value: &Value, timezone: i64, items: Option<&ItemIds>) -> Option<Wish> {
     let field = |name: &str| value.get(name).and_then(text_of);
     let gacha_type: u32 = field("gacha_type")?.parse().ok()?;
     if !GACHA_TYPES.contains(&gacha_type) {
         return None;
     }
+    let item_id = field("item_id").and_then(|id| id.parse().ok()).unwrap_or(0);
+    let item = items.and_then(|items| items.item(item_id));
     Some(Wish {
         id: field("id")?.parse().ok()?,
         gacha_type,
-        item_id: field("item_id").and_then(|id| id.parse().ok()).unwrap_or(0),
-        name: field("name").unwrap_or_default(),
-        item_type: field("item_type").unwrap_or_default(),
-        rank: field("rank_type")?.parse().ok()?,
+        item_id,
+        name: field("name")
+            .or_else(|| item.map(|item| item.name.clone()))
+            .unwrap_or_default(),
+        item_type: field("item_type")
+            .or_else(|| item.map(|item| item.item_type.to_owned()))
+            .unwrap_or_default(),
+        rank: match field("rank_type") {
+            Some(rank) => rank.parse().ok()?,
+            None => item?.rank,
+        },
         time: parse_time(&field("time")?, timezone)?,
     })
 }
@@ -567,5 +587,48 @@ mod tests {
         assert_eq!(first["uigf_gacha_type"], "301");
         assert_eq!(value["hk4e"][0]["list"][1]["item_id"], "");
         assert_eq!(value["hk4e"][0]["list"][1]["name"], "Test Weapon");
+    }
+
+    #[test]
+    fn a_record_naming_only_its_item_id_gets_the_rest_from_the_game_data() {
+        let items = ItemIds::new([], []).with_items(
+            [(10_000_002, "Test Character")],
+            [(11_501, "Test Weapon")],
+            &HashMap::from([(10_000_002, 4), (11_501, 3)]),
+        );
+        let file = r#"{
+            "info": { "version": "v4.1" },
+            "hk4e": [{ "uid": "100000001", "timezone": 0, "list": [
+                { "uigf_gacha_type": "301", "gacha_type": "400", "item_id": "10000002",
+                  "time": "2026-01-02 03:04:05", "id": "1" },
+                { "uigf_gacha_type": "302", "gacha_type": "302", "item_id": "11501",
+                  "time": "2026-01-02 03:04:06", "id": "2" },
+                { "uigf_gacha_type": "302", "gacha_type": "302", "item_id": "19999",
+                  "time": "2026-01-02 03:04:07", "id": "3" }
+            ] }]
+        }"#;
+        let accounts = parse_with(file, Some(&items)).unwrap();
+        let wishes = &accounts[0].wishes;
+        let described: Vec<_> = wishes
+            .iter()
+            .map(|w| (w.item_id, w.rank, w.item_type.as_str(), w.name.as_str()))
+            .collect();
+        assert_eq!(
+            described,
+            [
+                (10_000_002, 4, "Character", "Test Character"),
+                (11_501, 3, "Weapon", "Test Weapon"),
+            ]
+        );
+        assert_eq!(
+            wishes[0].time,
+            parse_time("2026-01-02 03:04:05", 0).unwrap()
+        );
+        // An id the game data does not know has no rank to count by.
+        assert_eq!(accounts[0].skipped, 1);
+        // What a record gives itself is kept.
+        let named = FILE.replace("\"Test Character\"", "\"Own Name\"");
+        let wishes = &parse_with(&named, Some(&items)).unwrap()[0].wishes;
+        assert_eq!((wishes[0].rank, wishes[0].name.as_str()), (5, "Own Name"));
     }
 }

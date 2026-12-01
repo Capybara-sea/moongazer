@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-01
+
 ### Fixed
 
 - Expeditions: after collecting rewards, or sending characters while others are still out, the
@@ -353,7 +355,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...HEAD
+[0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5

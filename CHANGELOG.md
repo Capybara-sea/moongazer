@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-01
+
 ### 修复
 
 - 领取探索派遣奖励，或有人还在派遣中时派出其他角色后，总览的派遣会马上更新，不用再重新打开派遣界面。
@@ -260,7 +262,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...HEAD
+[0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5

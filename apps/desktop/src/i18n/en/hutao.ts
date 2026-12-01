@@ -74,4 +74,29 @@ export const hutao: Text["hutao"] = {
   unknownRank: "Unknown rarity",
   rankWarning:
     "Some wishes have an unknown item rarity. Pity statistics and predictions may be affected.",
+  cloud: {
+    start: "Restore from Hutao Passport",
+    title: "Restore wish history from Hutao Passport",
+    email: "Hutao Passport email",
+    password: "Password",
+    login: "Sign in and view backups",
+    loggingIn: "Signing in and checking for backups…",
+    choose: "Select the Genshin Impact UIDs to restore",
+    empty: "This Hutao Passport account has no wish backups to restore.",
+    switchAccount: "Switch account",
+    restore: "Restore selected backups",
+    restoring: "Downloading and restoring wish history…",
+    result: "Wish restore results",
+    resultLine: (added, known) => `${added} added · ${known} already present`,
+    errors: {
+      invalidCredentials: "The email address or password is incorrect.",
+      sessionExpired: "The Hutao Passport session expired. Sign in again.",
+      serviceUnavailable: "The Hutao backup service is unavailable. Try again later.",
+      invalidSelection: "Some selected backups are unavailable. Sign in again to refresh the list.",
+      invalidBackup: "Could not read the wish backup. Try again later.",
+      backupTooLarge:
+        "The backup data exceeds the restore size limit. Try selecting fewer accounts.",
+      storage: "Could not save the wish records. Try again.",
+    },
+  },
 }

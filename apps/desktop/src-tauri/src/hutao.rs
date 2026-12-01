@@ -4,6 +4,7 @@
 //! Snap Hutao's settings import. A confirmation refers to the selection
 //! from a single prepared preview, with the source already closed.
 
+pub(crate) mod cloud;
 mod payload;
 pub(crate) mod planning;
 mod read;
@@ -123,6 +124,15 @@ pub struct ItemMeta {
     name: String,
     item_type: String,
     rank: u8,
+}
+
+impl ItemMeta {
+    fn fields(item: Option<&Self>) -> (String, String, u8) {
+        item.map_or_else(
+            || (String::new(), String::new(), 0),
+            |item| (item.name.clone(), item.item_type.clone(), item.rank),
+        )
+    }
 }
 
 #[derive(Default)]

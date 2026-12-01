@@ -237,10 +237,7 @@ fn wish(row: &Row<'_>, items: &HashMap<u32, ItemMeta>) -> rusqlite::Result<Wish>
         return Err(invalid());
     }
     let item_id = row.get(3)?;
-    let (name, item_type, rank) = items.get(&item_id).map_or_else(
-        || (String::new(), String::new(), 0),
-        |item| (item.name.clone(), item.item_type.clone(), item.rank),
-    );
+    let (name, item_type, rank) = ItemMeta::fields(items.get(&item_id));
     Ok(Wish {
         id,
         gacha_type,

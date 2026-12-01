@@ -16,6 +16,16 @@ const errors: Record<string, string> = {
   storage: "保存失败。可用同一份预览重试。",
 }
 
+const cloudErrors: Record<string, string> = {
+  invalidCredentials: "邮箱或密码不正确。",
+  sessionExpired: "通行证登录已失效，请重新登录。",
+  serviceUnavailable: "暂时无法连接胡桃备份恢复服务，请稍后重试。",
+  invalidSelection: "部分所选备份已无法恢复，请重新登录以刷新列表。",
+  invalidBackup: "无法读取备份中的祈愿数据，请稍后重试。",
+  backupTooLarge: "备份数据超过恢复大小限制。可以减少选中的账号后重试。",
+  storage: "保存祈愿记录失败，请重试。",
+}
+
 export const hutao = {
   title: "从 Snap Hutao 导入数据",
   hint: "导入祈愿记录、养成项目和挑战历史。",
@@ -68,4 +78,20 @@ export const hutao = {
   followAccount: "跟随当前账号",
   unknownRank: "未知星级",
   rankWarning: "部分祈愿物品的星级未知，保底统计与预测可能有偏差。",
+  cloud: {
+    start: "从胡桃通行证恢复",
+    title: "从胡桃通行证恢复祈愿数据",
+    email: "胡桃通行证邮箱",
+    password: "密码",
+    login: "登录并查看备份",
+    loggingIn: "正在登录并读取备份列表…",
+    choose: "选择要恢复的原神 UID",
+    empty: "这个胡桃通行证账号没有可恢复的祈愿备份。",
+    switchAccount: "切换账号",
+    restore: "恢复所选备份",
+    restoring: "正在下载并恢复祈愿记录…",
+    result: "祈愿恢复结果",
+    resultLine: (added: string, known: string) => `新增 ${added} · 已存在 ${known}`,
+    errors: cloudErrors,
+  },
 }

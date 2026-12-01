@@ -32,6 +32,10 @@ export const furnishingPage: Text["furnishingPage"] = {
   summary: (total: number, indoor: number, outdoor: number) =>
     `${counted(total, "set")} (${n(indoor)} indoor, ${n(outdoor)} outdoor)`,
   views: { sets: "By set", characters: "By character", furnishings: "Furnishings needed" },
+  setFilters: { claimable: "Primogems to claim", all: "All", notLearned: "Not obtained" },
+  setFilterLabel: "Filter sets",
+  companionStatus: { claimable: "To claim", claimed: "Claimed", notOwned: "Not owned" },
+  allLearned: "All set blueprints learned",
   viewLabel: "View",
   search: "Sets, characters, items",
   noBag:

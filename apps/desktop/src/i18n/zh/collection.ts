@@ -26,6 +26,10 @@ export const furnishingPage = {
     `共 ${n(total)} 套（室内 ${n(indoor)}、室外 ${n(outdoor)}）`,
   views: { sets: "按套装", characters: "按角色", furnishings: "所需摆设" },
   viewLabel: "查看方式",
+  setFilters: { claimable: "可领原石", all: "全部", notLearned: "未获得套装" },
+  setFilterLabel: "筛选套装",
+  companionStatus: { claimable: "可领取", claimed: "已领取", notOwned: "未拥有" },
+  allLearned: "已学会全部套装图纸",
   search: "搜索套装、角色或摆设",
   noBag:
     "此快照未读取到背包中的摆设数量，暂不显示是否齐全和缺少的摆设。使用望月的自动同步登录游戏后即可读取。",

@@ -2,19 +2,22 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronDown } from "lucide-react"
+import { DoneBadge } from "@/components/DoneBadge"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
 import { iconTone } from "@/components/RarityChip"
 import {
   byCharacter,
   COMPANION_PRIMOGEMS,
+  type CompanionStatus,
+  FURNISHING_SETS,
   type FurnishingView,
   type SetRow,
 } from "@/domain/furnishing"
 import { lookup } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { useRealmListStore } from "@/stores/realmListStore"
+import { type SetFilter, useRealmListStore } from "@/stores/realmListStore"
 import { SetDetail } from "./FurnishingDetail"
 
 const t = text.furnishingPage
@@ -27,32 +30,45 @@ function claimable(row: SetRow) {
 /** Whether a name holds the search, `query` in lower case. */
 const has = (name: string, query: string) => name.toLowerCase().includes(query)
 
-/** The sets with a reward left to claim, as the search leaves them. */
-function useShownRows(rows: SetRow[]) {
-  const query = useRealmListStore(s => s.query)
-    .trim()
-    .toLowerCase()
+/** The companions a row shows: only those to claim when the list is of those, else all. */
+function shownCompanions(row: SetRow, filter: SetFilter) {
+  return filter === "claimable" ? claimable(row) : row.companions
+}
+
+/** The sets the filter keeps, as the search leaves them. */
+function shownRows(rows: SetRow[], filter: SetFilter, query: string) {
   return rows.filter(
     row =>
-      row.claimable > 0 &&
+      (filter === "all" || (filter === "claimable" ? row.claimable > 0 : !row.learned)) &&
       (!query ||
         has(row.info.name, query) ||
-        claimable(row).some(c => has(lookup("characters", c.character).name, query))),
+        shownCompanions(row, filter).some(c => has(lookup("characters", c.character).name, query))),
   )
 }
 
-/** What an empty list says: nothing left to claim, or nothing the search finds. */
-function Empty({ claimable }: { claimable: number }) {
-  return <p className="p-3 text-[13px] text-muted">{claimable > 0 ? t.none : t.allClaimed}</p>
+/** What an empty list says: nothing the search finds, or nothing left in the filter. */
+function Empty({ text: said }: { text: string }) {
+  return <p className="p-3 text-[13px] text-muted">{said}</p>
+}
+
+function emptyText(view: FurnishingView, filter: SetFilter, query: string) {
+  if (query) return t.none
+  if (filter === "claimable") return view.claimable > 0 ? t.none : t.allClaimed
+  if (filter === "notLearned" && view.learned === FURNISHING_SETS.length) return t.allLearned
+  return t.none
 }
 
 export function SetList({ view }: { view: FurnishingView }) {
-  const rows = useShownRows(view.rows)
+  const filter = useRealmListStore(s => s.sets)
+  const query = useRealmListStore(s => s.query)
+    .trim()
+    .toLowerCase()
+  const rows = shownRows(view.rows, filter, query)
   const open = useRealmListStore(s => s.open)
   const { setOpen } = useRealmListStore.getState()
   return (
     <Panel className="gap-0 p-2">
-      {rows.length === 0 && <Empty claimable={view.claimable} />}
+      {rows.length === 0 && <Empty text={emptyText(view, filter, query)} />}
       {rows.map(row => {
         const opened = open === row.info.id
         return (
@@ -71,8 +87,8 @@ export function SetList({ view }: { view: FurnishingView }) {
               <SetName row={row} />
               <SetState row={row} bag={view.bag} />
               <span className="flex flex-wrap justify-end gap-1.5">
-                {claimable(row).map(c => (
-                  <Companion key={c.event} character={c.character} />
+                {shownCompanions(row, filter).map(c => (
+                  <Companion key={c.event} character={c.character} status={c.status} />
                 ))}
               </span>
               <span
@@ -81,7 +97,7 @@ export function SetList({ view }: { view: FurnishingView }) {
                   lang === "en" ? "w-[104px]" : "w-[72px]",
                 )}
               >
-                {t.claimable(row.claimable * COMPANION_PRIMOGEMS)}
+                {row.claimable > 0 && t.claimable(row.claimable * COMPANION_PRIMOGEMS)}
               </span>
               <ChevronDown
                 size={16}
@@ -133,15 +149,25 @@ function SetState({ row, bag }: { row: SetRow; bag: boolean }) {
   )
 }
 
-/** A companion who still gives primogems for the set, ringed in gold; the tip names it. */
-function Companion({ character }: { character: string }) {
+/** Each status's look: to claim ringed in gold, claimed faded with a check, not owned gray and dashed. */
+const COMPANION_LOOKS: Record<CompanionStatus, string> = {
+  claimable: "ring-2 ring-(--gold-fg)",
+  claimed: "opacity-50",
+  notOwned: "border border-(--field-border) border-dashed grayscale opacity-60",
+}
+
+/** A companion of the set, styled by its reward's status; the tip names both. */
+function Companion({ character, status }: { character: string; status: CompanionStatus }) {
   const { name, icon } = lookup("characters", character)
   return (
-    <GameIcon
-      icon={icon}
-      label={name}
-      className="size-7 rounded-full bg-surface-secondary ring-(--gold-fg) ring-2"
-    />
+    <span className="relative flex-none">
+      <GameIcon
+        icon={icon}
+        label={`${name} · ${t.companionStatus[status]}`}
+        className={cn("size-7 rounded-full bg-surface-secondary", COMPANION_LOOKS[status])}
+      />
+      {status === "claimed" && <DoneBadge />}
+    </span>
   )
 }
 
@@ -159,7 +185,7 @@ export function CharacterList({ view }: { view: FurnishingView }) {
   if (people.length === 0) {
     return (
       <Panel className="p-2">
-        <Empty claimable={view.claimable} />
+        <Empty text={emptyText(view, "claimable", query)} />
       </Panel>
     )
   }

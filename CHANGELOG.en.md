@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Furnishing sets: the by-set view filters all sets, sets not obtained, or those with Primogems
+  to claim (the default); the first two show every companion, styled as to claim, claimed or not
+  owned.
 - The overview's current challenge bars now fill as the period goes by, nearly full on its last
   day.
 

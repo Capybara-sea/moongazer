@@ -17,7 +17,7 @@ import {
 import { text } from "@/i18n"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
-import { type FurnishingListView, useRealmListStore } from "@/stores/realmListStore"
+import { type FurnishingListView, type SetFilter, useRealmListStore } from "@/stores/realmListStore"
 import { NeedList } from "./FurnishingNeed"
 import { CharacterList, SetList } from "./FurnishingSets"
 import { AccountNotices, BackLink } from "./parts"
@@ -69,15 +69,24 @@ export function FurnishingPage() {
 
 function Toolbar() {
   const shown = useRealmListStore(s => s.view)
+  const sets = useRealmListStore(s => s.sets)
   const query = useRealmListStore(s => s.query)
-  const { setView, setQuery } = useRealmListStore.getState()
+  const { setView, setSets, setQuery } = useRealmListStore.getState()
   const options: { value: FurnishingListView; label: string }[] = [
     { value: "sets", label: t.views.sets },
     { value: "characters", label: t.views.characters },
     { value: "furnishings", label: t.views.furnishings },
   ]
+  const filters: { value: SetFilter; label: string }[] = [
+    { value: "all", label: t.setFilters.all },
+    { value: "notLearned", label: t.setFilters.notLearned },
+    { value: "claimable", label: t.setFilters.claimable },
+  ]
   return (
     <div className="flex flex-wrap items-center gap-2.5">
+      {shown === "sets" && (
+        <Segmented label={t.setFilterLabel} value={sets} options={filters} onPick={setSets} />
+      )}
       <Segmented label={t.viewLabel} value={shown} options={options} onPick={setView} />
       <SearchBox value={query} label={t.search} onChange={setQuery} className="w-[170px]" />
     </div>

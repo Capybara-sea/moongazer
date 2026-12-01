@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Wish records: importing a UIGF file no longer does nothing at all on some PCs; Moongazer now
+  reads the chosen file itself, and says why and logs it when the file cannot be read.
+
 ## [0.5.1] - 2026-12-02
 
 ### Fixed

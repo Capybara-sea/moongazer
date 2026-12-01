@@ -134,9 +134,17 @@ export async function refileWishes(uid: number, ids: string[]) {
   return moved
 }
 
-/** The accounts a UIGF file has; fails with `notJson`, `notUigf` or `oldVersion`. */
-export async function readWishFile(text: string) {
-  return parseFileAccounts(await call("read_wish_file", { text }))
+/**
+ * Asks for a UIGF file: its text and accounts, null when the user cancels.
+ * Fails with `read`, `notJson`, `notUigf` or `oldVersion`.
+ */
+export async function readWishFile(): Promise<{ text: string; accounts: FileAccount[] } | null> {
+  const value = await call("read_wish_file")
+  if (value === null) return null
+  if (isRecord(value) && typeof value.text === "string") {
+    return { text: value.text, accounts: parseFileAccounts(value.accounts) }
+  }
+  throw protocolError("wish file")
 }
 
 export async function importWishFile(text: string, uids: number[]) {

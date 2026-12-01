@@ -65,6 +65,8 @@ tracing = { version = "0.1.44", features = ["max_level_info", "release_max_level
 tracing-appender = "0.2.5"
 # No `env-filter`: the log level must not be raised from the environment.
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "std", "tracing-log"] }
+# Tauri's own version; sets how much memory the hidden page keeps.
+webview2-com = "0.39"
 # For the raw socket capture copied from Teyvat.me Capture, which upstream
 # builds on 0.61; 0.62 is the version Tauri already brings in.
 windows = { version = "0.62", features = [

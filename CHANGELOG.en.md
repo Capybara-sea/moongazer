@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Uses less memory while minimized or in the tray, and keeps only the last 3 pages visited
+  open in the background.
+
 ## [0.4.8] - 2026-12-01
 
 ### Fixed

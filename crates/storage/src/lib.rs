@@ -47,6 +47,7 @@ const MIGRATIONS: &[Migration] = &[
     wishes::create_wishes,
     add_batch_causes,
     move_exports_last,
+    wishes::drop_wish_details,
 ];
 
 fn create_snapshots(tx: &Transaction<'_>) -> Result<()> {

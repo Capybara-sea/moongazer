@@ -52,7 +52,10 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
   }, [records])
   const inPool = all.filter(row => pool === "all" || row.pull.pool === pool)
   const rows = inPool.filter(
-    ({ pull, item }) => ranks.has(pull.rank) && (query === "" || item.name.includes(query.trim())),
+    ({ pull, item }) =>
+      // A record of an unknown rank shows whatever the chips.
+      (pull.rank === 0 || ranks.has(pull.rank)) &&
+      (query === "" || item.name.includes(query.trim())),
   )
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const shownPage = Math.min(page, pages - 1)

@@ -7,7 +7,8 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event"
 import type { WishRecord } from "@/domain/wishes"
 import { call, isNullableNumber, isNumber, isRecord, protocolError } from "@/lib/backend/shared"
 
-export type StoredWishes = { records: WishRecord[]; readAt: number | null }
+/** The records as stored; the store gives each its rank. */
+export type StoredWishes = { records: Omit<WishRecord, "rank">[]; readAt: number | null }
 export type FileAccount = { uid: number; records: number }
 export type WishImport = {
   uid: number
@@ -40,18 +41,17 @@ export function parseStoredWishes(text: unknown): StoredWishes {
   }
   const records = value.records.map(row => {
     if (!Array.isArray(row)) throw protocolError("wish record")
-    const [id, gachaType, itemId, rank, time, name] = row
+    const [id, gachaType, itemId, time, name] = row
     if (
       typeof id !== "string" ||
       !isNumber(gachaType) ||
       !isNumber(itemId) ||
-      !isNumber(rank) ||
       !isNumber(time) ||
       typeof name !== "string"
     ) {
       throw protocolError("wish record")
     }
-    return { id, gachaType, itemId, rank, time, name }
+    return { id, gachaType, itemId, time, name }
   })
   return { records, readAt: value.readAt }
 }
@@ -138,11 +138,11 @@ export async function importWishFile(text: string, uids: number[]) {
 /**
  * Writes the account's UIGF file where the user picks: where, and how many
  * records it holds; null when they cancel. `items`: each item's name and type
- * in `lang`, by item id.
+ * in `lang`, and rank, by item id.
  */
 export async function exportWishFile(
   uid: number,
-  items: Record<number, [string, string]>,
+  items: Record<number, [string, string, number]>,
   lang: string,
   fileName: string,
 ): Promise<{ path: string; count: number } | null> {

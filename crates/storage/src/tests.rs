@@ -803,9 +803,8 @@ fn test_wish(id: u64) -> Wish {
         id,
         gacha_type: 200,
         item_id: 11_301,
-        name: "Test Sword".to_owned(),
-        item_type: "Weapon".to_owned(),
-        rank: 3,
+        name: String::new(),
+        item_type: String::new(),
         time: 1_000,
     }
 }

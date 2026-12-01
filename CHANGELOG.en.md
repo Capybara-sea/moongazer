@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Uses less memory while minimized or in the tray, and keeps only the last 3 pages visited
   open in the background.
+- Wish records keep only what UIGF requires; ranks and names are looked up by item id when
+  shown.
 
 ## [0.4.8] - 2026-12-01
 

@@ -5,7 +5,7 @@ import { AlertDialog, Button, Popover } from "@heroui/react"
 import { ChevronDown, ExternalLink, Upload } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { ITEM_IDS, itemOf, misfiledIds, type WishRecord } from "@/domain/wishes"
+import { ITEM_IDS, itemOf, misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import {
@@ -178,10 +178,11 @@ export function ExportMenu({ uid, name, records }: ExportProps) {
     setOpen(false)
     // Every known item, not only those of the records shown: a read under way
     // may have stored newer ones.
-    const items: Record<number, [string, string]> = {}
+    const items: Record<number, [string, string, number]> = {}
     for (const itemId of ITEM_IDS) {
       const item = itemOf(itemId)
-      if (item) items[itemId] = [itemView(itemId).name, t.itemTypes[item.kind]]
+      const rank = rankOf(itemId)
+      if (item && rank > 0) items[itemId] = [itemView(itemId).name, t.itemTypes[item.kind], rank]
     }
     try {
       const exported = await exportWishFile(

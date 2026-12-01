@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import { misfiledIds, type WishRecord } from "@/domain/wishes"
+import { misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
 import { toBackendError } from "@/lib/backend"
 import { getSyncSettings, setWishAutoRead } from "@/lib/backend/sync"
 import {
@@ -83,7 +83,8 @@ export const useWishStore = create<WishState>((set, get) => ({
     try {
       const stored = await getWishes(uid)
       if (get().uid !== uid) return
-      set({ records: stored.records, readAt: stored.readAt, status: "ready", error: null })
+      const records = stored.records.map(r => ({ ...r, rank: rankOf(r.itemId) }))
+      set({ records, readAt: stored.readAt, status: "ready", error: null })
     } catch (error) {
       if (get().uid !== uid) return
       set({ status: "failed", error: toBackendError(error).message })

@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The overview's current challenge bars now fill as the period goes by, nearly full on its last
+  day.
+
 ### Fixed
 
 - Wish records: importing a UIGF file no longer does nothing at all on some PCs; Moongazer now

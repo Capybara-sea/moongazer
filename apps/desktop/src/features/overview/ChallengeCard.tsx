@@ -56,7 +56,7 @@ type Challenge = {
   name: string
   /** Time left; none when the export has nothing on this challenge. */
   left?: string
-  /** The period, for the bar of time left; the start is unknown for some. */
+  /** The period, for the bar of time gone, full by its last day; the start is unknown for some. */
   start?: number
   end?: number
   facts: Fact[]
@@ -194,7 +194,7 @@ function Row({ name, left, start, end, facts, done, acts, blessing, cast, teams 
   const now = useNow()
   const share =
     start !== undefined && end !== undefined && end > start
-      ? Math.min(1, Math.max(0, (end - now) / (end - start)))
+      ? Math.min(1, Math.max(0, (now - start) / (end - start)))
       : undefined
   return (
     <div className="flex flex-1 flex-col justify-center gap-2 border-(--separator) border-t py-2.5">

@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
 ### 新增
 
 - 设置 → 数据：可从 Snap Hutao 导入祈愿记录、养成项目和深境螺旋、幻想真境剧诗、幽境危战的往期记录，也可从胡桃通行证恢复祈愿记录（感谢 Masterain98）。
@@ -276,7 +278,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6

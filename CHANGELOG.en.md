@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
 ### Added
 
 - Settings → Data: import wish records, cultivation projects and past Spiral Abyss,
@@ -375,7 +377,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6

@@ -76,6 +76,27 @@ const CHECK_EVERY_MS = 60 * 60 * 1000
 
 let timer: ReturnType<typeof setTimeout> | undefined
 
+/**
+ * With a version downloaded, looks for a newer one and downloads it in its
+ * place, so a restart puts the newest in at once rather than one release
+ * after another. Whether a version is ready to install after it. `quick`:
+ * the check just before installing, which must not wait long.
+ */
+async function refreshReady(quick: boolean) {
+  const { route, update: kept } = useUpdateStore.getState()
+  let found: UpdateInfo | null
+  try {
+    found = await checkUpdate(route, quick)
+  } catch {
+    // The version downloaded still installs; the next check may reach a newer one.
+    return true
+  }
+  if (!found || found.version === kept?.version) return true
+  useUpdateStore.setState({ update: found })
+  await useUpdateStore.getState().download()
+  return useUpdateStore.getState().status === "ready"
+}
+
 /** Checks after `delay` and then every hour, while automatic checks are on. */
 function scheduleChecks(delay: number) {
   clearTimeout(timer)
@@ -112,7 +133,11 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
   /** Automatic checks (manual = false) fail quietly; the next one may work. */
   async check(manual = true) {
     const { status: before, failed, error, route } = get()
-    if (["checking", "downloading", "ready", "restarting"].includes(before)) return
+    if (["checking", "downloading", "restarting"].includes(before)) return
+    if (before === "ready") {
+      await refreshReady(false)
+      return
+    }
     set({ status: "checking", failed: null, error: null })
     try {
       const update = await checkUpdate(route)
@@ -153,7 +178,10 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
    */
   async install() {
     const put = async () => {
-      if (get().info?.updatesInPlace) set({ status: "restarting" })
+      if (get().info?.updatesInPlace) {
+        if (!(await refreshReady(true))) return
+        set({ status: "restarting" })
+      }
       try {
         await installUpdate()
       } catch (error) {

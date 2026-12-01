@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wish records keep only what UIGF requires; ranks and names are looked up by item id when
   shown.
 
+### Fixed
+
+- Updates: when a newer version comes out after one has been downloaded, restarting installs
+  the newest at once, rather than updating twice.
+
 ## [0.4.8] - 2026-12-01
 
 ### Fixed

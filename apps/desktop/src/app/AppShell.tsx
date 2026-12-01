@@ -41,6 +41,9 @@ const NAV_ICONS = {
   about: Info,
 } as const
 
+/** How many pages stay mounted: the current one and the last ones visited. */
+const KEEP_PAGES = 3
+
 /** How long the outgoing page stays on screen: its transition in index.css. */
 const LEAVE_MS = 420
 
@@ -51,20 +54,22 @@ function pageIndex(page: PageKey) {
 }
 
 /**
- * Title bar on top, side menu on the left and the page on the right. A page
- * stays mounted after its first visit and is only hidden, so forms, progress
- * and scroll positions survive switching. A hidden page is frozen: its effects
- * stop, so neither new data nor its clocks redraw it, and it catches up when
- * shown again.
+ * Title bar on top, side menu on the left and the page on the right. The last
+ * few pages visited stay mounted and are only hidden, so forms, progress and
+ * scroll positions survive switching back; older ones are unmounted to free
+ * their memory. A hidden page is frozen: its effects stop, so neither new data
+ * nor its clocks redraw it, and it catches up when shown again.
  */
 export function AppShell({ pages }: Props) {
   const page = usePage()
   const index = pageIndex(page)
   // Mounted during render, not in an effect, so a first visit shows in the
   // same frame as the switch.
-  const [mounted, setMounted] = useState<Set<PageKey>>(() => new Set([page]))
-  if (!mounted.has(page)) {
-    setMounted(new Set(mounted).add(page))
+  // Most recent last. The outgoing page is the one before the current, so it
+  // stays mounted while it fades out.
+  const [mounted, setMounted] = useState<PageKey[]>(() => [page])
+  if (mounted.at(-1) !== page) {
+    setMounted([...mounted.filter(k => k !== page), page].slice(-KEEP_PAGES))
   }
   // The incoming page rises when the user moves down the menu, sinks when up.
   // The outgoing one stays on screen behind it while it drops back. When the
@@ -106,7 +111,7 @@ export function AppShell({ pages }: Props) {
           )}
         >
           {PAGES.map(p =>
-            mounted.has(p.key) ? (
+            mounted.includes(p.key) ? (
               <section
                 key={p.key}
                 data-page={p.key}

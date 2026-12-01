@@ -8,6 +8,7 @@ import { type AccountGroup, groupAccounts, latestKept, newestAccount } from "@/d
 import { setTraveler } from "@/domain/names"
 import { text } from "@/i18n"
 import { getSnapshotExport, type Snapshot, toBackendError } from "@/lib/backend"
+import { maskUid } from "@/lib/format"
 import { readStored, writeStored } from "@/lib/storage"
 import { useSnapshotStore } from "./snapshotStore"
 
@@ -241,6 +242,21 @@ export function accountName(accounts: readonly AccountGroup[], names: Names, tok
 }
 
 /**
+ * A UID as the account pickers list it: the account's name, as the account
+ * list names it, and the UID, masked when `masked`.
+ */
+export function useUidLabel(masked: boolean) {
+  const accounts = useAccountStore(s => s.accounts)
+  const names = useAccountStore(s => s.names)
+  return (uid: number) => {
+    const group = accounts.find(g => g.uid === uid)
+    const name = group && accountName(accounts, names, group.token)
+    const shown = `UID ${masked ? maskUid(uid) : uid}`
+    return name ? `${name} · ${shown}` : shown
+  }
+}
+
+/**
  * Moves `shown` on to the current snapshot once it can be shown, dropping the
  * exports of rows no longer listed then, and reads what the current one and
  * each account's name and reminders need. A switch to another account starts
@@ -340,6 +356,31 @@ export function usePreviousAccount(): Account | null | undefined {
     if (previous) void useAccountStore.getState().load(previous.id)
   }, [previous])
   return entryAccount(previous !== undefined, entry)
+}
+
+/**
+ * The account `uid` as a page that picks one shows it: the current account
+ * when it is that one (both null too), otherwise that account's newest
+ * snapshot whose export is kept, read the first time it is needed. No
+ * snapshot when Moongazer has none of it.
+ */
+export function useAccountOf(uid: number | null) {
+  const current = useCurrentAccount()
+  const isCurrent = uid === (current.snapshot?.uid ?? null)
+  const group = useAccountStore(s =>
+    uid === null ? undefined : s.accounts.find(g => g.uid === uid),
+  )
+  const other = isCurrent || !group ? undefined : latestKept(group)
+  const entry = useAccountStore(s => (other ? s.entries[other.id] : undefined))
+  useEffect(() => {
+    if (other) void useAccountStore.getState().load(other.id)
+  }, [other])
+  if (isCurrent) return { group, snapshot: current.snapshot, account: current.account }
+  return {
+    group,
+    snapshot: other,
+    account: entry?.status === "ready" ? entry.account : undefined,
+  }
 }
 
 type Newest = { token: number; snapshot: Snapshot; account: Account }

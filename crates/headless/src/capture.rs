@@ -73,7 +73,6 @@ pub(crate) fn pack(dir: &Path) -> anyhow::Result<Pack> {
     let cities = fs::read(dir.join("commission-cities.json"))?;
     let rewards = fs::read(dir.join("commission-rewards.json"))?;
     let names = fs::read(dir.join("item-names-chs.json"))?;
-    let ranks = fs::read(dir.join("item-ranks.json"))?;
     Pack::read(&Files {
         manifest: &manifest,
         keys: &keys,
@@ -81,7 +80,6 @@ pub(crate) fn pack(dir: &Path) -> anyhow::Result<Pack> {
         commission_cities: &cities,
         commission_rewards: &rewards,
         item_names_chs: &names,
-        item_ranks: &ranks,
     })
 }
 

@@ -67,7 +67,6 @@ fn capture_pack() {
         "commission-cities.json",
         "commission-rewards.json",
         "item-names-chs.json",
-        "item-ranks.json",
     ]
     .iter()
     .all(|file| dir.join(file).is_file())

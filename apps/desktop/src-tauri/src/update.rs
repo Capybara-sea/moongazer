@@ -117,19 +117,21 @@ fn updates_enabled(app: &AppHandle) -> bool {
 }
 
 /// Checks the sources `route` names. The update downloads from where its
-/// latest.json came from.
+/// latest.json came from. `quick` puts a time limit on a lone source too:
+/// the check just before installing must not hold the restart up.
 #[tauri::command]
 pub async fn check_update(
     app: AppHandle,
     mode: State<'_, portable::Mode>,
     pending: State<'_, Pending>,
     route: Route,
+    quick: bool,
 ) -> Result<Option<UpdateInfo>, UpdateError> {
     let endpoints = update_route::endpoints(&configured_endpoints(&app), route);
     let found = match endpoints.as_slice() {
         [] => return Err(UpdateError::Check("no update source".to_owned())),
-        // One alone has no time limit: there is nothing to give way to.
-        [endpoint] => check_source(&app, mode.portable, endpoint.clone(), false)
+        // One alone has no time limit unless asked: there is nothing to give way to.
+        [endpoint] => check_source(&app, mode.portable, endpoint.clone(), quick)
             .await
             .map_err(|err| UpdateError::Check(err.to_string()))?,
         _ => check_all(&app, mode.portable, endpoints).await?,
@@ -214,7 +216,9 @@ async fn check_source(
     builder.build()?.check().await
 }
 
-/// Keeps what a check found for the download, dropping an earlier package.
+/// Keeps what a check found for the download. A package already downloaded
+/// stays when the check finds its version again, or nothing; it goes for
+/// another version.
 fn keep_found(pending: &Pending, update: Option<Update>) -> Option<UpdateInfo> {
     let info = update.as_ref().map(|u| UpdateInfo {
         version: u.version.clone(),
@@ -223,10 +227,26 @@ fn keep_found(pending: &Pending, update: Option<Update>) -> Option<UpdateInfo> {
     let source = update
         .as_ref()
         .map(|u| update_route::source_of(&u.download_url));
-    *lock(&pending.update) = update;
-    *lock(&pending.package) = None;
-    tracing::info!(available = info.is_some(), ?source, "update check finished");
+    let mut kept = lock(&pending.update);
+    let stays = keeps_package(
+        kept.as_ref().map(|u| u.version.as_str()),
+        update.as_ref().map(|u| u.version.as_str()),
+    );
+    if !stays {
+        *kept = update;
+        *lock(&pending.package) = None;
+    }
+    tracing::info!(
+        available = info.is_some(),
+        ?source,
+        stays,
+        "update check finished"
+    );
     info
+}
+
+fn keeps_package(kept: Option<&str>, found: Option<&str>) -> bool {
+    found.is_none() || kept == found
 }
 
 /// `page` is our own field in latest.json; without it, the zip itself.
@@ -362,6 +382,14 @@ pub fn relaunch(app: &AppHandle, args: &[OsString]) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_package_goes_only_for_another_version() {
+        assert!(keeps_package(Some("0.4.8"), Some("0.4.8")));
+        assert!(keeps_package(Some("0.4.8"), None));
+        assert!(!keeps_package(Some("0.4.7"), Some("0.4.8")));
+        assert!(!keeps_package(None, Some("0.4.8")));
+    }
 
     #[test]
     fn only_another_identifier_than_the_releases_makes_a_test_build() {

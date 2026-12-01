@@ -390,7 +390,6 @@ fn bundled(app: &AppHandle) -> io::Result<Option<PathBuf>> {
         "commission-cities.json",
         "commission-rewards.json",
         "item-names-chs.json",
-        "item-ranks.json",
     ) {
         install(&pack.join(name), contents)?;
     }

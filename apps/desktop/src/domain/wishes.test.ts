@@ -13,6 +13,7 @@ import {
   misfiledIds,
   pullsByPool,
   RADIANCE_FROM,
+  rankOf,
   summarize,
   summarizeAll,
   type WishRecord,
@@ -49,6 +50,15 @@ function wishes(filler: number, rank: number, itemId: number, gachaType = 301): 
   }
   return list
 }
+
+describe("item ranks", () => {
+  it("come from the item id, and 0 for an id the data does not know", () => {
+    expect(rankOf(10_000_002)).toBe(5)
+    expect(rankOf(11_301)).toBe(3)
+    expect(rankOf(0)).toBe(0)
+    expect(rankOf(99_999_999)).toBe(0)
+  })
+})
 
 describe("wish pools", () => {
   it("counts pity per pool and rank, and tags a lost 50/50 and its guarantee", () => {

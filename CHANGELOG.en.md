@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- Settings → Data: import wish records, cultivation projects and past Spiral Abyss,
+  Imaginarium Theater and Stygian Onslaught records from Snap Hutao, or restore wish records
+  from a Hutao Passport (thanks to Masterain98).
+- Challenge history on the overview; the wishes and planner pages can switch to accounts that
+  only have imported data.
+
+### Changed
+
+- Uses less memory while minimized or in the tray, and keeps only the last 3 pages visited
+  open in the background.
+- Wish records keep only what UIGF requires; ranks and names are looked up by item id when
+  shown.
+
+### Fixed
+
+- Updates: when a newer version comes out after one has been downloaded, restarting installs
+  the newest at once, rather than updating twice.
+
 ## [0.4.8] - 2026-12-01
 
 ### Fixed
@@ -355,7 +377,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6

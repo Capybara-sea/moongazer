@@ -277,8 +277,9 @@ export async function getAppInfo() {
  * Checks the sources `route` names. Auto checks both at once, takes the newer
  * version and, when both have it, the one that downloads faster.
  */
-export async function checkUpdate(route: UpdateRoute) {
-  return parseUpdate(await call("check_update", { route }))
+/** `quick`: a time limit even with one source, for the check just before installing. */
+export async function checkUpdate(route: UpdateRoute, quick = false) {
+  return parseUpdate(await call("check_update", { route, quick }))
 }
 
 export function parseProbes(value: unknown): SourceProbe[] {

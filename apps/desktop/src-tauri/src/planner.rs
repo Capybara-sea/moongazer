@@ -9,9 +9,7 @@ use tauri::State;
 
 use crate::snapshots::{SnapshotError, Storage};
 
-pub(crate) fn key(uid: u64) -> String {
-    format!("planner:{uid}")
-}
+pub(crate) use storage::planner_key as key;
 
 /// The account's planner; `None` before its first save.
 #[tauri::command]
@@ -20,6 +18,11 @@ pub async fn planner_data(
     uid: u64,
 ) -> Result<Option<String>, SnapshotError> {
     storage.read_setting(&key(uid))
+}
+
+#[tauri::command]
+pub async fn planner_uids(storage: State<'_, Storage>) -> Result<Vec<u64>, SnapshotError> {
+    storage.with_db(|db| db.planner_uids())
 }
 
 #[tauri::command]

@@ -6,6 +6,22 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### 新增
+
+- 设置 → 数据：可从 Snap Hutao 导入祈愿记录、养成项目和深境螺旋、幻想真境剧诗、幽境危战的往期记录，也可从胡桃通行证恢复祈愿记录（感谢 Masterain98）。
+- 总览新增"挑战历史"；祈愿页和规划页可切换到只有导入数据的账号。
+
+### 变更
+
+- 最小化或收进托盘时占用的内存更少；切走的页面只保留最近打开的 3 页。
+- 祈愿记录只保存 UIGF 必需的内容，星级和名称改为显示时按物品编号查询。
+
+### 修复
+
+- 更新：新版本下载好之后又出了更新的版本时，重启会直接装上最新的，不用再更新两次。
+
 ## [0.4.8] - 2026-12-01
 
 ### 修复
@@ -262,7 +278,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6

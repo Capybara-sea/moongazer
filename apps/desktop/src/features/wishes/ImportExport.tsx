@@ -5,7 +5,7 @@ import { AlertDialog, Button, Popover } from "@heroui/react"
 import { ChevronDown, ExternalLink, Upload } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { ITEM_IDS, itemOf, misfiledIds, type WishRecord } from "@/domain/wishes"
+import { ITEM_IDS, itemOf, misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import {
@@ -33,9 +33,10 @@ type Asking = { text: string; accounts: FileAccount[] }
 export function ImportButton({ uid, primary = false }: { uid: number; primary?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const accounts = useAccountStore(s => s.accounts)
+  const wishUids = useWishStore(s => s.wishUids)
   const known = useMemo(
-    () => new Set(accounts.flatMap(g => (g.uid === null ? [] : [g.uid]))),
-    [accounts],
+    () => new Set([uid, ...wishUids, ...accounts.flatMap(g => (g.uid === null ? [] : [g.uid]))]),
+    [accounts, uid, wishUids],
   )
   const [asking, setAsking] = useState<Asking | null>(null)
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set())
@@ -46,25 +47,39 @@ export function ImportButton({ uid, primary = false }: { uid: number; primary?: 
     setBusy(true)
     try {
       const results = await importWishFile(fileText, uids)
-      await store().load(uid, true)
-      const misfiled = store().uid === uid ? misfiledIds(store().records).length : 0
-      store().setNotice({ kind: "import", results, uid, misfiled })
-    } catch (error) {
-      store().setNotice({
-        kind: "error",
-        message: `${t.notice.importFailed}: ${toBackendError(error).message}`,
+      void store().refreshUids()
+      const active = store()
+      if (active.uid !== uid) return
+      await active.load(uid, true)
+      const loaded = store()
+      if (loaded.uid !== uid) return
+      loaded.setNotice({
+        kind: "import",
+        results,
+        uid,
+        misfiled: misfiledIds(loaded.records).length,
       })
+    } catch (error) {
+      const active = store()
+      if (active.uid === uid) {
+        active.setNotice({
+          kind: "error",
+          message: `${t.notice.importFailed}: ${toBackendError(error).message}`,
+        })
+      }
     } finally {
       setBusy(false)
     }
   }
 
   const read = async (file: File) => {
-    const fileText = await file.text()
+    let fileText: string
     let inFile: FileAccount[]
     try {
+      fileText = await file.text()
       inFile = await readWishFile(fileText)
     } catch (error) {
+      if (store().uid !== uid) return
       const failure = toBackendError(error)
       const message =
         failure.kind === "oldVersion"
@@ -75,6 +90,7 @@ export function ImportButton({ uid, primary = false }: { uid: number; primary?: 
       store().setNotice({ kind: "error", message })
       return
     }
+    if (store().uid !== uid) return
     if (inFile.length === 0) {
       store().setNotice({ kind: "error", message: t.notice.noGenshin })
     } else if (inFile.length === 1 && inFile[0]?.uid === uid) {
@@ -178,10 +194,11 @@ export function ExportMenu({ uid, name, records }: ExportProps) {
     setOpen(false)
     // Every known item, not only those of the records shown: a read under way
     // may have stored newer ones.
-    const items: Record<number, [string, string]> = {}
+    const items: Record<number, [string, string, number]> = {}
     for (const itemId of ITEM_IDS) {
       const item = itemOf(itemId)
-      if (item) items[itemId] = [itemView(itemId).name, t.itemTypes[item.kind]]
+      const rank = rankOf(itemId)
+      if (item && rank > 0) items[itemId] = [itemView(itemId).name, t.itemTypes[item.kind], rank]
     }
     try {
       const exported = await exportWishFile(

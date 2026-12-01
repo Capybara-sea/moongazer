@@ -8,7 +8,7 @@
  * from that order (the game's ids grow with each wish).
  */
 
-import { wishes as data } from "@/domain/gameData"
+import { wishes as data, names } from "@/domain/gameData"
 
 export type WishRecord = {
   /** The game's record id, as text: it does not fit a number. */
@@ -16,10 +16,11 @@ export type WishRecord = {
   gachaType: number
   /** 0 when the source named none. */
   itemId: number
+  /** By the item id; 0 for an item the bundled data does not know. */
   rank: number
   /** Unix milliseconds. */
   time: number
-  /** As the source wrote it, for an item the bundled data does not know. */
+  /** As the source wrote it, kept only for a record without an item id. */
   name: string
 }
 
@@ -82,6 +83,14 @@ export function itemOf(
 }
 
 export const isStandard = (itemId: number) => STANDARD.has(itemId)
+
+const RARITIES: Record<"characters" | "weapons", Record<string, { rarity?: number }>> = names
+
+/** An item's star rank by its id; 0 for one the bundled data does not know. */
+export function rankOf(itemId: number) {
+  const item = itemOf(itemId)
+  return (item && RARITIES[item.kind][item.key]?.rarity) ?? 0
+}
 
 /** Orders record ids, which are numbers too large for a JS number. */
 export function compareIds(a: string, b: string) {

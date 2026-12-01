@@ -364,7 +364,7 @@ impl Core {
                     wish.id.to_string(),
                     wish.gacha_type,
                     wish.item_id,
-                    wish.rank,
+                    0, // Keep the legacy rank slot in the IPC response.
                     wish.time,
                     wish.name,
                     wish.item_type,

@@ -15,7 +15,6 @@ pub fn item_ids() -> Option<&'static ItemIds> {
             &pack.game_data,
             &pack.item_names_chs.characters,
             &pack.item_names_chs.weapons,
-            &pack.item_ranks,
         ))
     })
     .as_ref()

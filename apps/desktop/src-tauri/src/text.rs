@@ -14,6 +14,7 @@ pub struct Text {
     pub tray_quit: &'static str,
     pub sync: Sync,
     pub pick_data_dir: &'static str,
+    pub pick_hutao_dir: &'static str,
     pub move_data_failed: &'static str,
     pub fatal_error: &'static str,
     pub webview2_ask: &'static str,
@@ -48,6 +49,7 @@ const ZH: Text = Text {
         interrupted_short: "连接中断",
     },
     pick_data_dir: "选择数据位置",
+    pick_hutao_dir: "选择存有 Snap Hutao 的 Userdata.db 的文件夹",
     move_data_failed: "更改数据位置失败，本次仍使用原位置。\n\n错误信息：",
     fatal_error: "程序发生错误，即将关闭。\n\n\
         请尝试重新打开；如果问题反复出现，请重新安装或下载最新版本。\n\n错误信息：",
@@ -75,6 +77,7 @@ const EN: Text = Text {
         interrupted_short: "Connection lost",
     },
     pick_data_dir: "Choose data location",
+    pick_hutao_dir: "Choose the folder containing Snap Hutao's Userdata.db",
     move_data_failed: "Could not change the data location; the current location is used \
         for now.\n\nError:",
     fatal_error: "An error occurred and the app will close.\n\n\

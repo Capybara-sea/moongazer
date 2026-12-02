@@ -168,11 +168,18 @@ fn run(name: &str, authorize: Option<&str>) -> Result<(), Failure> {
                 compatible,
                 narrow,
                 etw,
+                npcap,
             } => {
                 if let Some(running) = capture.take() {
                     running.stop();
                 }
-                capture = Some(Capture::start(compatible, narrow, etw, up.clone()));
+                let way = Way {
+                    compatible,
+                    narrow,
+                    etw,
+                    npcap,
+                };
+                capture = Some(Capture::start(way, up.clone()));
             }
             Command::Bye => break Ok(()),
         }
@@ -187,6 +194,15 @@ fn run(name: &str, authorize: Option<&str>) -> Result<(), Failure> {
     result.map_err(Failure::Other)
 }
 
+/// How to capture, as the start command says.
+#[derive(Clone, Copy)]
+struct Way {
+    compatible: bool,
+    narrow: bool,
+    etw: bool,
+    npcap: bool,
+}
+
 /// One running capture: a thread that owns the backend.
 struct Capture {
     stop: Arc<AtomicBool>,
@@ -194,12 +210,12 @@ struct Capture {
 }
 
 impl Capture {
-    fn start(compatible: bool, narrow: bool, etw: bool, up: Up) -> Self {
+    fn start(way: Way, up: Up) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let thread = std::thread::Builder::new()
             .name("moongazer-capture".to_owned())
-            .spawn(move || capture(compatible, narrow, etw, &flag, &up))
+            .spawn(move || capture(way, &flag, &up))
             .expect("a thread can be started");
         Self { stop, thread }
     }
@@ -212,20 +228,26 @@ impl Capture {
     }
 }
 
-fn capture(compatible: bool, narrow: bool, etw: bool, stop: &AtomicBool, up: &Up) {
+fn capture(way: Way, stop: &AtomicBool, up: &Up) {
+    let Way {
+        compatible,
+        narrow,
+        etw,
+        npcap,
+    } = way;
     MERGED_DATAGRAMS_SEEN.store(false, Ordering::Relaxed);
     WIFI_FRAMES_SEEN.store(false, Ordering::Relaxed);
     DUPLICATES_DROPPED.store(0, Ordering::Relaxed);
     let mut missed_told = MISSED_WRITES.load(Ordering::Relaxed);
-    let mut backend = match backend::create_capture(compatible, narrow, etw) {
+    let mut backend = match backend::create_capture(compatible, narrow, etw, npcap) {
         Ok(backend) => backend,
         Err(err) => {
-            tracing::warn!(compatible, etw, "capture did not start");
+            tracing::warn!(compatible, etw, npcap, "capture did not start");
             let _ = send(up, &Report::Failed(err.to_string()));
             return;
         }
     };
-    tracing::info!(compatible, narrow, etw, "capture started");
+    tracing::info!(compatible, narrow, etw, npcap, "capture started");
     if send(up, &Report::Started).is_err() {
         return;
     }

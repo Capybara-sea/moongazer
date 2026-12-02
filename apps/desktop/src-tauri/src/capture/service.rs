@@ -33,7 +33,7 @@ use super::ipc::{Command, Report};
 use super::link::{Link, LinkError};
 use super::now_ms;
 use super::pack::Pack;
-use super::settings;
+use super::settings::{self, Method};
 use super::wishes::Reader;
 use super::worker::{self, Clocks, Input, Output};
 use crate::snapshots;
@@ -162,6 +162,8 @@ pub enum Problem {
     SwitchedToCompatible,
     /// Sync was stopped for an update that then failed to install.
     UpdateFailed,
+    /// Capturing through Npcap was picked, and it is not installed.
+    NpcapMissing,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -196,6 +198,10 @@ enum Event {
     UpdateFailed,
     /// Reading the wish history was turned on or off.
     WishAutoRead(bool),
+    /// Another way of capturing was picked in the settings.
+    Method(Method),
+    /// Npcap was just installed: a failed capture retries now.
+    NpcapInstalled,
     // The rest come from a run's own threads and name the run, so a late
     // event from a run that ended never touches the next one.
     Report(u64, Report),
@@ -316,6 +322,14 @@ impl AutoSync {
         self.send(Event::WishAutoRead(on));
     }
 
+    pub fn set_method(&self, method: Method) {
+        self.send(Event::Method(method));
+    }
+
+    pub fn npcap_installed(&self) {
+        self.send(Event::NpcapInstalled);
+    }
+
     fn send(&self, event: Event) {
         let _ = self.events.send(event);
     }
@@ -406,6 +420,9 @@ struct Supervisor {
     interrupted: bool,
     /// The game's server when an interrupted sync ended, still shown.
     lost_server: Option<Server>,
+    /// How the settings say to capture; the three below are what `Auto`
+    /// moved to on its own.
+    method: Method,
     compatible: bool,
     /// pktmon captures on the network interfaces only.
     narrow: bool,
@@ -438,6 +455,7 @@ impl Supervisor {
     ) -> Self {
         let status = shared.lock().unwrap_or_else(|e| e.into_inner()).clone();
         Self {
+            method: settings::capture_method(&app),
             compatible: settings::compatible_capture(&app),
             narrow: settings::narrow_capture(&app),
             etw: settings::etw_capture(&app),
@@ -498,6 +516,22 @@ impl Supervisor {
                 }
             }
             Event::WishAutoRead(on) => self.wishes.set_on(on),
+            Event::Method(method) => {
+                if self.method != method {
+                    tracing::info!(?method, "capture method picked");
+                    self.method = method;
+                    if self.run.is_some() {
+                        self.forget_login();
+                    }
+                }
+            }
+            Event::NpcapInstalled => {
+                if let Some(run) = &mut self.run
+                    && let Capture::Failed { retry_at } = &mut run.capture
+                {
+                    *retry_at = Instant::now();
+                }
+            }
             Event::Report(run, report) if self.is_current(run) => self.on_report(report),
             Event::LinkClosed(run) if self.is_current(run) => self.on_link_closed(),
             Event::Decoded(run, output) if self.is_current(run) => self.on_decoded(output),
@@ -729,7 +763,13 @@ impl Supervisor {
                 run.capture = Capture::Failed {
                     retry_at: Instant::now() + wait,
                 };
-                self.status.problem = Some(Problem::CaptureFailed);
+                self.status.problem = Some(
+                    if self.method == Method::Npcap && !super::backend::npcap_installed() {
+                        Problem::NpcapMissing
+                    } else {
+                        Problem::CaptureFailed
+                    },
+                );
             }
             Report::Merged => {
                 tracing::warn!("merged datagrams on the real-time stream");
@@ -786,7 +826,7 @@ impl Supervisor {
     /// Moves to the compatible capture for good. The login under way was
     /// likely lost with the frames that went missing.
     fn switch_to_compatible(&mut self) {
-        if self.compatible {
+        if self.compatible || self.method != Method::Auto {
             return;
         }
         self.compatible = true;
@@ -833,7 +873,7 @@ impl Supervisor {
     /// Whether the compatible capture's raw sockets have had the game running
     /// for `raw_grace` and brought few of its frames.
     fn raw_starved(&mut self, now: Instant) -> bool {
-        let raw = self.compatible && !self.etw;
+        let raw = self.compatible_now() && !self.etw;
         let game_running = self.game.is_some();
         let grace = self.raw_grace;
         let Some(run) = &mut self.run else {
@@ -862,11 +902,21 @@ impl Supervisor {
         self.restart_capture();
     }
 
+    /// Whether raw sockets (or the ETW path after them) capture now.
+    fn compatible_now(&self) -> bool {
+        match self.method {
+            Method::Auto => self.compatible,
+            Method::Compatible => true,
+            Method::Pktmon | Method::Npcap => false,
+        }
+    }
+
     fn start_command(&self) -> Command {
         Command::Start {
-            compatible: self.compatible,
+            compatible: self.compatible_now(),
             narrow: self.narrow,
             etw: self.etw,
+            npcap: self.method == Method::Npcap,
         }
     }
 
@@ -885,7 +935,8 @@ impl Supervisor {
             return false;
         };
         matches!(run.capture, Capture::Running)
-            && !self.compatible
+            && !self.compatible_now()
+            && self.method != Method::Npcap
             && !self.narrow
             && !run.wifi
             && !self.status.settled
@@ -1302,7 +1353,7 @@ impl Supervisor {
     fn derive(&mut self) -> Status {
         let now = Instant::now();
         let mut status = self.status.clone();
-        status.compatible = self.compatible;
+        status.compatible = self.compatible_now();
         status.server = self.server();
         let key = self.key.unwrap_or(KeyReport {
             state: KeyState::None,

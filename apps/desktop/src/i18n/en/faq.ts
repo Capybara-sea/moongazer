@@ -14,6 +14,7 @@ export const faq: Text["faq"] = {
         "Auto sync reads the network data between the game and its server. Some accelerators send the game's data along another path, where Moongazer cannot read it. Try these in turn:",
         [
           "Switch the accelerator to another mode (such as routing, process or network adapter mode), then quit the game completely, start it again and log in.",
+          "In Settings → Auto sync → Reading method, pick Npcap and install Npcap as prompted, then return to the title screen and enter again.",
           "Turn the accelerator off for one login, and turn it back on once the account has been read. Changes in the game after that are synced the next time you log in with the accelerator off.",
         ],
         'If it still cannot be read, click "Open log folder" on the About page and send the newest log file to the developer, together with the accelerator and mode you use.',

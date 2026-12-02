@@ -4,11 +4,11 @@
 //! Windows calls for auto sync: starting the capture mode elevated, the two
 //! pipes to it, and finding the game without opening it.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::io;
-use std::os::windows::ffi::OsStrExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use windows_sys::Wdk::System::SystemInformation::{
@@ -29,6 +29,7 @@ use windows_sys::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeClientProcessId, PIPE_READMODE_BYTE,
     PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
 };
+use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::System::Threading::{
     CreateMutexW, GetExitCodeProcess, GetProcessId, WaitForSingleObject,
 };
@@ -36,7 +37,7 @@ use windows_sys::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
 use windows_sys::Win32::UI::Shell::{
     SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
+use windows_sys::Win32::UI::WindowsAndMessaging::{SHOW_WINDOW_CMD, SW_HIDE, SW_SHOWNORMAL};
 
 use super::wide;
 
@@ -131,6 +132,20 @@ pub fn run_elevated(
     parameters: &str,
     owner: Option<isize>,
 ) -> Result<Elevated, ElevateError> {
+    runas(exe, parameters, owner, SW_HIDE)
+}
+
+/// Runs an installer elevated, with its window shown.
+pub fn run_installer(exe: &Path, owner: Option<isize>) -> Result<Elevated, ElevateError> {
+    runas(exe, "", owner, SW_SHOWNORMAL)
+}
+
+fn runas(
+    exe: &Path,
+    parameters: &str,
+    owner: Option<isize>,
+    show: SHOW_WINDOW_CMD,
+) -> Result<Elevated, ElevateError> {
     let verb = wide("runas");
     let file: Vec<u16> = OsStr::new(exe).encode_wide().chain(Some(0)).collect();
     let parameters = wide(parameters);
@@ -144,7 +159,7 @@ pub fn run_elevated(
         lpVerb: verb.as_ptr(),
         lpFile: file.as_ptr(),
         lpParameters: parameters.as_ptr(),
-        nShow: SW_HIDE,
+        nShow: show,
         ..SHELLEXECUTEINFOW::default()
     };
     // SAFETY: every string is NUL-terminated UTF-16 that outlives the call,
@@ -190,6 +205,19 @@ pub fn exit_code(process: &OwnedHandle, wait: Duration) -> Option<u32> {
 pub fn load_dlls_from_system32() -> bool {
     // SAFETY: a plain flag argument.
     unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32) != 0 }
+}
+
+/// The System32 folder, asked of Windows rather than read from the
+/// environment, which the user (not the administrator) controls.
+pub fn system_dir() -> Option<PathBuf> {
+    let mut buffer = [0u16; 260];
+    let size = u32::try_from(buffer.len()).unwrap_or(0);
+    // SAFETY: `buffer` holds `size` UTF-16 units.
+    let length = unsafe { GetSystemDirectoryW(buffer.as_mut_ptr(), size) };
+    let length = usize::try_from(length)
+        .ok()
+        .filter(|&n| n > 0 && n < buffer.len())?;
+    Some(PathBuf::from(OsString::from_wide(&buffer[..length])))
 }
 
 /// Creates the named mutex `name`, held until the handle drops: a sign other

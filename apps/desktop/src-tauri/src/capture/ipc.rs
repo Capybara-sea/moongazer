@@ -12,7 +12,7 @@ use std::io::{self, ErrorKind, Read, Write};
 
 /// Bumped whenever a message changes, so an app and a capture mode from
 /// different builds refuse each other instead of misreading.
-pub const PROTOCOL: u32 = 3;
+pub const PROTOCOL: u32 = 4;
 
 /// A merged datagram is at most a 64 KiB IP packet, in an Ethernet frame.
 const MAX_MESSAGE: usize = 128 * 1024;
@@ -23,11 +23,13 @@ pub enum Command {
     /// Starts capturing, stopping a running capture first. `compatible`
     /// captures with raw sockets instead of pktmon's real-time stream;
     /// `narrow` has pktmon capture on the network interfaces only; `etw`
-    /// has the compatible capture read pktmon's ETW path, not raw sockets.
+    /// has the compatible capture read pktmon's ETW path, not raw sockets;
+    /// `npcap` captures through Npcap instead of any of them.
     Start {
         compatible: bool,
         narrow: bool,
         etw: bool,
+        npcap: bool,
     },
     /// Stops capturing and exits. A closed pipe means the same.
     Bye,
@@ -64,10 +66,16 @@ impl Command {
                 compatible,
                 narrow,
                 etw,
+                npcap,
             } => write_message(
                 out,
                 0,
-                &[u8::from(*compatible), u8::from(*narrow), u8::from(*etw)],
+                &[
+                    u8::from(*compatible),
+                    u8::from(*narrow),
+                    u8::from(*etw),
+                    u8::from(*npcap),
+                ],
             ),
             Self::Bye => write_message(out, 1, &[]),
         }
@@ -79,10 +87,11 @@ impl Command {
             return Ok(None);
         };
         Ok(Some(match (tag, body.as_slice()) {
-            (0, [compatible, narrow, etw]) => Self::Start {
+            (0, [compatible, narrow, etw, npcap]) => Self::Start {
                 compatible: *compatible != 0,
                 narrow: *narrow != 0,
                 etw: *etw != 0,
+                npcap: *npcap != 0,
             },
             (1, []) => Self::Bye,
             _ => return Err(invalid("unknown command")),
@@ -186,11 +195,13 @@ mod tests {
                 compatible: true,
                 narrow: false,
                 etw: true,
+                npcap: false,
             },
             Command::Start {
                 compatible: false,
                 narrow: true,
                 etw: false,
+                npcap: true,
             },
             Command::Bye,
         ];

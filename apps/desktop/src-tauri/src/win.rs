@@ -6,6 +6,7 @@
 
 pub mod capture;
 pub mod grant;
+pub mod trust;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,

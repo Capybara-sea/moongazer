@@ -17,7 +17,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 mod anecdotes;
 #[expect(
     unsafe_code,
-    reason = "the raw socket capture calls WinSock and IP Helper"
+    reason = "the raw socket capture calls WinSock and IP Helper, the Npcap one wpcap.dll"
 )]
 mod backend;
 mod carry;
@@ -31,6 +31,7 @@ pub mod grant;
 pub mod helper;
 mod ipc;
 mod link;
+pub mod npcap;
 mod pack;
 #[cfg(test)]
 mod replay;

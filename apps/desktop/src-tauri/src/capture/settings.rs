@@ -4,7 +4,7 @@
 //! Auto sync's settings, kept in the database because the app reads them
 //! before the page loads. Stored as JSON values.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
 use super::grant::{self, Grant};
@@ -23,6 +23,8 @@ const COMPATIBLE: &str = "sync.compatibleCapture";
 /// login to the copies the components stacked on them report.
 const NARROW: &str = "sync.narrowCapture";
 const ETW: &str = "sync.etwCapture";
+/// The way of capturing the player picked; `auto` when never picked.
+const METHOD: &str = "sync.captureMethod";
 /// Reads the wish history when the game's history opens. Off by default: it
 /// sends the game's key to the game's API.
 const WISH_AUTO_READ: &str = "wishes.autoRead";
@@ -33,6 +35,32 @@ pub struct SyncSettings {
     auto_start: bool,
     wish_auto_read: bool,
     grant: bool,
+    capture_method: Method,
+    npcap_installed: bool,
+}
+
+/// How to capture. `Auto` starts on pktmon and moves on its own when a PC
+/// needs it; the others stay where the player put them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Method {
+    #[default]
+    Auto,
+    Pktmon,
+    /// Raw sockets, or pktmon's ETW path when they bring nothing.
+    Compatible,
+    Npcap,
+}
+
+fn read_method(storage: &Storage) -> Method {
+    storage
+        .setting(METHOD)
+        .and_then(|value| serde_json::from_str(&value).ok())
+        .unwrap_or_default()
+}
+
+pub fn capture_method(app: &AppHandle) -> Method {
+    read_method(&app.state::<Storage>())
 }
 
 fn flag(app: &AppHandle, key: &str) -> bool {
@@ -98,6 +126,8 @@ pub fn sync_settings(storage: State<'_, Storage>) -> SyncSettings {
         auto_start: storage.setting(AUTO_START).as_deref() == Some("true"),
         wish_auto_read: storage.setting(WISH_AUTO_READ).as_deref() == Some("true"),
         grant: grant_on(&storage),
+        capture_method: read_method(&storage),
+        npcap_installed: super::backend::npcap_installed(),
     }
 }
 
@@ -168,6 +198,18 @@ pub async fn set_sync_grant(app: AppHandle, on: bool) -> Result<(), GrantError> 
     storage
         .set_setting(GRANT, &on.to_string())
         .map_err(|err| GrantError::Failed(format!("{err:?}")))
+}
+
+#[tauri::command]
+pub fn set_capture_method(
+    storage: State<'_, Storage>,
+    sync: State<'_, AutoSync>,
+    method: Method,
+) -> Result<(), SnapshotError> {
+    let value = serde_json::to_string(&method).expect("a unit variant serializes");
+    storage.set_setting(METHOD, &value)?;
+    sync.set_method(method);
+    Ok(())
 }
 
 #[tauri::command]

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings can pick how auto sync reads: auto, pktmon, compatible mode or Npcap. With Npcap,
+  one click downloads the official installer from npcap.com, checks its signature and opens it;
+  for PCs with an accelerator or VPN on.
+
 ### Fixed
 
 - Auto sync now links Teyvat.me Capture v1.18.8 (its new chest data is for uploads only;

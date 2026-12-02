@@ -195,6 +195,10 @@ fn main() {
             capture::settings::sync_settings,
             capture::settings::set_sync_auto_start,
             capture::settings::set_wish_auto_read,
+            capture::settings::set_capture_method,
+            capture::npcap::install_npcap,
+            capture::npcap::open_npcap_page,
+            capture::npcap::check_npcap,
             capture::settings::sync_grant,
             capture::settings::set_sync_grant,
         ])

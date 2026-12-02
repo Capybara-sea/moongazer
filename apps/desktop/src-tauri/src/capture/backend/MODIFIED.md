@@ -13,7 +13,8 @@ against v1.17.28 and applying that diff here.
 | `pktmon_backend.rs` | `apps/desktop/src/capture/pktmon_backend.rs` |
 | `raw_backend.rs`    | `apps/desktop/src/capture/raw_backend.rs`    |
 
-`apps/desktop/src/capture/pcap_backend.rs` is not copied.
+`apps/desktop/src/capture/pcap_backend.rs` is not copied. `npcap_backend.rs`
+is ours: it loads wpcap.dll at run time instead of linking the `pcap` crate.
 
 ## All files
 
@@ -51,6 +52,9 @@ against v1.17.28 and applying that diff here.
   fallback). `WIFI_FRAMES_SEEN` is added next to `MERGED_DATAGRAMS_SEEN`.
 - Not upstream: `create_capture` takes `etw` too: a compatible capture with
   it goes to pktmon's ETW path at once instead of trying raw sockets first.
+- Not upstream: `create_capture` takes `npcap` too: it captures through
+  `npcap_backend::NpcapBackend`, with no fallback. `npcap_installed` is
+  re-exported for the settings.
 
 ## `dedupe.rs`
 

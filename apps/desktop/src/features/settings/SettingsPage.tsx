@@ -19,6 +19,7 @@ import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
+import { CaptureMethodRows } from "./CaptureMethod"
 import { HutaoImportRow } from "./HutaoImport"
 import { ROW_BUTTON, Row, Section, Segments } from "./parts"
 import {
@@ -87,6 +88,7 @@ function SyncSection() {
     <Section title={text.settings.sync}>
       <AutoStartRow />
       <GrantRow />
+      <CaptureMethodRows />
       <Row
         title={text.settings.status}
         hint={text.settings.statusHint}

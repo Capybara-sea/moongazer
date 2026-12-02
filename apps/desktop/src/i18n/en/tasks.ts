@@ -42,6 +42,20 @@ export const tasks: Text["tasks"] = {
     shop: "Paimon's Bargains",
     arRewards: "Adventure Rank Rewards",
   },
+  standingTips: {
+    battlePass: "Complete this week's Battle Pass missions for BP EXP (up to 10,000 a week).",
+    reputation: "Each region's weekly bounties and requests, which earn Reputation EXP.",
+    shop: "Each month, trade Masterless Stardust for 5 Intertwined Fates and 5 Acquaint Fates at Paimon's Bargains in the Shop. Resets on the 1st.",
+    arRewards: "Each new Adventure Rank brings a reward to claim.",
+  },
+  groupTips: {
+    limited: "A limited-time event; see its gameplay and rewards on the game's Events page.",
+    gcg: "A limited-time Genius Invokation TCG event; see it on the game's Events page.",
+    challenge: "A recurring challenge; see it on the game's Events page.",
+    quest: "A quest or area open for a limited time; go there from the game's Events page.",
+    trial: "Try this banner's characters; finish the trial battle for Primogems.",
+    banner: "An in-game promotion, such as a new character or boss; usually nothing to complete.",
+  },
   detail: {
     count: (done: number, total: number) => `${done}/${total}`,
     fate: (name: string, bought: number, limit: number) => `${name} ${bought}/${limit}`,

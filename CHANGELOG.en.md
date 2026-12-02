@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Travelers' Tales: a "How it works" note on how anecdotes refresh and how many Stamps there
   are.
+- Overview to-do: hovering a task's name says what it is (such as Paimon's Bargains).
 
 ### Changed
 

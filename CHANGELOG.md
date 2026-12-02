@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-02
+
 ### 新增
 
 - 游逸旅闻页加了"机制说明"，介绍逸闻的刷新规则和印签总数。
@@ -322,7 +324,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...v0.5.1

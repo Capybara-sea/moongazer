@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Auto sync now links Teyvat.me Capture v1.18.8 (its new chest data is for uploads only;
+  Moongazer does not keep it).
+
 ## [0.5.2] - 2026-12-02
 
 ### Changed

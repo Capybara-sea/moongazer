@@ -49,11 +49,12 @@ const CHARACTER_IDS: Range<u32> = 10_000_000..11_000_000;
 const CHARACTER_CHS: &str = "\u{89d2}\u{8272}";
 const WEAPON_CHS: &str = "\u{6b66}\u{5668}";
 
-/// Item ids by English or Chinese name. The API sends its records without an
-/// item id, the Chinese servers' too, and in English: upstream's link asks
-/// for `lang=en`, and upstream fills its own files' ids from its game data
-/// the same way. Files from Chinese tools name items in Chinese, often
-/// without an id. Names match exactly.
+/// Item ids by name, in English, Chinese (Simplified and Traditional),
+/// Japanese or Korean. The API sends its records without an item id, the
+/// Chinese servers' too, and in English: upstream's link asks for
+/// `lang=en`, and upstream fills its own files' ids from its game data the
+/// same way. Files from older tools name items in the player's language,
+/// often without an id. Names match exactly.
 pub struct ItemIds {
     characters: HashMap<String, u32>,
     weapons: HashMap<String, u32>,
@@ -69,10 +70,14 @@ impl ItemIds {
                 fn pairs(names: &HashMap<u32, String>) -> impl Iterator<Item = (u32, &str)> {
                     names.iter().map(|(id, name)| (*id, name.as_str()))
                 }
-                let chs = &pack.item_names_chs;
+                let names = &pack.item_names;
                 Some(Self::new(
-                    pack.game_data.characters().chain(pairs(&chs.characters)),
-                    pack.game_data.weapons().chain(pairs(&chs.weapons)),
+                    pack.game_data
+                        .characters()
+                        .chain(names.iter().flat_map(|n| pairs(&n.characters))),
+                    pack.game_data
+                        .weapons()
+                        .chain(names.iter().flat_map(|n| pairs(&n.weapons))),
                 ))
             }
             Err(err) => {
@@ -108,12 +113,16 @@ impl ItemIds {
         }
     }
 
-    /// The id of the item a record names, by its `item_type`.
+    /// The id of the item a record names, by its `item_type`; an item type
+    /// in another language takes the name only when just one kind has it.
     pub fn id(&self, item_type: &str, name: &str) -> Option<u32> {
         match item_type {
             "Character" | CHARACTER_CHS => self.characters.get(name),
             "Weapon" | WEAPON_CHS => self.weapons.get(name),
-            _ => None,
+            _ => match (self.characters.get(name), self.weapons.get(name)) {
+                (Some(id), None) | (None, Some(id)) => Some(id),
+                _ => None,
+            },
         }
         .copied()
     }
@@ -459,7 +468,10 @@ mod tests {
         assert_eq!(ids.id(WEAPON_CHS, "Test Blade"), Some(11_505));
         assert_eq!(ids.id("Character", "Test Body"), None);
         assert_eq!(ids.id("Character", "test hero"), None);
-        assert_eq!(ids.id("Material", "Test Hero"), None);
+        // Another language's item type: a name both kinds have is not taken.
+        assert_eq!(ids.id("\u{c7a5}\u{be44}", "Test Blade"), Some(11_505));
+        assert_eq!(ids.id("\u{c7a5}\u{be44}", "Test Hero"), None);
+        assert_eq!(ids.id("\u{c7a5}\u{be44}", "Newer Blade"), None);
     }
 
     #[test]

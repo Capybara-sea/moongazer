@@ -552,7 +552,7 @@ mod tests {
             data_id: String::new(),
             commission_cities: HashMap::new(),
             commission_rewards: Vec::new(),
-            item_names_chs: Default::default(),
+            item_names: Vec::new(),
         })
     }
 

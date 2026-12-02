@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Wishes: older UIGF files that name items without IDs are also read in Traditional Chinese,
+  Japanese and Korean; skipped records now say whether they were other banners or unreadable;
+  exports are UIGF v4.2.
+
+### Fixed
+
+- Wishes: a UIGF v4 file without a time zone is read in its server's time zone by UID (it
+  was always UTC+8).
+
 ## [0.5.3] - 2026-12-02
 
 ### Added

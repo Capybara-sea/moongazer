@@ -15,7 +15,8 @@ export type WishImport = {
   added: number
   known: number
   unknownItems: number
-  skipped: number
+  otherBanners: number
+  unreadable: number
   gap: boolean
 }
 export type WishProgress = {
@@ -75,7 +76,8 @@ function parseImports(value: unknown): WishImport[] {
       isNumber(item.added) &&
       isNumber(item.known) &&
       isNumber(item.unknownItems) &&
-      isNumber(item.skipped) &&
+      isNumber(item.otherBanners) &&
+      isNumber(item.unreadable) &&
       typeof item.gap === "boolean"
     ) {
       return {
@@ -83,7 +85,8 @@ function parseImports(value: unknown): WishImport[] {
         added: item.added,
         known: item.known,
         unknownItems: item.unknownItems,
-        skipped: item.skipped,
+        otherBanners: item.otherBanners,
+        unreadable: item.unreadable,
         gap: item.gap,
       }
     }

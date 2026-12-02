@@ -62,7 +62,9 @@ export const wishes = {
     imported: (added: number, known: number) => `已导入：新增 ${n(added)} 条，已有 ${n(known)} 条`,
     importedOther: (uid: string, added: number) => `UID ${uid}：新增 ${n(added)} 条`,
     unknownItems: (count: number) => `${n(count)} 条记录的物品暂无数据，按原名显示`,
-    skipped: (count: number) => `已跳过 ${n(count)} 条其他卡池（如千星奇域）或无法读取的记录`,
+    otherBanners: (count: number) => `已跳过 ${n(count)} 条其他卡池（如千星奇域）的记录`,
+    unreadable: (count: number) =>
+      `已跳过 ${n(count)} 条无法读取的记录（缺少卡池、记录编号或时间，或格式不正确）`,
     gap: "导入的记录与已有记录没有重叠，中间可能缺少一段",
     notUigf: "此文件不是 UIGF 文件",
     oldVersion: (version: string) => `暂不支持 UIGF ${version}，仅支持 v2 至 v4`,

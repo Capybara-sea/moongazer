@@ -218,9 +218,11 @@ function noticeLines(notice: WishNotice, uid: number): string[] {
         else lines.push(t.notice.importedOther(maskUid(result.uid), result.added))
       }
       const unknown = notice.results.reduce((sum, r) => sum + r.unknownItems, 0)
-      const skipped = notice.results.reduce((sum, r) => sum + r.skipped, 0)
+      const otherBanners = notice.results.reduce((sum, r) => sum + r.otherBanners, 0)
+      const unreadable = notice.results.reduce((sum, r) => sum + r.unreadable, 0)
       if (unknown > 0) lines.push(t.notice.unknownItems(unknown))
-      if (skipped > 0) lines.push(t.notice.skipped(skipped))
+      if (otherBanners > 0) lines.push(t.notice.otherBanners(otherBanners))
+      if (unreadable > 0) lines.push(t.notice.unreadable(unreadable))
       if (notice.results.some(r => r.gap)) lines.push(t.notice.gap)
       if (notice.misfiled > 0) lines.push(t.notice.misfiled(notice.misfiled))
       return lines

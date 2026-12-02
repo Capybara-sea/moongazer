@@ -74,8 +74,10 @@ export const wishes: Text["wishes"] = {
     importedOther: (uid: string, added: number) => `UID ${uid}: ${counted(added, "new record")}`,
     unknownItems: (count: number) =>
       `${counted(count, "record")} name an item the bundled data lacks; shown by the name in the file`,
-    skipped: (count: number) =>
-      `Skipped ${counted(count, "record")} of other banners (such as Miliastra Wonderland) or that could not be read`,
+    otherBanners: (count: number) =>
+      `Skipped ${counted(count, "record")} of other banners (such as Miliastra Wonderland)`,
+    unreadable: (count: number) =>
+      `Skipped ${counted(count, "record")} that could not be read (no banner, record ID or time, or not in the expected format)`,
     gap: "The imported records do not overlap the ones kept; some in between may be missing",
     notUigf: "This is not a UIGF file",
     oldVersion: (version: string) => `UIGF ${version} is not supported; only v2 to v4 are`,

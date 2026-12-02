@@ -10,7 +10,8 @@
 //! - `commission-cities.json`: the city of every daily commission, by id.
 //! - `commission-rewards.json`: Katheryne's reward for the day's commissions,
 //!   by Adventure Rank.
-//! - `item-names-chs.json`: the Chinese names of characters and weapons, by id.
+//! - `item-names.json`: the names of characters and weapons by id, in Chinese
+//!   (Simplified and Traditional), Japanese and Korean.
 //! - `pack.json`: the upstream source the keys came from, and the id of the
 //!   data set the database was built from.
 
@@ -34,7 +35,7 @@ pub struct Files<'a> {
     pub game_data: &'a [u8],
     pub commission_cities: &'a [u8],
     pub commission_rewards: &'a [u8],
-    pub item_names_chs: &'a [u8],
+    pub item_names: &'a [u8],
 }
 
 #[cfg(capture_pack)]
@@ -56,9 +57,9 @@ const BUILT_IN: Option<Files<'static>> = Some(Files {
         env!("CARGO_MANIFEST_DIR"),
         "/capture-pack/commission-rewards.json"
     )),
-    item_names_chs: include_bytes!(concat!(
+    item_names: include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/capture-pack/item-names-chs.json"
+        "/capture-pack/item-names.json"
     )),
 });
 #[cfg(not(capture_pack))]
@@ -79,11 +80,11 @@ pub struct Pack {
     pub(super) commission_cities: HashMap<u32, u32>,
     /// `[lowest, highest, reward id]` for each range of Adventure Ranks.
     pub(super) commission_rewards: Vec<[u32; 3]>,
-    pub(super) item_names_chs: ItemNames,
+    pub(super) item_names: Vec<ItemNames>,
 }
 
-/// Names by id.
-#[derive(Default, Deserialize)]
+/// Names by id, in one language.
+#[derive(Deserialize)]
 pub(super) struct ItemNames {
     pub(super) characters: HashMap<u32, String>,
     pub(super) weapons: HashMap<u32, String>,
@@ -131,7 +132,7 @@ impl Pack {
             data_id: manifest.data_id,
             commission_cities: parse_json("commission-cities.json", files.commission_cities)?,
             commission_rewards: parse_json("commission-rewards.json", files.commission_rewards)?,
-            item_names_chs: parse_json("item-names-chs.json", files.item_names_chs)?,
+            item_names: parse_json("item-names.json", files.item_names)?,
         })
     }
 }
@@ -168,7 +169,7 @@ mod tests {
             game_data: &game_data,
             commission_cities: b"{}",
             commission_rewards: b"[]",
-            item_names_chs: br#"{"characters":{},"weapons":{}}"#,
+            item_names: b"[]",
         };
         format!(
             "{:#}",

@@ -13,8 +13,9 @@
 //! - `commission-cities.json` and `commission-rewards.json`: the city of every
 //!   daily commission and Katheryne's reward for them by Adventure Rank, from
 //!   the same data set, which upstream's crate has no tables for.
-//! - `item-names-chs.json`: the Chinese names of characters and weapons by
-//!   id, from the same data set; upstream's crate has only the English ones.
+//! - `item-names.json`: the Chinese (Simplified and Traditional), Japanese
+//!   and Korean names of characters and weapons by id, from the same data
+//!   set; upstream's crate has only the English ones.
 //! - `pack.json`: the upstream source, the data set's id (that commit) and
 //!   the SHA-256 of the keys. The database is written from hash maps and
 //!   differs byte for byte on every run, so it has no checksum of its own.
@@ -124,7 +125,7 @@ pub fn run(root: &Path) -> Result<()> {
     for file in [
         "commission-cities.json",
         "commission-rewards.json",
-        "item-names-chs.json",
+        "item-names.json",
     ] {
         fs::copy(tables.join(file), out.join(file))?;
     }

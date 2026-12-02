@@ -18,8 +18,8 @@
 // upstream's crate, `<out>/commission-cities.json`, the city of every daily commission by id, and
 // `<out>/commission-rewards.json`, Katheryne's reward for the day's commissions by Adventure Rank
 // (`[lowest, highest, reward id]`); and, for naming the items of wish records that come without
-// an id (`capture/wishes.rs`), `<out>/item-names-chs.json`, the Chinese name of every character
-// and weapon by id, as upstream's crate has the English ones.
+// an id (`capture/wishes.rs`), `<out>/item-names.json`, the names of every character and weapon
+// by id, one map for each of `NAME_LANGUAGES`, as upstream's crate has the English ones.
 
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
@@ -40,6 +40,9 @@ const AVATARS = "ExcelBinOutput/AvatarExcelConfigData.json"
 const WEAPONS = "ExcelBinOutput/WeaponExcelConfigData.json"
 /** 7.2 names 169 avatars (test bodies too) and 272 weapons. */
 const MIN_NAMES = { characters: 100, weapons: 200 }
+/** The languages besides English that files without item ids name items in: Simplified and
+ * Traditional Chinese, Japanese, Korean. */
+const NAME_LANGUAGES = ["CHS", "CHT", "JP", "KR"]
 
 const [upstreamManifest, out] = process.argv.slice(2)
 if (!upstreamManifest || !out || process.argv.length !== 4) {
@@ -95,26 +98,31 @@ if (rewards.length < MIN_LEVELS) throw new Error(`${LEVELS}: only ${rewards.leng
 await writeFile(join(out, "commission-rewards.json"), `${JSON.stringify(rewards)}\n`)
 
 // Every row with a name, test entries too, as upstream reads its English ones.
-const chs = await textMap({ repo, commit }, "CHS")
-const names = { characters: {} as Record<number, string>, weapons: {} as Record<number, string> }
-for (const [kind, path] of [
-  ["characters", AVATARS],
-  ["weapons", WEAPONS],
-] as const) {
-  for (const row of list(JSON.parse(await download(repo, commit, path)), path)) {
-    const name = chs(row.nameTextMapHash)
-    if (typeof row.id === "number" && name !== "") names[kind][row.id] = name
-  }
-  const count = Object.keys(names[kind]).length
-  if (count < MIN_NAMES[kind]) throw new Error(`${path}: only ${count} names read`)
+type Names = { characters: Record<number, string>; weapons: Record<number, string> }
+const items = {
+  characters: list(JSON.parse(await download(repo, commit, AVATARS)), AVATARS),
+  weapons: list(JSON.parse(await download(repo, commit, WEAPONS)), WEAPONS),
 }
-await writeFile(join(out, "item-names-chs.json"), `${JSON.stringify(names)}\n`)
+const names: Names[] = []
+for (const language of NAME_LANGUAGES) {
+  const text = await textMap({ repo, commit }, language)
+  const named: Names = { characters: {}, weapons: {} }
+  for (const kind of ["characters", "weapons"] as const) {
+    for (const row of items[kind]) {
+      const name = text(row.nameTextMapHash)
+      if (typeof row.id === "number" && name !== "") named[kind][row.id] = name
+    }
+    const count = Object.keys(named[kind]).length
+    if (count < MIN_NAMES[kind]) throw new Error(`${language} names only ${count} ${kind}`)
+  }
+  names.push(named)
+}
+await writeFile(join(out, "item-names.json"), `${JSON.stringify(names)}\n`)
 
 // The crate takes the id for the data set's name and requires 40 hex digits, as a commit id is.
 await writeFile(join(out, "manifest.json"), `${JSON.stringify({ id: commit })}\n`)
 console.log(
   `${tables.length} tables, ${points.filter(Boolean).length} scene point files, ` +
     `${commissions} commission cities, ${rewards.length} commission rewards and ` +
-    `${Object.keys(names.characters).length} + ${Object.keys(names.weapons).length} ` +
-    `item names of ${repo}@${commit}`,
+    `item names in ${NAME_LANGUAGES.join(", ")} of ${repo}@${commit}`,
 )

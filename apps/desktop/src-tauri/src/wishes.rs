@@ -64,9 +64,10 @@ pub struct Imported {
     pub known: usize,
     /// Records the file names no item id for.
     pub unknown_items: usize,
-    /// Records of other banners (such as Miliastra Wonderland's) or that
-    /// could not be read, left out.
-    pub skipped: usize,
+    /// Records of other banners (such as Miliastra Wonderland's), left out.
+    pub other_banners: usize,
+    /// Records without a readable banner, record id or time, left out.
+    pub unreadable: usize,
     /// Both the file and the account had records but none in common: the
     /// history may miss the wishes between them.
     pub gap: bool,
@@ -203,12 +204,21 @@ pub async fn import_wish_file(
             added,
             known,
             unknown_items: account.wishes.iter().filter(|w| w.item_id == 0).count(),
-            skipped: account.skipped,
+            other_banners: account.other_banners,
+            unreadable: account.unreadable,
             gap: before > 0 && added > 0 && known == 0,
         });
     }
     let added: usize = results.iter().map(|r| r.added).sum();
-    tracing::info!(accounts = results.len(), added, "wish file imported");
+    let other_banners: usize = results.iter().map(|r| r.other_banners).sum();
+    let unreadable: usize = results.iter().map(|r| r.unreadable).sum();
+    tracing::info!(
+        accounts = results.len(),
+        added,
+        other_banners,
+        unreadable,
+        "wish file imported"
+    );
     Ok(results)
 }
 
@@ -219,7 +229,7 @@ pub struct Exported {
     pub count: usize,
 }
 
-/// Writes the account's wishes as a UIGF v4.0 file where the user picks;
+/// Writes the account's wishes as a UIGF v4.2 file where the user picks;
 /// `None` when they cancel. `items` are the items' name and item type in
 /// `lang`, and rank, by item id, which the file is written in; an item
 /// without one keeps what it came with, with no rank.
@@ -268,7 +278,14 @@ pub fn reveal_file(path: String) -> Result<(), SnapshotError> {
 struct FileWishes {
     uid: u64,
     wishes: Vec<Wish>,
-    skipped: usize,
+    other_banners: usize,
+    unreadable: usize,
+}
+
+/// Why a record was left out.
+enum Skip {
+    OtherBanner,
+    Unreadable,
 }
 
 fn parse(text: &str) -> Result<Vec<FileWishes>, WishFileError> {
@@ -312,7 +329,10 @@ fn parse(text: &str) -> Result<Vec<FileWishes>, WishFileError> {
                 .get("uid")
                 .and_then(number_of)
                 .ok_or(WishFileError::NotUigf)?;
-            let zone = entry.get("timezone").and_then(Value::as_i64).unwrap_or(8);
+            let zone = entry
+                .get("timezone")
+                .and_then(Value::as_i64)
+                .unwrap_or_else(|| timezone(uid));
             account(uid, zone, entry.get("list"))
         })
         .collect()
@@ -323,29 +343,42 @@ fn account(uid: u64, zone: i64, list: Option<&Value>) -> Result<FileWishes, Wish
     let list = list
         .and_then(Value::as_array)
         .ok_or(WishFileError::NotUigf)?;
-    let wishes: Vec<Wish> = list.iter().filter_map(|r| record(r, zone)).collect();
-    Ok(FileWishes {
+    let mut account = FileWishes {
         uid,
-        skipped: list.len() - wishes.len(),
-        wishes,
-    })
+        wishes: Vec::new(),
+        other_banners: 0,
+        unreadable: 0,
+    };
+    for value in list {
+        match record(value, zone) {
+            Ok(wish) => account.wishes.push(wish),
+            Err(Skip::OtherBanner) => account.other_banners += 1,
+            Err(Skip::Unreadable) => account.unreadable += 1,
+        }
+    }
+    Ok(account)
 }
 
-/// A record as stored; `None` for another banner's or one that cannot be read.
-fn record(value: &Value, timezone: i64) -> Option<Wish> {
+/// A record as stored, or why it is left out.
+fn record(value: &Value, timezone: i64) -> Result<Wish, Skip> {
     let field = |name: &str| value.get(name).and_then(text_of);
-    let gacha_type: u32 = field("gacha_type")?.parse().ok()?;
+    let gacha_type: u32 = field("gacha_type")
+        .and_then(|text| text.parse().ok())
+        .ok_or(Skip::Unreadable)?;
     if !GACHA_TYPES.contains(&gacha_type) {
-        return None;
+        return Err(Skip::OtherBanner);
     }
-    Some(Wish {
-        id: field("id")?.parse().ok()?,
-        gacha_type,
-        item_id: field("item_id").and_then(|id| id.parse().ok()).unwrap_or(0),
-        name: field("name").unwrap_or_default(),
-        item_type: field("item_type").unwrap_or_default(),
-        time: parse_time(&field("time")?, timezone)?,
-    })
+    let wish = || {
+        Some(Wish {
+            id: field("id")?.parse().ok()?,
+            gacha_type,
+            item_id: field("item_id").and_then(|id| id.parse().ok()).unwrap_or(0),
+            name: field("name").unwrap_or_default(),
+            item_type: field("item_type").unwrap_or_default(),
+            time: parse_time(&field("time")?, timezone)?,
+        })
+    };
+    wish().ok_or(Skip::Unreadable)
 }
 
 /// A field as text: files write numbers as strings, some as numbers.
@@ -421,7 +454,7 @@ pub fn timezone(uid: u64) -> i64 {
     }
 }
 
-/// The account's wishes as UIGF v4.0 JSON, named as `items` has them, in `lang`.
+/// The account's wishes as UIGF v4.2 JSON, named as `items` has them, in `lang`.
 fn to_uigf(
     uid: u64,
     wishes: &[Wish],
@@ -464,7 +497,7 @@ fn to_uigf(
             "export_timestamp": exported_at,
             "export_app": "Moongazer",
             "export_app_version": version,
-            "version": "v4.0",
+            "version": "v4.2",
         },
         "hk4e": [{
             "uid": uid.to_string(),
@@ -513,12 +546,32 @@ mod tests {
         let first = &accounts[0];
         assert_eq!(first.uid, 100_000_001);
         assert_eq!(first.wishes.len(), 2);
-        assert_eq!(first.skipped, 1);
+        assert_eq!(first.other_banners, 1);
         assert_eq!(first.wishes[0].id, 1_700_000_000_000_000_001);
         assert_eq!(first.wishes[0].gacha_type, 400);
         assert_eq!(first.wishes[1].item_id, 0);
         assert_eq!(first.wishes[1].name, "Test Weapon");
         assert_eq!(accounts[1].uid, 200_000_002);
+    }
+
+    #[test]
+    fn a_v4_account_without_a_timezone_is_in_its_servers_and_bad_records_are_counted() {
+        let file = r#"{
+            "info": { "version": "v4.2" },
+            "hk4e": [ { "uid": "600000001", "list": [
+                { "uigf_gacha_type": "200", "gacha_type": "200", "item_id": "11301",
+                  "time": "2026-01-02 03:04:05", "id": "1700000000000000001" },
+                { "uigf_gacha_type": "200", "gacha_type": "200", "item_id": "11301",
+                  "id": "1700000000000000002" },
+                { "uigf_gacha_type": "200", "item_id": "11301",
+                  "time": "2026-01-02 03:04:05", "id": "1700000000000000003" },
+                { "gacha_type": "1000", "id": "x" }
+            ] } ]
+        }"#;
+        let account = &parse(file).unwrap()[0];
+        assert_eq!((account.other_banners, account.unreadable), (1, 2));
+        let time = parse_time("2026-01-02 03:04:05", -5).unwrap();
+        assert_eq!(account.wishes[0].time, time);
     }
 
     #[test]
@@ -532,7 +585,7 @@ mod tests {
             ] } ]
         }"#;
         let account = &parse(file).unwrap()[0];
-        assert_eq!(account.skipped, 0);
+        assert_eq!((account.other_banners, account.unreadable), (0, 0));
         let wish = &account.wishes[0];
         assert_eq!(wish.item_id, 11_301);
         assert_eq!(wish.time, parse_time("2026-01-02 03:04:05", 0).unwrap());
@@ -566,7 +619,7 @@ mod tests {
         assert_eq!(accounts.len(), 1);
         let account = &accounts[0];
         assert_eq!(account.uid, 100_000_001);
-        assert_eq!(account.skipped, 1);
+        assert_eq!(account.other_banners, 1);
         let wish = &account.wishes[0];
         assert_eq!(wish.time, parse_time("2021-01-02 03:04:05", 8).unwrap());
         assert_eq!(wish.item_id, 0);

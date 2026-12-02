@@ -201,8 +201,6 @@ export const wishes: Text["wishes"] = {
     pulls: (count: number) => counted(count, "wish", "wishes"),
     stardust: (count: number) => `${n(count)} more this month`,
     stardustGuess: "This month's purchases were not read; counted as none",
-    counted: (count: number) => `Counted +${n(count)}`,
-    count: "Count",
     genesisLabel: "Count Genesis Crystals",
     refund: "Refunds",
     refundNote: (starglitter: string, maxed: number, total: number) =>

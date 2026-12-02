@@ -7,6 +7,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
+import { Switch } from "@/components/Switch"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { lookup } from "@/domain/names"
@@ -65,8 +66,9 @@ export function WishCalc({ pools, account, fate }: Props) {
   const perWish = refundPerWish(budget.fourStars > 0 ? budget.maxed / budget.fourStars : 0)
   const have = parts.total
   const raw = have + extra
-  const total = refund ? Math.floor(raw / (1 - perWish.fates)) : raw
-  const returned = total - raw
+  // Shown on the refund's row whether it is counted or not.
+  const returned = Math.floor(raw / (1 - perWish.fates)) - raw
+  const total = refund ? raw + returned : raw
 
   const copies = { characters: 0, weapons: 0 }
   for (const target of targets) copies[target.kind] += copiesFor(target, account)
@@ -285,21 +287,13 @@ export function WishCalc({ pools, account, fate }: Props) {
 
 type CountProps = { on: boolean; label: string; wishes: number; onToggle: () => void }
 
-/** Whether a source of wishes is counted: "Counted +N" when on, "Count" when off. */
+/** Whether a source of wishes is counted: its wishes, as the other rows, and a switch. */
 function CountButton({ on, label, wishes, onToggle }: CountProps) {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={label}
-      onClick={onToggle}
-      className={cn(
-        "h-6 cursor-pointer rounded-full border px-2.5 text-[11px]",
-        on ? "border-accent bg-(--accent-soft)" : "border-border",
-      )}
-    >
-      {on ? t.counted(wishes) : t.count}
-    </button>
+    <span className="flex items-center gap-2.5">
+      <span className="text-[12px] text-muted tabular">{t.pulls(wishes)}</span>
+      <Switch checked={on} label={label} onChange={onToggle} />
+    </span>
   )
 }
 

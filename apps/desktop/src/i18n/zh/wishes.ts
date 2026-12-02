@@ -183,8 +183,6 @@ export const wishes = {
     pulls: (count: number) => `${n(count)} 抽`,
     stardust: (count: number) => `本月可换 ${n(count)} 抽`,
     stardustGuess: "未读取到本月已兑换的次数，按 0 次计算",
-    counted: (count: number) => `已算上 +${n(count)}`,
-    count: "算上",
     genesisLabel: "把创世结晶算进去",
     refund: "抽卡返还",
     refundNote: (starglitter: string, maxed: number, total: number) =>

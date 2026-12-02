@@ -18,6 +18,8 @@ pub struct Text {
     pub move_data_failed: &'static str,
     pub fatal_error: &'static str,
     pub webview2_ask: &'static str,
+    /// `{version}` is the runtime's version.
+    pub webview2_outdated: &'static str,
     pub webview2_manual: &'static str,
 }
 
@@ -56,6 +58,10 @@ const ZH: Text = Text {
     webview2_ask: "此电脑缺少 Microsoft Edge WebView2 运行时\
         （Windows 11 已内置，部分 Windows 10 未安装），程序需要它才能显示界面。\n\n\
         是否立即从微软官网下载并安装？需要联网，安装完成后将自动重新打开本程序。",
+    webview2_outdated: "此电脑的 Microsoft Edge WebView2 运行时版本过旧（{version}），\
+        程序需要较新的版本才能显示界面。\n\n\
+        是否立即从微软官网下载并安装最新版？需要联网，安装完成后将自动重新打开本程序。\n\n\
+        如果安装后仍提示过旧，可能是此电脑禁用了 Microsoft Edge 的更新。",
     webview2_manual: "自动安装 WebView2 失败。\n\n\
         请从微软官网手动下载并安装，然后重新打开本程序：\n\
         https://developer.microsoft.com/microsoft-edge/webview2/",
@@ -88,6 +94,12 @@ const EN: Text = Text {
         window.\n\n\
         Download and install it from Microsoft now? This needs an internet connection; the \
         app reopens when the installation finishes.",
+    webview2_outdated: "This PC's Microsoft Edge WebView2 Runtime is too old ({version}); the \
+        app needs a newer one to show its window.\n\n\
+        Download and install the latest one from Microsoft now? This needs an internet \
+        connection; the app reopens when the installation finishes.\n\n\
+        If it is still too old afterwards, updates of Microsoft Edge may be turned off on \
+        this PC.",
     webview2_manual: "Could not install WebView2 automatically.\n\n\
         Download and install it from Microsoft, then open the app again:\n\
         https://developer.microsoft.com/microsoft-edge/webview2/",

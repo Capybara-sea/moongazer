@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- With an outdated WebView2 Runtime, the window is no longer blank: the app says so at start and
+  can download and install the latest one.
+
 ## [0.5.4] - 2026-12-02
 
 ### Added

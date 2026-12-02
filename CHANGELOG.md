@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-02
+
 ### 新增
 
 - 新增 Npcap 读取方式。如果自动同步依旧失败，可在“设置 → 自动同步 → 读取方式”中切换到 Npcap 尝试。
@@ -303,7 +305,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0

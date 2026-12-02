@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The wishes page drops its account picker and follows the account picked at the lower left.
 - Wish predictions: Genesis Crystals and the wish refund are counted in with a switch.
 - Icon prefetch downloads 8 at a time and no longer slows down while the game runs.
 - The planner drops its account picker and follows the account picked at the lower left.

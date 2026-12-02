@@ -118,8 +118,6 @@ export const hutao = {
   unnamed: "未命名档案",
   yes: "是",
   no: "否",
-  wishAccount: "祈愿账号",
-  followAccount: "跟随当前账号",
   unknownRank: "未知星级",
   rankWarning: "部分祈愿物品的星级未知，保底统计与预测可能有偏差。",
   cloud: {

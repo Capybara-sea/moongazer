@@ -113,8 +113,6 @@ export const hutao: Text["hutao"] = {
   unnamed: "Unnamed archive",
   yes: "Yes",
   no: "No",
-  wishAccount: "Wish account",
-  followAccount: "Follow current account",
   unknownRank: "Unknown rarity",
   rankWarning:
     "Some wishes have an unknown item rarity. Pity statistics and predictions may be affected.",

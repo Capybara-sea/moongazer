@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The planner drops its account picker and follows the account picked at the lower left.
 - Wishes: older UIGF files that name items without IDs are also read in Traditional Chinese,
   Japanese and Korean; skipped records now say whether they were other banners or unreadable;
   exports are UIGF v4.2.

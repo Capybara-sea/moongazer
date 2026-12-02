@@ -182,12 +182,8 @@ export async function cancelHutaoRestore(attempt: string) {
   await call("cancel_hutao_restore", { attempt })
 }
 
-export async function getHutaoUids(which: "planner" | "challenges") {
-  return list(
-    await call(which === "planner" ? "planner_uids" : "challenge_history_uids"),
-    integer,
-    "Snap Hutao account list",
-  )
+export async function getChallengeHistoryUids() {
+  return list(await call("challenge_history_uids"), integer, "Snap Hutao account list")
 }
 
 export async function getChallengeHistory(uid: number, kind: ChallengeKind) {

@@ -120,17 +120,6 @@ impl Db {
         Ok(counts)
     }
 
-    /// Accounts with a plan, imported or made here.
-    pub fn planner_uids(&self) -> Result<Vec<u64>> {
-        let mut statement = self.conn.prepare(
-            "SELECT CAST(substr(key, 9) AS INTEGER) FROM settings
-             WHERE key LIKE 'planner:%' ORDER BY 1",
-        )?;
-        Ok(statement
-            .query_map([], |row| row.get(0))?
-            .collect::<rusqlite::Result<_>>()?)
-    }
-
     pub fn challenge_history_uids(&self) -> Result<Vec<u64>> {
         let mut statement = self
             .conn
@@ -309,7 +298,6 @@ mod tests {
         assert_eq!(saved["goals"][0]["to"]["stage"]["level"], 80);
         assert_eq!(saved["goals"][1]["key"], "HarbingerOfDawn");
         assert_eq!(saved["goals"][1]["id"], "1-0");
-        assert_eq!(db.planner_uids().unwrap(), [uid]);
     }
 
     #[test]

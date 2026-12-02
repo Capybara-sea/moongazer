@@ -13,20 +13,17 @@ import { getPlannerData, savePlannerData, toBackendError } from "@/lib/backend"
  */
 type PlannerState = {
   uid: number | null
-  pickedUid: number | null
   plan: Plan
   status: "idle" | "loading" | "ready" | "failed"
   error: string | null
   saveError: string | null
   load: (uid: number) => Promise<void>
   invalidate: () => void
-  pickUid: (uid: number | null) => void
   change: (edit: (plan: Plan) => Plan) => void
 }
 
 export const usePlannerStore = create<PlannerState>((set, get) => ({
   uid: null,
-  pickedUid: null,
   plan: EMPTY_PLAN,
   status: "idle",
   error: null,
@@ -48,9 +45,6 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
   invalidate() {
     loading++
     set({ uid: null, status: "idle", saveError: null })
-  },
-  pickUid(pickedUid) {
-    set({ pickedUid })
   },
   change(edit) {
     const { uid, plan, status } = get()

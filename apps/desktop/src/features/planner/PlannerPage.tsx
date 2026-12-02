@@ -4,20 +4,15 @@
 import { Button } from "@heroui/react"
 import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
-import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { moveGoal, replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
 import { domainDay } from "@/domain/planner"
 import { text } from "@/i18n"
-import { toBackendError } from "@/lib/backend"
-import { getHutaoUids } from "@/lib/backend/hutao"
 import { formatDateTime } from "@/lib/format"
 import { motionAllowed } from "@/lib/motion"
 import { useRoute } from "@/lib/route"
 import { useDragOrder } from "@/lib/useDragOrder"
 import { useNow } from "@/lib/useNow"
-import { useUidLabel } from "@/stores/accountStore"
-import { useAppearanceStore } from "@/stores/appearanceStore"
 import { usePlannerStore } from "@/stores/plannerStore"
 import { AddGoal, type Adding } from "./AddGoal"
 import { GoalCard } from "./GoalCard"
@@ -62,36 +57,7 @@ function useJump(ready: boolean) {
 
 /** Goals for raising characters and weapons, against the current account's bag. */
 export function PlannerPage() {
-  const route = useRoute()
-  const [importedUids, setImportedUids] = useState<number[]>([])
-  const [uidsError, setUidsError] = useState<string | null>(null)
-  const pickedUid = usePlannerStore(s => s.pickedUid)
-  const uidLabel = useUidLabel(useAppearanceStore(s => s.maskUid))
-  useEffect(() => {
-    if (route.page !== "planner") return
-    let active = true
-    void getHutaoUids("planner").then(
-      uids => {
-        if (!active) return
-        setImportedUids(uids)
-        setUidsError(null)
-        const store = usePlannerStore.getState()
-        if (store.pickedUid !== null && !uids.includes(store.pickedUid)) store.pickUid(null)
-      },
-      error => {
-        if (active) setUidsError(toBackendError(error).message)
-      },
-    )
-    return () => {
-      active = false
-    }
-  }, [route.page])
-  const jumping = route.page === "planner" && route.param !== undefined
-  useEffect(() => {
-    if (jumping) usePlannerStore.getState().pickUid(null)
-  }, [jumping])
-  const { snapshot, account, uid, currentUid, offline, plan, ready, failed, cards, totals } =
-    usePlannerCards({ selected: jumping ? null : pickedUid, fallback: importedUids[0] })
+  const { snapshot, account, uid, plan, ready, failed, cards, totals } = usePlannerCards()
   const day = domainDay(useNow())
   const error = usePlannerStore(s => s.error)
   const saveError = usePlannerStore(s => s.saveError)
@@ -102,9 +68,6 @@ export function PlannerPage() {
   const [adding, setAdding] = useState<Adding | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const when = snapshot && (snapshot.live ? t.live : formatDateTime(snapshot.takenAt))
-  const accounts = importedUids.map(value => ({ value: String(value), label: uidLabel(value) }))
-  if (currentUid !== null) accounts.unshift({ value: "current", label: text.hutao.followAccount })
-  const selected = pickedUid ?? (currentUid === null ? uid : null)
   return (
     <div className="flex flex-col gap-4 p-6">
       <header className="flex flex-wrap items-end gap-3">
@@ -116,18 +79,6 @@ export function PlannerPage() {
             </span>
           )}
         </div>
-        {accounts.length > 1 && (
-          <LabeledSelect
-            label={text.hutao.plannerAccount}
-            options={accounts}
-            value={selected === null ? "current" : String(selected)}
-            onChange={value => {
-              setAdding(null)
-              setEditing(null)
-              usePlannerStore.getState().pickUid(value === "current" ? null : Number(value))
-            }}
-          />
-        )}
         {account && ready && (
           <div className="flex flex-wrap items-center gap-2">
             <PlannerSettings plan={plan} />
@@ -142,10 +93,8 @@ export function PlannerPage() {
           </div>
         )}
       </header>
-      {!snapshot && uid === null && <Notice title={t.noAccount} detail={t.noAccountDetail} />}
+      {!snapshot && <Notice title={t.noAccount} detail={t.noAccountDetail} />}
       {snapshot && uid === null && <Notice title={t.noUid} detail={t.noUidDetail} />}
-      {offline && <Notice title={text.hutao.plannerOffline} />}
-      {uidsError && <Notice title={text.hutao.uidsFailed} detail={uidsError} />}
       {failed && <Notice title={t.loadFailed} detail={error ?? ""} />}
       {saveError && <Notice title={t.saveFailed} detail={saveError} />}
       {account && ready && (

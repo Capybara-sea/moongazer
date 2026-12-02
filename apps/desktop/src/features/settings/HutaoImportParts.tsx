@@ -7,7 +7,7 @@ import { text } from "@/i18n"
 import type { HutaoPreview, HutaoResult } from "@/lib/backend/hutao"
 import { formatNumber } from "@/lib/format"
 import { navigate } from "@/lib/route"
-import { usePlannerStore } from "@/stores/plannerStore"
+import { useAccountStore } from "@/stores/accountStore"
 import { useWishStore } from "@/stores/wishStore"
 import { datasetName } from "./HutaoDialog"
 
@@ -68,7 +68,11 @@ export function ImportResults({ preview, results, masked, onLeave }: ResultsProp
               <Button
                 variant="secondary"
                 onPress={() => {
-                  usePlannerStore.getState().pickUid(result.uid)
+                  // The planner shows the account picked at the lower left: that one, when it is listed.
+                  const accounts = useAccountStore.getState()
+                  if (accounts.accounts.some(g => g.uid === result.uid)) {
+                    accounts.selectLogin(result.uid)
+                  }
                   onLeave()
                   navigate("planner")
                 }}

@@ -106,10 +106,7 @@ export const hutao: Text["hutao"] = {
     `${added} added · ${known} already present · ${skipped} skipped`,
   viewWishes: "View wishes",
   viewPlanner: "View planner",
-  plannerAccount: "Planner account",
   uidsFailed: "Could not read the list of imported accounts",
-  plannerOffline:
-    "This account has no detailed game snapshot. Sync it to calculate material needs from its current levels and inventory.",
   challengeHistory: "Challenge history",
   noChallenges: "This account has no past records for this challenge.",
   season: n => `Season ${n}`,

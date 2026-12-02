@@ -21,11 +21,6 @@ pub async fn planner_data(
 }
 
 #[tauri::command]
-pub async fn planner_uids(storage: State<'_, Storage>) -> Result<Vec<u64>, SnapshotError> {
-    storage.with_db(|db| db.planner_uids())
-}
-
-#[tauri::command]
 pub async fn save_planner_data(
     storage: State<'_, Storage>,
     uid: u64,

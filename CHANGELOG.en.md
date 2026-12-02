@@ -10,9 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Settings can pick how auto sync reads: auto, pktmon, compatible mode or Npcap. With Npcap,
-  one click downloads the official installer from npcap.com, checks its signature and opens it;
-  for PCs with an accelerator or VPN on.
+- Npcap as a way to read for auto sync. If sync still fails, try switching to Npcap in
+  Settings → Auto sync → Reading method.
 
 ### Fixed
 

@@ -309,6 +309,27 @@ export const anecdotePage: Text["anecdotePage"] = {
   chain: (names: string[]) => names.map(quoted).join(" → "),
   howNote:
     "Regular anecdotes refresh 0–5 a day and are often taken up by story quests; hidden ones trigger by chance, cannot be wished for, and need their actions done first, so it usually takes longer.",
+  rulesButton: "How it works",
+  rulesTitle: "How Travelers' Tales work",
+  rulesHidden:
+    "Hidden anecdotes trigger by chance, at most 1 per day. They cannot be wished for and do not appear again once completed.",
+  rulesDaily:
+    "Each day, 0–5 incomplete regular anecdotes appear on the map. A day with none is normal.",
+  rulesQuests:
+    "Story quests often take up the daily slots for regular anecdotes, so it is best to complete them first after logging in each day.",
+  rulesTotals: (total: number, seals: number, withoutTotal: number, withoutSeals: number) =>
+    `Completing all of them records ${counted(total, "anecdote")} and gives ${counted(seals, "Anecdote Stamp")}; without Lauma, ${n(withoutTotal)} and ${n(withoutSeals)}.`,
+  rulesExtra: (
+    daily: string,
+    then: string,
+    total: number,
+    choice: string,
+    farewell: string,
+    pair: number,
+    days: number,
+  ) =>
+    `There are more Stamps than anecdotes because of two exceptions: ${quoted(daily)} and ${quoted(then)} give ${total} together; ${quoted(choice)} and ${quoted(farewell)} give ${pair} together, and without Lauma the former must be completed on ${n(days)} days, ${counted(days, "Stamp")} in all.`,
+  rulesSource: `Based on the guide ${quoted(GUIDE)} by Bilibili creator ${GUIDE_AUTHOR}.`,
   areas: "Regions",
   allAreas: "All",
   characters: "Characters",

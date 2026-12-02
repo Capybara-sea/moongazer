@@ -280,6 +280,24 @@ export const anecdotePage = {
   chain: (names: string[]) => names.map(name => `「${name}」`).join(" → "),
   howNote:
     "非隐藏条目每天刷新 0～5 条，常被剧情任务占用；隐藏条目按概率触发、无法许愿，需先完成对应操作，实际通常更久。",
+  rulesButton: "机制说明",
+  rulesTitle: "游逸旅闻机制说明",
+  rulesHidden: "隐藏逸闻按概率触发，每天最多 1 条，无法许愿，完成后不会再次出现。",
+  rulesDaily: "未完成的非隐藏逸闻每天在地图上刷新 0～5 条，刷新 0 条属正常情况。",
+  rulesQuests: "非隐藏逸闻的每日刷新名额容易被剧情任务占用，建议每天登录游戏后优先完成。",
+  rulesTotals: (total: number, seals: number, withoutTotal: number, withoutSeals: number) =>
+    `全部完成共 ${n(total)} 条记录、${n(seals)} 枚逸闻印签；未拥有菈乌玛时共 ${n(withoutTotal)} 条、${n(withoutSeals)} 枚。`,
+  rulesExtra: (
+    daily: string,
+    then: string,
+    total: number,
+    choice: string,
+    farewell: string,
+    pair: number,
+    days: number,
+  ) =>
+    `印签比条数多，是因为两组例外：「${daily}」与「${then}」合计 ${total} 枚；「${choice}」与「${farewell}」合计 ${pair} 枚，未拥有菈乌玛时前者需完成 ${days} 天，共 ${days} 枚。`,
+  rulesSource: "参考 B 站 UP 主栖霆杨的「原神游逸旅闻」整理。",
   areas: "地区",
   allAreas: "全部",
   characters: "角色",

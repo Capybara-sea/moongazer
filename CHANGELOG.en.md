@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Travelers' Tales: a "How it works" note on how anecdotes refresh and how many Stamps there
+  are.
+
 ### Changed
 
 - The planner drops its account picker and follows the account picked at the lower left.

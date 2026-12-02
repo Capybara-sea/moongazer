@@ -26,6 +26,7 @@ import { formatDateTime, formatMonthDay, formatNumber, formatTime } from "@/lib/
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useAnecdoteListStore } from "@/stores/anecdoteListStore"
 import { AnecdoteBody } from "./AnecdoteBody"
+import { AnecdoteRules } from "./AnecdoteRules"
 import { AccountNotices, BackLink, InfoPopover } from "./parts"
 
 const t = text.anecdotePage
@@ -48,6 +49,7 @@ export function AnecdotesPage() {
           <div className="flex items-center gap-2.5">
             <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
             {view && <LaumaChip hasLauma={view.hasLauma} />}
+            <AnecdoteRules />
           </div>
           {view && snapshot && (
             <span className="text-[12px] text-muted tabular">

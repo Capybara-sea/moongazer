@@ -30,13 +30,11 @@ const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
 const PREFETCH_EVENT: &str = "icon-prefetch";
 /// Downloads at once in a prefetch, few enough to go easy on the two hosts.
-const PREFETCH_WORKERS: usize = 4;
+const PREFETCH_WORKERS: usize = 8;
 /// Failures in a row that end a prefetch: the network or both hosts are down.
 const PREFETCH_GIVE_UP: usize = 20;
 /// Every so many icons a prefetch reports its progress.
 const PREFETCH_REPORT_EVERY: usize = 25;
-/// How often a prefetch looks again whether the game runs.
-const GAME_CHECK: Duration = Duration::from_secs(10);
 
 pub struct Icons {
     client: Client,
@@ -143,8 +141,6 @@ struct Run {
     failed_in_a_row: AtomicUsize,
     workers: AtomicUsize,
     started: Instant,
-    /// When the game was last looked for, and whether it ran.
-    game: Mutex<Option<(Instant, bool)>>,
 }
 
 impl Run {
@@ -154,19 +150,6 @@ impl Run {
             done: self.done.load(Ordering::Relaxed),
             failed: self.failed.load(Ordering::Relaxed),
             running,
-        }
-    }
-
-    /// Whether the game runs, looked up at most every [`GAME_CHECK`].
-    fn game_running(&self) -> bool {
-        let mut game = self.game.lock().unwrap_or_else(|e| e.into_inner());
-        match *game {
-            Some((at, running)) if at.elapsed() < GAME_CHECK => running,
-            _ => {
-                let running = crate::capture::service::game_running();
-                *game = Some((Instant::now(), running));
-                running
-            }
         }
     }
 }
@@ -224,14 +207,13 @@ pub async fn prefetch_icons(app: AppHandle, names: Vec<String>) -> Prefetch {
         failed_in_a_row: AtomicUsize::new(0),
         workers: AtomicUsize::new(PREFETCH_WORKERS),
         started: Instant::now(),
-        game: Mutex::new(None),
     });
     if left == 0 {
         return run.progress(false);
     }
     tracing::info!(total = run.total, left, "icon prefetch started");
-    for worker in 0..PREFETCH_WORKERS {
-        tauri::async_runtime::spawn(prefetch(app.clone(), run.clone(), worker));
+    for _ in 0..PREFETCH_WORKERS {
+        tauri::async_runtime::spawn(prefetch(app.clone(), run.clone()));
     }
     run.progress(true)
 }
@@ -243,15 +225,10 @@ pub fn stop_icon_prefetch(app: AppHandle) {
         .fetch_add(1, Ordering::Relaxed);
 }
 
-async fn prefetch<R: Runtime>(app: AppHandle<R>, run: Arc<Run>, worker: usize) {
+async fn prefetch<R: Runtime>(app: AppHandle<R>, run: Arc<Run>) {
     let icons = app.state::<Icons>();
     let current = || icons.prefetch.load(Ordering::Relaxed) == run.id;
     while current() && run.failed_in_a_row.load(Ordering::Relaxed) < PREFETCH_GIVE_UP {
-        // While the game runs one worker goes on alone, for the rest of this
-        // prefetch: the game has the network and the disk to itself.
-        if worker > 0 && run.game_running() {
-            break;
-        }
         let next = run.queue.lock().unwrap_or_else(|e| e.into_inner()).pop();
         let Some(name) = next else { break };
         let got = match download(&icons.client, &run.dir, &name, false).await {

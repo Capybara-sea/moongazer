@@ -1482,11 +1482,6 @@ fn parse(json: String, carry: &Carry) -> Option<(Export, String)> {
     parsed
 }
 
-/// Whether the game runs, by its process name.
-pub fn game_running() -> bool {
-    crate::win::capture::find_process(&GAME_PROCESSES, &mut Vec::new()).is_some()
-}
-
 /// When an export was read: its own timestamp, which auto sync's all have.
 fn taken_at(export: &Export) -> i64 {
     export

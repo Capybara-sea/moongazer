@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-03
+
 ### 新增
 
 - 祈愿记录：页头的"更新记录"下拉里可以"更新（全部）"补上缺漏的记录、输入从其他工具获得的抽卡链接读取，或复制抽卡链接给其他工具使用。
@@ -339,7 +341,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...HEAD
+[0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2

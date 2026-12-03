@@ -4,14 +4,26 @@
 import { Button, Popover } from "@heroui/react"
 import { SlidersHorizontal } from "lucide-react"
 import { Switch } from "@/components/Switch"
-import type { PoolSummary } from "@/domain/wishes"
+import type { PoolSummary, WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { useWishStore } from "@/stores/wishStore"
+import { ExportMenu, ImportButton } from "./ImportExport"
 
 const t = text.wishes
+const POPOVER_BUTTON = "h-8 flex-1 gap-1.5 rounded-[8px] px-3 font-normal text-[13px]"
 
-/** Which pools the records show: the ones without records and the novice wish can be hidden. */
-export function PoolDisplay({ pools }: { pools: readonly PoolSummary[] }) {
+type Props = {
+  pools: readonly PoolSummary[]
+  uid: number
+  name: string
+  records: readonly WishRecord[]
+}
+
+/**
+ * The wishes page's settings: which pools the records show (the ones without
+ * records and the novice wish can be hidden), and UIGF files in and out.
+ */
+export function PoolDisplay({ pools, uid, name, records }: Props) {
   const open = useWishStore(s => s.displayOpen)
   const hideEmpty = useWishStore(s => s.hideEmpty)
   const hideNovice = useWishStore(s => s.hideNovice)
@@ -58,6 +70,14 @@ export function PoolDisplay({ pools }: { pools: readonly PoolSummary[] }) {
             </div>
           ))}
           <span className="px-1.5 pt-1 pb-0.5 text-[11px] text-muted">{t.display.note}</span>
+          <span aria-hidden className="mx-1.5 my-1.5 h-px bg-(--separator)" />
+          <span className="px-1.5 pt-0.5 pb-1 text-[11px] text-muted tracking-[0.08em]">
+            {t.settings.files}
+          </span>
+          <div className="flex items-center gap-2 px-1.5 pb-1">
+            <ImportButton uid={uid} className={POPOVER_BUTTON} />
+            <ExportMenu uid={uid} name={name} records={records} className={POPOVER_BUTTON} />
+          </div>
         </Popover.Dialog>
       </Popover.Content>
     </Popover>

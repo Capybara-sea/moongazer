@@ -7,15 +7,9 @@ import { Segmented } from "@/components/Segmented"
 import { summarizeAll } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDate, formatDateTime, maskUid } from "@/lib/format"
+import { formatDate, formatDateTime } from "@/lib/format"
 import { navigate, useRoute } from "@/lib/route"
-import {
-  accountName,
-  useAccountOf,
-  useAccountStore,
-  useCurrentAccount,
-} from "@/stores/accountStore"
-import { useAppearanceStore } from "@/stores/appearanceStore"
+import { useCurrentAccount } from "@/stores/accountStore"
 import { useWishStore } from "@/stores/wishStore"
 import { BannersView } from "./BannersView"
 import { EmptyWishes } from "./EmptyWishes"
@@ -23,6 +17,7 @@ import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
 import { NoticeBar, RecordsView } from "./RecordsView"
 import { WishCalc } from "./WishCalc"
+import { useWishAccount } from "./wishAccount"
 
 const t = text.wishes
 const VIEWS = ["records", "predict", "banners", "history"] as const
@@ -45,13 +40,7 @@ export function WishesPage() {
     setView(isView(param) ? param : "records")
   }
   const current = useCurrentAccount()
-  const currentUid = current.snapshot?.uid ?? null
-  const masked = useAppearanceStore(s => s.maskUid)
-  const wishUids = useWishStore(s => s.wishUids)
-  const uid = currentUid ?? wishUids[0] ?? null
-  const { group, snapshot, account } = useAccountOf(uid)
-  const knownName = useAccountStore(s => group && accountName(s.accounts, s.names, group.token))
-  const name = knownName ?? (uid === null ? undefined : `UID ${masked ? maskUid(uid) : uid}`)
+  const { uid, name, snapshot, account } = useWishAccount()
   const records = useWishStore(s => s.records)
   const status = useWishStore(s => s.status)
   const storeUid = useWishStore(s => s.uid)

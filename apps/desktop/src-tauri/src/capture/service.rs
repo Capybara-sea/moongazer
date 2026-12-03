@@ -34,7 +34,7 @@ use super::link::{Link, LinkError};
 use super::now_ms;
 use super::pack::Pack;
 use super::settings::{self, Method};
-use super::wishes::Reader;
+use super::wishes::{Reader, Refresh};
 use super::worker::{self, Clocks, Input, Output};
 use crate::snapshots;
 
@@ -198,6 +198,13 @@ enum Event {
     UpdateFailed,
     /// Reading the wish history was turned on or off.
     WishAutoRead(bool),
+    /// The user asked for the wish history to be read, every page with `true`.
+    WishRefresh(bool, Sender<Refresh>),
+    /// The user gave a wish history link to read with; answers whether it had
+    /// a key.
+    WishLink(String, Sender<bool>),
+    /// The link of the key held, to copy.
+    WishCopyLink(Sender<Option<String>>),
     /// Another way of capturing was picked in the settings.
     Method(Method),
     /// Npcap was just installed: a failed capture retries now.
@@ -320,6 +327,27 @@ impl AutoSync {
 
     pub fn set_wish_auto_read(&self, on: bool) {
         self.send(Event::WishAutoRead(on));
+    }
+
+    pub fn refresh_wishes(&self, all: bool) -> Refresh {
+        self.ask(|reply| Event::WishRefresh(all, reply))
+            .unwrap_or(Refresh::NoKey)
+    }
+
+    pub fn read_wish_link(&self, url: String) -> bool {
+        self.ask(|reply| Event::WishLink(url, reply))
+            .unwrap_or(false)
+    }
+
+    pub fn wish_link(&self) -> Option<String> {
+        self.ask(Event::WishCopyLink).flatten()
+    }
+
+    /// Asks the sync thread, which answers at once.
+    fn ask<T>(&self, event: impl FnOnce(Sender<T>) -> Event) -> Option<T> {
+        let (reply, answer) = mpsc::channel();
+        self.events.send(event(reply)).ok()?;
+        answer.recv_timeout(Duration::from_secs(2)).ok()
     }
 
     pub fn set_method(&self, method: Method) {
@@ -516,6 +544,15 @@ impl Supervisor {
                 }
             }
             Event::WishAutoRead(on) => self.wishes.set_on(on),
+            Event::WishRefresh(all, reply) => {
+                let _ = reply.send(self.wishes.refresh(all));
+            }
+            Event::WishLink(url, reply) => {
+                let _ = reply.send(self.wishes.read_link(&url));
+            }
+            Event::WishCopyLink(reply) => {
+                let _ = reply.send(self.wishes.link());
+            }
             Event::Method(method) => {
                 if self.method != method {
                     tracing::info!(?method, "capture method picked");

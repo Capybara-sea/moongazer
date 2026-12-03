@@ -44,10 +44,37 @@ export const wishes: Text["wishes"] = {
   exportName: (name: string, date: string) => `UIGF_${name}_${date}.json`,
   itemTypes: { characters: "Character", weapons: "Weapon" },
   uigfLang: "en-us",
+  read: {
+    update: "Update records",
+    more: "More ways to read",
+    all: "Update (all)",
+    allHint: "Read every record the game still shows again, filling in gaps",
+    link: "Enter URL…",
+    linkHint: "Paste a wish history link from another tool or a browser",
+    copy: "Copy wish history link",
+    copyHint: "For other tools",
+    copied: "Wish history link copied",
+    copiedDetail:
+      "The link works for about 24 hours and is as good as a temporary password: do not share it.",
+    noKey: "No wish history link",
+    off: "Reading the wish history is off",
+    noKeyDetail:
+      'With auto sync on, open "Wish → History" in the game once, or enter a link from another tool in the menu.',
+    offDetail:
+      'Turn on "Read the wish history" in Settings, or enter a link from another tool in the menu.',
+    linkDialog: {
+      title: "Enter a wish history link",
+      hint: "Paste a wish history link with an authkey (such as one another wish export tool gets). It stays in memory only and works for about 24 hours.",
+      placeholder: "https://…authkey…",
+      invalid: "No authkey or server found in the link. Check that it was copied whole.",
+      cancel: "Cancel",
+      read: "Read",
+    },
+  },
   autoRead: {
-    on: "Automatic reading",
-    off: "Automatic reading is off",
-    hint: 'While auto sync runs, open "Wish → History" in the game to read new records',
+    on: "Reading on",
+    off: "Reading the wish history is off",
+    hint: 'While auto sync runs, open "Wish → History" in the game once, then click Update records to read',
     last: (when: string) => `Last read ${when}`,
     settings: "Settings ›",
     reading: "Reading the wish history",
@@ -62,9 +89,10 @@ export const wishes: Text["wishes"] = {
     readSaved: (added: number, parts: string) => `Saved ${counted(added, "new record")} (${parts})`,
     readPart: (pool: string, count: number) => `${pool} ${n(count)}`,
     readErrors: {
-      expired: "The wish history key has expired. Open the history in the game again.",
-      busy: "The wish history service is busy. Open the history in the game again later.",
-      failed: "Reading failed. Open the history in the game again later.",
+      expired:
+        "The wish history link has expired. Open the history in the game again, or enter the link again.",
+      busy: "The wish history service is busy. Click Update records again later.",
+      failed: "Reading failed. Click Update records again later.",
       otherAccount:
         "The records read belong to another account than the one logged in; reading stopped.",
       stopped: "Reading stopped.",
@@ -175,11 +203,12 @@ export const wishes: Text["wishes"] = {
     close: "Close",
   },
   empty: {
-    autoTitle: "Read automatically (recommended)",
+    autoTitle: "Read from the game (recommended)",
     steps: [
-      'Turn on "Read wish history automatically" below',
+      'Turn on "Read the wish history" below',
       "Start Moongazer's auto sync and enter the game",
-      'Open "Wish → History" in the game',
+      'Open "Wish → History" in the game once',
+      "Back in Moongazer, click Update records",
     ],
     autoNote:
       "Reading uses the temporary key the game sends to reach the official wish history service online. The key stays in memory only, is never written to files or logs, and expires after about a day.",
@@ -189,7 +218,7 @@ export const wishes: Text["wishes"] = {
     footnote:
       "The game shows only about the last 6 months; once read or imported, Moongazer keeps them.",
   },
-  autoReadSwitch: "Read wish history automatically",
+  autoReadSwitch: "Read the wish history",
   calc: {
     title: "Wish forecast",
     sub: (when: string) => `From the bag as of ${when} · shared by the three event banners`,
@@ -317,9 +346,13 @@ export const wishes: Text["wishes"] = {
   },
   settings: {
     title: "Wishes",
-    autoRead: "Read wish history automatically",
+    autoRead: "Read the wish history",
     autoReadHint:
-      "While auto sync runs, opening the wish history in the game lets Moongazer read it online from the official service with the temporary key the game sends. The key stays in memory only and is never written to files or logs.",
+      "While auto sync runs, open the wish history in the game once, then click Update records on the wishes page: Moongazer reads it online from the official service with the temporary key the game sends. The key stays in memory only and is never written to files or logs.",
+    files: "Import / export",
+    filesNoAccount:
+      "An account is needed first: turn on auto sync and log in once, or import a Leyline file on the Overview",
+    filesHintOf: (name: string) => `Import UIGF v2 to v4 files; export ${name}'s wish history`,
     hideEmptyHint: "Banners without records are not shown on the wishes page",
     hideNoviceHint: "The Beginners' Wish is not shown on the wishes page",
     saveFailed: "Could not save",

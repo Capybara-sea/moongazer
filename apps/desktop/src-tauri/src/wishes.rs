@@ -13,7 +13,8 @@ use storage::Wish;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::capture::ItemIds;
+use crate::capture::service::AutoSync;
+use crate::capture::{ItemIds, Refresh};
 use crate::snapshots::{SnapshotError, Storage};
 
 /// The banners whose wishes are kept: novice, standard, the character
@@ -128,6 +129,28 @@ pub async fn refile_wishes(
         tracing::info!(moved, "wishes moved to the second character banner");
     }
     Ok(moved)
+}
+
+/// Reads the game's wish history with the key held, every page with `all`.
+#[tauri::command]
+pub async fn refresh_wishes(
+    sync: State<'_, AutoSync>,
+    all: bool,
+) -> Result<Refresh, SnapshotError> {
+    Ok(sync.refresh_wishes(all))
+}
+
+/// Reads the wish history with the key of a link from elsewhere; false when
+/// it has none.
+#[tauri::command]
+pub async fn read_wish_link(sync: State<'_, AutoSync>, url: String) -> Result<bool, SnapshotError> {
+    Ok(sync.read_wish_link(url))
+}
+
+/// The wish history link of the key held, to copy; `None` without one.
+#[tauri::command]
+pub async fn wish_link(sync: State<'_, AutoSync>) -> Result<Option<String>, SnapshotError> {
+    Ok(sync.wish_link())
 }
 
 #[tauri::command]

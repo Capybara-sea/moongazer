@@ -18,7 +18,7 @@ export const welcome: Text["welcome"] = {
     later: "You can also turn it on later on Home or at the bottom left of the side menu.",
   },
   wishes: {
-    body: "When on, Moongazer reads the full wish history when you open it in the game.",
+    body: "When on, open the wish history in the game once, then click Update records on Moongazer's wishes page to read the full history.",
     needsSync: "Needs auto sync to be on.",
   },
   done: {

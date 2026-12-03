@@ -3,6 +3,10 @@
 
 import { useEffect } from "react"
 import { Switch } from "@/components/Switch"
+import type { WishRecord } from "@/domain/wishes"
+import { ExportMenu, ImportButton } from "@/features/wishes/ImportExport"
+import { NoticeBar } from "@/features/wishes/RecordsView"
+import { useWishAccount } from "@/features/wishes/wishAccount"
 import { LANG_NAMES, type Lang, lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
 import { useAppearanceStore } from "@/stores/appearanceStore"
@@ -10,7 +14,7 @@ import { useCaptureStore } from "@/stores/captureStore"
 import { useIconStore } from "@/stores/iconStore"
 import { useMessageStore } from "@/stores/messageStore"
 import { useWishStore } from "@/stores/wishStore"
-import { Row, Segments } from "./parts"
+import { ROW_BUTTON, Row, Segments } from "./parts"
 
 /** The settings both the settings page and the welcome guide show, each saved as it changes. */
 
@@ -123,6 +127,40 @@ export function WishAutoReadRow() {
         onChange={on => void useWishStore.getState().setAutoRead(on)}
       />
     </Row>
+  )
+}
+
+/** A stable empty list: a selector returning a new one each time re-renders without end. */
+const NO_RECORDS: readonly WishRecord[] = []
+
+/** UIGF files in and out, rarely needed: for the account the wishes page shows. */
+export function WishFilesRow() {
+  const { uid, name } = useWishAccount()
+  const records = useWishStore(s => (s.uid === uid ? s.records : NO_RECORDS))
+  useEffect(() => {
+    if (uid !== null) void useWishStore.getState().load(uid)
+  }, [uid])
+  const t = text.wishes.settings
+  return (
+    <>
+      <Row
+        title={t.files}
+        hint={uid === null ? t.filesNoAccount : t.filesHintOf(name ?? String(uid))}
+      >
+        {uid !== null && (
+          <div className="flex flex-none items-center gap-2">
+            <ImportButton uid={uid} className={ROW_BUTTON} />
+            <ExportMenu
+              uid={uid}
+              name={name ?? String(uid)}
+              records={records}
+              className={ROW_BUTTON}
+            />
+          </div>
+        )}
+      </Row>
+      {uid !== null && <NoticeBar uid={uid} />}
+    </>
   )
 }
 

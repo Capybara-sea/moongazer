@@ -30,6 +30,7 @@ import {
   LanguageRow,
   NotifyRow,
   WishAutoReadRow,
+  WishFilesRow,
 } from "./rows"
 
 const THEMES: { value: ThemeMode; label: string }[] = [
@@ -65,6 +66,7 @@ function WishSection() {
   return (
     <Section title={t.settings.title}>
       <WishAutoReadRow />
+      <WishFilesRow />
       <Row title={t.display.hideEmpty} hint={t.settings.hideEmptyHint}>
         <Switch checked={hideEmpty} label={t.display.hideEmpty} onChange={store().setHideEmpty} />
       </Row>

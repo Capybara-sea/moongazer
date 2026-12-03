@@ -8,9 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Wish records: the menu of "Update records" can update all records to fill in gaps, read with a
+  wish history link from another tool, or copy the link for other tools.
+
 ### Changed
 
+- The wish history is no longer read by itself: open it in the game once, then click Update records
+  on Moongazer's wishes page; click it again any time later in the same login (within 24 hours).
 - With glass on, the shade behind dialogs is lighter, so their glass shows.
+- Importing and exporting wish records moved into the wishes page's settings button, and the Wishes
+  section of Settings.
 
 ### Fixed
 

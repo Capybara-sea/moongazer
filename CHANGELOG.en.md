@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Wish records: before any records are there, the page also offers Update records.
+
 ## [0.5.5] - 2026-12-03
 
 ### Added

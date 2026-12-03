@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- With glass on, the shade behind dialogs is lighter, so their glass shows.
+
 ### Fixed
 
 - With an outdated WebView2 Runtime, the window is no longer blank: the app says so at start and

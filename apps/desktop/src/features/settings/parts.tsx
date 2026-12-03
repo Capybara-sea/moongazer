@@ -24,7 +24,7 @@ type RowProps = {
   title: string
   hint: string
   /** A line under the hint, such as a progress. */
-  detail?: string | null
+  detail?: ReactNode
   error?: string | null
   children?: ReactNode
 }

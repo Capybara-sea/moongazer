@@ -723,6 +723,7 @@ export const zh = {
           : "游戏已更新，部分新内容望月暂无法识别，快照中缺少这些内容。请更新望月。",
       switchedToCompatible: "同步助手已切换读取方式，未读取到本次登录。请返回标题界面重新进入。",
       updateFailed: "更新安装失败，自动同步已停止，可重新开启。",
+      npcapMissing: "读取方式为 Npcap，但尚未安装 Npcap。请在设置中安装，或换一种读取方式。",
     },
     leftOut: {
       characters: (n: number) => `角色 ${n} 个`,
@@ -815,6 +816,35 @@ export const zh = {
     grantSyncOn: "请先停止自动同步。",
     grantDeclined: "未获得管理员权限，授权未删除。",
     grantFailed: "删除授权失败",
+    captureMethod: "读取方式",
+    captureMethods: { auto: "自动", pktmon: "pktmon", compatible: "兼容模式", npcap: "Npcap" },
+    captureMethodHints: {
+      auto: "默认使用 Windows 自带的 pktmon，读取有问题时自动切换为兼容模式。",
+      pktmon: "仅使用 Windows 自带的 pktmon，不自动切换。",
+      compatible: "不经过 pktmon，直接从网卡读取 IPv4 数据。适合 pktmon 读取不完整的电脑。",
+      npcap: "使用 Npcap 读取，需另外安装。适合开着加速器或 VPN、或其他方式读取有问题的电脑。",
+    },
+    captureMethodNote: "切换后需返回标题界面重新进入游戏。",
+    npcap: "Npcap",
+    npcapHint:
+      "Nmap 提供的免费抓包驱动。按其许可，需由你自己安装：望月会从 npcap.com 下载官方安装程序并核对签名，安装时按提示点击“下一步”即可。",
+    npcapInstalled: "已安装。",
+    npcapMissing: "尚未安装。",
+    npcapInstall: "下载并安装",
+    npcapManual:
+      "下载太慢或失败时，可前往 npcap.com 自行下载安装（Downloads 下的 Npcap installer），装好后这里会自动显示已安装。",
+    npcapOpenPage: "打开 npcap.com",
+    npcapSteps: {
+      downloading: "正在从 npcap.com 下载安装程序…",
+      installing: "请在弹出的安装程序中完成安装。",
+    },
+    npcapErrors: {
+      download: "下载失败",
+      unsigned: "下载的文件签名不符，已删除。",
+      declined: "未获得管理员权限，未安装。",
+      failed: "无法打开安装程序",
+      notInstalled: "安装程序已关闭，Npcap 未安装。",
+    },
     status: "连接状态",
     statusHint: "也可点击侧边栏左下角的账号打开。",
     view: "查看",

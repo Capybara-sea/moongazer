@@ -30,7 +30,16 @@ type Asking = { text: string; accounts: FileAccount[] }
  * imported at once; otherwise the user picks which of its accounts, among the
  * ones Moongazer knows, to import (no account is made for a UID it does not).
  */
-export function ImportButton({ uid, primary = false }: { uid: number; primary?: boolean }) {
+export function ImportButton({
+  uid,
+  primary = false,
+  className,
+}: {
+  uid: number
+  primary?: boolean
+  /** The look where it sits, such as the settings page's row buttons. */
+  className?: string
+}) {
   const accounts = useAccountStore(s => s.accounts)
   const wishUids = useWishStore(s => s.wishUids)
   const known = useMemo(
@@ -110,7 +119,7 @@ export function ImportButton({ uid, primary = false }: { uid: number; primary?: 
         variant={primary ? "primary" : "secondary"}
         isDisabled={busy}
         onPress={() => void read()}
-        className="gap-2"
+        className={className ?? "gap-2"}
       >
         <Upload aria-hidden className="size-4" />
         {primary ? t.importFile : t.importButton}
@@ -173,10 +182,16 @@ export function ImportButton({ uid, primary = false }: { uid: number; primary?: 
   )
 }
 
-type ExportProps = { uid: number; name: string; records: readonly WishRecord[] }
+type ExportProps = {
+  uid: number
+  name: string
+  records: readonly WishRecord[]
+  /** A secondary button with this look, instead of the primary one. */
+  className?: string
+}
 
 /** Exports the account's every record as a UIGF v4 file, its items named in the UI's language. */
-export function ExportMenu({ uid, name, records }: ExportProps) {
+export function ExportMenu({ uid, name, records, className }: ExportProps) {
   const [open, setOpen] = useState(false)
   const store = useWishStore.getState
   const run = async () => {
@@ -206,7 +221,11 @@ export function ExportMenu({ uid, name, records }: ExportProps) {
   }
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
-      <Button variant="primary" className="gap-1.5" aria-haspopup="menu">
+      <Button
+        variant={className ? "secondary" : "primary"}
+        className={className ?? "gap-1.5"}
+        aria-haspopup="menu"
+      >
         {t.exportButton}
         <ChevronDown aria-hidden className="size-3.5" />
       </Button>

@@ -15,7 +15,8 @@ export type WishImport = {
   added: number
   known: number
   unknownItems: number
-  skipped: number
+  otherBanners: number
+  unreadable: number
   gap: boolean
 }
 export type WishProgress = {
@@ -75,7 +76,8 @@ function parseImports(value: unknown): WishImport[] {
       isNumber(item.added) &&
       isNumber(item.known) &&
       isNumber(item.unknownItems) &&
-      isNumber(item.skipped) &&
+      isNumber(item.otherBanners) &&
+      isNumber(item.unreadable) &&
       typeof item.gap === "boolean"
     ) {
       return {
@@ -83,7 +85,8 @@ function parseImports(value: unknown): WishImport[] {
         added: item.added,
         known: item.known,
         unknownItems: item.unknownItems,
-        skipped: item.skipped,
+        otherBanners: item.otherBanners,
+        unreadable: item.unreadable,
         gap: item.gap,
       }
     }
@@ -172,6 +175,30 @@ export async function exportWishFile(
 
 export async function revealFile(path: string) {
   await call("reveal_file", { path })
+}
+
+/** What asking for the wish history to be read again came to. */
+export type WishRefresh = "reading" | "noKey" | "off"
+
+/** Reads the wish history with the key held; every page with `all`. */
+export async function refreshWishes(all: boolean): Promise<WishRefresh> {
+  const value = await call("refresh_wishes", { all })
+  if (value === "reading" || value === "noKey" || value === "off") return value
+  throw protocolError("wish refresh")
+}
+
+/** Reads the wish history with the key of a link from elsewhere; false when it has none. */
+export async function readWishLink(url: string): Promise<boolean> {
+  const value = await call("read_wish_link", { url })
+  if (typeof value === "boolean") return value
+  throw protocolError("wish link")
+}
+
+/** The wish history link of the key held, to copy; null without one. */
+export async function wishLink(): Promise<string | null> {
+  const value = await call("wish_link")
+  if (value === null || typeof value === "string") return value
+  throw protocolError("wish link")
 }
 
 export async function openUigf() {

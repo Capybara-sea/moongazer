@@ -315,6 +315,29 @@ impl Core {
                 }
                 Reply::new("ok", Value::Null)
             }
+            Command::DesktopCaptureMethod { method } => {
+                if let Err(error) = self
+                    .host
+                    .db()
+                    .set_setting("sync.captureMethod", &json!(method).to_string())
+                {
+                    tracing::warn!(%error, "could not save capture method");
+                    return Reply::code("storage_error");
+                }
+                self.live.set_method(method);
+                Reply::new("ok", Value::Null)
+            }
+            Command::DesktopNpcapInstalled => {
+                self.live.npcap_installed();
+                Reply::new("ok", Value::Null)
+            }
+            Command::DesktopWishRefresh { all } => {
+                Reply::new("ok", json!(self.live.refresh_wishes(all)))
+            }
+            Command::DesktopWishLink { url } => {
+                Reply::new("ok", json!(self.live.read_wish_link(url)))
+            }
+            Command::DesktopWishCopyLink => Reply::new("ok", json!(self.live.wish_link())),
             Command::DesktopCaptureStop => {
                 self.live.stop();
                 Reply::new("ok", Value::Null)

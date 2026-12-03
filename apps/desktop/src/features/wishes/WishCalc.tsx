@@ -7,6 +7,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
+import { Switch } from "@/components/Switch"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { lookup } from "@/domain/names"
@@ -57,7 +58,11 @@ export function WishCalc({ pools, account, fate }: Props) {
     },
     weapon: { pity: weapon?.pity ?? 0, guaranteed: weapon?.guaranteed ?? false, fate },
   }
-  const [edited, setEdited] = useState<typeof recorded | null>(null)
+  // Edits hold only while the records stay as they were: new wishes read in
+  // change the pity, and kept edits would hide that for good.
+  const base = JSON.stringify(recorded)
+  const [edits, setEdits] = useState<{ base: string; state: typeof recorded } | null>(null)
+  const edited = edits?.base === base ? edits.state : null
   const state = edited ?? recorded
 
   const budget = useMemo(() => wishBudget(account, Date.now()), [account])
@@ -65,8 +70,9 @@ export function WishCalc({ pools, account, fate }: Props) {
   const perWish = refundPerWish(budget.fourStars > 0 ? budget.maxed / budget.fourStars : 0)
   const have = parts.total
   const raw = have + extra
-  const total = refund ? Math.floor(raw / (1 - perWish.fates)) : raw
-  const returned = total - raw
+  // Shown on the refund's row whether it is counted or not.
+  const returned = Math.floor(raw / (1 - perWish.fates)) - raw
+  const total = refund ? raw + returned : raw
 
   const copies = { characters: 0, weapons: 0 }
   for (const target of targets) copies[target.kind] += copiesFor(target, account)
@@ -90,7 +96,8 @@ export function WishCalc({ pools, account, fate }: Props) {
     chance: chanceWithin(characters, chars, weapons, weaps, total),
     mean: Math.round(meanWishes(characters, chars, weapons, weaps)),
   })
-  const edit = (change: (s: typeof recorded) => typeof recorded) => setEdited(change(state))
+  const edit = (change: (s: typeof recorded) => typeof recorded) =>
+    setEdits({ base, state: change(state) })
 
   const resources: { key: string; have: number; side: ReactNode; dim?: boolean }[] = [
     { key: "IntertwinedFate", have: budget.fates, side: t.pulls(parts.fates) },
@@ -234,7 +241,7 @@ export function WishCalc({ pools, account, fate }: Props) {
                 <button
                   type="button"
                   aria-label={t.pityReset}
-                  onClick={() => setEdited(null)}
+                  onClick={() => setEdits(null)}
                   className="flex size-7 cursor-pointer items-center justify-center rounded-[6px] text-muted hover:bg-default/60"
                 >
                   <RotateCcw aria-hidden size={14} />
@@ -285,21 +292,13 @@ export function WishCalc({ pools, account, fate }: Props) {
 
 type CountProps = { on: boolean; label: string; wishes: number; onToggle: () => void }
 
-/** Whether a source of wishes is counted: "Counted +N" when on, "Count" when off. */
+/** Whether a source of wishes is counted: its wishes, as the other rows, and a switch. */
 function CountButton({ on, label, wishes, onToggle }: CountProps) {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={label}
-      onClick={onToggle}
-      className={cn(
-        "h-6 cursor-pointer rounded-full border px-2.5 text-[11px]",
-        on ? "border-accent bg-(--accent-soft)" : "border-border",
-      )}
-    >
-      {on ? t.counted(wishes) : t.count}
-    </button>
+    <span className="flex items-center gap-2.5">
+      <span className="text-[12px] text-muted tabular">{t.pulls(wishes)}</span>
+      <Switch checked={on} label={label} onChange={onToggle} />
+    </span>
   )
 }
 

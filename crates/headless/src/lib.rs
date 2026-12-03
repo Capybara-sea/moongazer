@@ -13,5 +13,5 @@ mod win;
 
 pub use capture::helper::run_if_asked as run_capture_helper;
 pub use capture::service::Phase as CapturePhase;
-pub use capture::{ItemIds, game_running};
+pub use capture::{ItemIds, npcap_installed};
 pub use moongazer_ipc::{api, client, pipe};

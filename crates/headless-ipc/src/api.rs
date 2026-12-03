@@ -55,6 +55,16 @@ impl ArtifactQuery {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CaptureMethod {
+    #[default]
+    Auto,
+    Pktmon,
+    Compatible,
+    Npcap,
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum Command {
@@ -94,6 +104,17 @@ pub enum Command {
         wish_auto_read: bool,
     },
     DesktopCaptureStop,
+    DesktopCaptureMethod {
+        method: CaptureMethod,
+    },
+    DesktopNpcapInstalled,
+    DesktopWishRefresh {
+        all: bool,
+    },
+    DesktopWishLink {
+        url: String,
+    },
+    DesktopWishCopyLink,
     DesktopCaptureSave,
     DesktopWishAutoRead {
         on: bool,

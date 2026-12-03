@@ -41,6 +41,7 @@ const PROBLEM_KINDS = [
   "packOutdated",
   "switchedToCompatible",
   "updateFailed",
+  "npcapMissing",
 ] as const
 export type CaptureProblem =
   | { kind: (typeof PROBLEM_KINDS)[number] }
@@ -86,7 +87,16 @@ export type Batch = { at: number; changes: Changed[] }
 /** A stored batch of a session, by its id. */
 export type TimelineBatch = Batch & { id: number }
 /** `grant`: the sync helper starts without the elevation prompt once allowed. */
-export type SyncSettings = { autoStart: boolean; wishAutoRead: boolean; grant: boolean }
+const CAPTURE_METHODS = ["auto", "pktmon", "compatible", "npcap"] as const
+/** How the sync helper captures; `auto` moves on its own when a PC needs it. */
+export type CaptureMethod = (typeof CAPTURE_METHODS)[number]
+export type SyncSettings = {
+  autoStart: boolean
+  wishAutoRead: boolean
+  grant: boolean
+  captureMethod: CaptureMethod
+  npcapInstalled: boolean
+}
 
 function parseProblem(value: unknown): CaptureProblem | null {
   if (value === null) return null
@@ -181,9 +191,17 @@ export function parseSyncSettings(value: unknown): SyncSettings {
     isRecord(value) &&
     typeof value.autoStart === "boolean" &&
     typeof value.wishAutoRead === "boolean" &&
-    typeof value.grant === "boolean"
+    typeof value.grant === "boolean" &&
+    isOneOf(CAPTURE_METHODS, value.captureMethod) &&
+    typeof value.npcapInstalled === "boolean"
   ) {
-    return { autoStart: value.autoStart, wishAutoRead: value.wishAutoRead, grant: value.grant }
+    return {
+      autoStart: value.autoStart,
+      wishAutoRead: value.wishAutoRead,
+      grant: value.grant,
+      captureMethod: value.captureMethod,
+      npcapInstalled: value.npcapInstalled,
+    }
   }
   throw protocolError("sync settings")
 }
@@ -260,6 +278,39 @@ export async function getSyncSettings() {
 
 export async function setSyncAutoStart(on: boolean) {
   await call("set_sync_auto_start", { on })
+}
+
+/** A running sync moves to it at once, asking for the login again. */
+export async function setCaptureMethod(method: CaptureMethod) {
+  await call("set_capture_method", { method })
+}
+
+/**
+ * Downloads Npcap's installer from npcap.com and opens it; resolves once it
+ * closed with Npcap installed. "npcap-install" events say which step it is on.
+ */
+export async function installNpcap() {
+  await call("install_npcap")
+}
+
+/** npcap.com's download page; its address is fixed on the Rust side. */
+export async function openNpcapPage() {
+  await call("open_npcap_page")
+}
+
+export async function checkNpcap(): Promise<boolean> {
+  const installed = await call("check_npcap")
+  if (typeof installed !== "boolean") throw protocolError("check_npcap")
+  return installed
+}
+
+const NPCAP_STEPS = ["downloading", "installing"] as const
+export type NpcapStep = (typeof NPCAP_STEPS)[number]
+
+export function onNpcapInstall(handler: (step: NpcapStep) => void): Promise<UnlistenFn> {
+  return listen<unknown>("npcap-install", event => {
+    if (isOneOf(NPCAP_STEPS, event.payload)) handler(event.payload)
+  })
 }
 
 /** Reading the wish history when the game's history opens. */

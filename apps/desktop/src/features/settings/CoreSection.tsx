@@ -14,6 +14,7 @@ import {
 } from "@/lib/backend/core"
 import { toBackendError } from "@/lib/backend/shared"
 import { ROW_BUTTON, Row, Section } from "./parts"
+import { CaptureMethodRows } from "./CaptureMethod"
 import { AutoStartRow, GrantRow } from "./rows"
 
 export function CoreSection() {
@@ -100,6 +101,7 @@ export function CoreSection() {
       <CoreSyncControl className="border-(--separator) border-t py-3.5" />
       <AutoStartRow />
       <GrantRow />
+      <CaptureMethodRows />
     </Section>
   )
 }

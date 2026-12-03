@@ -389,7 +389,7 @@ fn bundled(app: &AppHandle) -> io::Result<Option<PathBuf>> {
         "game_data.gz",
         "commission-cities.json",
         "commission-rewards.json",
-        "item-names-chs.json",
+        "item-names.json",
     ) {
         install(&pack.join(name), contents)?;
     }

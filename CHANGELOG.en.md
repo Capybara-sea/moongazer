@@ -8,6 +8,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-03
+
+### Changed
+
+- Wish records: before any records are there, the page also offers Update records.
+
+## [0.5.5] - 2026-12-03
+
+### Added
+
+- Wish records: the menu of "Update records" can update all records to fill in gaps, read with a
+  wish history link from another tool, or copy the link for other tools.
+
+### Changed
+
+- The wish history is no longer read by itself: open it in the game once, then click Update records
+  on Moongazer's wishes page; click it again any time later in the same login (within 24 hours).
+- With glass on, the shade behind dialogs is lighter, so their glass shows.
+- Importing and exporting wish records moved into the wishes page's settings button, and the Wishes
+  section of Settings.
+
+### Fixed
+
+- Wish forecast: after the pity was edited by hand, newly read wish records now update it instead
+  of the edited values staying.
+- With an outdated WebView2 Runtime, the window is no longer blank: the app says so at start and
+  can download and install the latest one.
+
+## [0.5.4] - 2026-12-02
+
+### Added
+
+- Travelers' Tales: a "How it works" note on how anecdotes refresh and how many Stamps there
+  are.
+- Overview to-do: hovering a task's name says what it is (such as Paimon's Bargains).
+
+### Changed
+
+- The wishes page drops its account picker and follows the account picked at the lower left.
+- Wish predictions: Genesis Crystals and the wish refund are counted in with a switch.
+- Icon prefetch downloads 8 at a time and no longer slows down while the game runs.
+- The planner drops its account picker and follows the account picked at the lower left.
+- Wishes: older UIGF files that name items without IDs are also read in Traditional Chinese,
+  Japanese and Korean; skipped records now say whether they were other banners or unreadable;
+  exports are UIGF v4.2.
+
+### Fixed
+
+- Wishes: a UIGF v4 file without a time zone is read in its server's time zone by UID (it
+  was always UTC+8).
+
+## [0.5.3] - 2026-12-02
+
+### Added
+
+- Npcap as a way to read for auto sync. If sync still fails, try switching to Npcap in
+  Settings → Auto sync → Reading method.
+
+### Fixed
+
+- Auto sync now links Teyvat.me Capture v1.18.8 (its new chest data is for uploads only;
+  Moongazer does not keep it).
+
 ## [0.5.2] - 2026-12-02
 
 ### Changed
@@ -400,7 +463,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...HEAD
+[0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
+[0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
+[0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4
+[0.5.3]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0

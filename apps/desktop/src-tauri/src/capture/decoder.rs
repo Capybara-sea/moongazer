@@ -430,10 +430,13 @@ impl Decoder {
             return Ok(None);
         }
         // Upstream's live_export, but the keyed form only when asked: it
-        // writes out and parses the whole export once more.
-        let (mut good, report) = self
-            .player_data
-            .export_at(&ExportSettings::for_tracker(), now_ms);
+        // writes out and parses the whole export once more. Without
+        // `gi_chests` (upstream 1.18.8): tracker uploads only, never saved.
+        let settings = ExportSettings {
+            chests: false,
+            ..ExportSettings::for_tracker()
+        };
+        let (mut good, report) = self.player_data.export_at(&settings, now_ms);
         self.player_data.sharing().strip(&mut good);
         let keyed = keyed.then(|| self.player_data.keyed(&good));
         let left_out = (!report.is_empty()).then(|| report.summary());
@@ -549,7 +552,7 @@ pub(super) mod tests {
             data_id: String::new(),
             commission_cities: HashMap::new(),
             commission_rewards: Vec::new(),
-            item_names_chs: Default::default(),
+            item_names: Vec::new(),
         })
     }
 

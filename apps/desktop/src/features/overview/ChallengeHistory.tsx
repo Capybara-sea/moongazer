@@ -15,7 +15,7 @@ import {
   CHALLENGE_KINDS,
   type ChallengeKind,
   getChallengeHistory,
-  getHutaoUids,
+  getChallengeHistoryUids,
 } from "@/lib/backend/hutao"
 import { isRecord } from "@/lib/backend/shared"
 import { formatDateTime, formatNumber } from "@/lib/format"
@@ -66,7 +66,7 @@ function HistoryContents({ currentUid }: { currentUid: number | null }) {
   const [kind, setKind] = useState<ChallengeKind>("abyss")
   useEffect(() => {
     let active = true
-    void getHutaoUids("challenges").then(
+    void getChallengeHistoryUids().then(
       uids => {
         if (active) setAccounts(uids)
       },

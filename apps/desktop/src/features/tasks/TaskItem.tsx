@@ -49,7 +49,9 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging }: Prop
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className={cn("flex min-w-0 flex-1 flex-col", FADE, row.done && "opacity-45")}>
           <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
-            <span className="break-words">{name}</span>
+            <Tip content={rowTip(row)} className="break-words">
+              {name}
+            </Tip>
             {row.kind === "event" && row.tag && (
               <span className={CHIP}>{t.eventTags[row.tag]}</span>
             )}
@@ -74,6 +76,13 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging }: Prop
       </div>
     </li>
   )
+}
+
+/** What a task is, on hover over its name: a standing task's own line, an event's group's. */
+function rowTip(row: TaskRow) {
+  if (row.kind === "standing") return t.standingTips[row.task]
+  if (row.kind === "event") return t.groupTips[row.group]
+  return undefined
 }
 
 type MarkProps = { row: TaskRow; name: string; editable: boolean; onToggle: () => void }

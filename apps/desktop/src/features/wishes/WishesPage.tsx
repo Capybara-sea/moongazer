@@ -2,22 +2,14 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useEffect, useMemo, useState } from "react"
-import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { Segmented } from "@/components/Segmented"
 import { summarizeAll } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDate, formatDateTime, maskUid } from "@/lib/format"
+import { formatDate, formatDateTime } from "@/lib/format"
 import { navigate, useRoute } from "@/lib/route"
-import {
-  accountName,
-  useAccountOf,
-  useAccountStore,
-  useCurrentAccount,
-  useUidLabel,
-} from "@/stores/accountStore"
-import { useAppearanceStore } from "@/stores/appearanceStore"
+import { useCurrentAccount } from "@/stores/accountStore"
 import { useWishStore } from "@/stores/wishStore"
 import { BannersView } from "./BannersView"
 import { EmptyWishes } from "./EmptyWishes"
@@ -25,6 +17,7 @@ import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
 import { NoticeBar, RecordsView } from "./RecordsView"
 import { WishCalc } from "./WishCalc"
+import { useWishAccount } from "./wishAccount"
 
 const t = text.wishes
 const VIEWS = ["records", "predict", "banners", "history"] as const
@@ -47,15 +40,7 @@ export function WishesPage() {
     setView(isView(param) ? param : "records")
   }
   const current = useCurrentAccount()
-  const currentUid = current.snapshot?.uid ?? null
-  const masked = useAppearanceStore(s => s.maskUid)
-  const uidLabel = useUidLabel(masked)
-  const wishUids = useWishStore(s => s.wishUids)
-  const pickedUid = useWishStore(s => s.pickedUid)
-  const uid = pickedUid ?? currentUid ?? wishUids[0] ?? null
-  const { group, snapshot, account } = useAccountOf(uid)
-  const knownName = useAccountStore(s => group && accountName(s.accounts, s.names, group.token))
-  const name = knownName ?? (uid === null ? undefined : `UID ${masked ? maskUid(uid) : uid}`)
+  const { uid, name, snapshot, account } = useWishAccount()
   const records = useWishStore(s => s.records)
   const status = useWishStore(s => s.status)
   const storeUid = useWishStore(s => s.uid)
@@ -84,9 +69,6 @@ export function WishesPage() {
         : t[view].subtitle
   const hasRecords = ready && records.length > 0
   const hasUnknownRanks = ready && records.some(record => record.rank === 0)
-  const options = wishUids.map(value => ({ value: String(value), label: uidLabel(value) }))
-  if (currentUid !== null) options.unshift({ value: "follow", label: text.hutao.followAccount })
-  const value = pickedUid ?? (currentUid === null ? uid : null)
 
   return (
     // The history's table takes the height left in the window and scrolls on its own.
@@ -110,17 +92,6 @@ export function WishesPage() {
           onPick={v => navigate("wishes", v === "records" ? undefined : v)}
         />
       </header>
-      {options.length > 1 && (
-        <LabeledSelect
-          label={text.hutao.wishAccount}
-          value={value === null ? "follow" : String(value)}
-          options={options}
-          onChange={choice =>
-            useWishStore.getState().pickUid(choice === "follow" ? null : Number(choice))
-          }
-          className="self-start"
-        />
-      )}
       {uid === null && <Notice title={current.snapshot ? t.noUid : t.noAccount} />}
       {hasUnknownRanks && (view === "records" || view === "predict") && (
         <Notice title={text.hutao.rankWarning} />

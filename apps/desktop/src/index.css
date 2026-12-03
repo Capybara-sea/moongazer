@@ -655,6 +655,11 @@ button#decorum-tb-close:hover {
 :root:not([data-glass="off"]) .alert-dialog__dialog {
   backdrop-filter: blur(18px) saturate(150%);
 }
+/* A light scrim with glass on: HeroUI's 60% black left the glass nothing but
+   black to show through, so a dialog looked solid. */
+:root:not([data-glass="off"]) .alert-dialog__backdrop {
+  background-color: rgb(0 0 0 / 0.2);
+}
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-glass="off"]):not([data-reduce-motion="true"]) {
     .alert-dialog__backdrop[data-entering="true"] {

@@ -21,7 +21,7 @@ import { useWishStore } from "@/stores/wishStore"
 import { CoreSection } from "./CoreSection"
 import { HutaoImportRow } from "./HutaoImport"
 import { ROW_BUTTON, Row, Section, Segments } from "./parts"
-import { CloseWindowRow, IconPrefetchRow, LanguageRow, NotifyRow, WishAutoReadRow } from "./rows"
+import { CloseWindowRow, IconPrefetchRow, LanguageRow, NotifyRow, WishAutoReadRow, WishFilesRow } from "./rows"
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: text.theme.system },
@@ -56,6 +56,7 @@ function WishSection() {
   return (
     <Section title={t.settings.title}>
       <WishAutoReadRow />
+      <WishFilesRow />
       <Row title={t.display.hideEmpty} hint={t.settings.hideEmptyHint}>
         <Switch checked={hideEmpty} label={t.display.hideEmpty} onChange={store().setHideEmpty} />
       </Row>

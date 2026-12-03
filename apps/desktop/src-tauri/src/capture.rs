@@ -5,6 +5,7 @@
 //! capture service lives in the Core executable.
 
 pub use moongazer_headless::ItemIds;
+pub mod npcap;
 use std::sync::OnceLock;
 
 pub fn item_ids() -> Option<&'static ItemIds> {
@@ -13,8 +14,9 @@ pub fn item_ids() -> Option<&'static ItemIds> {
         let pack = pack::Pack::built_in().ok()?;
         Some(ItemIds::from_data(
             &pack.game_data,
-            &pack.item_names_chs.characters,
-            &pack.item_names_chs.weapons,
+            pack.item_names
+                .iter()
+                .map(|names| (&names.characters, &names.weapons)),
         ))
     })
     .as_ref()

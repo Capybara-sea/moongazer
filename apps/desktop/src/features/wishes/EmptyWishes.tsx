@@ -6,6 +6,7 @@ import { Switch } from "@/components/Switch"
 import { text } from "@/i18n"
 import { useWishStore } from "@/stores/wishStore"
 import { ImportButton } from "./ImportExport"
+import { ReadMenu } from "./ReadMenu"
 
 const t = text.wishes
 
@@ -32,6 +33,9 @@ export function EmptyWishes({ uid }: { uid: number }) {
             />
           </div>
           <p className="text-[12px] text-muted leading-[1.6]">{t.empty.autoNote}</p>
+          <span className="mt-auto self-start">
+            <ReadMenu uid={uid} />
+          </span>
         </Panel>
         <Panel>
           <h2 className="font-semibold text-[15px]">{t.empty.importTitle}</h2>

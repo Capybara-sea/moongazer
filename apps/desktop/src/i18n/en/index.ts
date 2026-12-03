@@ -759,6 +759,8 @@ export const en: Text = {
       switchedToCompatible:
         "The sync helper switched to another way of reading, so this login was not read. Return to the title screen and enter again.",
       updateFailed: "The update failed to install and auto sync stopped. You can turn it on again.",
+      npcapMissing:
+        "The reading method is Npcap, but Npcap is not installed. Install it in Settings, or pick another method.",
     },
     leftOut: {
       characters: (n: number) => `${n} ${plural(n, "character", "characters")}`,
@@ -854,6 +856,37 @@ export const en: Text = {
     grantSyncOn: "Stop auto sync first.",
     grantDeclined: "No administrator permission; the task was not deleted.",
     grantFailed: "Failed to delete the task",
+    captureMethod: "Reading method",
+    captureMethods: { auto: "Auto", pktmon: "pktmon", compatible: "Compatible", npcap: "Npcap" },
+    captureMethodHints: {
+      auto: "Uses Windows' own pktmon, and switches to compatible mode when reading has problems.",
+      pktmon: "Uses only Windows' own pktmon, without switching.",
+      compatible:
+        "Reads IPv4 data from the network adapters directly, without pktmon. For PCs where pktmon misses data.",
+      npcap:
+        "Reads through Npcap, which is installed separately. For PCs with an accelerator or VPN on, or where the other methods have problems.",
+    },
+    captureMethodNote: " After switching, return to the title screen and enter the game again.",
+    npcap: "Npcap",
+    npcapHint:
+      "A free packet capture driver from Nmap. Its license has you install it yourself: Moongazer downloads the official installer from npcap.com and checks its signature, and you click Next through it.",
+    npcapInstalled: "Installed.",
+    npcapMissing: "Not installed.",
+    npcapInstall: "Download and install",
+    npcapManual:
+      "If the download is slow or fails, download and install it yourself from npcap.com (the Npcap installer under Downloads); this shows Installed once it is.",
+    npcapOpenPage: "Open npcap.com",
+    npcapSteps: {
+      downloading: "Downloading the installer from npcap.com…",
+      installing: "Finish the installation in the installer that opened.",
+    },
+    npcapErrors: {
+      download: "Download failed",
+      unsigned: "The downloaded file's signature did not match; it was deleted.",
+      declined: "No administrator permission; nothing was installed.",
+      failed: "Could not open the installer",
+      notInstalled: "The installer closed without installing Npcap.",
+    },
     status: "Connection status",
     statusHint: "You can also open it by clicking the account at the bottom left of the side menu.",
     view: "View",

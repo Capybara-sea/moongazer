@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Check, LoaderCircle, X } from "lucide-react"
+import { Check, CircleHelp, LoaderCircle, X } from "lucide-react"
 import { useState } from "react"
+import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { type PoolKey, type PoolSummary, poolOf, type Tag, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
@@ -13,10 +14,10 @@ import { formatDateTime, maskUid } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useWishStore, type WishNotice } from "@/stores/wishStore"
 import { FullRecords } from "./FullRecords"
-import { ExportMenu, ImportButton } from "./ImportExport"
 import { fateOf, LUCK_TONES, poolHidden, TAG_TONES } from "./items"
 import { PoolDisplay } from "./PoolDisplay"
 import { PoolRow } from "./PoolRow"
+import { ReadMenu } from "./ReadMenu"
 
 const t = text.wishes
 const TAGS: Tag[] = ["won", "guaranteed", "lost", "radiance"]
@@ -43,9 +44,8 @@ export function RecordsView({ uid, name, records, pools, snapshot, account }: Pr
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">{snapshot && <AutoReadLine uid={uid} />}</div>
         <div className="flex flex-none items-center gap-2">
-          <PoolDisplay pools={pools} />
-          <ImportButton uid={uid} />
-          <ExportMenu uid={uid} name={name} records={records} />
+          <PoolDisplay pools={pools} uid={uid} name={name} records={records} />
+          <ReadMenu uid={uid} />
         </div>
       </div>
       <NoticeBar uid={uid} />
@@ -123,12 +123,10 @@ function AutoReadLine({ uid }: { uid: number }) {
             <span aria-hidden className="size-1.5 rounded-full bg-current" />
             {t.autoRead.on}
           </span>
-          <span>
-            {[
-              t.autoRead.hint,
-              ...(readAt === null ? [] : [t.autoRead.last(formatDateTime(readAt))]),
-            ].join(" · ")}
-          </span>
+          <Tip content={t.autoRead.hint} className="flex items-center" tabIndex={0}>
+            <CircleHelp aria-label={t.autoRead.hint} size={13} className="text-muted" />
+          </Tip>
+          {readAt !== null && <span>{t.autoRead.last(formatDateTime(readAt))}</span>}
         </>
       ) : (
         <span>{t.autoRead.off}</span>
@@ -218,9 +216,11 @@ function noticeLines(notice: WishNotice, uid: number): string[] {
         else lines.push(t.notice.importedOther(maskUid(result.uid), result.added))
       }
       const unknown = notice.results.reduce((sum, r) => sum + r.unknownItems, 0)
-      const skipped = notice.results.reduce((sum, r) => sum + r.skipped, 0)
+      const otherBanners = notice.results.reduce((sum, r) => sum + r.otherBanners, 0)
+      const unreadable = notice.results.reduce((sum, r) => sum + r.unreadable, 0)
       if (unknown > 0) lines.push(t.notice.unknownItems(unknown))
-      if (skipped > 0) lines.push(t.notice.skipped(skipped))
+      if (otherBanners > 0) lines.push(t.notice.otherBanners(otherBanners))
+      if (unreadable > 0) lines.push(t.notice.unreadable(unreadable))
       if (notice.results.some(r => r.gap)) lines.push(t.notice.gap)
       if (notice.misfiled > 0) lines.push(t.notice.misfiled(notice.misfiled))
       return lines

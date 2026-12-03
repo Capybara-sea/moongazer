@@ -38,7 +38,7 @@ mod wishes;
 #[path = "../../../apps/desktop/src-tauri/src/capture/worker.rs"]
 mod worker;
 
-pub use service::game_running;
+pub use backend::npcap_installed;
 pub use wishes::ItemIds;
 
 use std::fs;
@@ -72,14 +72,20 @@ pub(crate) fn pack(dir: &Path) -> anyhow::Result<Pack> {
     let game_data = fs::read(dir.join("game_data.gz"))?;
     let cities = fs::read(dir.join("commission-cities.json"))?;
     let rewards = fs::read(dir.join("commission-rewards.json"))?;
-    let names = fs::read(dir.join("item-names-chs.json"))?;
+    let names = fs::read(dir.join("item-names.json")).or_else(|err| {
+        if err.kind() != std::io::ErrorKind::NotFound {
+            return Err(err);
+        }
+        let legacy = fs::read(dir.join("item-names-chs.json"))?;
+        Ok([b"[".as_slice(), &legacy, b"]"].concat())
+    })?;
     Pack::read(&Files {
         manifest: &manifest,
         keys: &keys,
         game_data: &game_data,
         commission_cities: &cities,
         commission_rewards: &rewards,
-        item_names_chs: &names,
+        item_names: &names,
     })
 }
 
@@ -120,6 +126,7 @@ pub fn run(
             compatible,
             narrow: false,
             etw: false,
+            npcap: false,
         })
         .map_err(|_| "helper_unavailable")?;
         let mut settle = Settle::default();

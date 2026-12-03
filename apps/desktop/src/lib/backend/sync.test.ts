@@ -107,11 +107,13 @@ describe("auto sync responses", () => {
   })
 
   it("reads the sync settings", () => {
-    expect(parseSyncSettings({ autoStart: false, wishAutoRead: true, grant: true })).toEqual({
-      autoStart: false,
-      wishAutoRead: true,
-      grant: true,
-    })
+    const settings = { autoStart: false, wishAutoRead: true, grant: true }
+    expect(
+      parseSyncSettings({ ...settings, captureMethod: "npcap", npcapInstalled: false }),
+    ).toEqual({ ...settings, captureMethod: "npcap", npcapInstalled: false })
+    expect(() =>
+      parseSyncSettings({ ...settings, captureMethod: "pcap", npcapInstalled: false }),
+    ).toThrow(BackendError)
     expect(() => parseSyncSettings({ autoStart: "yes" })).toThrow(BackendError)
     expect(() => parseSyncSettings({ autoStart: false, wishAutoRead: true })).toThrow(BackendError)
   })

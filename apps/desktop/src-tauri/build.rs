@@ -66,7 +66,7 @@ fn capture_pack() {
         "game_data.gz",
         "commission-cities.json",
         "commission-rewards.json",
-        "item-names-chs.json",
+        "item-names.json",
     ]
     .iter()
     .all(|file| dir.join(file).is_file())

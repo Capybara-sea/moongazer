@@ -36,7 +36,9 @@ export function loginSettled(before: CaptureStatus | null, after: CaptureStatus)
 
 /** The helper's state; each retry starts it again, which still counts as retrying. */
 function helperOf(status: CaptureStatus): CaptureStatus["helper"] {
-  const again = status.helper === "starting" && status.problem?.kind === "captureFailed"
+  const kind = status.problem?.kind
+  const again =
+    status.helper === "starting" && (kind === "captureFailed" || kind === "npcapMissing")
   return again ? "retrying" : status.helper
 }
 
@@ -48,6 +50,7 @@ function cause(status: CaptureStatus) {
     case "decoderStopped":
       return t.causes.decoderStopped
     case "captureFailed":
+    case "npcapMissing":
       return t.causes.captureFailed
     default:
       return t.causes.silent

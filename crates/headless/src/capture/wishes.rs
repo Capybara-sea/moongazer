@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Reading the wish history while auto sync runs, when the user turned it on
-//! (off by default). Opening the game's wish history hands the game a key,
-//! with which the app reads the history from the game's own API: each banner
-//! from the newest record back to the first one already stored.
+//! Reading the wish history, when the user asks. With reading turned on
+//! (off by default), opening the game's wish history while auto sync runs
+//! hands the app the game's key; a wish history link pasted in does too. The
+//! app then reads the history from the game's own API: each banner from the
+//! newest record back to the first one already stored, or all of it.
 //!
 //! The key is kept in memory only: never logged, never written, and sent
 //! nowhere but the game's API. Upstream's hub tells the wish key from the
@@ -13,8 +14,8 @@
 
 use std::collections::HashMap;
 use std::ops::Range;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -24,7 +25,7 @@ use teyvatme_core::wish::api::{
     ApiRecord, FetchError, HttpError, HttpGet, HttpReply, LogClient, Pacing, Sleeper,
 };
 use teyvatme_core::wish::hub::{HubReceivers, Trigger, WishEvent, WishHub};
-use teyvatme_core::wish::link::{PAGE_SIZE, WishKey};
+use teyvatme_core::wish::link::{LinkParts, PAGE_SIZE, WishKey};
 use teyvatme_core::wish::sync::Schedule;
 
 use super::pack::Pack;
@@ -48,11 +49,12 @@ const CHARACTER_IDS: Range<u32> = 10_000_000..11_000_000;
 const CHARACTER_CHS: &str = "\u{89d2}\u{8272}";
 const WEAPON_CHS: &str = "\u{6b66}\u{5668}";
 
-/// Item ids by English or Chinese name. The API sends its records without an
-/// item id, the Chinese servers' too, and in English: upstream's link asks
-/// for `lang=en`, and upstream fills its own files' ids from its game data
-/// the same way. Files from Chinese tools name items in Chinese, often
-/// without an id. Names match exactly.
+/// Item ids by name, in English, Chinese (Simplified and Traditional),
+/// Japanese or Korean. The API sends its records without an item id, the
+/// Chinese servers' too, and in English: upstream's link asks for
+/// `lang=en`, and upstream fills its own files' ids from its game data the
+/// same way. Files from older tools name items in the player's language,
+/// often without an id. Names match exactly.
 pub struct ItemIds {
     characters: HashMap<String, u32>,
     weapons: HashMap<String, u32>,
@@ -62,22 +64,27 @@ impl ItemIds {
     pub(crate) fn from_pack(pack: &Pack) -> Self {
         Self::from_data(
             &pack.game_data,
-            &pack.item_names_chs.characters,
-            &pack.item_names_chs.weapons,
+            pack.item_names
+                .iter()
+                .map(|names| (&names.characters, &names.weapons)),
         )
     }
 
-    pub fn from_data(
+    pub fn from_data<'a>(
         game_data: &teyvatme_game_data::AnimeGameData,
-        characters: &HashMap<u32, String>,
-        weapons: &HashMap<u32, String>,
+        names: impl IntoIterator<Item = (&'a HashMap<u32, String>, &'a HashMap<u32, String>)>,
     ) -> Self {
+        let names: Vec<_> = names.into_iter().collect();
         fn pairs(names: &HashMap<u32, String>) -> impl Iterator<Item = (u32, &str)> {
             names.iter().map(|(id, name)| (*id, name.as_str()))
         }
         Self::new(
-            game_data.characters().chain(pairs(characters)),
-            game_data.weapons().chain(pairs(weapons)),
+            game_data
+                .characters()
+                .chain(names.iter().flat_map(|(items, _)| pairs(items))),
+            game_data
+                .weapons()
+                .chain(names.iter().flat_map(|(_, items)| pairs(items))),
         )
     }
 
@@ -106,12 +113,16 @@ impl ItemIds {
         }
     }
 
-    /// The id of the item a record names, by its `item_type`.
+    /// The id of the item a record names, by its `item_type`; an item type
+    /// in another language takes the name only when just one kind has it.
     pub fn id(&self, item_type: &str, name: &str) -> Option<u32> {
         match item_type {
             "Character" | CHARACTER_CHS => self.characters.get(name),
             "Weapon" | WEAPON_CHS => self.weapons.get(name),
-            _ => None,
+            _ => match (self.characters.get(name), self.weapons.get(name)) {
+                (Some(id), None) | (None, Some(id)) => Some(id),
+                _ => None,
+            },
         }
         .copied()
     }
@@ -134,6 +145,12 @@ pub struct Reader {
     on: bool,
     /// A read is running on its thread.
     busy: Arc<AtomicBool>,
+    /// The next read goes through every page, not only to the records stored.
+    all: bool,
+    /// The key of a link pasted in, kept apart from the game's: a game login
+    /// neither drops it nor stops its read, and its account comes from its
+    /// own records.
+    link: Arc<Mutex<Option<WishKey>>>,
 }
 
 #[derive(Clone, Serialize)]
@@ -151,6 +168,18 @@ struct BannerProgress {
     banner: Banner,
     added: usize,
     done: bool,
+}
+
+/// What asking for a read again came to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Refresh {
+    /// Every banner is read now, or once the last read is a minute old.
+    Reading,
+    /// No key from the game's history this login nor a link, or it expired.
+    NoKey,
+    /// Reading the wish history is turned off, and no link was given.
+    Off,
 }
 
 #[derive(Clone, Serialize)]
@@ -174,6 +203,8 @@ impl Reader {
             items: None,
             on,
             busy: Arc::default(),
+            all: false,
+            link: Arc::default(),
         }
     }
 
@@ -194,6 +225,57 @@ impl Reader {
         }
     }
 
+    /// Reads every banner, on the user's asking, with the key the game's
+    /// history handed over this login or a link gave; `all` goes through
+    /// every page, filling in records missing between those stored.
+    pub fn refresh(&mut self, all: bool) -> Refresh {
+        let now = Instant::now();
+        if self.fresh_key(now).is_none() {
+            return if self.on {
+                Refresh::NoKey
+            } else {
+                Refresh::Off
+            };
+        }
+        self.all |= all;
+        self.schedule.on_new_key(now);
+        Refresh::Reading
+    }
+
+    /// Takes the key of a wish history link from elsewhere (another tool, a
+    /// browser) and reads with it; false when `url` has no key or no server
+    /// it names. Its account is learned from the records it reads.
+    pub fn read_link(&mut self, url: &str) -> bool {
+        let Some(key) = key_of_link(url, Instant::now()) else {
+            return false;
+        };
+        *lock(&self.link) = Some(key);
+        self.refresh(false);
+        true
+    }
+
+    /// The wish history link of the key held, as other tools take it.
+    pub fn link(&self) -> Option<String> {
+        self.fresh_key(Instant::now())
+            .map(|(key, _)| key.wish_url())
+    }
+
+    /// The newer of the game's key and a pasted link's, and whether it is the
+    /// link's.
+    fn fresh_key(&self, now: Instant) -> Option<(WishKey, bool)> {
+        let game = self.receivers.key_rx.borrow().clone();
+        let link = lock(&self.link).clone();
+        let game = game.filter(|key| key.is_fresh(now));
+        let link = link.filter(|key| key.is_fresh(now));
+        match (game, link) {
+            (Some(game), Some(link)) if link.remaining(now) > game.remaining(now) => {
+                Some((link, true))
+            }
+            (Some(game), _) => Some((game, false)),
+            (None, link) => link.map(|key| (key, true)),
+        }
+    }
+
     /// A new login, or sync stopped: the key goes, and a read under way stops.
     pub fn new_login(&self) {
         self.hub.new_login();
@@ -204,55 +286,83 @@ impl Reader {
         let now = Instant::now();
         while let Ok(trigger) = self.receivers.trigger_rx.try_recv() {
             match trigger {
-                Trigger::NewKey => self.schedule.on_new_key(now),
-                Trigger::Wish(banner) => self.schedule.on_wish(now, banner),
-                Trigger::Cleared => self.schedule.clear(),
+                // Reads start only when the user asks (`refresh`), as the user
+                // chose: opening the history in the game just hands over the key.
+                Trigger::NewKey | Trigger::Wish(_) => {}
+                Trigger::Cleared => {
+                    self.schedule.clear();
+                    self.all = false;
+                }
             }
         }
-        if !self.on
-            || self.busy.load(Ordering::Acquire)
+        if self.busy.load(Ordering::Acquire)
             || !self.schedule.next_due().is_some_and(|due| due <= now)
         {
             return;
         }
         let banners = self.schedule.take_due(now);
-        let key = self.receivers.key_rx.borrow().clone();
-        let Some(key) = key.filter(|key| key.is_fresh(now)) else {
+        let all = std::mem::take(&mut self.all);
+        let Some((key, from_link)) = self.fresh_key(now) else {
             return;
         };
-        let Some(uid) = key.uid() else {
-            return;
-        };
+        let uid = key.uid();
         self.busy.store(true, Ordering::Release);
         let busy = self.busy.clone();
         let host = host.clone();
         let items = self.items.clone();
         let login = self.receivers.login_rx.clone();
         let key_tx = self.hub.key_sender();
+        let link = self.link.clone();
         let spawned = std::thread::Builder::new()
             .name("moongazer-wishes".to_owned())
             .spawn(move || {
                 let started = *login.borrow();
-                let stopped = || *login.borrow() != started;
+                let stopped = || !from_link && *login.borrow() != started;
                 let end = match tokio::runtime::Builder::new_current_thread()
                     .enable_all()
                     .build()
                 {
-                    Ok(runtime) => {
-                        runtime.block_on(read(&host, items.as_deref(), key, uid, &banners, stopped))
-                    }
-                    Err(_) => ReadEnd {
+                    Ok(runtime) => runtime.block_on(read(
+                        &host,
+                        items.as_deref(),
+                        key.clone(),
                         uid,
+                        &banners,
+                        all,
+                        stopped,
+                    )),
+                    Err(_) => ReadEnd {
+                        uid: uid.unwrap_or(0),
                         added: Vec::new(),
                         error: Some("failed"),
                     },
                 };
+                // Only the key read with: another may have come meanwhile.
+                let mut link = lock(&link);
+                let ours = link.as_ref().is_some_and(|held| held.same_key(&key));
                 if end.error == Some("expired") {
-                    key_tx.send_replace(None);
+                    if ours {
+                        *link = None;
+                    }
+                    key_tx.send_if_modified(|game| {
+                        let expired = game.as_ref().is_some_and(|game| game.same_key(&key));
+                        if expired {
+                            *game = None;
+                        }
+                        expired
+                    });
+                } else if ours
+                    && end.uid != 0
+                    && let Some(held) = link.as_mut()
+                    && held.uid().is_none()
+                {
+                    *held = held.clone().with_uid(Some(end.uid));
                 }
-                if end.error.is_none() {
+                drop(link);
+                if end.error.is_none() && end.uid != 0 {
                     let at = super::now_ms().to_string();
-                    let _ = host.db().set_setting(&format!("wishes.readAt:{uid}"), &at);
+                    let key = format!("wishes.readAt:{}", end.uid);
+                    let _ = host.db().set_setting(&key, &at);
                 }
                 host.emit(READ_EVENT, end);
                 busy.store(false, Ordering::Release);
@@ -263,18 +373,24 @@ impl Reader {
     }
 }
 
-/// Reads `banners` of `uid`, storing each banner's new records once it is
-/// read to the first one already stored.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Reads `banners` of `uid` (learned from the first records when not known),
+/// storing each banner's new records once it is read to the first one
+/// already stored, or to its end with `all`.
 async fn read(
     host: &Host,
     items: Option<&ItemIds>,
     key: WishKey,
-    uid: u32,
+    mut uid: Option<u32>,
     banners: &[Banner],
+    all: bool,
     stopped: impl Fn() -> bool,
 ) -> ReadEnd {
     let mut progress = Progress {
-        uid,
+        uid: uid.unwrap_or(0),
         banners: banners
             .iter()
             .map(|&banner| BannerProgress {
@@ -285,7 +401,7 @@ async fn read(
             .collect(),
     };
     let mut end = ReadEnd {
-        uid,
+        uid: uid.unwrap_or(0),
         added: Vec::new(),
         error: None,
     };
@@ -298,12 +414,24 @@ async fn read(
     host.emit(PROGRESS_EVENT, &progress);
     for (index, &banner) in banners.iter().enumerate() {
         log.next_banner();
-        match read_banner(host, items, &mut log, uid, banner, &stopped, |added| {
-            progress.banners[index].added = added;
-            host.emit(PROGRESS_EVENT, &progress);
-        })
-        .await
-        {
+        let read = read_banner(
+            host,
+            items,
+            &mut log,
+            &mut uid,
+            banner,
+            all,
+            &stopped,
+            |uid, added| {
+                progress.uid = uid;
+                progress.banners[index].added = added;
+                host.emit(PROGRESS_EVENT, &progress);
+            },
+        )
+        .await;
+        end.uid = uid.unwrap_or(0);
+        progress.uid = end.uid;
+        match read {
             Ok(added) => {
                 tracing::info!(banner, added, "wish history: banner read");
                 progress.banners[index].done = true;
@@ -324,13 +452,12 @@ async fn read_banner(
     host: &Host,
     items: Option<&ItemIds>,
     log: &mut LogClient<Http, ThreadSleep>,
-    uid: u32,
+    uid: &mut Option<u32>,
     banner: Banner,
+    all: bool,
     stopped: impl Fn() -> bool,
-    mut on_page: impl FnMut(usize),
+    mut on_page: impl FnMut(u32, usize),
 ) -> Result<usize, &'static str> {
-    let zone = timezone(u64::from(uid));
-    let uid_text = uid.to_string();
     let mut new = Vec::new();
     let mut end_id = 0;
     for page in 1..=MAX_PAGES {
@@ -346,6 +473,17 @@ async fn read_banner(
                 FetchError::Failed(_) | FetchError::Refused { .. } => "failed",
             })?;
         let full = read.records.len() >= PAGE_SIZE as usize;
+        if uid.is_none()
+            && let Some(first) = read.records.first()
+        {
+            *uid = Some(first.uid.parse().map_err(|_| "failed")?);
+        }
+        // An empty banner of a link's account not learned yet: nothing to store.
+        let Some(owner) = *uid else {
+            break;
+        };
+        let zone = timezone(u64::from(owner));
+        let uid_text = owner.to_string();
         if read.records.iter().any(|record| record.uid != uid_text) {
             return Err("otherAccount");
         }
@@ -362,8 +500,8 @@ async fn read_banner(
             let db = host.db();
             wishes
                 .iter()
-                .map(|wish| db.has_wish(u64::from(uid), wish.id))
-                .collect::<anyhow::Result<Vec<_>>>()
+                .map(|wish| db.has_wish(u64::from(owner), wish.id))
+                .collect::<anyhow::Result<Vec<bool>>>()
                 .map_err(|_| "failed")?
         };
         let met = known.iter().any(|&known| known);
@@ -373,17 +511,68 @@ async fn read_banner(
                 new.push(wish);
             }
         }
-        on_page(new.len());
-        if met || !full {
+        on_page(owner, new.len());
+        if (met && !all) || !full {
             break;
         }
     }
     if stopped() {
         return Err("stopped");
     }
+    let Some(owner) = *uid else {
+        return Ok(0);
+    };
     host.db()
-        .add_wishes(u64::from(uid), &new)
+        .add_wishes(u64::from(owner), &new)
         .map_err(|_| "failed")
+}
+
+/// The key a wish history link carries, as it arrives at `now`: `authkey`,
+/// the server from `game_biz`, a Chinese `region` or the host, and what of
+/// the game's link it has. `None` without a key or a server.
+fn key_of_link(url: &str, now: Instant) -> Option<WishKey> {
+    let url = reqwest::Url::parse(url.trim()).ok()?;
+    // Some links carry their query after the page's `#/log` route.
+    let fragment = url
+        .fragment()
+        .and_then(|fragment| fragment.split_once('?'))
+        .map(|(_, query)| query.to_owned());
+    let mut pairs: HashMap<String, String> = url.query_pairs().into_owned().collect();
+    if let Some(query) = fragment
+        && let Ok(route) = reqwest::Url::parse(&format!("http://route/?{query}"))
+    {
+        pairs.extend(route.query_pairs().into_owned());
+    }
+    let authkey = pairs.get("authkey").filter(|key| !key.is_empty())?;
+    let region = pairs
+        .get("region")
+        .filter(|region| !region.is_empty())
+        .cloned();
+    let host = url.host_str().unwrap_or_default();
+    let game_biz = match pairs.get("game_biz").map(String::as_str) {
+        Some(biz) if !biz.is_empty() => biz.to_owned(),
+        _ if region
+            .as_deref()
+            .is_some_and(|region| region.starts_with("cn_")) =>
+        {
+            "hk4e_cn".to_owned()
+        }
+        _ if region
+            .as_deref()
+            .is_some_and(|region| region.starts_with("os_")) =>
+        {
+            "hk4e_global".to_owned()
+        }
+        _ if host.ends_with("mihoyo.com") => "hk4e_cn".to_owned(),
+        _ if host.ends_with("hoyoverse.com") => "hk4e_global".to_owned(),
+        _ => return None,
+    };
+    let link = LinkParts {
+        record_query: None,
+        game_version: pairs.get("game_version").filter(|v| !v.is_empty()).cloned(),
+        region,
+    };
+    Some(WishKey::new(authkey, &game_biz, now).with_link(link))
 }
 
 /// A record as stored; `None` for one that cannot be read.
@@ -450,6 +639,37 @@ impl Sleeper for ThreadSleep {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_pasted_link_gives_its_key_and_server() {
+        // Split, so the repository guard does not take it for a real link.
+        let key = concat!("auth", "key=");
+        let now = Instant::now();
+        let chinese = key_of_link(
+            &format!("https://public-operation-hk4e.mihoyo.com/gacha_info/api/getGachaLog?{key}a%2Bb%3D&game_biz="),
+            now,
+        )
+        .unwrap();
+        assert_eq!(chinese.endpoint(), teyvatme_core::wish::link::CN_LOG_URL);
+        assert!(chinese.wish_url().contains(&format!("{key}a%2bb%3d")));
+        let global = key_of_link(
+            &format!("https://webstatic-sea.hoyoverse.com/genshin/event/e20190909gacha-v3/index.html#/log?{key}k&region=os_asia"),
+            now,
+        )
+        .unwrap();
+        assert_eq!(global.endpoint(), teyvatme_core::wish::link::GLOBAL_LOG_URL);
+        assert!(global.wish_url().contains("region=os_asia"));
+        assert_eq!(global.uid(), None);
+        assert!(key_of_link(&format!("https://example.com/?{key}k"), now).is_none());
+        assert!(
+            key_of_link(
+                "https://public-operation-hk4e.mihoyo.com/?game_biz=hk4e_cn",
+                now
+            )
+            .is_none()
+        );
+        assert!(key_of_link("not a link", now).is_none());
+    }
+
     fn ids() -> ItemIds {
         ItemIds::new(
             [
@@ -476,7 +696,10 @@ mod tests {
         assert_eq!(ids.id(WEAPON_CHS, "Test Blade"), Some(11_505));
         assert_eq!(ids.id("Character", "Test Body"), None);
         assert_eq!(ids.id("Character", "test hero"), None);
-        assert_eq!(ids.id("Material", "Test Hero"), None);
+        // Another language's item type: a name both kinds have is not taken.
+        assert_eq!(ids.id("\u{c7a5}\u{be44}", "Test Blade"), Some(11_505));
+        assert_eq!(ids.id("\u{c7a5}\u{be44}", "Test Hero"), None);
+        assert_eq!(ids.id("\u{c7a5}\u{be44}", "Newer Blade"), None);
     }
 
     #[test]

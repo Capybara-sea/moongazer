@@ -33,6 +33,21 @@ export const tasks = {
     shop: "派蒙的小卖部",
     arRewards: "冒险等阶奖励",
   },
+  /** On hover over a row's name: what the task is. */
+  standingTips: {
+    battlePass: "完成纪行的每周任务，领取纪行经验（每周上限 10,000）。",
+    reputation: "各地区声望每周的悬赏和委托任务，完成后积累声望经验。",
+    shop: "每月可在商城的「派蒙的小卖部」用无主的星尘兑换纠缠之缘、相遇之缘各 5 个，每月 1 日刷新。",
+    arRewards: "冒险等阶每提升一级，可领取一次等阶奖励。",
+  },
+  groupTips: {
+    limited: "版本限时活动，可在游戏的「活动」页面查看玩法和奖励。",
+    gcg: "七圣召唤的限时活动，可在游戏的「活动」页面查看。",
+    challenge: "定期开放的挑战玩法，可在游戏的「活动」页面查看。",
+    quest: "限时开放的任务或区域，可在游戏的「活动」页面前往。",
+    trial: "限时试用当期祈愿角色，完成试用战斗可领取原石。",
+    banner: "游戏内的宣传页（如新角色、新首领），一般没有需要完成的内容。",
+  },
   detail: {
     count: (done: number, total: number) => `${done}/${total}`,
     fate: (name: string, bought: number, limit: number) => `${name} ${bought}/${limit}`,

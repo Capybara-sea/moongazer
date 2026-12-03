@@ -39,8 +39,6 @@ type WishState = {
   uid: number | null
   /** Accounts with local wish records, including those without a snapshot. */
   wishUids: number[]
-  /** A selection for the wishes page alone; null follows the current account. */
-  pickedUid: number | null
   records: WishRecord[]
   readAt: number | null
   status: "idle" | "loading" | "ready" | "failed"
@@ -57,7 +55,6 @@ type WishState = {
   displayOpen: boolean
   load: (uid: number, again?: boolean) => Promise<void>
   refreshUids: () => Promise<void>
-  pickUid: (uid: number | null) => void
   /** Moves the records some exports wrote as 301 to the second character banner, saved too; how many. */
   refile: () => Promise<number>
   loadAutoRead: () => Promise<void>
@@ -76,7 +73,6 @@ let uidRequest = 0
 export const useWishStore = create<WishState>((set, get) => ({
   uid: null,
   wishUids: [],
-  pickedUid: null,
   records: [],
   readAt: null,
   status: "idle",
@@ -109,10 +105,7 @@ export const useWishStore = create<WishState>((set, get) => ({
     try {
       const wishUids = await getWishUids()
       if (request === uidRequest) {
-        set(s => ({
-          wishUids,
-          pickedUid: s.pickedUid !== null && wishUids.includes(s.pickedUid) ? s.pickedUid : null,
-        }))
+        set({ wishUids })
       }
     } catch (error) {
       if (request === uidRequest) {
@@ -120,9 +113,6 @@ export const useWishStore = create<WishState>((set, get) => ({
         set({ notice: { kind: "error", message } })
       }
     }
-  },
-  pickUid(pickedUid) {
-    set({ pickedUid })
   },
   async refile() {
     const { uid, records } = get()

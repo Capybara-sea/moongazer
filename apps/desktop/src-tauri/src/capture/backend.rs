@@ -11,6 +11,9 @@
 #[path = "backend/dedupe.rs"]
 mod dedupe;
 #[cfg(windows)]
+#[path = "backend/npcap_backend.rs"]
+mod npcap_backend;
+#[cfg(windows)]
 #[path = "backend/pktmon_backend.rs"]
 mod pktmon_backend;
 #[cfg(windows)]
@@ -22,6 +25,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::time::Duration;
 
 use anyhow::Error;
+
+pub use npcap_backend::installed as npcap_installed;
 
 pub const PORT_RANGE: (u16, u16) = (22101, 22102);
 
@@ -153,13 +158,17 @@ pub trait CaptureBackend: Send {
 /// receive-all socket can be opened. Not upstream: `narrow` has the real-time
 /// stream capture on the network interfaces only, and `etw` has the
 /// compatible capture take the ETW path at once: on some PCs the raw sockets
-/// get almost none of the game's packets.
+/// get almost none of the game's packets. `npcap` captures through Npcap,
+/// which the player installed, with no fallback: they picked it.
 pub fn create_capture(
     compatible: bool,
     narrow: bool,
     etw: bool,
+    npcap: bool,
 ) -> Result<Box<dyn CaptureBackend>> {
-    if compatible && etw {
+    if npcap {
+        Ok(Box::new(npcap_backend::NpcapBackend::new()?))
+    } else if compatible && etw {
         Ok(Box::new(pktmon_backend::PktmonBackend::new(true, false)?))
     } else if compatible {
         match raw_backend::RawSocketBackend::new() {

@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Wish forecast: after the pity was edited by hand, newly read wish records now update it instead
+  of the edited values staying.
 - With an outdated WebView2 Runtime, the window is no longer blank: the app says so at start and
   can download and install the latest one.
 

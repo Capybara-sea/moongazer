@@ -58,7 +58,11 @@ export function WishCalc({ pools, account, fate }: Props) {
     },
     weapon: { pity: weapon?.pity ?? 0, guaranteed: weapon?.guaranteed ?? false, fate },
   }
-  const [edited, setEdited] = useState<typeof recorded | null>(null)
+  // Edits hold only while the records stay as they were: new wishes read in
+  // change the pity, and kept edits would hide that for good.
+  const base = JSON.stringify(recorded)
+  const [edits, setEdits] = useState<{ base: string; state: typeof recorded } | null>(null)
+  const edited = edits?.base === base ? edits.state : null
   const state = edited ?? recorded
 
   const budget = useMemo(() => wishBudget(account, Date.now()), [account])
@@ -92,7 +96,8 @@ export function WishCalc({ pools, account, fate }: Props) {
     chance: chanceWithin(characters, chars, weapons, weaps, total),
     mean: Math.round(meanWishes(characters, chars, weapons, weaps)),
   })
-  const edit = (change: (s: typeof recorded) => typeof recorded) => setEdited(change(state))
+  const edit = (change: (s: typeof recorded) => typeof recorded) =>
+    setEdits({ base, state: change(state) })
 
   const resources: { key: string; have: number; side: ReactNode; dim?: boolean }[] = [
     { key: "IntertwinedFate", have: budget.fates, side: t.pulls(parts.fates) },
@@ -236,7 +241,7 @@ export function WishCalc({ pools, account, fate }: Props) {
                 <button
                   type="button"
                   aria-label={t.pityReset}
-                  onClick={() => setEdited(null)}
+                  onClick={() => setEdits(null)}
                   className="flex size-7 cursor-pointer items-center justify-center rounded-[6px] text-muted hover:bg-default/60"
                 >
                   <RotateCcw aria-hidden size={14} />

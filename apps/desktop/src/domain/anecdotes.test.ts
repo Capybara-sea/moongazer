@@ -12,6 +12,7 @@ import {
   anecdoteView,
   byCharacter,
   byCharacterIn,
+  emptyMeansDone,
   hasAnecdoteIn,
   visibleRows,
 } from "./anecdotes"
@@ -219,5 +220,16 @@ describe("byCharacter and visibleRows", () => {
       visibleRows(v.rows, { ...filters, onlyTodo: false, query: summary }).map(r => r.info.id)
     expect(bySummary(first.summary)).toContain(first.id)
     expect(bySummary(second.summary)).not.toContain(second.id)
+  })
+
+  it("calls an empty list all done only when nothing but to-do only narrows it", () => {
+    const filters = { onlyTodo: true, onlyHidden: false, area: null, character: null, query: "" }
+    expect(emptyMeansDone(filters)).toBe(true)
+    expect(emptyMeansDone({ ...filters, query: "  " })).toBe(true)
+    expect(emptyMeansDone({ ...filters, onlyTodo: false })).toBe(false)
+    expect(emptyMeansDone({ ...filters, onlyHidden: true })).toBe(false)
+    expect(emptyMeansDone({ ...filters, area: 1 })).toBe(false)
+    expect(emptyMeansDone({ ...filters, character: "Amber" })).toBe(false)
+    expect(emptyMeansDone({ ...filters, query: "a" })).toBe(false)
   })
 })

@@ -16,7 +16,7 @@ import { useEmptyBody } from "@/features/overview/emptyBody"
 import { lang, text } from "@/i18n"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { usePages } from "@/lib/usePages"
-import { useCurrentAccount } from "@/stores/accountStore"
+import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { useArtifactListStore } from "@/stores/artifactListStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { ArtifactCard } from "./ArtifactCard"
@@ -76,6 +76,8 @@ function subtitle(rows: readonly ArtifactRow[], takenAt: number) {
 
 /** The toolbar, one page of cards and the pager. */
 function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
+  const token = useAccountStore(s => s.shownAccount)
+  const chosen = useAccountStore(s => s.shownSelected)
   const slot = useArtifactListStore(s => s.slot)
   const picked = useArtifactListStore(s => s.set)
   const onlyFree = useArtifactListStore(s => s.onlyFree)
@@ -110,7 +112,13 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
     () => visibleArtifacts(rows, { slot, set, onlyFree }),
     [rows, slot, set, onlyFree],
   )
-  const { visible, page, pages, setPage } = usePages(shown, PAGE)
+  const { visible, page, pages, setPage } = usePages(shown, PAGE, [
+    token,
+    chosen,
+    slot,
+    set,
+    onlyFree,
+  ])
   const list = useRef<HTMLElement>(null)
   const { setSet, setOnlyFree } = useArtifactListStore.getState()
   return (

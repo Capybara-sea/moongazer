@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Banner history counts the Chronicled Wish's five-stars in "Since" and the counts.
 - Old wishes another tool filled in at one made-up time no longer mark limited five-stars as lost 50/50s.
+- With auto sync on, the Artifacts page no longer jumps back to page 1, and Inventory and Achievements no longer cut back to the first 60.
+- Achievements: the counts on the state filters follow the search and "Exclude hidden" too, as the list does.
+- Travelers' Tales: an empty list with an area or character picked now says "No matching anecdotes", not "All completed".
+- Searching the full wish records and the wish prediction targets ignores letter case.
 
 ## [0.5.6] - 2026-12-03
 

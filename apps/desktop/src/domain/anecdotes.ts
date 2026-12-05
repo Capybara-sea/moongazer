@@ -349,3 +349,14 @@ export function visibleRows(rows: readonly AnecdoteRow[], filters: AnecdoteFilte
     ].some(s => s.toLowerCase().includes(q))
   })
 }
+
+/** Whether an empty list means nothing is left to do: only to-dos shown, nothing else narrowing. */
+export function emptyMeansDone(filters: AnecdoteFilters) {
+  return (
+    filters.onlyTodo &&
+    !filters.onlyHidden &&
+    filters.area === null &&
+    filters.character === null &&
+    !filters.query.trim()
+  )
+}

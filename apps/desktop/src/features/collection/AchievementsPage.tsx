@@ -18,13 +18,13 @@ import {
   type AchievementView,
   achievementView,
   filterCounts,
-  visibleSeries,
+  listedSeries,
 } from "@/domain/achievements"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { useBatches } from "@/lib/useBatches"
-import { useCurrentAccount } from "@/stores/accountStore"
+import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { useAchievementListStore } from "@/stores/achievementListStore"
 import { AccountNotices, BackLink } from "./parts"
 import { SeriesCard } from "./SeriesCard"
@@ -96,7 +96,7 @@ function Stat({ label, value, gold }: { label: string; value: string; gold?: boo
   )
 }
 
-/** Done or not, with the counts of the goal shown; the sort; the search; hidden ones. */
+/** Done or not, each with the count the list shows under it; the sort; the search; hidden ones. */
 function Toolbar({ view }: { view: AchievementView }) {
   const goal = useAchievementListStore(s => s.goal)
   const filter = useAchievementListStore(s => s.filter)
@@ -104,7 +104,10 @@ function Toolbar({ view }: { view: AchievementView }) {
   const hideHidden = useAchievementListStore(s => s.hideHidden)
   const sort = useAchievementListStore(s => s.sort)
   const { setFilter, setQuery, setHideHidden, setSort } = useAchievementListStore.getState()
-  const counts = filterCounts(view, goal)
+  const counts = useMemo(
+    () => filterCounts(view, { goal, query, hideHidden }),
+    [view, goal, query, hideHidden],
+  )
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <fieldset aria-label={t.byState} className="flex flex-wrap gap-1.5">
@@ -141,24 +144,30 @@ function Toolbar({ view }: { view: AchievementView }) {
 
 /** The goals on the left, the chosen goal's series on the right. */
 function Body({ view }: { view: AchievementView }) {
+  const token = useAccountStore(s => s.shownAccount)
+  const chosen = useAccountStore(s => s.shownSelected)
   const goal = useAchievementListStore(s => s.goal)
   const filter = useAchievementListStore(s => s.filter)
   const query = useAchievementListStore(s => s.query)
   const hideHidden = useAchievementListStore(s => s.hideHidden)
   const sort = useAchievementListStore(s => s.sort)
-  const matched = useMemo(
-    () => visibleSeries(view, { goal: null, filter, query, hideHidden, sort }),
-    [view, filter, query, hideHidden, sort],
+  const {
+    series,
+    goal: shownGoal,
+    hits,
+  } = useMemo(
+    () => listedSeries(view, { goal, filter, query, hideHidden, sort }),
+    [view, goal, filter, query, hideHidden, sort],
   )
-  // The goals the filter and the search leave something in; the others are not listed.
-  const hits = useMemo(() => new Set(matched.map(s => s.goal)), [matched])
-  // A goal this snapshot does not have, or one left empty, shows every goal.
-  const shownGoal = goal !== null && view.goals.has(goal) && hits.has(goal) ? goal : null
-  const series = useMemo(
-    () => (shownGoal === null ? matched : matched.filter(s => s.goal === shownGoal)),
-    [matched, shownGoal],
-  )
-  const { visible, more, sentinel } = useBatches(series)
+  const { visible, more, sentinel } = useBatches(series, [
+    token,
+    chosen,
+    shownGoal,
+    filter,
+    query,
+    hideHidden,
+    sort,
+  ])
   const name = shownGoal === null ? t.allGoals : (GOAL_NAMES.get(shownGoal) ?? "")
   // From 1060 px wide the two sit side by side (the 176 px menu, the page's padding and gutter,
   // 280 + 16 + 520), each scrolling on its own.

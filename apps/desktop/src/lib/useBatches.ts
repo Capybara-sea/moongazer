@@ -8,8 +8,10 @@ const BATCH = 60
 /**
  * The first 60 items of a list and 60 more each time the sentinel, drawn
  * after them while more are left, comes within 800 px of the bottom of the
- * area that scrolls; back to 60 when the list changes. A long list of cards
- * at once is too much to draw.
+ * area that scrolls. Back to 60 when a value in `resetOn` (the filters, the
+ * account, the snapshot chosen) changes; kept when only the list does, as
+ * each batch auto sync reads makes it anew. A long list of cards at once is
+ * too much to draw.
  */
 /** The nearest ancestor that scrolls up and down, else the page's section. */
 function scrollArea(node: HTMLElement) {
@@ -20,11 +22,12 @@ function scrollArea(node: HTMLElement) {
   return node.closest("section[data-page]")
 }
 
-export function useBatches<T>(items: readonly T[]) {
-  const [batch, setBatch] = useState({ items, count: BATCH })
-  // Reset while rendering, not in an effect, so a new list never shows with the old count.
-  if (batch.items !== items) setBatch({ items, count: BATCH })
-  const count = batch.items === items ? batch.count : BATCH
+export function useBatches<T>(items: readonly T[], resetOn: readonly unknown[]) {
+  const key = JSON.stringify(resetOn)
+  const [batch, setBatch] = useState({ key, count: BATCH })
+  // Reset while rendering, not in an effect, so a new filter never shows with the old count.
+  if (batch.key !== key) setBatch({ key, count: BATCH })
+  const count = batch.key === key ? batch.count : BATCH
   const sentinel = useRef<HTMLDivElement>(null)
   // Rebuilt after every batch: a new observer reports at once if the sentinel is still in range.
   useEffect(() => {
@@ -40,7 +43,7 @@ export function useBatches<T>(items: readonly T[]) {
       observer = new IntersectionObserver(
         entries => {
           if (entries.some(entry => entry.isIntersecting)) {
-            setBatch({ items, count: count + BATCH })
+            setBatch({ key, count: count + BATCH })
           }
         },
         // The page's section or a column of it scrolls, not the window: with the
@@ -55,6 +58,6 @@ export function useBatches<T>(items: readonly T[]) {
       observer?.disconnect()
       window.removeEventListener("resize", watch)
     }
-  }, [items, count])
+  }, [items, count, key])
   return { visible: items.slice(0, count), more: count < items.length, sentinel }
 }

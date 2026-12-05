@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-05
+
 ### 变更
 
 - 游戏图标优先从 Snap Hutao 的图标站下载，国内更快；那里没有的仍从 Enka.Network、Project Amber 下载。
@@ -360,7 +362,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...HEAD
+[0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4

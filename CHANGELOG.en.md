@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-05
+
 ### Changed
 
 - Game icons now come first from Snap Hutao's icon host, quicker from mainland China; the ones it lacks still come from Enka.Network and Project Amber.
@@ -476,7 +478,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...HEAD
+[0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4

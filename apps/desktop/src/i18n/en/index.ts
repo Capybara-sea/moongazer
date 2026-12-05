@@ -1019,7 +1019,7 @@ export const en: Text = {
       { name: "DimbreathBot/AnimeGameData", what: "Game data." },
       { name: "Snap.Metadata", what: "Game data." },
       { name: "Genshin Optimizer", what: "The GOOD format." },
-      { name: "Enka.Network, Project Amber", what: "Game icons." },
+      { name: "Snap Hutao, Enka.Network, Project Amber", what: "Game icons." },
       { name: "Sarasa Gothic", what: "UI font." },
     ],
     // The game's English text of the Traveler's reply at the end of the Project Moongazer quest.

@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 //! The `icon` protocol: the page loads game icons by name from
-//! `http://icon.localhost/<name>`. Each one is downloaded once, from Enka or
-//! Project Amber, into `cache/icons` in the app's local data directory, which
+//! `http://icon.localhost/<name>`. Each one is downloaded once, from Snap
+//! Hutao's icon host, Enka or Project Amber, into `cache/icons` in the app's local data directory, which
 //! the portable build keeps in `app-data`. [`prefetch_icons`] downloads the
 //! ones not cached yet ahead of time.
 
@@ -29,9 +29,9 @@ const MAX_BYTES: usize = 4 << 20;
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
 const PREFETCH_EVENT: &str = "icon-prefetch";
-/// Downloads at once in a prefetch, few enough to go easy on the two hosts.
+/// Downloads at once in a prefetch, few enough to go easy on the hosts.
 const PREFETCH_WORKERS: usize = 8;
-/// Failures in a row that end a prefetch: the network or both hosts are down.
+/// Failures in a row that end a prefetch: the network or every host is down.
 const PREFETCH_GIVE_UP: usize = 20;
 /// Every so many icons a prefetch reports its progress.
 const PREFETCH_REPORT_EVERY: usize = 25;
@@ -325,6 +325,8 @@ fn status(code: StatusCode) -> Response<Vec<u8>> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Host {
+    /// Snap Hutao's icon host, quicker from mainland China.
+    Snap,
     Enka,
     /// Project Amber.
     Yatta,
@@ -333,6 +335,7 @@ enum Host {
 impl Host {
     fn label(self) -> &'static str {
         match self {
+            Self::Snap => "snap",
             Self::Enka => "enka",
             Self::Yatta => "yatta",
         }
@@ -340,6 +343,10 @@ impl Host {
 
     fn url(self, name: &str) -> String {
         match self {
+            Self::Snap => {
+                let dir = snap_dir(name).unwrap_or_default();
+                format!("https://static-tiny.snapgenshin.cn/{dir}/{name}.png")
+            }
             Self::Enka => format!("https://enka.network/ui/{name}.png"),
             Self::Yatta => {
                 let dir = if name.starts_with("UI_RelicIcon_") {
@@ -361,11 +368,33 @@ impl Host {
     }
 }
 
-/// Item, element, profile frame and achievement goal icons try Project Amber
-/// first: Enka is missing some of them, the Cryo icon among them and 33 of the
-/// 75 goal icons. So does name card art, which Enka has only at half size.
-/// Enka has no furnishing or furnishing set icons.
-fn hosts(name: &str) -> [Host; 2] {
+/// The folder Snap Hutao's icon host keeps an icon in, as its
+/// `/meta.json` lists them, or `None` for the kinds it does not have:
+/// furnishings, element and profile frame icons among them.
+fn snap_dir(name: &str) -> Option<&'static str> {
+    const DIRS: [(&str, &str); 9] = [
+        ("UI_AvatarIcon_", "AvatarIcon"),
+        ("UI_ItemIcon_", "ItemIcon"),
+        ("UI_Talent_", "Talent"),
+        ("UI_RelicIcon_", "RelicIcon"),
+        ("UI_EquipIcon_", "EquipIcon"),
+        ("UI_Home_Suite_", "HomeSuite"),
+        ("UI_AchievementIcon_", "AchievementIcon"),
+        ("UI_NameCardPic_", "NameCardPic"),
+        ("Skill_", "Skill"),
+    ];
+    DIRS.iter()
+        .find(|(prefix, _)| name.starts_with(prefix))
+        .map(|&(_, dir)| dir)
+}
+
+/// Snap Hutao's host goes first for the icons it has. After it, item, element,
+/// profile frame and achievement goal icons try Project Amber first: Enka is
+/// missing some of them, the Cryo icon among them and 33 of the 75 goal icons.
+/// So does name card art, which Enka has only at half size. Enka has no
+/// furnishing or furnishing set icons.
+fn hosts(name: &str) -> Vec<Host> {
+    let snap = snap_dir(name).map(|_| Host::Snap);
     const AMBER_FIRST: [&str; 7] = [
         "UI_ItemIcon_",
         "UI_Buff_Element_",
@@ -375,11 +404,12 @@ fn hosts(name: &str) -> [Host; 2] {
         "UI_Homeworld_",
         "UI_Home_Suite_",
     ];
-    if AMBER_FIRST.iter().any(|prefix| name.starts_with(prefix)) {
+    let rest = if AMBER_FIRST.iter().any(|prefix| name.starts_with(prefix)) {
         [Host::Yatta, Host::Enka]
     } else {
         [Host::Enka, Host::Yatta]
-    }
+    };
+    snap.into_iter().chain(rest).collect()
 }
 
 enum Download {
@@ -516,19 +546,33 @@ mod tests {
     }
 
     #[test]
-    fn item_element_frame_and_name_card_icons_try_project_amber_first() {
-        assert_eq!(hosts("UI_Buff_Element_Ice"), [Host::Yatta, Host::Enka]);
-        assert_eq!(hosts("UI_ItemIcon_202"), [Host::Yatta, Host::Enka]);
-        assert_eq!(hosts("UI_AvatarFrameIcon_001"), [Host::Yatta, Host::Enka]);
-        assert_eq!(hosts("UI_NameCardPic_Bp1_P"), [Host::Yatta, Host::Enka]);
-        assert_eq!(hosts("UI_AchievementIcon_A016"), [Host::Yatta, Host::Enka]);
-        assert_eq!(hosts("UI_Home_Suite_Camp_01"), [Host::Yatta, Host::Enka]);
-        assert_eq!(hosts("UI_AvatarIcon_Shougun"), [Host::Enka, Host::Yatta]);
-        assert_eq!(hosts("UI_RelicIcon_15031_4"), [Host::Enka, Host::Yatta]);
+    fn snap_goes_first_then_item_element_frame_and_name_card_icons_try_project_amber() {
+        use Host::{Enka, Snap, Yatta};
+        assert_eq!(hosts("UI_Buff_Element_Ice"), [Yatta, Enka]);
+        assert_eq!(hosts("UI_AvatarFrameIcon_001"), [Yatta, Enka]);
+        assert_eq!(
+            hosts("UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0"),
+            [Yatta, Enka]
+        );
+        assert_eq!(hosts("UI_ItemIcon_202"), [Snap, Yatta, Enka]);
+        assert_eq!(hosts("UI_NameCardPic_Bp1_P"), [Snap, Yatta, Enka]);
+        assert_eq!(hosts("UI_AchievementIcon_A016"), [Snap, Yatta, Enka]);
+        assert_eq!(hosts("UI_Home_Suite_Camp_01"), [Snap, Yatta, Enka]);
+        assert_eq!(hosts("UI_AvatarIcon_Shougun"), [Snap, Enka, Yatta]);
+        assert_eq!(hosts("UI_RelicIcon_15031_4"), [Snap, Enka, Yatta]);
+        assert_eq!(hosts("Skill_A_Catalyst_MD"), [Snap, Enka, Yatta]);
     }
 
     #[test]
     fn urls_follow_each_hosts_layout() {
+        assert_eq!(
+            Host::Snap.url("UI_Talent_S_Shougun_01"),
+            "https://static-tiny.snapgenshin.cn/Talent/UI_Talent_S_Shougun_01.png"
+        );
+        assert_eq!(
+            Host::Snap.url("Skill_A_00"),
+            "https://static-tiny.snapgenshin.cn/Skill/Skill_A_00.png"
+        );
         assert_eq!(
             Host::Yatta.url("UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0"),
             "https://gi.yatta.moe/assets/UI/furniture/UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0.png"
@@ -584,7 +628,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "downloads from Enka and Project Amber"]
+    #[ignore = "downloads from the icon hosts"]
     fn icons_are_downloaded_into_the_cache() {
         let dir = std::env::temp_dir().join(format!("moongazer-icons-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);

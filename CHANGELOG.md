@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 游戏图标优先从 Snap Hutao 的图标站下载，国内更快；那里没有的仍从 Enka.Network、Project Amber 下载。
+
 ## [0.5.6] - 2026-12-03
 
 ### 变更

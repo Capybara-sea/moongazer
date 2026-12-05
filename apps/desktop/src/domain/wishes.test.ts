@@ -135,6 +135,18 @@ describe("wish pools", () => {
     expect(second && bannerOf(second)).toBe(banner)
   })
 
+  it("counts a five-star not featured at its time but not standard as won", () => {
+    // Some exports fill old history in at one made-up time.
+    const elsewhere = BANNERS.flatMap(b => b.up5).find(
+      id => !isStandard(id) && !BANNERS.some(b => b.from === banner.from && b.up5.includes(id)),
+    )
+    if (elsewhere === undefined) throw new Error("the bundled data has no such five-star")
+    const tags = pullsByPool([...wishes(0, 5, elsewhere), ...wishes(0, 5, standard)]).character.map(
+      p => p.tag,
+    )
+    expect(tags).toEqual(["won", "lost"])
+  })
+
   it("finds the second banner's wish an export wrote as 301 by its five-star", () => {
     const at = (time: number, itemId: number, rank: number): WishRecord => ({
       id: String(nextId++),

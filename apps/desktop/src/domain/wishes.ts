@@ -197,9 +197,10 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
       pull.pity = count[5]
       count[5] = 0
       if (pool === "character" || pool === "weapon") {
-        const banner = bannerOf(record)
-        // A banner newer than the bundled data: anything not standard was featured.
-        const up = banner ? banner.up5.includes(record.itemId) : !isStandard(record.itemId)
+        // A lost 50/50 gives a standard five-star, so anything else was featured,
+        // whatever banner the record's time falls in: some exports fill old
+        // history in at one made-up time.
+        const up = !isStandard(record.itemId) || !!bannerOf(record)?.up5.includes(record.itemId)
         const counted = pool === "character" && record.time >= RADIANCE_FROM
         if (guaranteed[pool]) {
           pull.tag = "guaranteed"

@@ -538,14 +538,14 @@ fn twin_of(avatars: &[AvatarInfo]) -> Option<u32> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use teyvatme_game_data::AnimeGameData;
     use teyvatme_protocol::Expedition;
     use teyvatme_protocol::r#gen::protos::Item;
 
     use super::*;
 
-    fn decoder() -> Decoder {
+    pub(in crate::capture) fn decoder() -> Decoder {
         Decoder::new(Pack {
             keys: HashMap::new(),
             game_data: AnimeGameData::new(),

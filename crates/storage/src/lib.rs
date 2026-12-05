@@ -373,6 +373,11 @@ impl Db {
         Self::setup(Connection::open_in_memory()?)
     }
 
+    /// Releases SQLite's reusable memory without closing the database.
+    pub fn release_memory(&self) -> Result<()> {
+        self.conn.release_memory().context("releasing SQLite cache")
+    }
+
     fn setup(mut conn: Connection) -> Result<Self> {
         conn.busy_timeout(Duration::from_secs(5))?;
         // The pragma answers with the mode, which stays "memory" in memory.

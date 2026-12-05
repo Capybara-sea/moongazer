@@ -9,13 +9,32 @@ fn main() {
     // `cargo xtask icons` would otherwise keep the old ones in local builds.
     println!("cargo:rerun-if-changed=icons");
     println!("cargo::rustc-check-cfg=cfg(capture_pack)");
+    println!("cargo::rustc-check-cfg=cfg(bundled_core)");
     upstream_source();
     capture_pack();
+    bundled_core();
     // The exe's own imports load from System32 only, not from the folder it
     // sits in: it also runs elevated, as auto sync's capture mode. Dynamic
     // loads are covered at run time (`win::capture`).
-    println!("cargo:rustc-link-arg-bin=moongazer=/DEPENDENTLOADFLAG:0x800");
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bin=moongazer=/DEPENDENTLOADFLAG:0x800");
+    }
     tauri_build::build();
+}
+
+/// The release build carries its Core even when the portable updater swaps only the app exe.
+fn bundled_core() {
+    const KEY: &str = "MOONGAZER_BUNDLED_CORE";
+    println!("cargo:rerun-if-env-changed={KEY}");
+    let Some(path) = std::env::var_os(KEY) else {
+        return;
+    };
+    let path = Path::new(&path)
+        .canonicalize()
+        .expect("finding the bundled Core");
+    println!("cargo:rerun-if-changed={}", path.display());
+    println!("cargo:rustc-env={KEY}={}", path.display());
+    println!("cargo:rustc-cfg=bundled_core");
 }
 
 /// Passes on which upstream source the capture module is linked against: the

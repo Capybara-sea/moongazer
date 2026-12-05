@@ -58,6 +58,7 @@ type CaptureState = {
   setStatus: (status: CaptureStatus) => void
   addBatch: (batch: Batch) => void
   clearBatches: () => void
+  setCoreSync: (on: boolean) => Promise<void>
   start: () => Promise<void>
   stop: () => Promise<void>
   /** Stops whatever is left of a broken sync, then starts again. */
@@ -81,6 +82,13 @@ const ASKED_KEY = "moongazer:sync:askedAutoStart"
 /** Whether auto sync is on: started and not stopped, whatever stage it is at. */
 export const syncOn = (s: { status: CaptureStatus | null }) =>
   s.status !== null && s.status.phase !== "off"
+
+export function coreSyncEnabled(status: CaptureStatus | null) {
+  if (!status || status.phase === "off") return false
+  if (status.phase !== "interrupted") return true
+  // Core may still have an active capture run while it retries a lost connection.
+  return status.helper !== "off" && status.helper !== "exited"
+}
 
 type Outcome = (status: CaptureStatus) => boolean
 
@@ -186,6 +194,22 @@ export const useCaptureStore = create<CaptureState>((set, get) => {
     clearBatches() {
       clears++
       set({ batches: [] })
+    },
+
+    async setCoreSync(on) {
+      const until = on ? started : stopped
+      await send(until, on ? startCapture : stopCapture)
+      if (waitingFor !== until) return
+      // A start can be acknowledged by an already active Core. In that case
+      // no status event needs to be sent again.
+      await getCaptureStatus().then(
+        status => {
+          if (waitingFor === until && until(status) && (!on || coreSyncEnabled(status))) {
+            get().setStatus(status)
+          }
+        },
+        () => {},
+      )
     },
 
     async start() {

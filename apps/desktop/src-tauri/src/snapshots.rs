@@ -8,11 +8,14 @@
 
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use account::{Export, Keys, ParseError};
-use serde::Serialize;
-use storage::{Check, Db, Outcome, Session, Snapshot};
+use account::ParseError;
+use moongazer_headless::api::Command;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use storage::Db;
+
+use crate::core_service;
 use tauri::State;
 
 pub const DB_FILE: &str = "moongazer.db";
@@ -22,14 +25,6 @@ pub const DB_FILE: &str = "moongazer.db";
 pub struct Storage {
     dir: PathBuf,
     db: Mutex<Result<Db, String>>,
-    live: Mutex<Option<Live>>,
-}
-
-/// The export auto sync holds now, which its newest batch led to: the page
-/// gets it as it is, not rebuilt. Only auto sync sets one.
-struct Live {
-    batch: i64,
-    json: String,
 }
 
 impl Storage {
@@ -39,25 +34,18 @@ impl Storage {
             tracing::error!(error = %message, "opening the database failed");
             message
         });
-        let storage = Self {
+        Self {
             dir,
             db: Mutex::new(db),
-            live: Mutex::new(None),
-        };
-        storage.forget_old_causes();
-        storage
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Result<Db, String>> {
         self.db.lock().unwrap_or_else(|e| e.into_inner())
     }
-
-    fn live(&self) -> MutexGuard<'_, Option<Live>> {
-        self.live.lock().unwrap_or_else(|e| e.into_inner())
-    }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(tag = "kind", content = "message", rename_all = "camelCase")]
 pub enum SnapshotError {
     /// Not JSON, or a field of the wrong type; serde's message.
@@ -85,121 +73,53 @@ fn storage_error(err: anyhow::Error) -> SnapshotError {
     SnapshotError::Storage(format!("{err:#}"))
 }
 
-#[derive(Serialize)]
-pub struct Imported {
-    outcome: Outcome,
-    /// The file's distinct keys, for listing the ones the app has no name for.
-    keys: Keys,
+// Local history predates Core. Reserve the upper half of JavaScript's safe
+// integer range for Core ids, retaining the sign used for timeline heads.
+const CORE_ID: i64 = 1 << 52;
+
+fn core_id(id: i64) -> Option<i64> {
+    (id.unsigned_abs() > CORE_ID as u64).then(|| id - id.signum() * CORE_ID)
 }
 
-/// Imports one file. The page sends the file's modification time (unix
-/// milliseconds) for a file without a time of its own.
-#[tauri::command]
-pub async fn import_snapshot(
-    storage: State<'_, Storage>,
-    text: String,
-    modified_at: Option<i64>,
-    confirmed: bool,
-) -> Result<Imported, SnapshotError> {
-    let check = if confirmed {
-        Check::Confirmed
-    } else {
-        Check::Ask
-    };
-    import(&storage, &text, modified_at, check)
-}
-
-/// The snapshot an auto sync export went to.
-pub struct Captured {
-    /// False when the same content was stored already.
-    pub saved: bool,
-    /// The session it joined: a new one when the one asked for was over.
-    pub session: Option<i64>,
-}
-
-/// Saves an export auto sync read (`text`, parsed as `export`), marked for
-/// review when it looks wrong next to its account's snapshot before it.
-pub fn import_capture(
-    storage: &Storage,
-    export: &Export,
-    text: &str,
-    session: Option<Session>,
-) -> Option<Captured> {
-    match save(storage, export, text, None, Check::Mark, session) {
-        Ok(Outcome::Saved { snapshot }) => {
-            if snapshot.review {
-                tracing::warn!(
-                    "the snapshot looks wrong next to the one before; marked for review"
-                );
-            }
-            Some(Captured {
-                saved: true,
-                session: snapshot.session,
-            })
-        }
-        Ok(Outcome::Duplicate { id, .. }) => Some(Captured {
-            saved: false,
-            session: match session {
-                Some(Session::New) => Some(id),
-                Some(Session::Of(login)) => Some(login),
-                None => None,
-            },
-        }),
-        // Never with `Check::Mark`.
-        Ok(Outcome::NeedsConfirmation { .. }) => None,
-        Err(err) => {
-            tracing::error!(error = ?err, "saving the snapshot failed");
-            None
-        }
+fn mark_id(id: &mut Value) {
+    if let Some(value) = id.as_i64().filter(|id| id.unsigned_abs() < CORE_ID as u64) {
+        *id = json!(value + value.signum() * CORE_ID);
     }
 }
 
-fn import(
-    storage: &Storage,
-    text: &str,
-    modified_at: Option<i64>,
-    check: Check,
-) -> Result<Imported, SnapshotError> {
-    let export = account::parse(text.as_bytes())?;
-    let outcome = save(storage, &export, text, modified_at, check, None)?;
-    Ok(Imported {
-        outcome,
-        keys: export.keys(),
-    })
+pub fn mark_core_snapshot(row: &mut Value) {
+    mark_id(&mut row["id"]);
+    mark_id(&mut row["session"]);
 }
 
-fn save(
-    storage: &Storage,
-    export: &Export,
-    text: &str,
+#[tauri::command]
+pub async fn import_snapshot(
+    text: String,
     modified_at: Option<i64>,
-    check: Check,
-    session: Option<Session>,
-) -> Result<Outcome, SnapshotError> {
-    let now = now_ms();
-    let taken_at = export.taken_at().or(modified_at).unwrap_or(now);
-    let mut guard = storage.lock();
-    let db = guard
-        .as_mut()
-        .map_err(|err| SnapshotError::Storage(err.clone()))?;
-    let outcome = db
-        .import(export, text.as_bytes(), taken_at, now, check, session)
-        .map_err(storage_error)?;
-    tracing::info!(
-        bytes = text.len(),
-        outcome = match outcome {
-            Outcome::Saved { .. } => "saved",
-            Outcome::Duplicate { .. } => "duplicate",
-            Outcome::NeedsConfirmation { .. } => "needs confirmation",
-        },
-        "import finished"
-    );
-    Ok(outcome)
+    confirmed: bool,
+) -> Result<Value, SnapshotError> {
+    let mut result = core_service::request(Command::DesktopSnapshotImport {
+        text,
+        modified_at,
+        confirmed,
+    })
+    .await?;
+    match result["outcome"]["status"].as_str() {
+        Some("saved") => mark_core_snapshot(&mut result["outcome"]["snapshot"]),
+        Some("duplicate") => mark_id(&mut result["outcome"]["id"]),
+        _ => {}
+    }
+    Ok(result)
 }
 
 /// Keeps a snapshot auto sync marked for review.
 #[tauri::command]
 pub async fn keep_snapshot(storage: State<'_, Storage>, id: i64) -> Result<(), SnapshotError> {
+    if let Some(id) = core_id(id) {
+        return core_service::request(Command::DesktopSnapshotKeep { id })
+            .await
+            .map(|_| ());
+    }
     let guard = storage.lock();
     let db = guard
         .as_ref()
@@ -210,6 +130,11 @@ pub async fn keep_snapshot(storage: State<'_, Storage>, id: i64) -> Result<(), S
 /// Deletes a snapshot; a login snapshot takes its session's batches along.
 #[tauri::command]
 pub async fn delete_snapshot(storage: State<'_, Storage>, id: i64) -> Result<(), SnapshotError> {
+    if let Some(id) = core_id(id) {
+        return core_service::request(Command::DesktopSnapshotDelete { id })
+            .await
+            .map(|_| ());
+    }
     let mut guard = storage.lock();
     let db = guard
         .as_mut()
@@ -227,6 +152,7 @@ pub async fn delete_account(
     storage: State<'_, Storage>,
     uid: Option<u64>,
 ) -> Result<(), SnapshotError> {
+    core_service::request(Command::DesktopAccountDelete { uid }).await?;
     let settings: Vec<String> = uid
         .map(|uid| {
             vec![
@@ -286,99 +212,41 @@ impl Storage {
             None
         })
     }
-
-    /// The kept exports of `uid`'s snapshots, newest first, each read when
-    /// asked for, so a caller that stops early reads no more.
-    pub fn kept_exports(&self, uid: u64) -> impl Iterator<Item = Vec<u8>> + '_ {
-        let ids: Vec<i64> = {
-            let guard = self.lock();
-            let list = guard.as_ref().ok().and_then(|db| db.list().ok());
-            list.unwrap_or_default()
-                .into_iter()
-                .filter(|s| s.id > 0 && s.has_raw && s.uid == Some(uid))
-                .map(|s| s.id)
-                .collect()
-        };
-        ids.into_iter().filter_map(|id| {
-            let guard = self.lock();
-            guard.as_ref().ok()?.raw(id).ok()?
-        })
-    }
-
-    /// Stores a batch of `session`'s changes, which lead to `export`, read
-    /// at `at`, with the messages that led to it (`causes`, their JSON). Its
-    /// id; `None` when the session's login snapshot is gone.
-    pub fn append_batch(
-        &self,
-        session: i64,
-        at: i64,
-        export: &Export,
-        changes: &[account::delta::Change],
-        causes: Option<&[u8]>,
-    ) -> Result<Option<i64>, String> {
-        let json = serde_json::to_vec(changes).map_err(|err| err.to_string())?;
-        let summary = export.summary();
-        let guard = self.lock();
-        let db = guard.as_ref().map_err(Clone::clone)?;
-        db.append_batch(session, at, &summary, &export.content_hash, &json, causes)
-            .map_err(|err| format!("{err:#}"))
-    }
-
-    /// Forgets the messages that led to the batches read over 30 days ago:
-    /// on opening, and as each login settles.
-    pub fn forget_old_causes(&self) {
-        const KEPT_MS: i64 = 30 * 24 * 60 * 60 * 1000;
-        let guard = self.lock();
-        let Ok(db) = guard.as_ref() else {
-            return;
-        };
-        match db.forget_causes(now_ms() - KEPT_MS) {
-            Ok(0) => {}
-            Ok(batches) => tracing::info!(batches, "old batch causes forgotten"),
-            Err(err) => tracing::error!(error = %format!("{err:#}"), "forgetting causes failed"),
-        }
-    }
-
-    /// Makes `json`, the export batch `batch` led to, the live point. Its
-    /// head row.
-    pub fn set_live(&self, batch: i64, json: String) -> Option<Snapshot> {
-        *self.live() = Some(Live { batch, json });
-        let guard = self.lock();
-        let head = guard.as_ref().ok()?.head(batch).unwrap_or_else(|err| {
-            tracing::error!(error = %format!("{err:#}"), "reading a batch failed");
-            None
-        })?;
-        Some(Snapshot {
-            live: true,
-            has_raw: true,
-            ..head
-        })
-    }
-
-    /// The live point is gone: a snapshot holds it now, or the login ended.
-    /// Whether there was one.
-    pub fn clear_live(&self) -> bool {
-        self.live().take().is_some()
-    }
 }
 
-/// Every snapshot and every session's head row, newest first.
 #[tauri::command]
-pub async fn list_snapshots(storage: State<'_, Storage>) -> Result<Vec<Snapshot>, SnapshotError> {
-    let mut list = {
-        let guard = storage.lock();
-        let db = guard
-            .as_ref()
-            .map_err(|err| SnapshotError::Storage(err.clone()))?;
-        db.list().map_err(storage_error)?
-    };
-    if let Some(live) = storage.live().as_ref() {
-        for row in list.iter_mut().filter(|row| row.id == -live.batch) {
-            row.live = true;
-            row.has_raw = true;
+pub async fn list_snapshots(storage: State<'_, Storage>) -> Result<Vec<Value>, SnapshotError> {
+    let remote = core_service::request(Command::DesktopSnapshots).await;
+    let local = storage.with_db(|db| Ok(json!(db.list()?)));
+    let mut rows = match (remote, local) {
+        (Ok(mut remote), local) => {
+            let mut rows = remote
+                .as_array_mut()
+                .map(std::mem::take)
+                .unwrap_or_default();
+            for row in &mut rows {
+                mark_core_snapshot(row);
+            }
+            if let Ok(mut local) = local
+                && let Some(local) = local.as_array_mut()
+            {
+                rows.append(local);
+            }
+            rows
         }
-    }
-    Ok(list)
+        (Err(error), Ok(mut local)) if core_service::offline(&error) => {
+            local.as_array_mut().map(std::mem::take).unwrap_or_default()
+        }
+        (Err(error), _) => return Err(error),
+    };
+    rows.sort_by_cached_key(|row| {
+        std::cmp::Reverse((
+            row["takenAt"].as_i64().unwrap_or(0),
+            row["importedAt"].as_i64().unwrap_or(0),
+            row["id"].as_i64().unwrap_or(0),
+        ))
+    });
+    Ok(rows)
 }
 
 /// The original export of a snapshot, or `None` once it is no longer kept.
@@ -388,6 +256,11 @@ pub async fn snapshot_export(
     storage: State<'_, Storage>,
     id: i64,
 ) -> Result<Option<String>, SnapshotError> {
+    if let Some(id) = core_id(id) {
+        let result = core_service::request(Command::DesktopSnapshotExport { id }).await?;
+        return serde_json::from_value(result)
+            .map_err(|err| SnapshotError::Storage(err.to_string()));
+    }
     if id < 0 {
         // Not logged: one comes every 15 s while playing.
         return head_export(&storage, id);
@@ -412,9 +285,6 @@ fn head_export(storage: &Storage, id: i64) -> Result<Option<String>, SnapshotErr
     let Some(batch) = id.checked_neg() else {
         return Ok(None);
     };
-    if let Some(live) = storage.live().as_ref().filter(|live| live.batch == batch) {
-        return Ok(Some(live.json.clone()));
-    }
     // Only reading happens under the lock; the rebuild runs outside it.
     let parts = {
         let guard = storage.lock();
@@ -448,6 +318,11 @@ pub async fn session_timeline(
     storage: State<'_, Storage>,
     session: i64,
 ) -> Result<String, SnapshotError> {
+    if let Some(session) = core_id(session) {
+        return core_service::request(Command::DesktopTimeline { session })
+            .await
+            .map(|rows| rows.to_string());
+    }
     let batches = {
         let guard = storage.lock();
         let db = guard
@@ -537,14 +412,6 @@ fn video_search_url(keyword: &str, english: bool) -> Result<reqwest::Url, Snapsh
     };
     reqwest::Url::parse_with_params(address, [(query, keyword)])
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
-}
-
-fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
-        })
 }
 
 #[cfg(test)]

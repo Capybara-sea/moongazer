@@ -208,6 +208,10 @@ fn build(root: &Path, options: &Options, release: &Release) -> Result<()> {
     let target = target_dir(root)?;
     // The capture pack, written before the app is built so build.rs builds it in.
     pack::run(root)?;
+    util::run(util::without_key(&mut util::cargo(root)).args([
+        "build", "--locked", "--release", "-p", "moongazer-headless", "--bin", "moongazer-core",
+    ]))?;
+    let core = target.join("release").join("moongazer-core.exe");
     let out = release.out_dir(&target);
     if out.exists() {
         fs::remove_dir_all(&out).with_context(|| format!("clearing {}", out.display()))?;
@@ -232,6 +236,7 @@ fn build(root: &Path, options: &Options, release: &Release) -> Result<()> {
     fs::write(&patch, serde_json::to_string_pretty(&bundle_patch())?)?;
     let mut tauri = util::node_tool("pnpm", root);
     util::without_key(&mut tauri)
+        .env("MOONGAZER_BUNDLED_CORE", core)
         .args(["--filter", PACKAGE, "tauri", "build", "--config"])
         .arg(&patch);
     if let Some(path) = &options.config {

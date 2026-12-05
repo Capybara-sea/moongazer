@@ -7,15 +7,18 @@
 
 use std::collections::HashMap;
 
+use crate::core_service;
+use moongazer_headless::api::Command;
 use serde::Serialize;
 use serde_json::{Value, json};
 use storage::Wish;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::capture::service::AutoSync;
-use crate::capture::{ItemIds, Refresh};
+use crate::capture::item_ids;
 use crate::snapshots::{SnapshotError, Storage};
+pub(crate) use moongazer_headless::wish_time::parse_time;
+use moongazer_headless::wish_time::timezone;
 
 /// The banners whose wishes are kept: novice, standard, the character
 /// events (301 and 400), the weapon event and the chronicled wish.
@@ -85,16 +88,48 @@ pub fn read_at_key(uid: u64) -> String {
 /// The account's wishes, oldest first. Those stored without an item id get
 /// one first where the game data knows the name: records read before the
 /// reader filled them in, or from a file without them.
-fn stored_wishes(storage: &Storage, uid: u64) -> Result<Vec<Wish>, SnapshotError> {
-    storage.with_db(|db| {
-        if let Some(ids) = ItemIds::built_in() {
+async fn stored_wishes(
+    storage: &Storage,
+    uid: u64,
+) -> Result<(Vec<Wish>, Option<i64>), SnapshotError> {
+    let local = storage.with_db(|db| {
+        if let Some(ids) = item_ids() {
             let filled = db.fill_item_ids(uid, |item_type, name| ids.id(item_type, name))?;
             if filled > 0 {
                 tracing::info!(filled, "wish item ids filled in");
             }
         }
         db.wishes(uid)
-    })
+    })?;
+    let mut rows: std::collections::BTreeMap<_, _> =
+        local.into_iter().map(|wish| (wish.id, wish)).collect();
+    let mut read_at = storage
+        .read_setting(&read_at_key(uid))?
+        .and_then(|at| at.parse::<i64>().ok());
+    match core_service::request(Command::DesktopWishRecords { uid }).await {
+        Ok(mut remote) => {
+            read_at = read_at.max(remote["readAt"].as_i64());
+            type CoreWish = (String, u32, u32, u8, i64, String, String);
+            let saved: Vec<CoreWish> = serde_json::from_value(remote["records"].take())
+                .map_err(|err| SnapshotError::Storage(err.to_string()))?;
+            for (id, gacha_type, item_id, _legacy_rank, time, name, item_type) in saved {
+                let id = id
+                    .parse()
+                    .map_err(|_| SnapshotError::Storage("invalid Core wish id".into()))?;
+                rows.entry(id).or_insert(Wish {
+                    id,
+                    gacha_type,
+                    item_id,
+                    name,
+                    item_type,
+                    time,
+                });
+            }
+        }
+        Err(error) if core_service::offline(&error) => {}
+        Err(error) => return Err(error),
+    }
+    Ok((rows.into_values().collect(), read_at))
 }
 
 /// The account's wishes, oldest first, each `[id, gacha_type, item_id,
@@ -103,10 +138,7 @@ fn stored_wishes(storage: &Storage, uid: u64) -> Result<Vec<Wish>, SnapshotError
 /// and when the history was last read from the game (Unix ms).
 #[tauri::command]
 pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<String, SnapshotError> {
-    let wishes = stored_wishes(&storage, uid)?;
-    let read_at = storage
-        .read_setting(&read_at_key(uid))?
-        .and_then(|at| at.parse::<i64>().ok());
+    let (wishes, read_at) = stored_wishes(&storage, uid).await?;
     let rows: Vec<Value> = wishes
         .iter()
         .map(|w| json!([w.id.to_string(), w.gacha_type, w.item_id, w.time, w.name]))
@@ -133,24 +165,25 @@ pub async fn refile_wishes(
 
 /// Reads the game's wish history with the key held, every page with `all`.
 #[tauri::command]
-pub async fn refresh_wishes(
-    sync: State<'_, AutoSync>,
-    all: bool,
-) -> Result<Refresh, SnapshotError> {
-    Ok(sync.refresh_wishes(all))
+pub async fn refresh_wishes(all: bool) -> Result<Value, SnapshotError> {
+    core_service::request(Command::DesktopWishRefresh { all }).await
 }
 
 /// Reads the wish history with the key of a link from elsewhere; false when
 /// it has none.
 #[tauri::command]
-pub async fn read_wish_link(sync: State<'_, AutoSync>, url: String) -> Result<bool, SnapshotError> {
-    Ok(sync.read_wish_link(url))
+pub async fn read_wish_link(url: String) -> Result<bool, SnapshotError> {
+    core_service::request(Command::DesktopWishLink { url })
+        .await
+        .and_then(wish_reply)
 }
 
 /// The wish history link of the key held, to copy; `None` without one.
 #[tauri::command]
-pub async fn wish_link(sync: State<'_, AutoSync>) -> Result<Option<String>, SnapshotError> {
-    Ok(sync.wish_link())
+pub async fn wish_link() -> Result<Option<String>, SnapshotError> {
+    core_service::request(Command::DesktopWishCopyLink)
+        .await
+        .and_then(wish_reply)
 }
 
 #[tauri::command]
@@ -164,6 +197,10 @@ pub fn open_uigf() -> Result<(), SnapshotError> {
 pub struct PickedFile {
     pub text: String,
     pub accounts: Vec<FileAccount>,
+}
+
+fn wish_reply<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, SnapshotError> {
+    serde_json::from_value(value).map_err(|error| SnapshotError::Storage(error.to_string()))
 }
 
 /// Asks for a UIGF file and reads it; `None` when the user cancels. Read
@@ -213,7 +250,7 @@ pub async fn import_wish_file(
         if !uids.contains(&account.uid) {
             continue;
         }
-        if let Some(ids) = ItemIds::built_in() {
+        if let Some(ids) = item_ids() {
             ids.fill(&mut account.wishes);
         }
         let uid = account.uid;
@@ -265,7 +302,7 @@ pub async fn export_wish_file(
     lang: String,
     file_name: String,
 ) -> Result<Option<Exported>, WishFileError> {
-    let wishes = stored_wishes(&storage, uid)?;
+    let (wishes, _) = stored_wishes(&storage, uid).await?;
     let version = app.package_info().version.to_string();
     let json = to_uigf(uid, &wishes, &items, &lang, now_ms() / 1000, &version);
     let mut dialog = app
@@ -417,20 +454,6 @@ fn number_of(value: &Value) -> Option<u64> {
     text_of(value)?.parse().ok()
 }
 
-/// `yyyy-MM-dd HH:mm:ss` at UTC+`timezone` hours, as Unix milliseconds.
-pub fn parse_time(text: &str, timezone: i64) -> Option<i64> {
-    let (date, time) = text.trim().split_once(' ')?;
-    let mut date = date.split('-').map(str::parse::<i64>);
-    let mut time = time.split(':').map(str::parse::<i64>);
-    let (y, m, d) = (date.next()?.ok()?, date.next()?.ok()?, date.next()?.ok()?);
-    let (h, min, s) = (time.next()?.ok()?, time.next()?.ok()?, time.next()?.ok()?);
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || h > 23 || min > 59 || s > 60 {
-        return None;
-    }
-    let seconds = days_from_civil(y, m, d) * 86_400 + h * 3_600 + min * 60 + s - timezone * 3_600;
-    Some(seconds * 1000)
-}
-
 /// Unix milliseconds as `yyyy-MM-dd HH:mm:ss` at UTC+`timezone` hours.
 pub fn format_time(ms: i64, timezone: i64) -> String {
     let seconds = ms.div_euclid(1000) + timezone * 3_600;
@@ -445,15 +468,6 @@ pub fn format_time(ms: i64, timezone: i64) -> String {
 }
 
 // Howard Hinnant's days_from_civil and civil_from_days.
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
 fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
@@ -466,18 +480,7 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
-/// The UTC offset of an account's server, by its UID: America UTC-5, Europe
-/// UTC+1, the rest UTC+8 (UIGF's table).
-pub fn timezone(uid: u64) -> i64 {
-    // The leading digit of a nine-digit UID, or the two of a ten-digit one.
-    match uid / 100_000_000 {
-        6 => -5,
-        7 => 1,
-        _ => 8,
-    }
-}
-
-/// The account's wishes as UIGF v4.2 JSON, named as `items` has them, in `lang`.
+/// The account’s wishes as UIGF v4.2 JSON, named as items has them, in lang.
 fn to_uigf(
     uid: u64,
     wishes: &[Wish],

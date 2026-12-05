@@ -2589,6 +2589,7 @@ dependencies = [
  "chrono",
  "flate2",
  "log",
+ "moongazer-headless",
  "pktmon",
  "reqwest",
  "rsa",
@@ -2620,6 +2621,43 @@ dependencies = [
  "windows 0.62.2",
  "windows-sys 0.61.2",
  "zip",
+]
+
+[[package]]
+name = "moongazer-headless"
+version = "0.5.6"
+dependencies = [
+ "account",
+ "anyhow",
+ "base64 0.22.1",
+ "flate2",
+ "log",
+ "moongazer-ipc",
+ "pktmon",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "socket2",
+ "storage",
+ "teyvatme-core",
+ "teyvatme-game-data",
+ "teyvatme-protocol",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "windows 0.62.2",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "moongazer-ipc"
+version = "0.5.6"
+dependencies = [
+ "account",
+ "serde",
+ "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

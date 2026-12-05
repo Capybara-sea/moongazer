@@ -6,7 +6,6 @@
 //! in here stops decoding only: the panic hook in main.rs lets this thread
 //! go, and the supervisor sees the thread gone.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
@@ -44,6 +43,12 @@ pub enum Input {
         only_if_changed: bool,
         reply: Sender<Option<Exported>>,
     },
+    /// Exports the last state, then waits for the supervisor's durable save
+    /// before dropping the session. A dropped acknowledgement keeps it alive.
+    Park {
+        reply: Sender<anyhow::Result<Option<Exported>>>,
+        release: Receiver<()>,
+    },
 }
 
 pub enum Output {
@@ -67,6 +72,10 @@ pub enum Output {
     Batch(Exported),
     /// An export failed (serialising it, which should not happen).
     ExportFailed,
+    /// The game data could not be loaded for a new connection.
+    PackUnavailable,
+    /// The decoder and all per-login caches have been dropped.
+    Idle,
     /// Wish history messages, with the login's UID when known.
     Wish(Vec<WishEvent>, Option<u32>),
 }
@@ -120,11 +129,49 @@ impl Burst {
 }
 
 pub fn run(
-    mut decoder: Decoder,
+    mut create_decoder: impl FnMut() -> anyhow::Result<Option<Decoder>>,
     input: &Receiver<Input>,
-    clocks: &Arc<Clocks>,
+    clocks: &Clocks,
     out: impl Fn(Output),
 ) {
+    while let Ok(message) = input.recv() {
+        match message {
+            Input::Frame(..) => match create_decoder() {
+                Ok(Some(decoder)) => {
+                    if !decode_session(decoder, message, input, clocks, &out) {
+                        return;
+                    }
+                    clocks.session_traffic.store(0, Ordering::Relaxed);
+                    clocks.busiest_window.store(0, Ordering::Relaxed);
+                    out(Output::Idle);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    tracing::error!(%error, "loading the capture pack failed");
+                    out(Output::PackUnavailable);
+                    return;
+                }
+            },
+            Input::GameStarted(_) => {}
+            Input::Export { reply, .. } => {
+                let _ = reply.send(None);
+            }
+            Input::Park { reply, .. } => {
+                let _ = reply.send(Ok(None));
+            }
+        }
+    }
+}
+
+/// Returns true after the supervisor saved the last export and parked this session.
+fn decode_session(
+    mut decoder: Decoder,
+    first_frame: Input,
+    input: &Receiver<Input>,
+    clocks: &Clocks,
+    out: &impl Fn(Output),
+) -> bool {
+    let mut first_frame = Some(first_frame);
     let mut settle = Settle::default();
     let mut key = decoder.key();
     // Whether this login has settled: batches come only after.
@@ -145,7 +192,10 @@ pub fn run(
         .into_iter()
         .flatten()
         .fold(IDLE, Duration::min);
-        match input.recv_timeout(wait) {
+        let next = first_frame
+            .take()
+            .map_or_else(|| input.recv_timeout(wait), Ok);
+        match next {
             Ok(Input::Frame(frame, at_ms)) => {
                 let mut fed = decoder.feed(frame, at_ms);
                 if fed.new_login {
@@ -225,8 +275,20 @@ pub fn run(
                     handed_out = keyed;
                 }
             }
+            Ok(Input::Park { reply, release }) => {
+                let snapshot = decoder.export(now_ms()).map(|exported| {
+                    exported.map(|mut exported| {
+                        exported.causes = decoder.take_causes();
+                        exported
+                    })
+                });
+                let ready = snapshot.is_ok();
+                if reply.send(snapshot).is_ok() && ready && release.recv().is_ok() {
+                    return true;
+                }
+            }
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => return,
+            Err(RecvTimeoutError::Disconnected) => return false,
         }
 
         let now = Instant::now();
@@ -256,6 +318,63 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_decoder_waits_for_traffic_and_is_recreated_only_after_a_confirmed_park() {
+        use std::sync::atomic::AtomicUsize;
+        use std::sync::mpsc;
+
+        let created = AtomicUsize::new(0);
+        let clocks = Clocks::default();
+        let (send, receive) = mpsc::channel();
+        let (events, outputs) = mpsc::channel();
+        let timeout = Duration::from_secs(2);
+        std::thread::scope(|scope| {
+            let created = &created;
+            let clocks = &clocks;
+            scope.spawn(move || {
+                run(
+                    || {
+                        created.fetch_add(1, Ordering::Relaxed);
+                        Ok(Some(super::super::decoder::tests::decoder()))
+                    },
+                    &receive,
+                    clocks,
+                    |event| {
+                        let _ = events.send(event);
+                    },
+                );
+            });
+            let park = || {
+                let (reply, answer) = mpsc::channel();
+                let (acknowledge, release) = mpsc::channel();
+                send.send(Input::Park { reply, release }).unwrap();
+                assert!(answer.recv_timeout(timeout).unwrap().unwrap().is_none());
+                acknowledge
+            };
+
+            send.send(Input::GameStarted(Some(1))).unwrap();
+            drop(park());
+            assert_eq!(created.load(Ordering::Relaxed), 0);
+
+            send.send(Input::Frame(vec![0; 64], 1)).unwrap();
+            drop(park());
+            send.send(Input::Frame(vec![0; 64], 2)).unwrap();
+            let acknowledge = park();
+            assert_eq!(created.load(Ordering::Relaxed), 1);
+
+            clocks.session_traffic.store(42, Ordering::Relaxed);
+            acknowledge.send(()).unwrap();
+            assert!(matches!(outputs.recv_timeout(timeout), Ok(Output::Idle)));
+            assert_eq!(clocks.session_traffic.load(Ordering::Relaxed), 0);
+            assert_eq!(created.load(Ordering::Relaxed), 1);
+
+            send.send(Input::Frame(vec![0; 64], 3)).unwrap();
+            drop(park());
+            assert_eq!(created.load(Ordering::Relaxed), 2);
+            drop(send);
+        });
+    }
 
     #[test]
     fn a_long_idle_never_adds_up_to_a_burst() {

@@ -690,7 +690,7 @@ export const en: Text = {
     },
     askAutoStart: {
       title: "Turn on sync whenever Moongazer opens?",
-      body: "You will not need to turn it on each time. Unless allowed, Windows asks for administrator permission every time Moongazer opens.",
+      body: "Moongazer turns on auto sync at startup once the capture helper is authorized.",
       later: "You can change this in Settings later.",
       no: "Not now",
       yes: "Turn on",
@@ -817,21 +817,38 @@ export const en: Text = {
     openLog: "View log",
     settings: "Sync settings",
     startNote:
-      "Unless allowed before, Windows will ask for administrator permission; after one yes it no longer asks (this can be changed in Settings). Only the separate process Moongazer starts for syncing (the sync helper) needs it; it only receives network data and does not parse it.",
+      "The capture helper needs administrator permission. The first time you turn on sync, you can allow the background sync service to start the helper automatically.",
     failed: "Action failed",
   },
   settings: {
+    core: {
+      title: "Background Sync Service",
+      status: "Service status",
+      statusHint: "Moongazer connects to the background sync service when it opens and starts it if needed.",
+      checking: "Checking service…",
+      start: "Start service",
+      states: {
+        offline: "Stopped",
+        ready: "Running",
+        stopping: "Shutting down",
+        unavailable: "Connection unavailable",
+      },
+      keepRunning: "Keep service running after quitting",
+      keepRunningHint:
+        "Turn this off to stop the background sync service when you quit Moongazer. The service keeps running when you hide Moongazer to the system tray.",
+      autoSync: "Auto sync",
+    },
     title: "Settings",
     sync: "Auto sync",
-    autoStart: "Turn on when Moongazer opens",
+    autoStart: "Turn on sync when Moongazer opens",
     autoStartHint:
-      "Only the separate process Moongazer starts for syncing (the sync helper) needs administrator permission; it only receives network data and does not parse it. Unless allowed, Windows asks for it every time sync turns on.",
+      "Moongazer turns on sync at startup once the helper is authorized. Turn on auto sync manually to authorize it for the first time.",
     grant: "Do not ask for administrator permission again",
     grantHint:
-      "After one yes when auto sync turns on, Moongazer copies itself into Program Files (which only administrators can change) and adds a scheduled task that runs the sync helper with the highest privileges, so turning on no longer asks. After Moongazer updates, it asks once more. Once allowed, other programs running as this account can also start the sync helper without asking and receive the game's network data. Turning this off deletes the task and the copy, which asks for administrator permission once.",
+      "The background sync service installs a capture helper in Program Files and registers a scheduled task after you approve it. Authorize it again after the service updates. Other programs running as the same Windows user can start the helper and receive the game's network data. Turning this off asks for permission to remove the task and helper.",
     grantStates: {
       missing: "Not allowed yet; one yes the next time auto sync turns on is enough.",
-      outdated: "Moongazer was updated; the next time auto sync turns on asks once more.",
+      outdated: "The background sync service was updated. Turn on auto sync manually to authorize it again.",
       ready: "Allowed.",
     },
     grantUnavailable:

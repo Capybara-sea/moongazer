@@ -330,21 +330,21 @@ export type Featured = {
   itemId: number
   kind: "characters" | "weapons"
   rank: 4 | 5
-  /** Version index (into VERSIONS) and half (0 first, 1 second), oldest first. */
-  times: { version: number; half: 0 | 1 }[]
+  /** Version index (into VERSIONS) and half (0 first, 1 second), oldest first; chronicled for the chronicled wish. */
+  times: { version: number; half: 0 | 1; chronicled: boolean }[]
   standard: boolean
 }
 
-/** Every item featured on a character or weapon event banner, the chronicled wish aside. */
+/** Every item featured on a character or weapon event banner, and the chronicled wish's five-stars. */
 export function featuredHistory(): Featured[] {
   const byItem = new Map<number, Featured>()
   for (const banner of BANNERS) {
-    if (banner.type === 500) continue
+    const chronicled = banner.type === 500
     const version = VERSIONS.indexOf(banner.version)
     const half = banner.phase >= 2 ? 1 : 0
     for (const [rank, list] of [
       [5, banner.up5],
-      [4, banner.up4],
+      [4, chronicled ? [] : banner.up4],
     ] as const) {
       for (const itemId of list) {
         const item = itemOf(itemId)
@@ -354,8 +354,12 @@ export function featuredHistory(): Featured[] {
           entry = { itemId, kind: item.kind, rank, times: [], standard: isStandard(itemId) }
           byItem.set(itemId, entry)
         }
-        if (!entry.times.some(t => t.version === version && t.half === half)) {
-          entry.times.push({ version, half })
+        if (
+          !entry.times.some(
+            t => t.version === version && t.half === half && t.chronicled === chronicled,
+          )
+        ) {
+          entry.times.push({ version, half, chronicled })
         }
       }
     }

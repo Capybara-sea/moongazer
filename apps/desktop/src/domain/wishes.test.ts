@@ -197,4 +197,17 @@ describe("banner data", () => {
     const keys = item?.times.map(t => `${t.version}-${t.half}`) ?? []
     expect(new Set(keys).size).toBe(keys.length)
   })
+
+  it("counts the chronicled wish's five-stars, not its four-stars", () => {
+    const chronicled = BANNERS.find(b => b.type === 500)
+    const five = chronicled?.up5.find(id => !isStandard(id))
+    const four = chronicled?.up4.find(
+      id => !BANNERS.some(b => b.type !== 500 && b.up4.includes(id)),
+    )
+    if (!chronicled || five === undefined)
+      throw new Error("the bundled data has no chronicled wish")
+    const history = featuredHistory()
+    expect(history.find(h => h.itemId === five)?.times.some(t => t.chronicled)).toBe(true)
+    if (four !== undefined) expect(history.some(h => h.itemId === four)).toBe(false)
+  })
 })

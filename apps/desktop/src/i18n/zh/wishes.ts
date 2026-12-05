@@ -297,11 +297,20 @@ export const wishes = {
     current: "当期",
     versions: (count: number) => `${count} 个版本`,
     currentVersion: (version: string) => `${version}（当前版本）`,
-    cell: (version: string, first: boolean, second: boolean, unknown: boolean) =>
+    cell: (
+      version: string,
+      first: boolean,
+      second: boolean,
+      unknown: boolean,
+      firstChronicled: boolean,
+      secondChronicled: boolean,
+    ) =>
       [
         version,
         ...(first ? ["上半 UP"] : []),
+        ...(firstChronicled ? ["上半集录祈愿"] : []),
         ...(second ? ["下半 UP"] : []),
+        ...(secondChronicled ? ["下半集录祈愿"] : []),
         ...(unknown ? ["下半尚未公布"] : []),
       ].join(" · "),
     owned: "账号中已有",
@@ -309,9 +318,10 @@ export const wishes = {
     legend: {
       first: "上半 UP",
       second: "下半 UP",
+      chronicled: "集录祈愿",
       unknown: "尚未公布",
       owned: "账号中已有（命座）",
-      note: "“已隔”= 距上次 UP 隔了几个版本；已进常驻的排在最后",
+      note: "“已隔”= 距上次 UP 隔了几个版本，集录祈愿也算；已进常驻的排在最后",
     },
     table: "卡池历史表",
   },

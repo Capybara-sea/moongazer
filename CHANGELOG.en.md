@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Banner history counts the Chronicled Wish's five-stars in "Since" and the counts.
 - Old wishes another tool filled in at one made-up time no longer mark limited five-stars as lost 50/50s.
 
 ## [0.5.6] - 2026-12-03

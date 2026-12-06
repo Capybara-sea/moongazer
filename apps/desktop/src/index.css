@@ -928,20 +928,51 @@ button#decorum-tb-close:hover {
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: 10px;
   padding: 12px 10px 12px 14px;
+  overflow: clip;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--overlay);
   box-shadow: var(--pop-shadow);
+  font-size: 13px;
+  /* HeroUI's stacking offset, as a translate so that a scale can go on its own. */
+  transform: none;
+  translate: 0 calc(var(--dir, 1) * (var(--toast-y) + var(--toast-enter)));
+}
+/* Always a list (isExpanded): HeroUI still folds one closing toast behind the last one left. */
+.toast:not([data-frontmost="true"]):not([data-expanded="true"]) {
+  --toast-y: var(--offset-expanded, 0px);
+  height: var(--toast-height, auto);
+  > :not([data-slot="toast-close"]) {
+    opacity: 1;
+  }
 }
 .toast__indicator {
   margin-top: 1px;
   padding: 0;
+  color: var(--info);
+}
+.toast--success .toast__indicator {
+  color: var(--ok);
+}
+.toast--warning .toast__indicator {
+  color: var(--warn);
+}
+.toast--danger .toast__indicator {
+  color: var(--err);
+}
+.toast__content {
+  align-self: start;
 }
 .toast__title {
+  font-size: 13px;
   font-weight: 600;
   line-height: 20px;
 }
+.toast:is(.toast--success, .toast--warning, .toast--danger) .toast__title {
+  color: var(--overlay-foreground);
+}
 .toast__description {
+  margin-top: 2px;
   font-size: 12px;
   line-height: 18px;
 }
@@ -958,6 +989,78 @@ button#decorum-tb-close:hover {
   color: var(--muted);
   opacity: 1;
   pointer-events: auto;
+  [data-slot="close-button-icon"] {
+    width: 14px;
+    height: 14px;
+  }
+  @media (hover: hover) {
+    &:hover,
+    &[data-hovered="true"] {
+      background: var(--default);
+      color: var(--foreground);
+    }
+  }
+}
+/*
+ * Motion (RULES 5): a new toast springs up from a full height below, its scale,
+ * blur and fade settled first; the others slide to their new places, and a
+ * toast whose text changes slides to its new height. One closing shrinks and
+ * fades where it is. HeroUI's own transitions are cut off with motion off.
+ */
+:root[data-reduce-motion="true"] :is(.toast, .toast > *, .toast__indicator > *) {
+  transition: none;
+  animation: none;
+}
+:root[data-reduce-motion="true"] .toast {
+  --toast-enter: 0%;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .toast {
+    --toast-enter: 0%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) {
+    .toast {
+      --mg-b: 4px;
+      transition:
+        translate var(--mg-spring-toast),
+        height var(--mg-spring-toast),
+        opacity 200ms var(--mg-ease-out);
+      animation:
+        mg-fade-in 180ms var(--mg-ease-out) backwards,
+        toast-scale-in 180ms var(--mg-ease-out) backwards,
+        mg-blur-in 180ms var(--mg-ease-out) backwards;
+    }
+    /*
+     * Closed on the way in, it carries on rising as it goes. HeroUI's own
+     * opacity 0 fades it, so one hidden past the third stays hidden.
+     */
+    .toast[data-exiting="true"] {
+      --toast-enter: 0%;
+      pointer-events: none;
+      transition:
+        translate var(--mg-spring-toast),
+        height var(--mg-spring-toast),
+        opacity 200ms var(--mg-ease-away);
+      animation:
+        mg-fade-in 180ms var(--mg-ease-out) backwards,
+        toast-scale-in 180ms var(--mg-ease-out) backwards,
+        mg-blur-in 180ms var(--mg-ease-out) backwards,
+        toast-out 200ms var(--mg-ease-away) forwards;
+    }
+  }
+}
+@keyframes toast-scale-in {
+  from {
+    scale: 0.96;
+  }
+}
+@keyframes toast-out {
+  to {
+    scale: 0.96;
+    filter: blur(4px);
+  }
 }
 
 /* Tabular figures so numbers line up in tables. */

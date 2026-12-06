@@ -296,7 +296,11 @@ function VideoGuide({ title }: { title: string }) {
       aria-label={label}
       onClick={() => {
         openVideoSearch(t.videoKeyword(title)).catch((error: unknown) => {
-          toast(t.openFailed, { description: toBackendError(error).message })
+          toast(t.openFailed, {
+            description: toBackendError(error).message,
+            variant: "danger",
+            timeout: 0,
+          })
         })
       }}
       className="flex flex-none cursor-pointer items-center gap-1 whitespace-nowrap text-(--accent-text) hover:underline"
@@ -320,7 +324,11 @@ function Source() {
         aria-label={t.openSourceLabel}
         onClick={() => {
           openTravelersTales().catch((error: unknown) => {
-            toast(t.openFailed, { description: toBackendError(error).message })
+            toast(t.openFailed, {
+              description: toBackendError(error).message,
+              variant: "danger",
+              timeout: 0,
+            })
           })
         }}
         className="cursor-pointer text-(--accent-text) hover:underline"

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Popovers, menus, select lists and tooltips now grow and fade from where they open; menu rows come in one after another, the hover highlight slides along, and a select's new value rises into place.
 - Numbers on the overview, the collection pages, wish pity and the planner's totals roll digit by digit to a new value; they show at once when first shown, on returning to a page, or for another account or snapshot.
 - Dialogs now tip up into place from slightly tilted back, smaller and blurred, and close as quickly as they open; dialog buttons all sit on the right.
+- Notices at the bottom right spring up from below and shrink and fade where they are when closed; they sit in a column and slide up to make room for a new one. Success notices (such as a copied wish link or a finished wish read) are green, and errors are red and stay until closed.
 
 ## [0.5.7] - 2026-12-05
 

@@ -129,7 +129,11 @@ function SearchButton({ title }: { title: string }) {
       aria-label={label}
       onClick={() => {
         openVideoSearch(t.searchKeyword(title)).catch((error: unknown) => {
-          toast(t.searchFailed, { description: toBackendError(error).message })
+          toast(t.searchFailed, {
+            description: toBackendError(error).message,
+            variant: "danger",
+            timeout: 0,
+          })
         })
       }}
       className="flex size-5 flex-none cursor-pointer items-center justify-center self-center rounded-[5px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground motion-reduce:transition-none"

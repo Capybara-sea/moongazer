@@ -16,7 +16,12 @@
  * --button-bg, --button-bg-hover, --button-bg-pressed, --button-fg
  * (button.css); and in index.css, --accent-hover (button.css's primary hover
  * and press), --accent-soft-foreground (button.css's secondary text,
- * badge.css) and --focus (every focus ring).
+ * badge.css) and --focus (every focus ring). The toasts, styled in index.css,
+ * use .toast, .toast--success/--warning/--danger, .toast__indicator,
+ * .toast__title, .toast__description, .toast__close-button, the attributes
+ * data-entering, data-exiting, data-frontmost, data-expanded, data-slot and
+ * the variables --dir, --toast-y, --toast-enter, --toast-height,
+ * --offset-expanded (toast.css).
  */
 @layer components {
   /*

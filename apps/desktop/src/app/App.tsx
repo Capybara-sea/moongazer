@@ -47,7 +47,7 @@ export function App() {
           about: <AboutPage />,
         }}
       />
-      <ToastProvider placement="bottom end" width={360} />
+      <ToastProvider placement="bottom end" width={360} gap={8} maxVisibleToasts={3} isExpanded />
       <UpdateToasts />
       <RestartDialog />
       <AutoStartDialog />

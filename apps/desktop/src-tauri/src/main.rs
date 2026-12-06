@@ -19,6 +19,7 @@ mod tasks;
 mod text;
 mod update;
 mod update_route;
+mod user_agent;
 mod webview2;
 #[expect(
     unsafe_code,

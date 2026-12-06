@@ -23,7 +23,6 @@ use tauri::http::{HeaderValue, Request, Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
 pub const SCHEME: &str = "icon";
-const USER_AGENT: &str = concat!("moongazer/", env!("CARGO_PKG_VERSION"));
 const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_BYTES: usize = 4 << 20;
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
@@ -51,7 +50,7 @@ impl Icons {
         // this same one before its requests, and the first install wins.
         let _ = rustls::crypto::ring::default_provider().install_default();
         let client = Client::builder()
-            .user_agent(USER_AGENT)
+            .user_agent(crate::user_agent::moongazer())
             .timeout(TIMEOUT)
             .build()?;
         Ok(Self {

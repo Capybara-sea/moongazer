@@ -151,7 +151,7 @@ function LinkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
                 placeholder={t.linkDialog.placeholder}
                 rows={4}
                 spellCheck={false}
-                className="resize-none break-all rounded-[9px] border border-(--field-border) bg-(--field-background) px-3 py-2 font-mono text-[12px] text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+                className="resize-none break-all rounded-[9px] border border-(--field-border) bg-(--field-background) px-3 py-2 font-mono text-[12px] text-foreground focus-visible:outline-2 focus-visible:outline-(--focus)"
               />
               {invalid && <p className="text-(--err)">{t.linkDialog.invalid}</p>}
             </AlertDialog.Body>

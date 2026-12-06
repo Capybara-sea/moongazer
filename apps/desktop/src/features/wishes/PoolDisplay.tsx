@@ -10,7 +10,7 @@ import { useWishStore } from "@/stores/wishStore"
 import { ExportMenu, ImportButton } from "./ImportExport"
 
 const t = text.wishes
-const POPOVER_BUTTON = "h-8 flex-1 gap-1.5 rounded-[8px] px-3 font-normal text-[13px]"
+const POPOVER_BUTTON = "flex-1 gap-1.5 px-3 font-normal text-[13px]"
 
 type Props = {
   pools: readonly PoolSummary[]
@@ -75,8 +75,14 @@ export function PoolDisplay({ pools, uid, name, records }: Props) {
             {t.settings.files}
           </span>
           <div className="flex items-center gap-2 px-1.5 pb-1">
-            <ImportButton uid={uid} className={POPOVER_BUTTON} />
-            <ExportMenu uid={uid} name={name} records={records} className={POPOVER_BUTTON} />
+            <ImportButton uid={uid} size="sm" className={POPOVER_BUTTON} />
+            <ExportMenu
+              uid={uid}
+              name={name}
+              records={records}
+              size="sm"
+              className={POPOVER_BUTTON}
+            />
           </div>
         </Popover.Dialog>
       </Popover.Content>

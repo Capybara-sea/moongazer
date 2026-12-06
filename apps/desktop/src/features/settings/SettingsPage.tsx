@@ -97,11 +97,11 @@ function SyncSection() {
         error={loadError && `${text.settings.syncLoadFailed}: ${loadError}`}
       >
         <Button
-          variant="secondary"
+          variant="outline"
           aria-label={text.settings.viewStatus}
           isDisabled={!loaded}
           onPress={() => store().setPanelOpen(true)}
-          className="h-9 flex-none rounded-[9px] border border-border bg-transparent px-3.5 font-normal text-[13px] text-foreground"
+          className="flex-none px-3.5 font-normal text-[13px]"
         >
           {text.settings.view}
         </Button>
@@ -162,19 +162,19 @@ function DataPanel() {
         </div>
         <div className="flex flex-none gap-2">
           {data?.movable && !data.isDefault && (
-            <Button variant="secondary" onPress={() => void change(true)} className={ROW_BUTTON}>
+            <Button variant="outline" onPress={() => void change(true)} className={ROW_BUTTON}>
               <RotateCcw aria-hidden className="m-0 size-[15px]" />
               {text.settings.resetDir}
             </Button>
           )}
           {data?.movable && (
-            <Button variant="secondary" onPress={() => void change(false)} className={ROW_BUTTON}>
+            <Button variant="outline" onPress={() => void change(false)} className={ROW_BUTTON}>
               <FolderInput aria-hidden className="m-0 size-[15px]" />
               {text.settings.changeDir}
             </Button>
           )}
           <Button
-            variant="secondary"
+            variant="outline"
             onPress={() => {
               setError(null)
               openDataDir().catch((e: unknown) =>

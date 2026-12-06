@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The minimum WebView2 runtime is now 113 instead of 111; older versions get an update prompt at startup.
+- Buttons are now rounded rectangles, and a press gently shrinks the fill while the text stays still; focus rings and secondary button text are easier to see in dark mode.
 
 ## [0.5.7] - 2026-12-05
 

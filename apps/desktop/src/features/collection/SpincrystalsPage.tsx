@@ -109,7 +109,7 @@ function Areas({ view }: { view: SpincrystalView }) {
                 className={cn(
                   "font-normal text-[12px] tabular",
                   area === chip.id
-                    ? "text-accent-foreground/80"
+                    ? "text-accent-foreground/92"
                     : done === rows.length
                       ? "text-(--ok)"
                       : "text-muted",

@@ -43,5 +43,9 @@ export default defineConfig({
     // About page can fetch it; `cargo xtask notices` reads it too.
     license: { fileName: "licenses.json" },
   },
-  test: { setupFiles: ["src/testSetup.ts"] },
+  test: {
+    setupFiles: ["src/testSetup.ts"],
+    // Stylesheets read as text, which tests otherwise get empty (motionGuard.test.ts).
+    css: { include: [/\.css\?raw$/] },
+  },
 })

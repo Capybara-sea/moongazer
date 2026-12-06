@@ -33,10 +33,15 @@ type Asking = { text: string; accounts: FileAccount[] }
 export function ImportButton({
   uid,
   primary = false,
+  outline = false,
+  size,
   className,
 }: {
   uid: number
   primary?: boolean
+  size?: "sm"
+  /** Outlined, as the settings page's row buttons, instead of filled. */
+  outline?: boolean
   /** The look where it sits, such as the settings page's row buttons. */
   className?: string
 }) {
@@ -116,7 +121,8 @@ export function ImportButton({
   return (
     <>
       <Button
-        variant={primary ? "primary" : "secondary"}
+        variant={primary ? "primary" : outline ? "outline" : "secondary"}
+        size={size}
         isDisabled={busy}
         onPress={() => void read()}
         className={className ?? "gap-2"}
@@ -188,10 +194,13 @@ type ExportProps = {
   records: readonly WishRecord[]
   /** A secondary button with this look, instead of the primary one. */
   className?: string
+  /** With className, outlined instead of filled. */
+  outline?: boolean
+  size?: "sm"
 }
 
 /** Exports the account's every record as a UIGF v4 file, its items named in the UI's language. */
-export function ExportMenu({ uid, name, records, className }: ExportProps) {
+export function ExportMenu({ uid, name, records, className, outline = false, size }: ExportProps) {
   const [open, setOpen] = useState(false)
   const store = useWishStore.getState
   const run = async () => {
@@ -222,7 +231,8 @@ export function ExportMenu({ uid, name, records, className }: ExportProps) {
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Button
-        variant={className ? "secondary" : "primary"}
+        variant={className ? (outline ? "outline" : "secondary") : "primary"}
+        size={size}
         className={className ?? "gap-1.5"}
         aria-haspopup="menu"
       >
@@ -256,7 +266,7 @@ export function ExportMenu({ uid, name, records, className }: ExportProps) {
               void openUigf().catch(() => {})
             }}
             className={cn(
-              "flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-(--accent-text) text-[12px] hover:bg-default/60",
+              "flex h-7 cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-(--accent-text) text-[12px] hover:bg-default/60",
             )}
           >
             {t.aboutUigf}

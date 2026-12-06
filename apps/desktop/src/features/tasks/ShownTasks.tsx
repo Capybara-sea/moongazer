@@ -33,12 +33,7 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Tip content={t.shown} className="flex">
-        <Button
-          variant="secondary"
-          isIconOnly
-          aria-label={t.shown}
-          className="size-9 min-w-0 flex-none rounded-[9px]"
-        >
+        <Button variant="secondary" isIconOnly aria-label={t.shown} className="min-w-0 flex-none">
           <ListChecks aria-hidden size={16} />
         </Button>
       </Tip>
@@ -87,14 +82,13 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
                     <Button
                       variant="ghost"
                       isIconOnly
-                      size="sm"
                       aria-label={t.edit(task.name)}
                       isDisabled={!editable}
                       onPress={() => {
                         setOpen(false)
                         onEdit(task)
                       }}
-                      className="size-7 min-w-0 rounded-[8px] text-muted"
+                      className="btn-s min-w-0 text-muted"
                     >
                       <Pencil aria-hidden size={14} />
                     </Button>

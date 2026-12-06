@@ -149,12 +149,13 @@ export function WishFilesRow() {
       >
         {uid !== null && (
           <div className="flex flex-none items-center gap-2">
-            <ImportButton uid={uid} className={ROW_BUTTON} />
+            <ImportButton uid={uid} outline className={ROW_BUTTON} />
             <ExportMenu
               uid={uid}
               name={name ?? String(uid)}
               records={records}
               className={ROW_BUTTON}
+              outline
             />
           </div>
         )}

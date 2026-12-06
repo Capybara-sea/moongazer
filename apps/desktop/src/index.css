@@ -3,6 +3,7 @@
 
 @import "tailwindcss";
 @import "@heroui/styles";
+@import "./heroui-overrides.css";
 
 /*
  * Theme, from the app's design canvas: deep blues seeded from #1668DC, glass
@@ -20,6 +21,8 @@
     --field-border-width: 1px;
     --accent: #1668dc;
     --accent-foreground: #ffffff;
+    /* HeroUI's: a primary button darkens on hover and press, white text stays readable. */
+    --accent-hover: #1259c4;
   }
 
   /*
@@ -79,6 +82,9 @@
     --segment: #35497a;
     --overlay-shadow: 0 0 0 1px #3a4f7e inset, 0 8px 24px rgb(0 0 0 / 0.45);
     --accent-soft: rgb(22 104 220 / 0.22);
+    /* HeroUI's: secondary button and badge text, and every focus ring; the accent is too dark here. */
+    --accent-soft-foreground: #7fb2ff;
+    --focus: #7fb2ff;
     --ok: #3fbf87;
     --warn: #e0a53a;
     --err: #f9736c;
@@ -381,6 +387,196 @@ button#decorum-tb-close:hover {
  */
 :root {
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /*
+   * Controls take animate-ui's curves and springs (RULES 5); the springs are
+   * sampled into linear() and each carries its full duration.
+   */
+  --mg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mg-ease-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --mg-ease-away: cubic-bezier(0.33, 0.17, 0.67, 0.5);
+  --mg-ease-enter: cubic-bezier(0.25, 0.1, 0.35, 1);
+  --mg-ease-fill: cubic-bezier(0.4, 0, 0.2, 1);
+  --mg-ease-resize: cubic-bezier(0.4, 0, 0.1, 1);
+  --mg-spring-press: 400ms
+    linear(
+      0,
+      0.026 2.6%,
+      0.094 5.1%,
+      0.188 7.7%,
+      0.634 17.9%,
+      0.731 20.5%,
+      0.816 23.1%,
+      0.887 25.6%,
+      0.945 28.2%,
+      1.024 33.3%,
+      1.063 38.5%,
+      1.073 43.6%,
+      1.004 71.8%,
+      0.995 84.6%,
+      1
+    );
+  --mg-spring-pop: 450ms
+    linear(
+      0,
+      0.019 2.3%,
+      0.068 4.5%,
+      0.139 6.8%,
+      0.579 18.2%,
+      0.728 22.7%,
+      0.79 25%,
+      0.89 29.5%,
+      0.928 31.8%,
+      0.983 36.4%,
+      1.025 43.2%,
+      1.037 50%,
+      1.005 79.5%,
+      1
+    );
+  /* Damping ratio 0.76: peaks at 1.025 after 160 ms, settled by 300 ms. */
+  --mg-spring-dialog: 300ms
+    linear(
+      0,
+      0.007 1.3%,
+      0.026 2.7%,
+      0.055 4%,
+      0.102 5.7%,
+      0.146 7%,
+      0.207 8.7%,
+      0.442 14.7%,
+      0.554 17.7%,
+      0.655 20.7%,
+      0.743 23.7%,
+      0.816 26.7%,
+      0.876 29.7%,
+      0.922 32.7%,
+      0.961 36%,
+      0.989 39.3%,
+      1.007 42.7%,
+      1.018 46.3%,
+      1.024 50.7%,
+      1.025 53.3%,
+      1.023 57.7%,
+      1.004 81.3%,
+      1
+    );
+  --mg-spring-toast: 550ms
+    linear(
+      0,
+      0.013 1.9%,
+      0.049 3.7%,
+      0.102 5.6%,
+      0.238 9.3%,
+      0.466 14.8%,
+      0.609 18.5%,
+      0.785 24.1%,
+      0.908 29.6%,
+      0.984 35.2%,
+      1.023 40.7%,
+      1.039 48.1%,
+      1.004 77.8%,
+      1
+    );
+  --mg-spring-selection: 500ms
+    linear(
+      0,
+      0.014 2%,
+      0.051 4.1%,
+      0.104 6.1%,
+      0.511 18.4%,
+      0.681 24.5%,
+      0.806 30.6%,
+      0.867 34.7%,
+      0.912 38.8%,
+      0.967 46.9%,
+      0.996 57.1%,
+      1.004 69.4%,
+      1
+    );
+  --mg-spring-highlight: 350ms
+    linear(
+      0,
+      0.023 2.9%,
+      0.081 5.9%,
+      0.159 8.8%,
+      0.51 20.6%,
+      0.655 26.5%,
+      0.768 32.4%,
+      0.813 35.3%,
+      0.882 41.2%,
+      0.946 50%,
+      0.985 61.8%,
+      1 76.5%,
+      1
+    );
+  --mg-spring-thumb: 500ms
+    linear(
+      0,
+      0.014 2%,
+      0.053 4.1%,
+      0.108 6.1%,
+      0.251 10.2%,
+      0.561 18.4%,
+      0.753 24.5%,
+      0.805 26.5%,
+      0.89 30.6%,
+      0.975 36.7%,
+      1.019 42.9%,
+      1.038 51%,
+      1.005 81.6%,
+      1
+    );
+  /* For rolling numbers: no overshoot, within 0.1% of the end at 535 ms. */
+  --mg-spring-num: 535ms
+    linear(
+      0,
+      0.002 0.6%,
+      0.008 1.1%,
+      0.017 1.7%,
+      0.03 2.2%,
+      0.049 3%,
+      0.072 3.7%,
+      0.105 4.7%,
+      0.154 6%,
+      0.268 8.8%,
+      0.35 10.8%,
+      0.414 12.5%,
+      0.467 14%,
+      0.517 15.5%,
+      0.563 17%,
+      0.605 18.5%,
+      0.644 20%,
+      0.679 21.5%,
+      0.715 23.2%,
+      0.748 24.9%,
+      0.776 26.5%,
+      0.805 28.4%,
+      0.832 30.5%,
+      0.855 32.5%,
+      0.877 34.8%,
+      0.897 37.2%,
+      0.916 40%,
+      0.933 43%,
+      0.948 46.4%,
+      0.961 50.3%,
+      0.972 55%,
+      0.982 60.6%,
+      0.989 67.7%,
+      0.995 77.4%,
+      0.998 92.5%,
+      0.999 99.8%,
+      1
+    );
+}
+
+/*
+ * How far a control's fill and border are pressed in (heroui-overrides.css).
+ * Registered, so it eases frame by frame on the main thread instead of the
+ * compositor, which would redraw the text above it with grayscale smoothing.
+ */
+@property --mg-press {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
 }
 
 /*

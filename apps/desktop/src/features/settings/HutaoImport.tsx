@@ -150,7 +150,7 @@ export function HutaoImportRow() {
     <>
       <Row title={t.title} hint={t.hint}>
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" className={ROW_BUTTON} onPress={start}>
+          <Button variant="outline" className={ROW_BUTTON} onPress={start}>
             <FolderInput aria-hidden className="size-[15px]" />
             {t.start}
           </Button>

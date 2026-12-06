@@ -181,7 +181,7 @@ export function NoticeBar({ uid }: { uid: number }) {
 }
 
 const NOTICE_BUTTON =
-  "h-[30px] flex-none cursor-pointer rounded-[8px] border border-border px-3 text-[12px] hover:bg-default/60 disabled:cursor-default disabled:opacity-60"
+  "h-8 flex-none cursor-pointer rounded-[8px] border border-border px-3 text-[12px] hover:bg-default/60 disabled:cursor-default disabled:opacity-60"
 
 /** Moves the records the import found on the wrong character banner to the right one. */
 function FixButton() {

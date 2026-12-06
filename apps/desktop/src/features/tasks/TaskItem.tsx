@@ -111,7 +111,7 @@ function Mark({ row, name, editable, onToggle }: MarkProps) {
         type="button"
         aria-label={t.markLabel(name, label)}
         onClick={onToggle}
-        className="-m-1 flex flex-none cursor-pointer rounded-[6px] p-1 text-muted transition-colors duration-150 ease-(--ease-out-soft) hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+        className="-m-1 flex flex-none cursor-pointer rounded-[6px] p-1 text-muted transition-colors duration-150 ease-(--ease-out-soft) hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none"
       >
         <Icon aria-hidden size={12} />
       </button>
@@ -139,7 +139,7 @@ function Tick({ checked, label, disabled, locked, onChange }: TickProps) {
   const tick = (
     <label
       className={cn(
-        "relative flex size-5 flex-none items-center justify-center rounded-full border-2 transition-[color,background-color,border-color,opacity] duration-150 ease-(--ease-out-soft) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none",
+        "relative flex size-5 flex-none items-center justify-center rounded-full border-2 transition-[color,background-color,border-color,opacity] duration-150 ease-(--ease-out-soft) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none",
         checked ? "border-accent bg-accent text-accent-foreground" : "border-(--field-border)",
         off ? "cursor-default" : "cursor-pointer",
         !off && !checked && "hover:border-accent",

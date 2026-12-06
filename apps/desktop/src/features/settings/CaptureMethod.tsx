@@ -82,7 +82,7 @@ function NpcapRow() {
     >
       {!installed && (
         <Button
-          variant="secondary"
+          variant="outline"
           isDisabled={installing !== null}
           onPress={() => void useCaptureMethodStore.getState().install()}
           className={ROW_BUTTON}

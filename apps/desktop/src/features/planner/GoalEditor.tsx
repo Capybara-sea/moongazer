@@ -274,7 +274,7 @@ function OrderEditor({ card, update }: PartProps) {
                 {...drag.item(at)}
                 {...drag.handle(at)}
                 aria-label={t.dragLabel(ranked ? t.rankedName(name, at + 1) : name)}
-                className="flex items-center gap-1 rounded-[8px] border border-border bg-overlay py-1 pr-2.5 pl-1.5 transition-colors duration-150 hover:border-(--field-border) focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 motion-reduce:transition-none"
+                className="flex items-center gap-1 rounded-[8px] border border-border bg-overlay py-1 pr-2.5 pl-1.5 transition-colors duration-150 hover:border-(--field-border) focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none"
               >
                 <GripVertical aria-hidden size={13} className="text-muted" />
                 {ranked && <RankBadge rank={at} />}

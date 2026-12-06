@@ -153,12 +153,12 @@ function ActionRow({ title, hint, icon: Icon, label, failed, run, beside }: Acti
       <div className="flex flex-none gap-2">
         {beside}
         <Button
-          variant="secondary"
+          variant="outline"
           onPress={() => {
             setError(null)
             run().catch((e: unknown) => setError(`${failed}: ${toBackendError(e).message}`))
           }}
-          className="h-9 flex-none gap-1.5 rounded-[9px] border border-border bg-transparent px-3.5 font-normal text-[13px] text-foreground"
+          className="flex-none gap-1.5 px-3.5 font-normal text-[13px]"
         >
           <Icon aria-hidden className="m-0 size-[15px]" />
           {label}

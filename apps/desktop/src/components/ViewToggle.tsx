@@ -32,7 +32,7 @@ export function ViewToggle<T extends string>({ label, value, options, onChange }
               aria-label={option.label}
               onClick={() => onChange(option.value)}
               className={cn(
-                "flex w-[34px] cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-150 ease-(--ease-out-soft) focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 motion-reduce:transition-none",
+                "flex w-[34px] cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-150 ease-(--ease-out-soft) focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none",
                 pressed ? "bg-(--accent-soft) text-foreground" : "text-muted hover:text-foreground",
               )}
             >

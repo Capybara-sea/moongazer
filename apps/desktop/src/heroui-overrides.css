@@ -1,0 +1,132 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Capybara_sea */
+
+/*
+ * The design's look and motion laid over HeroUI's own styles (RULES 5). Written
+ * against @heroui/styles 3.2.7, which is pinned: on any upgrade, check every
+ * name below against its stylesheets and look at the buttons in a real window.
+ *
+ * HeroUI's classes: .button, .button--sm, .button--primary, .button--outline,
+ * .button--icon-only, .button-group, .button-group--horizontal,
+ * .alert-dialog__body. Its attributes: data-pressed, data-hovered. Its
+ * variables: --button-bg, --button-bg-hover, --button-bg-pressed, --button-fg
+ * (button.css); and in index.css, --accent-hover (button.css's primary hover
+ * and press), --accent-soft-foreground (button.css's secondary text,
+ * badge.css) and --focus (every focus ring).
+ */
+@layer components {
+  /*
+   * Buttons are rectangles in four heights: 36 (HeroUI's default), 32
+   * (size="sm"), and btn-s 28 and btn-xs 24 here. Height and corners come from
+   * these, not from the call site.
+   */
+  .button {
+    --btn-r: 9px;
+    border-radius: var(--btn-r);
+  }
+  .button--sm {
+    --btn-r: 8px;
+  }
+  .button.btn-s {
+    --btn-r: 8px;
+    height: 28px;
+    padding-inline: 10px;
+  }
+  .button.btn-xs {
+    --btn-r: 6px;
+    height: 24px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .button--icon-only.btn-s {
+    width: 28px;
+    padding: 0;
+  }
+  .button--icon-only.btn-xs {
+    width: 24px;
+    padding: 0;
+  }
+
+  /*
+   * The fill, and an outline's border, are drawn on ::before so that a press
+   * shrinks them and leaves the text still; HeroUI scaled the whole button.
+   * btn-own-bg marks a button whose call site draws its own background: it
+   * keeps HeroUI's fill and is not pressed in.
+   */
+  .button,
+  .button:active,
+  .button[data-pressed="true"] {
+    transform: none;
+    will-change: auto;
+  }
+  .button:not(.btn-own-bg) {
+    background-color: transparent;
+  }
+  .button:not(.btn-own-bg)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--button-bg);
+    scale: var(--mg-press);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    .button:not(.btn-own-bg):is(:hover, [data-hovered="true"])::before {
+      background-color: var(--button-bg-hover);
+    }
+  }
+  .button:not(.btn-own-bg):is(:active, [data-pressed="true"])::before {
+    background-color: var(--button-bg-pressed);
+  }
+  .button--outline:not(.btn-own-bg) {
+    --button-fg: var(--foreground);
+    border-color: transparent;
+  }
+  .button--outline:not(.btn-own-bg)::before {
+    inset: -1px;
+    border: 1px solid var(--border);
+  }
+
+  /* A group: square inner corners and a 1px seam, which a primary group draws in white. */
+  .button-group--horizontal .button:first-child {
+    border-start-start-radius: var(--btn-r);
+    border-end-start-radius: var(--btn-r);
+  }
+  .button-group--horizontal .button:last-child {
+    border-start-end-radius: var(--btn-r);
+    border-end-end-radius: var(--btn-r);
+  }
+  .button-group .button:not(:first-child)::before {
+    box-shadow: inset 1px 0 0 color-mix(in oklab, var(--foreground) 14%, transparent);
+  }
+  .button-group .button--primary:not(:first-child)::before {
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.28);
+  }
+
+  .alert-dialog__body {
+    font-size: 13px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) {
+      .button:not(.btn-own-bg) {
+        transition: color 200ms ease;
+      }
+      .button:not(.btn-own-bg)::before {
+        transition:
+          background-color 200ms ease,
+          border-color 200ms ease,
+          --mg-press var(--mg-spring-press);
+      }
+      .button:not(.btn-own-bg):is(:active, [data-pressed="true"])::before {
+        --mg-press: 0.97;
+      }
+      /* A group does not press in: both halves shrinking apart looks broken. */
+      .button-group .button:is(:active, [data-pressed="true"])::before {
+        --mg-press: 1;
+      }
+    }
+  }
+}

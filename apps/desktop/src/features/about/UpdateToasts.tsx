@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { toast } from "@heroui/react"
+import { Button, toast } from "@heroui/react"
 import { Download, type LucideIcon, RefreshCw, TriangleAlert } from "lucide-react"
 import { type ReactNode, useEffect, useRef } from "react"
 import { text } from "@/i18n"
@@ -31,22 +31,17 @@ function notice(
         {body}
         <span className="mt-2 flex gap-2">
           {actions.map(action => (
-            <button
+            <Button
               key={action.label}
-              type="button"
-              onClick={() => {
+              variant={action.primary ? "primary" : "outline"}
+              onPress={() => {
                 toast.close(id)
                 action.onPress?.()
               }}
-              className={cn(
-                "h-7 cursor-pointer rounded-[7px] border px-2.5 text-[12px]",
-                action.primary
-                  ? "border-accent bg-accent font-semibold text-(--on-accent)"
-                  : "border-border bg-transparent font-medium text-foreground",
-              )}
+              className={cn("btn-s text-[12px]", action.primary && "font-semibold")}
             >
               {action.label}
-            </button>
+            </Button>
           ))}
         </span>
       </>

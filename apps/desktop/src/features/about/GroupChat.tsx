@@ -31,11 +31,11 @@ export function GroupQrButton() {
   return (
     <>
       <Button
-        variant="secondary"
+        variant="outline"
         isIconOnly
         aria-label={t.showGroupQr}
         onPress={() => setOpen(true)}
-        className="size-9 flex-none rounded-[9px] border border-border bg-transparent text-foreground"
+        className="flex-none"
       >
         <QrCode aria-hidden className="m-0 size-[15px]" />
       </Button>

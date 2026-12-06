@@ -60,7 +60,7 @@ export function GoalHeader({ card, drag, onReplace }: Props) {
             {...drag.handle}
             aria-label={t.dragLabel(name)}
             aria-description={t.priorityHint}
-            className="-ml-1.5 flex h-7 w-5 flex-none cursor-grab items-center justify-center rounded-[6px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 motion-reduce:transition-none"
+            className="-ml-1.5 flex h-7 w-5 flex-none cursor-grab items-center justify-center rounded-[6px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none"
           >
             <GripVertical aria-hidden size={15} />
           </button>
@@ -124,7 +124,7 @@ function RemoveGoal({ name, onRemove }: { name: string; onRemove: () => void }) 
         variant="ghost"
         isIconOnly
         aria-label={t.removeLabel(name)}
-        className="size-7 min-w-0 flex-none rounded-[8px] text-muted hover:text-(--err)"
+        className="btn-s min-w-0 flex-none text-muted hover:text-(--err)"
       >
         <Trash2 aria-hidden size={15} />
       </Button>

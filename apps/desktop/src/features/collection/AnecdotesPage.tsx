@@ -109,7 +109,7 @@ function LaumaChip({ hasLauma }: { hasLauma: boolean }) {
     <InfoPopover
       label={t.laumaLabel(chip)}
       triggerClassName={cn(
-        "h-[26px] min-w-0 gap-1.5 rounded-full border px-2.5 font-normal text-[12px] text-foreground",
+        "btn-own-bg h-[26px] min-w-0 gap-1.5 rounded-full border px-2.5 font-normal text-[12px] text-foreground",
         hasLauma ? "border-(--ok) bg-(--ok)/12" : "border-(--warn) bg-(--warn)/12",
       )}
       trigger={
@@ -296,7 +296,7 @@ function Areas({ view }: { view: AnecdoteView }) {
               className={cn(
                 "font-normal text-[12px] tabular",
                 area === chip.id
-                  ? "text-accent-foreground/80"
+                  ? "text-accent-foreground/92"
                   : done === total && total > 0
                     ? "text-(--ok)"
                     : "text-muted",

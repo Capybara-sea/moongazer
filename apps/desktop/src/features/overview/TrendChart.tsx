@@ -90,7 +90,7 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
                     setHover(null)
                   }}
                   className={cn(
-                    "h-[30px] cursor-pointer rounded-[7px] px-[11px] text-[13px] transition-colors",
+                    "h-7 cursor-pointer rounded-[7px] px-[11px] text-[13px] transition-colors",
                     MOTION,
                     option === mode
                       ? "bg-surface font-semibold text-foreground [box-shadow:var(--shadow),inset_0_0_0_1px_var(--border)]"

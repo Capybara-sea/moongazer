@@ -66,7 +66,7 @@ export function UpdateProbeRow() {
         )}
       </div>
       <Button
-        variant="secondary"
+        variant="outline"
         isDisabled={running}
         onPress={() => void useUpdateStore.getState().testSources()}
         className={cn(ROW_BUTTON, "min-w-22")}

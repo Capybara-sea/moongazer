@@ -67,7 +67,7 @@ function Row({ character, info }: { character: Character; info: CardInfo }) {
         onClick={() => navigate("characters", character.key)}
         className={cn(
           GRID,
-          "w-full cursor-pointer items-center border-(--separator) border-b px-4 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-default/60 focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 motion-reduce:transition-none",
+          "w-full cursor-pointer items-center border-(--separator) border-b px-4 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-default/60 focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
         )}
       >
         <span className="flex min-w-0 items-center gap-2.5">

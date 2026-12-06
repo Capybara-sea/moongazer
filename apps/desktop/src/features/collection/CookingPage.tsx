@@ -119,7 +119,7 @@ function Toolbar({ view }: { view: CookingView }) {
                 className={cn(
                   "font-normal text-[12px] tabular",
                   type === chip
-                    ? "text-accent-foreground/80"
+                    ? "text-accent-foreground/92"
                     : done === rows.length
                       ? "text-(--ok)"
                       : "text-muted",

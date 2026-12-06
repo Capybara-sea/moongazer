@@ -49,7 +49,7 @@ export function ImportButton({
         isDisabled={progress !== null}
         onPress={() => input.current?.click()}
         className={cn(
-          "h-[38px] gap-2 rounded-[9px] px-3.5 font-medium text-[13px]",
+          "gap-2 px-3.5 font-medium text-[13px]",
           quiet && "font-normal text-muted hover:text-foreground",
         )}
       >

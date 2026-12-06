@@ -25,7 +25,7 @@ export function AnecdoteCard({ account }: { account: Account }) {
         <button
           type="button"
           onClick={() => navigate("collection", PARTS.anecdotes)}
-          className="flex h-[30px] cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
+          className="flex h-7 cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
         >
           {text.anecdotes.open}
           <ChevronRight aria-hidden className="size-4" />

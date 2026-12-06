@@ -42,7 +42,7 @@ export function CustomTaskDialog({ editing, onClose }: Props) {
 }
 
 const FIELD =
-  "flex h-9 items-center gap-2 rounded-[9px] border border-(--field-border) bg-(--field-background) px-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2"
+  "flex h-9 items-center gap-2 rounded-[9px] border border-(--field-border) bg-(--field-background) px-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2"
 const INPUT = "min-w-0 flex-1 bg-transparent text-foreground outline-none"
 
 function Form({ task, isNew, onClose }: Editing & { onClose: () => void }) {

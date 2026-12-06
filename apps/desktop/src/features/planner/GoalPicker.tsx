@@ -96,7 +96,7 @@ function ChipGroup<T extends string | number>({
 }: ChipGroupProps<T>) {
   return (
     <fieldset aria-label={label} className="flex flex-wrap gap-1">
-      <FilterChip pressed={value === null} onPress={() => onChange(null)} className="h-8 px-2.5">
+      <FilterChip pressed={value === null} onPress={() => onChange(null)} className="h-7 px-2.5">
         {t.all}
       </FilterChip>
       {options.map(option =>
@@ -106,7 +106,7 @@ function ChipGroup<T extends string | number>({
             pressed={value === option.value}
             onPress={() => onChange(option.value)}
             label={option.label}
-            className="h-8 w-8 justify-center px-0"
+            className="h-7 w-7 justify-center px-0"
           >
             <span aria-hidden>
               <GameIcon
@@ -122,7 +122,7 @@ function ChipGroup<T extends string | number>({
             key={option.value}
             pressed={value === option.value}
             onPress={() => onChange(option.value)}
-            className="h-8 px-2.5"
+            className="h-7 px-2.5"
           >
             {option.label}
           </FilterChip>

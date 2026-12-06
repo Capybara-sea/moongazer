@@ -165,7 +165,7 @@ function Sync() {
               variant="primary"
               isDisabled={phase === null || busy}
               onPress={() => void useCaptureStore.getState().start()}
-              className="h-9 flex-none gap-2 rounded-[9px] px-3.5 font-medium text-[13px]"
+              className="flex-none gap-2 px-3.5 font-medium text-[13px]"
             >
               <RefreshCw aria-hidden className="m-0 size-4" />
               {t.sync.start}

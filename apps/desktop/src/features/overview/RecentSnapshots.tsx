@@ -27,7 +27,7 @@ const REVIEW_BADGE =
 const LIVE_BADGE =
   "rounded-[6px] bg-[color-mix(in_srgb,var(--ok)_16%,transparent)] px-2 py-px text-(--ok) text-[11px]"
 const MORE =
-  "h-[30px] cursor-pointer rounded-[8px] px-2 text-(--accent-text) text-[13px] hover:bg-default/60"
+  "h-7 cursor-pointer rounded-[8px] px-2 text-(--accent-text) text-[13px] hover:bg-default/60"
 
 /** The source auto sync writes into its exports (src-tauri/src/capture/decoder.rs). */
 const SYNC_SOURCE = "Moongazer"

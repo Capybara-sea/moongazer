@@ -93,7 +93,7 @@ export function TodoCard({ board, uid, now, bell }: Props) {
             aria-label={t.newTask}
             isDisabled={!editable}
             onPress={() => setEditing({ task: newTask(now), isNew: true })}
-            className="size-9 min-w-0 flex-none rounded-[9px]"
+            className="min-w-0 flex-none"
           >
             <Plus aria-hidden size={16} />
           </Button>

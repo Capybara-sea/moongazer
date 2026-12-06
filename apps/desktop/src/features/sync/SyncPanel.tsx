@@ -263,17 +263,17 @@ function Actions({ status }: { status: CaptureStatus }) {
         <Button
           isDisabled={busy}
           onPress={() => act(primary)}
-          className="h-9 rounded-[9px] px-3.5 font-medium text-[13px]"
+          className="px-3.5 font-medium text-[13px]"
         >
           {LABEL[primary]}
         </Button>
         {secondary.map(action => (
           <Button
             key={action}
-            variant="secondary"
+            variant="outline"
             isDisabled={busy}
             onPress={() => act(action)}
-            className="h-9 rounded-[9px] border border-border bg-transparent px-3.5 font-normal text-[13px] text-foreground"
+            className="px-3.5 font-normal text-[13px]"
           >
             {LABEL[action]}
           </Button>

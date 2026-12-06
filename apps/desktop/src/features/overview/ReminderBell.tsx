@@ -26,7 +26,7 @@ import { useRemindersStore } from "@/stores/remindersStore"
 const t = text.reminders
 
 const FIELD =
-  "flex h-8 items-center rounded-[8px] border border-(--field-border) bg-(--field-background) px-2 has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2"
+  "flex h-8 items-center rounded-[8px] border border-(--field-border) bg-(--field-background) px-2 has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2"
 
 function nameOf(key: ReminderKey) {
   switch (key) {
@@ -132,7 +132,7 @@ export function ReminderBell({ card, uid }: { card: ReminderCard; uid: number | 
           isIconOnly
           aria-label={title}
           isDisabled={uid === null}
-          className="size-9 min-w-0 flex-none rounded-[9px]"
+          className="min-w-0 flex-none"
         >
           <Icon aria-hidden size={16} />
         </Button>

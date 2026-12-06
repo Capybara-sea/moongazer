@@ -79,7 +79,7 @@ function FirstSteps() {
                 store.setPanelOpen(true)
                 void store.start()
               }}
-              className="h-[38px] gap-2 rounded-[9px] px-4 font-medium text-[13px]"
+              className="gap-2 px-4 font-medium text-[13px]"
             >
               <RefreshCw aria-hidden className="m-0 size-4" />
               {t.startSync}

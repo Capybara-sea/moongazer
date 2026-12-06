@@ -78,10 +78,10 @@ export function UpdateCard() {
       )}
       <div className="flex flex-wrap gap-2">
         <Button
-          variant="secondary"
+          variant="outline"
           isDisabled={busy || disabled}
           onPress={() => useUpdateStore.getState().check()}
-          className="h-9 gap-1.5 rounded-[9px] border border-border bg-transparent px-3.5 font-normal text-[13px] text-foreground"
+          className="gap-1.5 px-3.5 font-normal text-[13px]"
         >
           <RotateCw
             aria-hidden
@@ -92,7 +92,7 @@ export function UpdateCard() {
         {(status === "available" || status === "ready") && (
           <Button
             onPress={() => useUpdateStore.getState().install()}
-            className="h-9 rounded-[9px] px-3.5 font-medium text-[13px]"
+            className="px-3.5 font-medium text-[13px]"
           >
             {status === "ready" ? text.update.restart : text.update.openPage}
           </Button>

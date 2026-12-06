@@ -99,12 +99,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
         <span className="flex-1" />
         <span className="text-[12px] text-muted">{t.sortLabel}</span>
         {SORTS.map(s => (
-          <FilterChip
-            key={s}
-            pressed={sort === s}
-            onPress={() => setSort(s)}
-            className="h-7 px-3 text-[12px]"
-          >
+          <FilterChip key={s} pressed={sort === s} onPress={() => setSort(s)}>
             {t.sorts[s]}
           </FilterChip>
         ))}

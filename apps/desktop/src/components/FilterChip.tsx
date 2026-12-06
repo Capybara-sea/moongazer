@@ -27,7 +27,7 @@ export function FilterChip({ pressed, onPress, selected, label, className, child
       aria-label={label}
       onClick={onPress}
       className={cn(
-        "flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] transition-colors duration-150 ease-(--ease-out-soft) motion-reduce:transition-none",
+        "flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] transition-colors duration-150 ease-(--ease-out-soft) motion-reduce:transition-none",
         pressed
           ? cn("font-semibold", selected ?? "border-accent bg-accent text-accent-foreground")
           : "hover:border-(--field-border)",

@@ -15,7 +15,7 @@ export function AnecdoteRules() {
   return (
     <InfoPopover
       label={t.rulesTitle}
-      triggerClassName="h-[26px] min-w-0 gap-1.5 rounded-full border border-border px-2.5 font-normal text-[12px] text-foreground"
+      triggerClassName="btn-own-bg h-[26px] min-w-0 gap-1.5 rounded-full border border-border px-2.5 font-normal text-[12px] text-foreground"
       trigger={
         <>
           <CircleHelp size={13} aria-hidden className="text-(--accent-text)" />

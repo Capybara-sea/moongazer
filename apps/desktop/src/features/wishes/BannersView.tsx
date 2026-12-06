@@ -47,17 +47,12 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map(f => (
-          <FilterChip
-            key={f}
-            pressed={filter === f}
-            onPress={() => setFilter(f)}
-            className="h-[30px]"
-          >
+          <FilterChip key={f} pressed={filter === f} onPress={() => setFilter(f)}>
             {t.filters[f]}
           </FilterChip>
         ))}
         <span className="flex-1" />
-        <FilterChip pressed={only} onPress={() => setOnly(!only)} className="h-[30px]">
+        <FilterChip pressed={only} onPress={() => setOnly(!only)}>
           {t.onlyPulled}
         </FilterChip>
       </div>

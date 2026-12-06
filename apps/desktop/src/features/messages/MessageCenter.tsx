@@ -57,7 +57,7 @@ export function MessageCenter() {
           isIconOnly
           aria-label={unseen ? t.bellUnread : t.bell}
           className={cn(
-            "relative h-full w-10 min-w-0 rounded-none text-foreground",
+            "btn-own-bg relative h-full w-10 min-w-0 rounded-none text-foreground",
             open && "bg-(--accent-soft)",
           )}
         >
@@ -197,16 +197,16 @@ function Action({ action }: { action: NonNullable<Message["action"]> }) {
   if (!live) return null
   return (
     <div className="pb-2 pl-12">
-      <button
-        type="button"
-        onClick={() => {
+      <Button
+        variant="primary"
+        onPress={() => {
           useMessageStore.getState().setOpen(false)
           void useUpdateStore.getState().install()
         }}
-        className="h-7 cursor-pointer rounded-[7px] border border-accent bg-accent px-2.5 font-semibold text-(--on-accent) text-[12px]"
+        className="btn-s font-semibold text-[12px]"
       >
         {action === "restart" ? text.update.restart : text.update.openPageShort}
-      </button>
+      </Button>
     </div>
   )
 }

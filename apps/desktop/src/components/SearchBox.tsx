@@ -17,7 +17,7 @@ export function SearchBox({ value, label, onChange, className }: Props) {
   return (
     <label
       className={cn(
-        "flex h-9 items-center rounded-[9px] border border-(--field-border) bg-(--field-background) text-[13px] text-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2",
+        "flex h-9 items-center rounded-[9px] border border-(--field-border) bg-(--field-background) text-[13px] text-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2",
         "gap-2 px-2.5",
       )}
     >

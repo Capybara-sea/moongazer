@@ -4,6 +4,7 @@
 import { Bar } from "@/components/Bar"
 import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
+import { RollingNumber } from "@/components/RollingNumber"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { text } from "@/i18n"
@@ -32,7 +33,10 @@ export function RegionGrid({ account }: { account: Account }) {
               <div className="flex items-baseline justify-between gap-1.5">
                 <span className="whitespace-nowrap font-semibold text-[13px]">{tile.name}</span>
                 <span className="tabular font-semibold text-base">
-                  {formatExploration(tile.fraction)}
+                  <RollingNumber
+                    text={formatExploration(tile.fraction)}
+                    value={tile.fraction ?? undefined}
+                  />
                 </span>
               </div>
               <Bar

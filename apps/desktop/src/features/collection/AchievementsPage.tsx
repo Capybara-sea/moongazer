@@ -10,6 +10,7 @@ import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
+import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import {
   ACHIEVEMENT_GOALS,
@@ -90,7 +91,7 @@ function Stat({ label, value, gold }: { label: string; value: string; gold?: boo
     <div className="glass flex min-w-[150px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface px-3 py-2">
       <span className="text-[12px] text-muted">{label}</span>
       <span className={cn("font-semibold text-base tabular", gold && "text-(--gold-fg)")}>
-        {value}
+        <RollingNumber text={value} />
       </span>
     </div>
   )

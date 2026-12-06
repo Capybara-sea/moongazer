@@ -103,6 +103,49 @@
     left: 0;
   }
 
+  /*
+   * A rolling number (components/RollingNumber.tsx): places from the right in
+   * a reversed row; each clips its own column, a line of which is as tall as
+   * the hidden digit that sizes the place.
+   */
+  .mg-roll {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+  /* Not selectable: a copy while it rolls takes the number once, from the sr-only text. */
+  .mg-roll__places {
+    user-select: none;
+    display: inline-flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+  }
+  /* pre: a place holding a space keeps its width. */
+  .mg-roll__place {
+    position: relative;
+    white-space: pre;
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    overflow: clip;
+  }
+  .mg-roll__place > * {
+    min-width: 0;
+  }
+  .mg-roll__place[data-out] {
+    grid-template-columns: 0fr;
+    opacity: 0;
+  }
+  .mg-roll__ghost {
+    visibility: hidden;
+  }
+  .mg-roll__col {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: pre;
+  }
+
   /* Hover tips (components/Tip.tsx) grow from their corner by the trigger. */
   .mg-tip {
     --pop-from: 0.7;
@@ -166,6 +209,15 @@
         )
         > .mg-selection {
         --mg-press: 0.97;
+      }
+
+      .mg-roll__place {
+        transition:
+          grid-template-columns var(--mg-spring-num),
+          opacity 200ms var(--mg-ease-out);
+      }
+      .mg-roll:not([data-jump]) .mg-roll__place:not([data-fresh]) > .mg-roll__col {
+        transition: translate var(--mg-spring-num);
       }
 
       .mg-swap > * {

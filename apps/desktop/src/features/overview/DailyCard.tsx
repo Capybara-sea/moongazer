@@ -8,6 +8,7 @@ import { CardHeader } from "@/components/CardHeader"
 import { DoneBadge } from "@/components/DoneBadge"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
+import { RollingNumber } from "@/components/RollingNumber"
 import { Tip } from "@/components/Tip"
 import type { Account, Tasks } from "@/domain/account"
 import {
@@ -126,7 +127,15 @@ function Resin({ resin, now }: { resin: Tasks["resin"]; now: number }) {
         ? t.resinFullIn(formatDuration(fullAt - now))
         : undefined
   return (
-    <Row label={t.resin} value={`${formatNumber(value)} / ${RESIN_CAP}`} note={note}>
+    <Row
+      label={t.resin}
+      value={
+        <>
+          <RollingNumber value={value} /> / {RESIN_CAP}
+        </>
+      }
+      note={note}
+    >
       <Bar value={value / RESIN_CAP} />
     </Row>
   )
@@ -139,7 +148,15 @@ function Commissions({ commissions, takenAt, now }: CommissionsProps) {
   const { finished, total, claimed, reset } = currentCommissions(commissions, takenAt, now)
   const state = claimed ? "claimed" : finished >= total ? "claimable" : "left"
   return (
-    <Row label={t.commissions} value={`${finished} / ${total}`} tip={reset ? t.reset : undefined}>
+    <Row
+      label={t.commissions}
+      value={
+        <>
+          <RollingNumber value={finished} /> / {total}
+        </>
+      }
+      tip={reset ? t.reset : undefined}
+    >
       <span className="flex min-w-0 items-center gap-1.5">
         {slots(total).map(n => (
           <span
@@ -187,7 +204,11 @@ function Realm({ realm, takenAt, now }: RealmProps) {
   return (
     <Row
       label={t.realm}
-      value={`${formatNumber(value)} / ${formatNumber(realm.limit)}`}
+      value={
+        <>
+          <RollingNumber value={value} /> / {formatNumber(realm.limit)}
+        </>
+      }
       note={note}
       tip={
         fullAt === undefined || perHour === undefined || realm.comfort === undefined
@@ -206,7 +227,11 @@ function Bosses({ bosses, takenAt, now }: BossesProps) {
   if (!bosses) return <Missing label={t.bosses} />
   const { left, limit, used, reset } = currentBosses(bosses, takenAt, now)
   return (
-    <Row label={t.bosses} value={t.bossesLeft(left, limit)} tip={reset ? t.reset : undefined}>
+    <Row
+      label={t.bosses}
+      value={<RollingNumber text={t.bossesLeft(left, limit)} value={left} />}
+      tip={reset ? t.reset : undefined}
+    >
       <span className="flex min-w-0 items-center gap-1.5">
         {slots(limit).map(n => (
           <span
@@ -231,7 +256,11 @@ function Expeditions({ expeditions, now }: { expeditions: Tasks["expeditions"]; 
   return (
     <Row
       label={t.expeditions}
-      value={expeditions.length > 0 ? t.expeditionsDone(done, expeditions.length) : undefined}
+      value={
+        expeditions.length > 0 ? (
+          <RollingNumber text={t.expeditionsDone(done, expeditions.length)} value={done} />
+        ) : undefined
+      }
       className="py-2"
     >
       {expeditions.length > 0 ? (
@@ -304,7 +333,7 @@ function Welkin({ welkin, takenAt, now }: WelkinProps) {
   return (
     <Row
       label={t.welkin}
-      value={days > 0 ? t.welkinDays(days) : t.welkinNone}
+      value={days > 0 ? <RollingNumber text={t.welkinDays(days)} value={days} /> : t.welkinNone}
       tip={
         days > 0
           ? `${t.welkinUntil(serverMonthDay(endsAt))}\n${t.welkinGuess(formatTime(nextDailyReset(now)))}`

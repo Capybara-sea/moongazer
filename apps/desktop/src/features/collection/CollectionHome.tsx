@@ -4,6 +4,7 @@
 import { Armchair, BookOpen, CookingPot, Disc3, type LucideIcon, Trophy } from "lucide-react"
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
+import { RollingNumber } from "@/components/RollingNumber"
 import { achievementView } from "@/domain/achievements"
 import { anecdoteView } from "@/domain/anecdotes"
 import { cookingView, RECIPES, SPECIAL_DISHES } from "@/domain/cooking"
@@ -145,7 +146,9 @@ function PartCard({ icon: Icon, title, part, progress, line }: Props) {
         <>
           <span className="flex items-baseline justify-between tabular">
             <span>
-              <b className="text-[22px]">{formatNumber(progress.done)}</b>
+              <b className="text-[22px]">
+                <RollingNumber value={progress.done} />
+              </b>
               <span className="text-muted"> / {formatNumber(progress.total)}</span>
             </span>
             <span className="text-[13px] text-muted">

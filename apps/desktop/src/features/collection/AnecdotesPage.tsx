@@ -8,6 +8,7 @@ import { CheckboxField } from "@/components/CheckboxField"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
+import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import {
   ANECDOTE_AREAS,
@@ -193,7 +194,7 @@ function Stat({ label, value, of, bar, line, gold, warn }: StatProps) {
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] text-muted">{label}</span>
       <span className="font-semibold text-[20px] tabular">
-        {value === undefined ? text.number.missing : formatNumber(value)}{" "}
+        {value === undefined ? text.number.missing : <RollingNumber value={value} />}{" "}
         <span className="font-normal text-[14px] text-muted">/ {formatNumber(of)}</span>
       </span>
       <Bar value={bar} tone={gold ? "gold" : "accent"} className="h-1.5" />

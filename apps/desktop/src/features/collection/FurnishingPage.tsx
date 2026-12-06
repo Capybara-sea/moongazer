@@ -5,6 +5,7 @@ import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
+import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
 import {
@@ -111,7 +112,7 @@ function Stats({ view }: { view: FurnishingView }) {
       <div className="flex flex-col gap-1.5">
         <span className="text-[12px] text-muted">{t.primogems}</span>
         <span className="font-semibold text-[20px] text-(--gold-fg) tabular">
-          {formatNumber(view.claimable * COMPANION_PRIMOGEMS)}
+          <RollingNumber value={view.claimable * COMPANION_PRIMOGEMS} />
         </span>
         <Bar
           value={COMPANION_TOTAL > 0 ? view.claimed / COMPANION_TOTAL : 0}
@@ -139,7 +140,7 @@ function Stat({ label, value, of, line, note }: StatProps) {
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] text-muted">{label}</span>
       <span className="font-semibold text-[20px] tabular">
-        {value === undefined ? text.number.missing : formatNumber(value)}{" "}
+        {value === undefined ? text.number.missing : <RollingNumber value={value} />}{" "}
         <span className="font-normal text-[14px] text-muted">/ {formatNumber(of)}</span>
       </span>
       <Bar value={value !== undefined && of > 0 ? value / of : 0} className="h-1.5" />

@@ -6,6 +6,7 @@ import { Bar } from "@/components/Bar"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
+import { RollingNumber } from "@/components/RollingNumber"
 import { Segmented } from "@/components/Segmented"
 import {
   SPINCRYSTAL_AREAS,
@@ -61,7 +62,7 @@ function Stats({ view }: { view: SpincrystalView }) {
       <div className="flex flex-col gap-1.5">
         <span className="text-[12px] text-muted">{t.had}</span>
         <span className="font-semibold text-[20px] tabular">
-          {formatNumber(had)}{" "}
+          <RollingNumber value={had} />{" "}
           <span className="font-normal text-[14px] text-muted">/ {formatNumber(total)}</span>
         </span>
         <Bar value={total > 0 ? had / total : 0} className="h-1.5" />
@@ -81,7 +82,9 @@ function Count({ label, value, line }: { label: string; value: string; line?: st
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-semibold text-[20px] tabular">{value}</span>
+      <span className="font-semibold text-[20px] tabular">
+        <RollingNumber text={value} />
+      </span>
       {line && <span className="text-[12px] text-muted">{line}</span>}
     </div>
   )

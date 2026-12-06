@@ -62,6 +62,7 @@ describe("countTiles", () => {
     expect(byLabel(now, older, tiles.mora)).toEqual({
       label: tiles.mora,
       value: text.number.unit("12.7", text.number.units.tenThousand),
+      numbers: [127_000],
       change: since(signed(`+${text.number.unit("12.6", text.number.units.tenThousand)}`, "gain")),
     })
     expect(byLabel(now, older, tiles.characters)?.change).toEqual(since(signed("+1", "gain")))
@@ -88,6 +89,7 @@ describe("countTiles", () => {
     expect(tile).toEqual({
       label: tiles.mora,
       value: text.number.unit("12.7", text.number.units.tenThousand),
+      numbers: [127_000],
       change: noted(tiles.borrowed("11-15 21:04")),
     })
   })
@@ -104,6 +106,7 @@ describe("countTiles", () => {
       label: tiles.lowArtifacts,
       page: "artifacts",
       value: tiles.pair("58", "75"),
+      numbers: [58, 75],
       change: since(signed("+6", "gain"), signed("-1", "loss")),
     })
   })

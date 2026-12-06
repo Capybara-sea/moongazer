@@ -2,7 +2,9 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronRight } from "lucide-react"
+import { useState } from "react"
 import { Delta } from "@/components/Delta"
+import { RollingNumber, useRollReset } from "@/components/RollingNumber"
 import { Tip } from "@/components/Tip"
 import { text } from "@/i18n"
 import type { Snapshot } from "@/lib/backend"
@@ -15,13 +17,15 @@ import { countTiles, type Tile } from "./tileValues"
  * is every older one, newest first).
  */
 export function CountTiles({ snapshot, older }: { snapshot: Snapshot; older: Snapshot[] }) {
+  const tiles = countTiles(snapshot, older)
+  const fades = useFades(tiles.map(tile => tile.value))
   return (
     // Full rows only: one row from the window width where every tile fits, else rows of half.
     <section
       aria-label={text.tiles.label}
       className="grid grid-cols-3 gap-3 min-[1184px]:grid-cols-6"
     >
-      {countTiles(snapshot, older).map(tile => {
+      {tiles.map((tile, i) => {
         const { page } = tile
         const look =
           "glass flex min-w-0 flex-col gap-0.5 rounded-[14px] border border-border bg-surface px-4 py-3.5 text-left"
@@ -32,11 +36,11 @@ export function CountTiles({ snapshot, older }: { snapshot: Snapshot; older: Sna
             onClick={() => navigate(page)}
             className={cn(look, "cursor-pointer transition-colors hover:border-(--field-border)")}
           >
-            <TileContent tile={tile} />
+            <TileContent tile={tile} fade={fades[i] ?? 0} />
           </button>
         ) : (
           <div key={tile.label} className={look}>
-            <TileContent tile={tile} />
+            <TileContent tile={tile} fade={fades[i] ?? 0} />
           </div>
         )
       })}
@@ -44,16 +48,34 @@ export function CountTiles({ snapshot, older }: { snapshot: Snapshot; older: Sna
   )
 }
 
-function TileContent({ tile }: { tile: Tile }) {
+/**
+ * A count for each value that bumps when the value differs after another
+ * account or snapshot was picked; values that change otherwise roll.
+ */
+function useFades(values: string[]) {
+  const reset = useRollReset()
+  const [seen, setSeen] = useState({ reset, values, fades: values.map(() => 0) })
+  if (seen.reset !== reset || values.some((v, i) => v !== seen.values[i])) {
+    const fades = values.map((v, i) => {
+      const fade = seen.fades[i] ?? 0
+      return seen.reset !== reset && v !== seen.values[i] ? fade + 1 : fade
+    })
+    setSeen({ reset, values, fades })
+    return fades
+  }
+  return seen.fades
+}
+
+function TileContent({ tile, fade }: { tile: Tile; fade: number }) {
   return (
     <>
       <span className="flex items-center justify-between gap-1 text-[13px] text-muted">
         <span className="truncate">{tile.label}</span>
         {tile.page && <ChevronRight aria-hidden size={14} className="flex-none" />}
       </span>
-      {/* Keyed by what they show, so a changed value fades in when another snapshot is picked. */}
+      {/* A changed value fades in when another snapshot is picked. */}
       <Tip
-        key={tile.value}
+        key={fade}
         data-rise
         content={tile.hint}
         className={cn(
@@ -61,9 +83,21 @@ function TileContent({ tile }: { tile: Tile }) {
           tile.hint && "font-normal text-[15px] text-muted leading-[31px]",
         )}
       >
-        {tile.value}
+        <TileNumber tile={tile} />
       </Tip>
       {tile.change && <ChangeLine change={tile.change} />}
+    </>
+  )
+}
+
+/** A tile's value, its numbers rolling each on its own as they change. */
+function TileNumber({ tile }: { tile: Tile }) {
+  const [first, second] = tile.numbers ?? []
+  if (first === undefined) return tile.value
+  if (second === undefined) return <RollingNumber text={tile.value} value={first} />
+  return (
+    <>
+      <RollingNumber value={first} /> / <RollingNumber value={second} />
     </>
   )
 }

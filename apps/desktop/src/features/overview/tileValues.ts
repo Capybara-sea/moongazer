@@ -19,6 +19,8 @@ type Change = { deltas: Signed[]; note: string }
 export type Tile = {
   label: string
   value: string
+  /** The numbers `value` writes: one, or two written as tiles.pair. */
+  numbers?: number[]
   /** Set when the value is a note rather than a count: why there is no count. */
   hint?: string
   /**
@@ -57,10 +59,10 @@ export function countTiles(snapshot: Snapshot, older: Snapshot[]): Tile[] {
     if (value === null) {
       if (!known || last === null) return { label, value: text.number.missing, change: null }
       const when = `${formatMonthDay(known.takenAt)} ${formatTime(known.takenAt)}`
-      return { label, value: format(last), change: noted(tiles.borrowed(when)) }
+      return { label, value: format(last), numbers: [last], change: noted(tiles.borrowed(when)) }
     }
     const change = older.length === 0 ? FIRST : last === null ? null : since([value - last])
-    return { label, value: format(value), change }
+    return { label, value: format(value), numbers: [value], change }
   }
 
   function count(label: string, key: "characters" | "weapons" | "artifacts"): Tile {
@@ -68,6 +70,7 @@ export function countTiles(snapshot: Snapshot, older: Snapshot[]): Tile[] {
     return {
       label,
       value: formatNumber(value),
+      numbers: [value],
       change: before ? since([value - before[key]]) : FIRST,
     }
   }
@@ -81,12 +84,13 @@ export function countTiles(snapshot: Snapshot, older: Snapshot[]): Tile[] {
       return { label, value: tiles.notIncluded, hint: tiles.notIncludedHint, change: null }
     }
     const value = tiles.pair(formatNumber(four), formatNumber(three))
-    if (!before) return { label, value, change: FIRST }
+    const numbers = [four, three]
+    if (!before) return { label, value, numbers, change: FIRST }
     const { artifacts4: fourBefore, artifacts3: threeBefore } = before
     // A snapshot without any is taken as filtered by the export, not as a count to compare with.
     const known = fourBefore !== null && threeBefore !== null && fourBefore + threeBefore > 0
     const change = known ? since([four - fourBefore, three - threeBefore]) : null
-    return { label, value, change }
+    return { label, value, numbers, change }
   }
 
   return [

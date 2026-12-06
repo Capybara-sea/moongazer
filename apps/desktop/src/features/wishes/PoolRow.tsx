@@ -4,6 +4,7 @@
 import { useState } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { RollingNumber } from "@/components/RollingNumber"
 import { Tip } from "@/components/Tip"
 import { HARD_PITY, luckOf, type PoolSummary, type Pull } from "@/domain/wishes"
 import { text } from "@/i18n"
@@ -57,7 +58,9 @@ export function PoolRow({ pool, fate, onOpen }: Props) {
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-[12px] text-muted">{novice ? t.row.made : t.row.pity}</span>
-          <span className="font-semibold text-[28px] leading-[1.05] tabular">{pool.pity}</span>
+          <span className="font-semibold text-[28px] leading-[1.05] tabular">
+            <RollingNumber value={pool.pity} />
+          </span>
           <span className="text-[12px] text-muted tabular">/ {of}</span>
         </div>
         <span aria-hidden className="block h-1 rounded-full bg-(--separator)">

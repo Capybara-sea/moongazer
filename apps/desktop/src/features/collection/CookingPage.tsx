@@ -9,6 +9,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
+import { RollingNumber } from "@/components/RollingNumber"
 import { Segmented } from "@/components/Segmented"
 import { Tip } from "@/components/Tip"
 import {
@@ -70,7 +71,7 @@ function Stats({ view }: { view: CookingView }) {
       <div className="flex flex-col gap-1.5">
         <span className="text-[12px] text-muted">{t.learned}</span>
         <span className="font-semibold text-[20px] tabular">
-          {formatNumber(view.learned)}{" "}
+          <RollingNumber value={view.learned} />{" "}
           <span className="font-normal text-[14px] text-muted">/ {formatNumber(total)}</span>
         </span>
         <Bar value={total > 0 ? view.learned / total : 0} className="h-1.5" />
@@ -94,7 +95,9 @@ function Count({ label, value, line }: { label: string; value: string; line?: st
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-semibold text-[20px] tabular">{value}</span>
+      <span className="font-semibold text-[20px] tabular">
+        <RollingNumber text={value} />
+      </span>
       {line && <span className="text-[12px] text-muted">{line}</span>}
     </div>
   )

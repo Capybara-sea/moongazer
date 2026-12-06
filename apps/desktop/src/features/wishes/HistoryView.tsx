@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { Segmented } from "@/components/Segmented"
+import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { featuredHistory, itemOf, latestVersion, VERSIONS } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useDragScroll } from "@/lib/useDragScroll"
+import { type HistorySort, useWishViewsStore } from "@/stores/wishViewsStore"
 import { itemView } from "./items"
 
 const t = text.wishes.history
-const SORTS = ["gap", "recent", "count"] as const
-type Sort = (typeof SORTS)[number]
+const SORTS: readonly HistorySort[] = ["gap", "recent", "count"]
 /** Versions since the last time featured from which the gap shows in amber. */
 const LONG_GAP = 12
 
@@ -41,9 +42,14 @@ type Row = {
  * was featured, how often, and how many versions ago it last was.
  */
 export function HistoryView({ account }: { account: Account | undefined }) {
-  const [kind, setKind] = useState<"characters" | "weapons">("characters")
-  const [star, setStar] = useState<"5" | "4">("5")
-  const [sort, setSort] = useState<Sort>("gap")
+  const kind = useWishViewsStore(s => s.historyKind)
+  const star = useWishViewsStore(s => s.historyStar)
+  const sort = useWishViewsStore(s => s.historySort)
+  const {
+    setHistoryKind: setKind,
+    setHistoryStar: setStar,
+    setHistorySort: setSort,
+  } = useWishViewsStore.getState()
   const latest = VERSIONS.length - 1
   const { second } = latestVersion()
   const rows = useMemo(() => {
@@ -69,7 +75,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
         }
       })
     const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, "zh")
-    const compare: Record<Sort, (a: Row, b: Row) => number> = {
+    const compare: Record<HistorySort, (a: Row, b: Row) => number> = {
       gap: (a, b) => b.gap - a.gap || byName(a, b),
       recent: (a, b) => b.last - a.last || byName(a, b),
       count: (a, b) => b.count - a.count || b.last - a.last,
@@ -150,9 +156,6 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   <th
                     key={index}
                     scope="col"
-                    title={
-                      index === latest ? t.currentVersion(VERSIONS[index] ?? "") : VERSIONS[index]
-                    }
                     className={cn(
                       "sticky top-0 z-2 min-w-[21px] border-(--separator) border-b bg-overlay pt-2.5 pb-1.5 font-normal text-[10px]",
                       index === latest ? "font-bold text-(--accent-text)" : "text-muted",
@@ -161,9 +164,14 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                         "border-l border-l-border",
                     )}
                   >
-                    <span className="mx-auto block rotate-180 leading-none [writing-mode:vertical-rl]">
+                    <Tip
+                      content={
+                        index === latest ? t.currentVersion(VERSIONS[index] ?? "") : VERSIONS[index]
+                      }
+                      className="mx-auto block rotate-180 leading-none [writing-mode:vertical-rl]"
+                    >
                       {VERSIONS[index]}
-                    </span>
+                    </Tip>
                   </th>
                 ))}
               </tr>
@@ -186,12 +194,12 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                       />
                       <span>{row.name}</span>
                       {row.owned !== undefined && (
-                        <span
-                          title={t.owned}
+                        <Tip
+                          content={t.owned}
                           className="rounded-[4px] bg-(--accent-soft) px-[5px] text-(--accent-text) text-[10px] leading-[15px]"
                         >
                           C{row.owned}
-                        </span>
+                        </Tip>
                       )}
                     </span>
                   </th>
@@ -226,7 +234,6 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                     return (
                       <td
                         key={index}
-                        title={t.cell(VERSIONS[index] ?? "", a, b, unknown, ac, bc)}
                         className={cn(
                           "border-(--separator) border-b px-0.5",
                           index === latest && "bg-(--accent-soft)",
@@ -235,14 +242,19 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                             "border-l border-l-border",
                         )}
                       >
-                        <span aria-hidden className="flex justify-center gap-px">
+                        <Tip
+                          content={t.cell(VERSIONS[index] ?? "", a, b, unknown, ac, bc)}
+                          className="flex justify-center gap-px"
+                        >
                           <span
+                            aria-hidden
                             className={cn(
                               "h-3.5 w-2 rounded-[2px]",
                               a ? fill : ac ? cn(fill, "opacity-40") : "bg-surface-secondary",
                             )}
                           />
                           <span
+                            aria-hidden
                             className={cn(
                               "h-3.5 w-2 rounded-[2px]",
                               b
@@ -254,7 +266,10 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                                     : "bg-surface-secondary",
                             )}
                           />
-                        </span>
+                          <span className="sr-only">
+                            {t.cell(VERSIONS[index] ?? "", a, b, unknown, ac, bc)}
+                          </span>
+                        </Tip>
                       </td>
                     )
                   })}

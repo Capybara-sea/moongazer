@@ -21,6 +21,7 @@ export const collection = {
 }
 
 export const furnishingPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "摆设套装",
   summary: (total: number, indoor: number, outdoor: number) =>
     `共 ${n(total)} 套（室内 ${n(indoor)}、室外 ${n(outdoor)}）`,
@@ -90,6 +91,7 @@ export const furnishingPage = {
 }
 
 export const spincrystalPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "旋曜玉帛",
   summary: (total: number) => `共 ${n(total)} 个`,
   stats: "统计",
@@ -114,6 +116,7 @@ export const spincrystalPage = {
 }
 
 export const cookingPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "料理",
   summary: (total: number, specials: number) =>
     `共 ${n(total)} 道，其中 ${n(specials)} 道有角色特色料理`,
@@ -187,7 +190,8 @@ export const achievementPage = {
   search: "搜索标题或描述",
   sort: "排序",
   sorts: { game: "默认", recent: "完成时间" },
-  hideHidden: "不含隐藏成就",
+  hiddenShown: "隐藏成就",
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   goals: "成就分类",
   allGoals: "全部分类",
   hidden: "隐藏",

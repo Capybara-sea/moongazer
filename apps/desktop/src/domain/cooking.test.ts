@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "./account"
-import { cookingView, RECIPES, SPECIAL_DISHES } from "./cooking"
+import { cookingView, listedRecipes, RECIPES, SPECIAL_DISHES } from "./cooking"
 
 const special = RECIPES.find(r => r.special)
 const plain = RECIPES.find(r => !r.special)
@@ -49,5 +49,20 @@ describe("cookingView", () => {
     expect(view?.specialsHad).toBeUndefined()
     expect(view?.rows.find(r => r.info.id === special.id)?.specialHad).toBeUndefined()
     expect(cookingView(parseAccount({ format: "GOOD", gi_collections: {} }))).toBeUndefined()
+  })
+})
+
+describe("listedRecipes", () => {
+  it("counts recipes alone, not the special dishes shown under them", () => {
+    const view = cookingView(
+      parseAccount({ format: "GOOD", gi_collections: { recipes: { [special.id]: special.most } } }),
+    )
+    if (!view) throw new Error("no view")
+    expect(listedRecipes(view, null, "all")).toHaveLength(RECIPES.length)
+    expect(listedRecipes(view, null, "mastered").map(r => r.info.id)).toEqual([special.id])
+    const type = special.type
+    expect(listedRecipes(view, type, "all")).toHaveLength(
+      RECIPES.filter(r => r.type === type).length,
+    )
   })
 })

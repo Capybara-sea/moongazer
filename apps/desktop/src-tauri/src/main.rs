@@ -157,7 +157,6 @@ fn main() {
             hutao::cloud::login_hutao_restore,
             hutao::cloud::restore_hutao_wishes,
             hutao::cloud::cancel_hutao_restore,
-            hutao::challenge_history_uids,
             hutao::challenge_history,
             snapshots::open_data_dir,
             snapshots::open_log_dir,

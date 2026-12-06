@@ -8,6 +8,7 @@ import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { Segmented } from "@/components/Segmented"
+import { ShownCount } from "@/components/ShownCount"
 import {
   SPINCRYSTAL_AREAS,
   SPINCRYSTALS,
@@ -23,6 +24,13 @@ import { AccountNotices, BackLink } from "./parts"
 
 const t = text.spincrystalPage
 const FILTERS: SpincrystalFilter[] = ["all", "placed", "bag", "none"]
+
+/** The spincrystals the table shows for an area (null for every area) and a status. */
+function listed(view: SpincrystalView, area: number | null, filter: SpincrystalFilter) {
+  return view.rows.filter(
+    r => (area === null || r.info.area === area) && (filter === "all" || r.status === filter),
+  )
+}
 
 /** The spincrystals by area: which are in the realm, which wait in the bag and where the rest are. */
 export function SpincrystalsPage() {
@@ -124,12 +132,19 @@ function Areas({ view }: { view: SpincrystalView }) {
           )
         })}
       </fieldset>
-      <Segmented
-        label={t.filterLabel}
-        value={filter}
-        options={FILTERS.map(value => ({ value, label: t.filters[value] }))}
-        onPick={setFilter}
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label={t.filterLabel}
+          value={filter}
+          options={FILTERS.map(value => ({ value, label: t.filters[value] }))}
+          onPick={setFilter}
+        />
+        <ShownCount
+          shown={listed(view, area, filter).length}
+          total={view.rows.length}
+          format={t.shown}
+        />
+      </div>
     </div>
   )
 }
@@ -143,9 +158,7 @@ const STATUS_TONES: Record<string, string> = {
 function Table({ view }: { view: SpincrystalView }) {
   const area = useRealmListStore(s => s.area)
   const filter = useRealmListStore(s => s.filter)
-  const rows = view.rows.filter(
-    r => (area === null || r.info.area === area) && (filter === "all" || r.status === filter),
-  )
+  const rows = listed(view, area, filter)
   return (
     <Panel className="p-2">
       {rows.length === 0 ? (

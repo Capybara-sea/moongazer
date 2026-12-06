@@ -7,6 +7,7 @@ import { claimNeed, type FurnishingView } from "@/domain/furnishing"
 import { text } from "@/i18n"
 import { useRealmListStore } from "@/stores/realmListStore"
 import { MaterialList, UnitTable } from "./FurnishingDetail"
+import { listedNeed } from "./furnishingLists"
 
 const t = text.furnishingPage
 
@@ -29,11 +30,7 @@ export function NeedList({ view, materials }: Props) {
   const need = claimNeed(view, materials)
   const filtering = view.bag && onlyShort
   const cost = filtering ? need.materials.filter(m => m.need > m.have) : need.materials
-  const items = need.items.filter(
-    item =>
-      (!filtering || (item.short ?? 0) > 0) &&
-      (!query || [item.info.name, ...item.sets].some(name => name.toLowerCase().includes(query))),
-  )
+  const items = listedNeed(need, filtering, query)
   const empty =
     need.items.length === 0
       ? t.allClaimed

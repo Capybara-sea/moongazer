@@ -11,10 +11,12 @@ import { Panel } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
 import { RollingNumber } from "@/components/RollingNumber"
 import { Segmented } from "@/components/Segmented"
+import { ShownCount } from "@/components/ShownCount"
 import { Tip } from "@/components/Tip"
 import {
   type CookingView,
   cookingView,
+  listedRecipes,
   RECIPE_TYPES,
   RECIPES,
   type RecipeInfo,
@@ -109,6 +111,7 @@ function Toolbar({ view }: { view: CookingView }) {
   const specials = useCookingListStore(s => s.specials)
   const { setType, setFilter, setSpecials } = useCookingListStore.getState()
   const chips = [null, ...RECIPE_TYPES]
+  const shown = listedRecipes(view, type, filter).length
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <fieldset aria-label={t.typesLabel} className="flex flex-wrap gap-1.5">
@@ -135,13 +138,14 @@ function Toolbar({ view }: { view: CookingView }) {
         })}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <CheckboxField checked={specials} label={t.showSpecials} onChange={setSpecials} />
         <Segmented
           label={t.filterLabel}
           value={filter}
           options={FILTERS.map(value => ({ value, label: t.filters[value] }))}
           onPick={setFilter}
         />
+        <CheckboxField checked={specials} label={t.showSpecials} onChange={setSpecials} />
+        <ShownCount shown={shown} total={view.rows.length} format={t.shown} />
       </div>
     </div>
   )
@@ -157,9 +161,7 @@ function Table({ view }: { view: CookingView }) {
   const type = useCookingListStore(s => s.type)
   const filter = useCookingListStore(s => s.filter)
   const specials = useCookingListStore(s => s.specials)
-  const rows = view.rows.filter(
-    r => (type === null || r.info.type === type) && (filter === "all" || r.status === filter),
-  )
+  const rows = listedRecipes(view, type, filter)
   return (
     <Panel className="p-2">
       {rows.length === 0 ? (

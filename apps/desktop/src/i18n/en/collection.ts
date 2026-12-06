@@ -28,6 +28,7 @@ export const collection: Text["collection"] = {
 }
 
 export const furnishingPage: Text["furnishingPage"] = {
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Furnishing Sets",
   summary: (total: number, indoor: number, outdoor: number) =>
     `${counted(total, "set")} (${n(indoor)} indoor, ${n(outdoor)} outdoor)`,
@@ -105,6 +106,7 @@ export const furnishingPage: Text["furnishingPage"] = {
 }
 
 export const spincrystalPage: Text["spincrystalPage"] = {
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Spincrystals",
   summary: (total: number) => counted(total, "Spincrystal"),
   stats: "Statistics",
@@ -130,6 +132,7 @@ export const spincrystalPage: Text["spincrystalPage"] = {
 }
 
 export const cookingPage: Text["cookingPage"] = {
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Cooking",
   summary: (total: number, specials: number) =>
     `${counted(total, "dish", "dishes")}, ${n(specials)} with a character's special dish`,
@@ -209,7 +212,8 @@ export const achievementPage: Text["achievementPage"] = {
   search: "Search achievements",
   sort: "Sort",
   sorts: { game: "Default", recent: "Completion time" },
-  hideHidden: "Exclude hidden",
+  hiddenShown: "Hidden achievements",
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   goals: "Categories",
   allGoals: "All categories",
   hidden: "Hidden",

@@ -533,6 +533,7 @@ export const en: Text = {
     empty: "This snapshot has no artifact data.",
   },
   materials: {
+    shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
     title: "Inventory",
     summary: (total: string) => `Total ${total}`,
     compared: "Compared with the previous snapshot",

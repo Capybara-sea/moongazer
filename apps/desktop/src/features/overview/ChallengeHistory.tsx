@@ -5,7 +5,6 @@ import { AlertDialog, Button } from "@heroui/react"
 import { ChevronRight, History } from "lucide-react"
 import { useEffect, useId, useState } from "react"
 import { Fold } from "@/components/Fold"
-import { LabeledSelect } from "@/components/LabeledSelect"
 import { Pager } from "@/components/Pager"
 import { Segmented } from "@/components/Segmented"
 import { TabFrame } from "@/components/TabFrame"
@@ -13,17 +12,10 @@ import { serverDay } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { itemOf } from "@/domain/wishes"
 import { text } from "@/i18n"
-import {
-  CHALLENGE_KINDS,
-  type ChallengeKind,
-  getChallengeHistory,
-  getChallengeHistoryUids,
-} from "@/lib/backend/hutao"
+import { CHALLENGE_KINDS, type ChallengeKind, getChallengeHistory } from "@/lib/backend/hutao"
 import { isRecord } from "@/lib/backend/shared"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
-import { useUidLabel } from "@/stores/accountStore"
-import { useAppearanceStore } from "@/stores/appearanceStore"
 
 const t = text.hutao
 const PAGE_SIZE = 20
@@ -61,67 +53,30 @@ export function ChallengeHistory({ uid }: { uid: number | null }) {
   )
 }
 
+/** The account at the bottom left's seasons, by kind. */
 function HistoryContents({ currentUid }: { currentUid: number | null }) {
-  const uidLabel = useUidLabel(useAppearanceStore(s => s.maskUid))
-  const [accounts, setAccounts] = useState<number[] | null>(null)
-  const [accountError, setAccountError] = useState(false)
-  const [picked, setPicked] = useState<number | null>(null)
   const [kind, setKind] = useState<ChallengeKind>("abyss")
   const tabs = useId()
-  useEffect(() => {
-    let active = true
-    void getChallengeHistoryUids().then(
-      uids => {
-        if (active) setAccounts(uids)
-      },
-      () => {
-        if (active) setAccountError(true)
-      },
-    )
-    return () => {
-      active = false
-    }
-  }, [])
-  const uid = picked ?? currentUid ?? accounts?.[0] ?? null
-  const candidates =
-    currentUid === null ? (accounts ?? []) : [...new Set([currentUid, ...(accounts ?? [])])]
+  if (currentUid === null) return <p>{t.noChallenges}</p>
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented
-          mode="tab"
-          idBase={tabs}
-          label={t.challengeHistory}
-          options={MODES}
-          value={kind}
-          onPick={setKind}
-        />
-        {uid !== null && candidates.length > 1 && (
-          <LabeledSelect
-            label="UID"
-            value={String(uid)}
-            options={candidates.map(value => ({ value: String(value), label: uidLabel(value) }))}
-            onChange={value => setPicked(Number(value))}
-          />
+      <Segmented
+        mode="tab"
+        idBase={tabs}
+        label={t.challengeHistory}
+        options={MODES}
+        value={kind}
+        onPick={setKind}
+      />
+      <TabFrame
+        value={kind}
+        order={CHALLENGE_KINDS}
+        idBase={tabs}
+        panelClassName="flex flex-col gap-3"
+        render={shown => (
+          <SeasonList key={`${currentUid}:${shown}`} uid={currentUid} kind={shown} />
         )}
-      </div>
-      {uid !== null && (
-        <TabFrame
-          value={kind}
-          order={CHALLENGE_KINDS}
-          idBase={tabs}
-          panelClassName="flex flex-col gap-3"
-          render={shown => <SeasonList key={`${uid}:${shown}`} uid={uid} kind={shown} />}
-        />
-      )}
-      {uid === null && !accountError && (
-        <p role="status">{accounts === null ? t.loading : t.noChallenges}</p>
-      )}
-      {accountError && (
-        <p role="alert" className="text-(--err)">
-          {t.failed}
-        </p>
-      )}
+      />
     </>
   )
 }

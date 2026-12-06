@@ -4,8 +4,9 @@
 import { RollingNumber } from "@/components/RollingNumber"
 import { formatNumber } from "@/lib/format"
 
-/** Where the shown count goes in the text, which rolls on its own. */
-const MARK = "\u0000"
+/** Where the two counts go in the text (shown first); each rolls on its own. */
+const SHOWN = "\u0000"
+const TOTAL = "\u0001"
 
 type Props = {
   shown: number
@@ -19,7 +20,8 @@ type Props = {
  */
 export function ShownCount({ shown, total, format }: Props) {
   const all = formatNumber(total)
-  const [before, after] = format(MARK, all).split(MARK)
+  const [before, rest = ""] = format(SHOWN, TOTAL).split(SHOWN)
+  const [between, after] = rest.split(TOTAL)
   return (
     <span className="inline-grid text-[12px] text-muted tabular">
       <span aria-hidden className="invisible col-start-1 row-start-1">
@@ -28,6 +30,8 @@ export function ShownCount({ shown, total, format }: Props) {
       <span className="col-start-1 row-start-1 text-right">
         {before}
         <RollingNumber value={shown} />
+        {between}
+        <RollingNumber value={total} />
         {after}
       </span>
     </span>

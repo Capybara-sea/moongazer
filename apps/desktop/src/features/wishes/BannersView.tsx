@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
+import { CheckboxField } from "@/components/CheckboxField"
 import { EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
@@ -12,12 +13,12 @@ import { type BannerPulls, bannerPulls, poolOf, type WishRecord } from "@/domain
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
+import { type BannerFilter, useWishViewsStore } from "@/stores/wishViewsStore"
 import { itemView, TAG_TONES } from "./items"
 import { PullTip } from "./PoolRow"
 
 const t = text.wishes.banners
-const FILTERS = ["all", "character", "weapon", "chronicled"] as const
-type Filter = (typeof FILTERS)[number]
+const FILTERS: readonly BannerFilter[] = ["all", "character", "weapon", "chronicled"]
 /** A half's banners in this order. */
 const TYPE_ORDER = [301, 400, 302, 500]
 /** Versions shown before "show earlier versions". */
@@ -27,9 +28,10 @@ type Version = { version: string; banners: BannerPulls[] }
 
 /** The event banners by version, newest first: what was featured, and how each went for the account. */
 export function BannersView({ records }: { records: readonly WishRecord[] }) {
-  const [filter, setFilter] = useState<Filter>("all")
-  const [only, setOnly] = useState(false)
-  const [all, setAll] = useState(false)
+  const filter = useWishViewsStore(s => s.bannerFilter)
+  const only = useWishViewsStore(s => s.onlyPulled)
+  const all = useWishViewsStore(s => s.earlier)
+  const { setBannerFilter, setOnlyPulled, setEarlier } = useWishViewsStore.getState()
   const versions = useMemo(() => {
     const list: Version[] = []
     for (const banner of bannerPulls(records)) {
@@ -48,14 +50,12 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map(f => (
-          <FilterChip key={f} pressed={filter === f} onPress={() => setFilter(f)}>
+          <FilterChip key={f} pressed={filter === f} onPress={() => setBannerFilter(f)}>
             {t.filters[f]}
           </FilterChip>
         ))}
         <span className="flex-1" />
-        <FilterChip pressed={only} onPress={() => setOnly(!only)}>
-          {t.onlyPulled}
-        </FilterChip>
+        <CheckboxField checked={only} label={t.onlyPulled} onChange={setOnlyPulled} />
       </div>
       {visible.map(v => (
         <VersionBlock key={v.version} version={v} keep={keep} />
@@ -64,7 +64,7 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
       {!all && earlier.length > 0 && (
         <button
           type="button"
-          onClick={() => setAll(true)}
+          onClick={() => setEarlier(true)}
           className="h-9 cursor-pointer self-center rounded-[9px] border border-border px-[18px] text-[13px] hover:bg-default/60"
         >
           {t.more(earlier[0]?.version ?? "", earlier.at(-1)?.version ?? "")}

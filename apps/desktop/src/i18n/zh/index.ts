@@ -509,6 +509,7 @@ export const zh = {
     empty: "此快照未读取到圣遗物。",
   },
   materials: {
+    shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     title: "背包",
     summary: (total: string) => `共 ${total} 种`,
     compared: "对比上一份快照",

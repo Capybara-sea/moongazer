@@ -6,9 +6,10 @@ import { Bar } from "@/components/Bar"
 import { EmptyState } from "@/components/EmptyState"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
-import { RollingNumber } from "@/components/RollingNumber"
+import { RollingNumber, RollReset, useRollReset } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
+import { ShownCount } from "@/components/ShownCount"
 import { TabFrame } from "@/components/TabFrame"
 import {
   COMPANION_PRIMOGEMS,
@@ -23,6 +24,7 @@ import { useCurrentAccount } from "@/stores/accountStore"
 import { type SetFilter, useRealmListStore } from "@/stores/realmListStore"
 import { NeedList } from "./FurnishingNeed"
 import { CharacterList, SetList } from "./FurnishingSets"
+import { listedCount } from "./furnishingLists"
 import { AccountNotices, BackLink } from "./parts"
 
 const t = text.furnishingPage
@@ -57,7 +59,7 @@ export function FurnishingPage() {
             </span>
           )}
         </div>
-        {view && <Toolbar />}
+        {view && account && <Toolbar view={view} materials={account.materials} />}
       </div>
       <AccountNotices />
       {account && !read && <EmptyState>{t.notRead}</EmptyState>}
@@ -84,11 +86,19 @@ export function FurnishingPage() {
   )
 }
 
-function Toolbar() {
+type ToolbarProps = { view: FurnishingView; materials: Map<string, number> }
+
+function Toolbar({ view, materials }: ToolbarProps) {
   const shown = useRealmListStore(s => s.view)
   const sets = useRealmListStore(s => s.sets)
   const query = useRealmListStore(s => s.query)
+  const onlyShort = useRealmListStore(s => s.onlyShort)
+  const reset = useRollReset()
   const { setView, setSets, setQuery } = useRealmListStore.getState()
+  const count = useMemo(
+    () => listedCount(view, materials, shown, { sets, onlyShort, query }),
+    [view, materials, shown, sets, onlyShort, query],
+  )
   const options = VIEWS.map(value => ({ value, label: t.views[value] }))
   const filters: { value: SetFilter; label: string }[] = [
     { value: "all", label: t.setFilters.all },
@@ -109,6 +119,10 @@ function Toolbar() {
         onPick={setView}
       />
       <SearchBox value={query} label={t.search} onChange={setQuery} className="w-[170px]" />
+      {/* Another view lists other things: its counts show at once. */}
+      <RollReset value={`${reset}|${shown}`}>
+        <ShownCount shown={count.shown} total={count.total} format={t.shown} />
+      </RollReset>
     </div>
   )
 }

@@ -8,7 +8,6 @@ import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
 import { iconTone } from "@/components/RarityChip"
 import {
-  byCharacter,
   COMPANION_PRIMOGEMS,
   type CompanionStatus,
   FURNISHING_SETS,
@@ -20,32 +19,9 @@ import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { type SetFilter, useRealmListStore } from "@/stores/realmListStore"
 import { SetDetail } from "./FurnishingDetail"
+import { listedCharacters, listedSets, shownCompanions } from "./furnishingLists"
 
 const t = text.furnishingPage
-
-/** The companions whose reward can be claimed: owned, not claimed yet. */
-function claimable(row: SetRow) {
-  return row.companions.filter(c => c.status === "claimable")
-}
-
-/** Whether a name holds the search, `query` in lower case. */
-const has = (name: string, query: string) => name.toLowerCase().includes(query)
-
-/** The companions a row shows: only those to claim when the list is of those, else all. */
-function shownCompanions(row: SetRow, filter: SetFilter) {
-  return filter === "claimable" ? claimable(row) : row.companions
-}
-
-/** The sets the filter keeps, as the search leaves them. */
-function shownRows(rows: SetRow[], filter: SetFilter, query: string) {
-  return rows.filter(
-    row =>
-      (filter === "all" || (filter === "claimable" ? row.claimable > 0 : !row.learned)) &&
-      (!query ||
-        has(row.info.name, query) ||
-        shownCompanions(row, filter).some(c => has(lookup("characters", c.character).name, query))),
-  )
-}
 
 /** What an empty list says: nothing the search finds, or nothing left in the filter. */
 function Empty({ text: said }: { text: string }) {
@@ -64,7 +40,7 @@ export function SetList({ view }: { view: FurnishingView }) {
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
-  const rows = shownRows(view.rows, filter, query)
+  const rows = listedSets(view.rows, filter, query)
   const open = useRealmListStore(s => s.open)
   const { setOpen } = useRealmListStore.getState()
   return (
@@ -177,12 +153,7 @@ export function CharacterList({ view }: { view: FurnishingView }) {
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
-  const people = byCharacter(view.rows).filter(
-    p =>
-      !query ||
-      has(lookup("characters", p.character).name, query) ||
-      p.sets.some(set => has(set.info.name, query)),
-  )
+  const people = listedCharacters(view, query)
   if (people.length === 0) {
     return (
       <Panel className="p-2">

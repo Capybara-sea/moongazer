@@ -8,6 +8,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { Pager } from "@/components/Pager"
 import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
+import { Tip } from "@/components/Tip"
 import {
   bannerOf,
   compareIds,
@@ -21,6 +22,7 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatTimeWithSeconds } from "@/lib/format"
+import { useWishViewsStore } from "@/stores/wishViewsStore"
 import { itemView, LUCK_BARS, TAG_TONES } from "./items"
 
 const t = text.wishes
@@ -40,8 +42,9 @@ type Props = {
 
 /** Every record, newest first, 50 to a page; three-stars are off until asked for. */
 export function FullRecords({ pool, name, records, shown, onPool, onClose }: Props) {
-  const [ranks, setRanks] = useState<ReadonlySet<number>>(() => new Set([5, 4, 0]))
-  const [query, setQuery] = useState("")
+  const ranks = useWishViewsStore(s => s.ranks)
+  const query = useWishViewsStore(s => s.query)
+  const { setRanks, setQuery } = useWishViewsStore.getState()
   const [page, setPage] = useState(0)
   const all = useMemo(() => {
     const pulls = pullsByPool(records)
@@ -185,11 +188,12 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
   const banner = bannerOf(pull)
   return (
     <tr className="border-(--separator) border-t">
-      <td
-        title={`${formatDateTime(pull.time).slice(0, 10)} ${formatTimeWithSeconds(pull.time)}`}
-        className="whitespace-nowrap px-3.5 py-1.5 text-muted"
-      >
-        {formatDateTime(pull.time)}
+      <td className="whitespace-nowrap px-3.5 py-1.5 text-muted">
+        <Tip
+          content={`${formatDateTime(pull.time).slice(0, 10)} ${formatTimeWithSeconds(pull.time)}`}
+        >
+          {formatDateTime(pull.time)}
+        </Tip>
       </td>
       <td className="px-3.5 py-1.5">
         <span className="flex items-center gap-2.5">

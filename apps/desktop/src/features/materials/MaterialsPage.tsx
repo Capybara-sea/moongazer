@@ -7,10 +7,10 @@ import { EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { SearchBox } from "@/components/SearchBox"
+import { ShownCount } from "@/components/ShownCount"
 import { MATERIAL_TABS, type MaterialTab } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
-import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount, usePreviousAccount } from "@/stores/accountStore"
@@ -33,8 +33,8 @@ const Card = memo(MaterialCard)
 
 /**
  * The materials in tabs, by game type, with the change since the previous
- * snapshot. Header and toolbar, the tabs, then one block per type, as direct
- * children of the page's root so they rise in one after another.
+ * snapshot. Header, the toolbar with the tabs, then one block per type, as
+ * direct children of the page's root so they rise in one after another.
  */
 export function MaterialsPage() {
   const snapshots = useSnapshotStore(s => s.snapshots)
@@ -65,7 +65,6 @@ export function MaterialsPage() {
             </span>
           )}
         </div>
-        {rows && rows.length > 0 && <Toolbar hasCompared={hasCompared} />}
       </div>
       {loadError && !snapshots && (
         <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
@@ -87,22 +86,7 @@ export function MaterialsPage() {
   )
 }
 
-/** "Only changed" shows only when there is something to compare with. */
-function Toolbar({ hasCompared }: { hasCompared: boolean }) {
-  const onlyChanged = useMaterialListStore(s => s.onlyChanged)
-  const query = useMaterialListStore(s => s.query)
-  const { setOnlyChanged, setQuery } = useMaterialListStore.getState()
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      {hasCompared && (
-        <CheckboxField checked={onlyChanged} label={t.onlyChanged} onChange={setOnlyChanged} />
-      )}
-      <SearchBox value={query} label={t.search} onChange={setQuery} />
-    </div>
-  )
-}
-
-/** The tabs, then the selected one's blocks; the counts on the tabs follow the filters too. */
+/** The tabs, then the selected one's blocks; the count beside them is of the tab picked. */
 function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompared: boolean }) {
   const token = useAccountStore(s => s.shownAccount)
   const chosen = useAccountStore(s => s.shownSelected)
@@ -111,11 +95,19 @@ function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompar
   const query = useMaterialListStore(s => s.query)
   const tab = useMaterialListStore(s => s.tab)
   const shown = useMemo(() => visibleRows(rows, { onlyChanged, query }), [rows, onlyChanged, query])
+  const totals = useMemo(() => tabCounts(rows), [rows])
   const counts = useMemo(() => tabCounts(shown), [shown])
   const groups = useMemo(() => tabGroups(shown, tab), [shown, tab])
   return (
     <>
-      <Tabs tab={tab} counts={counts} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs tab={tab} />
+        <Toolbar
+          hasCompared={hasCompared}
+          shown={counts.get(tab) ?? 0}
+          total={totals.get(tab) ?? 0}
+        />
+      </div>
       <Groups
         groups={groups}
         label={t.tabs[tab]}
@@ -125,25 +117,35 @@ function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompar
   )
 }
 
+type ToolbarProps = { hasCompared: boolean; shown: number; total: number }
+
+/** "Only changed" shows only when there is something to compare with. */
+function Toolbar({ hasCompared, shown, total }: ToolbarProps) {
+  const onlyChanged = useMaterialListStore(s => s.onlyChanged)
+  const query = useMaterialListStore(s => s.query)
+  const { setOnlyChanged, setQuery } = useMaterialListStore.getState()
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <SearchBox value={query} label={t.search} onChange={setQuery} />
+      {hasCompared && (
+        <CheckboxField checked={onlyChanged} label={t.onlyChanged} onChange={setOnlyChanged} />
+      )}
+      <ShownCount shown={shown} total={total} format={t.shown} />
+    </div>
+  )
+}
+
 /**
  * Pressed chips in a fieldset, as the other pages' filters are: ARIA tabs
  * would also need arrow keys to move between them.
  */
-function Tabs({ tab, counts }: { tab: MaterialTab; counts: ReadonlyMap<MaterialTab, number> }) {
+function Tabs({ tab }: { tab: MaterialTab }) {
   const { setTab } = useMaterialListStore.getState()
   return (
     <fieldset aria-label={t.byTab} className="flex flex-wrap gap-1.5">
       {MATERIAL_TABS.map(option => (
         <FilterChip key={option} pressed={tab === option} onPress={() => setTab(option)}>
           {t.tabs[option]}
-          <span
-            className={cn(
-              "font-normal text-[12px] tabular",
-              tab === option ? "text-accent-foreground/80" : "text-muted",
-            )}
-          >
-            {formatNumber(counts.get(option) ?? 0)}
-          </span>
         </FilterChip>
       ))}
     </fieldset>

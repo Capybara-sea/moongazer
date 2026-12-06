@@ -117,3 +117,17 @@ export function cookingView(account: Account): CookingView | undefined {
     specialsHad: codex && rows.filter(r => r.specialHad).length,
   }
 }
+
+/**
+ * The recipes the list shows for a type (null for every type) and a status;
+ * special dishes are rows under them, not counted.
+ */
+export function listedRecipes(
+  view: CookingView,
+  type: RecipeType | null,
+  filter: "all" | RecipeStatus,
+): RecipeRow[] {
+  return view.rows.filter(
+    r => (type === null || r.info.type === type) && (filter === "all" || r.status === filter),
+  )
+}

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Buttons are now rounded rectangles, and a press gently shrinks the fill while the text stays still; focus rings and secondary button text are easier to see in dark mode.
 - Switches, checkboxes, segmented choices and view toggles move: knobs and selections slide into place and ticks are drawn; filter chips and page buttons press in gently.
 - In the Chinese interface, cooking types are shortened (dropping the word for "dish").
+- Popovers, menus, select lists and tooltips now grow and fade from where they open; menu rows come in one after another, the hover highlight slides along, and a select's new value rises into place.
 
 ## [0.5.7] - 2026-12-05
 

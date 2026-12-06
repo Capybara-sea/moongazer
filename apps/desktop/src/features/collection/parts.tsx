@@ -75,11 +75,11 @@ export function InfoPopover({ trigger, triggerClassName, label, children }: Info
       <Popover.Content
         placement="bottom start"
         offset={6}
-        className="glass w-[400px] max-w-[calc(100vw-32px)] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+        className="pop w-[400px] max-w-[calc(100vw-32px)]"
       >
         <Popover.Dialog
           aria-label={label}
-          className="flex flex-col gap-2 p-4 text-[13px] leading-[1.6] outline-none"
+          className="pop-pad gap-2 p-4 text-[13px] leading-[1.6] outline-none"
         >
           {children}
         </Popover.Dialog>

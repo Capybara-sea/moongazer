@@ -5,6 +5,7 @@ import { AlertDialog, Button, Popover } from "@heroui/react"
 import { ChevronDown, ExternalLink, Upload } from "lucide-react"
 import { useMemo, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
+import { MenuHighlight } from "@/components/MenuHighlight"
 import { ITEM_IDS, itemOf, misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
@@ -237,21 +238,18 @@ export function ExportMenu({ uid, name, records, className, outline = false, siz
         aria-haspopup="menu"
       >
         {t.exportButton}
-        <ChevronDown aria-hidden className="size-3.5" />
+        <ChevronDown aria-hidden className={cn("mg-chev size-3.5", open && "rotate-180")} />
       </Button>
-      <Popover.Content
-        placement="bottom end"
-        offset={6}
-        className="glass w-[260px] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
-      >
+      <Popover.Content placement="bottom end" offset={6} className="pop pop--menu w-[260px]">
+        <MenuHighlight />
         <Popover.Dialog
           aria-label={t.exportButton}
-          className="flex flex-col p-1.5 text-[13px] outline-none"
+          className="pop-rows flex flex-col text-[13px] outline-none"
         >
           <button
             type="button"
             onClick={() => void run()}
-            className="flex cursor-pointer flex-col items-start rounded-[8px] px-2.5 py-2 text-left hover:bg-default/60"
+            className="pop-row flex cursor-pointer flex-col items-start gap-px text-left"
           >
             <span>{t.exportFile}</span>
             <span className="text-[11px] text-muted tabular">
@@ -266,7 +264,7 @@ export function ExportMenu({ uid, name, records, className, outline = false, siz
               void openUigf().catch(() => {})
             }}
             className={cn(
-              "flex h-7 cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-(--accent-text) text-[12px] hover:bg-default/60",
+              "pop-row flex cursor-pointer items-center gap-1.5 text-(--accent-text) text-[12px]",
             )}
           >
             {t.aboutUigf}

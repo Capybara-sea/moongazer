@@ -45,12 +45,9 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
       <Popover.Content
         placement="bottom end"
         offset={6}
-        className="glass w-[440px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+        className="pop w-[440px] max-w-[calc(100vw-32px)] overflow-y-auto"
       >
-        <Popover.Dialog
-          aria-label={t.shown}
-          className="flex flex-col gap-4 p-4 text-[13px] outline-none"
-        >
+        <Popover.Dialog aria-label={t.shown} className="pop-pad gap-4 p-4 text-[13px] outline-none">
           <Section title={t.shownSections.standing}>
             {STANDING_TASKS.map(task => (
               <SwitchRow

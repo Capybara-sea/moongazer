@@ -92,7 +92,7 @@ export function SidePanel() {
         <Popover.Content
           placement="end bottom"
           offset={16}
-          className="glass w-[460px] max-w-[calc(100vw-200px)] overflow-hidden rounded-[18px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+          className="pop w-[460px] max-w-[calc(100vw-200px)] overflow-hidden rounded-[18px]"
         >
           <Popover.Dialog
             aria-label={text.accounts.panel}

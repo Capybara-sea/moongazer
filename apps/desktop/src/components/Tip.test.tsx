@@ -61,9 +61,17 @@ type Handlers = {
   onPointerEnter: (event: { pointerType: string }) => void
   onPointerLeave: () => void
   onPointerDown: () => void
+  onFocus: (event: { target: { matches: (selector: string) => boolean } }) => void
 }
 
 const MOUSE = { pointerType: "mouse" }
+const KEYBOARD = { target: { matches: (selector: string) => selector === ":focus-visible" } }
+
+/** What the probe shows: nothing, the bubble, or the bubble on its way out. */
+function bubbleOf(probe: Probe) {
+  const bubble = probe.tip.bubble as { props: { leaving: boolean } } | null
+  return bubble === null ? "none" : bubble.props.leaving ? "leaving" : "open"
+}
 
 /** Stands in for a component: runs useTip and keeps what it returns. */
 function Probed(probe: Probe) {
@@ -94,9 +102,18 @@ function spread(probe: Probe, box: Box) {
   return handlers
 }
 
+let reduced = false
+let clock = Date.UTC(2026, 0, 1)
+
 beforeEach(() => {
   vi.useFakeTimers()
+  // Each test starts long after the last tip of the one before closed.
+  clock += 60_000
+  vi.setSystemTime(clock)
+  reduced = false
   vi.stubGlobal("window", globalThis)
+  vi.stubGlobal("document", { documentElement: { dataset: {} } })
+  vi.stubGlobal("matchMedia", () => ({ matches: reduced }))
 })
 
 afterEach(() => {
@@ -116,24 +133,90 @@ describe("useTip", () => {
     const on = spread(probe, new Box(null, false))
     on.onPointerEnter(MOUSE)
     vi.advanceTimersByTime(399)
-    expect(probe.tip.bubble).toBeNull()
+    expect(bubbleOf(probe)).toBe("none")
     vi.advanceTimersByTime(1)
-    expect(probe.tip.bubble).not.toBeNull()
+    expect(bubbleOf(probe)).toBe("open")
+    // It shrinks away, and goes once that is done.
     on.onPointerLeave()
-    expect(probe.tip.bubble).toBeNull()
+    expect(bubbleOf(probe)).toBe("leaving")
+    vi.advanceTimersByTime(449)
+    expect(bubbleOf(probe)).toBe("leaving")
+    vi.advanceTimersByTime(1)
+    expect(bubbleOf(probe)).toBe("none")
 
+    vi.advanceTimersByTime(1000)
     on.onPointerEnter(MOUSE)
     vi.advanceTimersByTime(400)
-    expect(probe.tip.bubble).not.toBeNull()
+    expect(bubbleOf(probe)).toBe("open")
     on.onPointerDown()
-    expect(probe.tip.bubble).toBeNull()
+    expect(bubbleOf(probe)).toBe("leaving")
 
     // Left before the delay, it never opens.
+    vi.advanceTimersByTime(1000)
     on.onPointerEnter(MOUSE)
     vi.advanceTimersByTime(200)
     on.onPointerLeave()
     vi.advanceTimersByTime(400)
-    expect(probe.tip.bubble).toBeNull()
+    expect(bubbleOf(probe)).toBe("none")
+  })
+
+  it("still goes when it is closed again on its way out", () => {
+    const probe = mount("Name")
+    const on = spread(probe, new Box(null, false))
+    on.onPointerEnter(MOUSE)
+    vi.advanceTimersByTime(400)
+    on.onPointerDown()
+    on.onPointerLeave()
+    expect(bubbleOf(probe)).toBe("leaving")
+    vi.advanceTimersByTime(450)
+    expect(bubbleOf(probe)).toBe("none")
+  })
+
+  it("opens the next tip at once while one is open or just closed", () => {
+    const first = mount("First")
+    const second = mount("Second")
+    const a = spread(first, new Box(null, false))
+    const b = spread(second, new Box(null, false))
+    a.onPointerEnter(MOUSE)
+    vi.advanceTimersByTime(400)
+    a.onPointerLeave()
+    vi.advanceTimersByTime(299)
+    b.onPointerEnter(MOUSE)
+    expect(bubbleOf(second)).toBe("open")
+    expect(bubbleOf(first)).toBe("leaving")
+
+    // Back on the first while it leaves: shown again, and it stays.
+    b.onPointerLeave()
+    a.onPointerEnter(MOUSE)
+    vi.advanceTimersByTime(450)
+    expect(bubbleOf(first)).toBe("open")
+    a.onPointerLeave()
+
+    // Once cold, the wait is back.
+    vi.advanceTimersByTime(750)
+    b.onPointerEnter(MOUSE)
+    expect(bubbleOf(second)).toBe("none")
+    vi.advanceTimersByTime(400)
+    expect(bubbleOf(second)).toBe("open")
+    b.onPointerLeave()
+  })
+
+  it("opens at once on keyboard focus", () => {
+    const probe = mount("Name")
+    const on = spread(probe, new Box(null, false))
+    on.onFocus(KEYBOARD)
+    expect(bubbleOf(probe)).toBe("open")
+    on.onPointerDown()
+  })
+
+  it("goes at once with motion off", () => {
+    reduced = true
+    const probe = mount("Name")
+    const on = spread(probe, new Box(null, false))
+    on.onPointerEnter(MOUSE)
+    vi.advanceTimersByTime(400)
+    on.onPointerLeave()
+    expect(bubbleOf(probe)).toBe("none")
   })
 
   it("opens only the outer of two tips under the pointer", () => {
@@ -143,7 +226,8 @@ describe("useTip", () => {
     spread(outer, outerBox).onPointerEnter(MOUSE)
     spread(inner, new Box(outerBox, true)).onPointerEnter(MOUSE)
     vi.advanceTimersByTime(400)
-    expect(outer.tip.bubble).not.toBeNull()
-    expect(inner.tip.bubble).toBeNull()
+    expect(bubbleOf(outer)).toBe("open")
+    expect(bubbleOf(inner)).toBe("none")
+    spread(outer, outerBox).onPointerLeave()
   })
 })

@@ -51,30 +51,23 @@ export function PoolDisplay({ pools, uid, name, records }: Props) {
       <Popover.Content
         placement="bottom end"
         offset={6}
-        className="glass w-[300px] max-w-[calc(100vw-32px)] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+        className="pop w-[300px] max-w-[calc(100vw-32px)]"
       >
-        <Popover.Dialog
-          aria-label={t.display.title}
-          className="flex flex-col gap-0.5 p-2.5 text-[13px] outline-none"
-        >
-          <span className="px-1.5 pt-0.5 pb-1 text-[11px] text-muted tracking-[0.08em]">
-            {t.display.title}
-          </span>
+        <Popover.Dialog aria-label={t.display.title} className="pop-pad text-[13px] outline-none">
+          <span className="text-[11px] text-muted tracking-[0.08em]">{t.display.title}</span>
           {options.map(option => (
-            <div key={option.label} className="flex items-center gap-2.5 rounded-[8px] px-1.5 py-2">
-              <span className="flex min-w-0 flex-1 flex-col">
+            <div key={option.label} className="flex items-center gap-3">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span>{option.label}</span>
                 <span className="text-[11px] text-muted">{option.note}</span>
               </span>
               <Switch checked={option.on} label={option.label} onChange={option.set} />
             </div>
           ))}
-          <span className="px-1.5 pt-1 pb-0.5 text-[11px] text-muted">{t.display.note}</span>
-          <span aria-hidden className="mx-1.5 my-1.5 h-px bg-(--separator)" />
-          <span className="px-1.5 pt-0.5 pb-1 text-[11px] text-muted tracking-[0.08em]">
-            {t.settings.files}
-          </span>
-          <div className="flex items-center gap-2 px-1.5 pb-1">
+          <span className="text-[11px] text-muted">{t.display.note}</span>
+          <span aria-hidden className="h-px bg-(--separator)" />
+          <span className="text-[11px] text-muted tracking-[0.08em]">{t.settings.files}</span>
+          <div className="flex items-center gap-2">
             <ImportButton uid={uid} size="sm" className={POPOVER_BUTTON} />
             <ExportMenu
               uid={uid}

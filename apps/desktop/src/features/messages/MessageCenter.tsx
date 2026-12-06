@@ -82,7 +82,7 @@ export function MessageCenter() {
           placement="bottom end"
           offset={6}
           // Under glass the panel lets the blurred page show through; otherwise it is solid.
-          className="glass w-[380px] overflow-hidden rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+          className="pop w-[380px] overflow-hidden"
         >
           <Popover.Dialog
             aria-label={t.bell}

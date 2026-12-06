@@ -215,7 +215,7 @@ function Name({ info }: { info: RecipeInfo }) {
   return (
     <Tip
       content={<RecipeTip info={info} />}
-      bubbleClassName="flex w-[320px] flex-col gap-2 px-3 py-2.5"
+      bubbleClassName="flex w-[320px] flex-col gap-2"
       className="flex min-w-[180px] items-center gap-2.5"
     >
       <GameIcon

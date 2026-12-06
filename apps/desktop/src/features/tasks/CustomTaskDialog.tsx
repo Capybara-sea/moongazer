@@ -178,14 +178,10 @@ function Remove({ onRemove }: { onRemove: () => void }) {
       <Button variant="danger-soft" className="mr-auto">
         {t.delete}
       </Button>
-      <Popover.Content
-        placement="top start"
-        offset={6}
-        className="glass w-[236px] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
-      >
+      <Popover.Content placement="top start" offset={6} className="pop w-[236px]">
         <Popover.Dialog
           aria-label={t.delete}
-          className="flex flex-col gap-3 p-3.5 text-[13px] outline-none"
+          className="pop-pad gap-3 p-3.5 text-[13px] outline-none"
         >
           <p>{t.deleteAsk}</p>
           <div className="flex justify-end gap-2">

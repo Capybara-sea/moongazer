@@ -87,6 +87,27 @@
     filter: blur(2px);
   }
 
+  /* A select's value: the new one rises in as the old one leaves upwards. */
+  .mg-vals {
+    position: relative;
+    display: inline-grid;
+    min-width: 0;
+  }
+  .mg-vals > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .mg-vals > .is-leaving {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  /* Hover tips (components/Tip.tsx) grow from their corner by the trigger. */
+  .mg-tip {
+    --pop-from: 0.7;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-reduce-motion="true"]) {
       .mg-press::before {
@@ -153,6 +174,80 @@
           scale 150ms var(--mg-ease-out),
           filter 150ms var(--mg-ease-out);
       }
+
+      /* A select's chevron turns over as its list opens. */
+      .mg-chev {
+        transition: rotate 350ms var(--mg-ease-soft);
+      }
+      .mg-vals > .is-entering {
+        --mg-b: 4px;
+        animation:
+          mg-val-in 400ms var(--mg-ease-soft) backwards,
+          mg-blur-in 200ms var(--mg-ease-soft) backwards;
+      }
+      .mg-vals > .is-leaving {
+        animation: mg-val-out 400ms var(--mg-ease-soft) forwards;
+      }
+
+      .mg-tip {
+        animation:
+          mg-fade-in var(--mg-spring-pop) backwards,
+          mg-scale-in var(--mg-spring-pop) backwards;
+      }
+      /* Closed on the way in, it turns back from where it is. */
+      .mg-tip.is-leaving {
+        animation:
+          mg-fade-in var(--mg-spring-pop) backwards,
+          mg-scale-in var(--mg-spring-pop) backwards,
+          mg-fade-out var(--mg-spring-pop) forwards,
+          mg-scale-out var(--mg-spring-pop) forwards;
+      }
     }
+  }
+}
+
+/* Shared by the popovers (heroui-overrides.css) and the controls here. */
+@keyframes mg-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mg-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes mg-scale-in {
+  from {
+    scale: var(--pop-from);
+  }
+}
+@keyframes mg-scale-out {
+  to {
+    scale: var(--pop-from);
+  }
+}
+@keyframes mg-blur-in {
+  from {
+    filter: blur(var(--mg-b));
+  }
+}
+@keyframes mg-row-in {
+  from {
+    opacity: 0;
+    translate: 8px 0;
+  }
+}
+@keyframes mg-val-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes mg-val-out {
+  to {
+    opacity: 0;
+    translate: 0 -6px;
+    filter: blur(4px);
   }
 }

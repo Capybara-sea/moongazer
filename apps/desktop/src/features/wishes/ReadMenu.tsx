@@ -4,6 +4,7 @@
 import { AlertDialog, Button, ButtonGroup, Dropdown, toast } from "@heroui/react"
 import { ChevronDown, RefreshCw } from "lucide-react"
 import { useState } from "react"
+import { MenuHighlight } from "@/components/MenuHighlight"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { readWishLink, refreshWishes, wishLink } from "@/lib/backend/wishes"
@@ -64,12 +65,10 @@ export function ReadMenu({ uid }: { uid: number }) {
         </Button>
         <Dropdown>
           <Button isIconOnly variant="secondary" isDisabled={asking || reading} aria-label={t.more}>
-            <ChevronDown aria-hidden className="size-4" />
+            <ChevronDown aria-hidden className="mg-chev size-4 in-aria-expanded:rotate-180" />
           </Button>
-          <Dropdown.Popover
-            placement="bottom end"
-            className="glass w-[240px] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) shadow-(--pop-shadow)"
-          >
+          <Dropdown.Popover placement="bottom end" className="pop pop--menu w-[240px]">
+            <MenuHighlight />
             <Dropdown.Menu
               aria-label={t.more}
               onAction={key => {
@@ -98,7 +97,7 @@ export function ReadMenu({ uid }: { uid: number }) {
 
 function MenuLine({ title, hint }: { title: string; hint: string }) {
   return (
-    <span className="flex flex-col gap-0.5 py-0.5">
+    <span className="flex flex-col gap-px">
       <span className="text-[13px]">{title}</span>
       <span className="text-[11px] text-muted">{hint}</span>
     </span>

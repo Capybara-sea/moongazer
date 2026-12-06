@@ -128,14 +128,10 @@ function RemoveGoal({ name, onRemove }: { name: string; onRemove: () => void }) 
       >
         <Trash2 aria-hidden size={15} />
       </Button>
-      <Popover.Content
-        placement="bottom end"
-        offset={6}
-        className="glass w-[236px] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
-      >
+      <Popover.Content placement="bottom end" offset={6} className="pop w-[236px]">
         <Popover.Dialog
           aria-label={t.remove}
-          className="flex flex-col gap-3 p-3.5 text-[13px] outline-none"
+          className="pop-pad gap-3 p-3.5 text-[13px] outline-none"
         >
           <p>{t.removeAsk}</p>
           <div className="flex justify-end gap-2">

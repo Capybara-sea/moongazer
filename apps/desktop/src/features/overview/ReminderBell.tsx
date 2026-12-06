@@ -140,9 +140,9 @@ export function ReminderBell({ card, uid }: { card: ReminderCard; uid: number | 
       <Popover.Content
         placement="bottom end"
         offset={6}
-        className="glass w-[480px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+        className="pop w-[480px] max-w-[calc(100vw-32px)] overflow-y-auto"
       >
-        <Popover.Dialog aria-label={title} className="flex flex-col p-4 text-[13px] outline-none">
+        <Popover.Dialog aria-label={title} className="pop-pad gap-0 p-4 text-[13px] outline-none">
           <h3 className="font-semibold">{title}</h3>
           <p className="mt-0.5 mb-1.5 text-[12px] text-muted">{t.hint}</p>
           {problem && <p className="pb-1.5 text-[12px] text-muted">{problem}</p>}

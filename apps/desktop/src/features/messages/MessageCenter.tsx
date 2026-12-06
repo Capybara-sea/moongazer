@@ -57,8 +57,8 @@ export function MessageCenter() {
           isIconOnly
           aria-label={unseen ? t.bellUnread : t.bell}
           className={cn(
-            "btn-own-bg relative h-full w-10 min-w-0 rounded-none text-foreground",
-            open && "bg-(--accent-soft)",
+            "relative h-full w-10 min-w-0 rounded-none text-foreground",
+            open && "[--button-bg-hover:var(--accent-soft)] [--button-bg:var(--accent-soft)]",
           )}
         >
           {/* A new key restarts the swing for each message; none before the first. */}

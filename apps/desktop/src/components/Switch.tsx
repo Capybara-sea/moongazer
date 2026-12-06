@@ -10,7 +10,10 @@ type Props = {
   onChange: (checked: boolean) => void
 }
 
-/** An on/off switch as in the design: 44 × 24 px, the accent color when on. */
+/**
+ * An on/off switch as in the design: 44 × 24 px, the accent color when on.
+ * Its knob springs across, and widens while held.
+ */
 export function Switch({ checked, label, disabled, onChange }: Props) {
   return (
     <button
@@ -27,10 +30,7 @@ export function Switch({ checked, label, disabled, onChange }: Props) {
     >
       <span
         aria-hidden
-        className={cn(
-          "size-[18px] rounded-full transition-transform duration-150 motion-reduce:transition-none",
-          checked ? "translate-x-5 bg-white" : "bg-(--knob-off)",
-        )}
+        className={cn("mg-switch-knob", checked ? "bg-white" : "bg-(--knob-off)")}
       />
     </button>
   )

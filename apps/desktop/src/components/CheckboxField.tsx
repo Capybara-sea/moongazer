@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Check } from "lucide-react"
 import { cn } from "@/lib/cn"
 
 type Props = {
@@ -33,21 +32,27 @@ export function CheckboxField({ checked, label, onChange }: Props) {
       />
       <span
         aria-hidden
+        data-checked={checked || undefined}
         className={cn(
-          "flex size-4 flex-none items-center justify-center rounded-[5px] border-[1.5px] transition-colors duration-150 ease-(--ease-out-soft) motion-reduce:transition-none",
-          checked ? "border-accent bg-accent text-accent-foreground" : "border-muted",
+          "mg-tick size-4 flex-none rounded-[5px] border-[1.5px] text-accent-foreground transition-colors duration-300 ease-(--mg-ease-fill) motion-reduce:transition-none",
+          checked ? "border-accent" : "border-muted",
         )}
       >
-        <Check
-          size={11}
-          strokeWidth={3.5}
-          className={cn(
-            "transition-opacity duration-150 motion-reduce:transition-none",
-            checked ? "opacity-100" : "opacity-0",
-          )}
-        />
+        <TickMark className="size-[11px] [stroke-width:3.5]" />
       </span>
       {label}
     </label>
+  )
+}
+
+/**
+ * The tick inside an mg-tick box, drawn when the box has data-checked. A path
+ * of its own, since drawing it needs pathLength.
+ */
+export function TickMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={cn("mg-tick-mark", className)}>
+      <path pathLength={1} d="m4 12 5 5L20 6" />
+    </svg>
   )
 }

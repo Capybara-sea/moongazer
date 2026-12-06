@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import controls from "./controls.css?raw"
 import overrides from "./heroui-overrides.css?raw"
 import index from "./index.css?raw"
 
@@ -41,6 +42,8 @@ describe("motion in the stylesheets", () => {
   it("is all behind the reduced-motion guards", () => {
     expect(overrides).toContain("--mg-press")
     expect(unguarded(overrides)).toEqual([])
+    expect(controls).toContain("--mg-press")
+    expect(unguarded(controls)).toEqual([])
     // The theme switch's reveal, which revealFrom starts only with motion on.
     expect(
       unguarded(index).filter(d => !d.includes(":active-view-transition-type(reveal)")),

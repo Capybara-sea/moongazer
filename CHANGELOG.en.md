@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The minimum WebView2 runtime is now 113 instead of 111; older versions get an update prompt at startup.
 - Buttons are now rounded rectangles, and a press gently shrinks the fill while the text stays still; focus rings and secondary button text are easier to see in dark mode.
+- Switches, checkboxes, segmented choices and view toggles move: knobs and selections slide into place and ticks are drawn; filter chips and page buttons press in gently.
 - In the Chinese interface, cooking types are shortened (dropping the word for "dish").
 
 ## [0.5.7] - 2026-12-05

@@ -154,8 +154,8 @@ function SideMenu({ page }: { page: PageKey }) {
       {highlight && (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 rounded-[6px] bg-(--accent-soft) transition-transform duration-200 ease-(--ease-out-soft) before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-accent motion-reduce:transition-none"
-          style={{ height: highlight.height, transform: `translateY(${highlight.top}px)` }}
+          className="mg-selection pointer-events-none absolute inset-x-0 top-0 rounded-[6px] bg-(--accent-soft) before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-accent"
+          style={{ height: highlight.height, translate: `0 ${highlight.top}px` }}
         />
       )}
       {PAGES.map((p, i) => {

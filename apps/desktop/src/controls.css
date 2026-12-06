@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Capybara_sea */
+
+/*
+ * The motion of the app's own controls (components/), with the design's values
+ * (RULES 5). Layout and colors stay in the components' classes.
+ */
+@layer components {
+  /*
+   * A fill and border on ::before, given with before: classes, so that a press
+   * shrinks them and leaves the label still.
+   */
+  .mg-press {
+    position: relative;
+    isolation: isolate;
+  }
+  .mg-press::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    scale: var(--mg-press);
+    pointer-events: none;
+  }
+
+  .mg-switch-knob {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+  }
+  [role="switch"][aria-checked="true"] > .mg-switch-knob {
+    translate: 20px 0;
+  }
+
+  /* A checkbox's fill grows in under the border, and then its tick is drawn. */
+  .mg-tick {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .mg-tick::before {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    background: var(--accent);
+    opacity: 0;
+    scale: 0.7;
+  }
+  .mg-tick[data-checked]::before {
+    opacity: 1;
+    scale: 1;
+  }
+  .mg-tick-mark {
+    position: relative;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  .mg-tick[data-checked] .mg-tick-mark {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  /* Segmented's and ViewToggle's selection, which presses in with the picked item. */
+  .mg-segments > .mg-selection {
+    scale: var(--mg-press);
+  }
+
+  /* Two icons in one place; the one marked is-shown shows. */
+  .mg-swap {
+    display: inline-grid;
+    place-items: center;
+  }
+  .mg-swap > * {
+    grid-area: 1 / 1;
+  }
+  .mg-swap > :not(.is-shown) {
+    opacity: 0;
+    scale: 0.5;
+    filter: blur(2px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) {
+      .mg-press::before {
+        transition:
+          background-color 200ms ease,
+          border-color 200ms ease,
+          --mg-press var(--mg-spring-press);
+      }
+      .mg-press:not(:disabled):active::before {
+        --mg-press: 0.97;
+      }
+
+      /* Held down, the knob widens towards the side it will move to. */
+      .mg-switch-knob {
+        transition:
+          translate var(--mg-spring-thumb),
+          width var(--mg-spring-thumb);
+      }
+      [role="switch"]:not(:disabled):active > .mg-switch-knob {
+        width: calc(18px + 3.375px);
+      }
+      [role="switch"][aria-checked="true"]:not(:disabled):active > .mg-switch-knob {
+        translate: calc(20px - 3.375px) 0;
+      }
+
+      .mg-tick::before {
+        transition:
+          opacity 200ms var(--mg-ease-fill),
+          scale 200ms var(--mg-ease-fill);
+      }
+      .mg-tick-mark {
+        transition:
+          stroke-dashoffset 150ms ease-out,
+          opacity 150ms ease-out;
+      }
+      /* Drawn once the fill is in; taken away at once. */
+      .mg-tick[data-checked] .mg-tick-mark {
+        transition-delay: 100ms;
+      }
+
+      /* Segmented's and ViewToggle's selection, and the side menu's highlight. */
+      .mg-selection {
+        transition:
+          translate var(--mg-spring-selection),
+          width var(--mg-spring-selection);
+      }
+      .mg-segments > .mg-selection {
+        transition:
+          translate var(--mg-spring-selection),
+          width var(--mg-spring-selection),
+          --mg-press var(--mg-spring-press);
+      }
+      .mg-segments:has(
+          [data-item][aria-checked="true"]:not(:disabled):active,
+          [data-item][aria-selected="true"]:not(:disabled):active
+        )
+        > .mg-selection {
+        --mg-press: 0.97;
+      }
+
+      .mg-swap > * {
+        transition:
+          opacity 150ms var(--mg-ease-out),
+          scale 150ms var(--mg-ease-out),
+          filter 150ms var(--mg-ease-out);
+      }
+    }
+  }
+}

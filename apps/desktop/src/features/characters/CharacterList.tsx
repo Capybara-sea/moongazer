@@ -27,7 +27,7 @@ import { useSnapshotStore } from "@/stores/snapshotStore"
 import { CharacterCard } from "./CharacterCard"
 import { CharacterTable } from "./CharacterTable"
 import { cardInfos } from "./cardInfo"
-import { ELEMENT_TINT } from "./elementStyles"
+import { ELEMENT_CHIP } from "./elementStyles"
 import { visibleCharacters } from "./order"
 
 const t = text.characters
@@ -156,7 +156,7 @@ function ElementFilter() {
             key={option}
             pressed={element === option}
             onPress={() => setElement(option)}
-            selected={ELEMENT_TINT[option]}
+            selected={ELEMENT_CHIP[option]}
             label={name}
             className="w-[34px] justify-center px-0"
           >

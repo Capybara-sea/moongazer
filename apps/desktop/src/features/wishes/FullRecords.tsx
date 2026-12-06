@@ -109,10 +109,12 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                       pressed={ranks.has(rank)}
                       onPress={() => toggle(rank)}
                       selected={cn(
-                        rank === 5 && "border-(--gold-fg) bg-(--gold-bg) text-(--gold-fg)",
-                        rank === 4 && "border-(--purple-fg) bg-(--purple-bg) text-(--purple-fg)",
+                        rank === 5 &&
+                          "text-(--gold-fg) before:border-(--gold-fg) before:bg-(--gold-bg)",
+                        rank === 4 &&
+                          "text-(--purple-fg) before:border-(--purple-fg) before:bg-(--purple-bg)",
                         rank === 3 &&
-                          "border-(--accent-text) bg-(--accent-soft) text-(--accent-text)",
+                          "text-(--accent-text) before:border-(--accent-text) before:bg-(--accent-soft)",
                       )}
                       className="h-7 px-2.5 text-[12px]"
                     >

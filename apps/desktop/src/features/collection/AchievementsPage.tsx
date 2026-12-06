@@ -78,7 +78,7 @@ export function AchievementsPage() {
         )}
       </div>
       <AccountNotices />
-      {account && !view && <Notice title={t.notRead} />}
+      {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
       {view && <Toolbar view={view} />}
       {view && <Body view={view} />}

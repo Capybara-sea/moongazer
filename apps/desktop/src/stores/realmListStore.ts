@@ -31,7 +31,7 @@ type RealmListState = {
 
 export const useRealmListStore = create<RealmListState>(set => ({
   view: "sets",
-  sets: "claimable",
+  sets: "all",
   query: "",
   onlyShort: true,
   open: null,

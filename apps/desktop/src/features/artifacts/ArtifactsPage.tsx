@@ -53,13 +53,15 @@ export function ArtifactsPage() {
           <span className="text-[12px] text-muted tabular">{subtitle(rows, snapshot.takenAt)}</span>
         )}
       </div>
-      {loadError && !snapshots && <Notice title={text.overview.loadFailed} detail={loadError} />}
+      {loadError && !snapshots && (
+        <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
+      )}
       {snapshots?.length === 0 && <Notice title={text.overview.emptyTitle} detail={emptyBody} />}
       {snapshot && (!snapshot.hasRaw || entry?.status === "summaryOnly") && (
         <Notice title={text.snapshot.summaryOnly} />
       )}
       {entry?.status === "failed" && (
-        <Notice title={text.snapshot.loadFailed} detail={entry.message} />
+        <Notice tone="err" title={text.snapshot.loadFailed} detail={entry.message} />
       )}
       {rows && (rows.length === 0 ? <EmptyState>{t.empty}</EmptyState> : <Artifacts rows={rows} />)}
     </div>
@@ -138,7 +140,9 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
         </div>
       </div>
       {shown.length === 0 ? (
-        <EmptyState>{t.none}</EmptyState>
+        <EmptyState>
+          {onlyFree && slot === null && set === null ? t.allEquipped : t.none}
+        </EmptyState>
       ) : (
         <section
           ref={list}

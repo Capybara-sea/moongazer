@@ -204,13 +204,13 @@ function DeleteButton({ name, syncing, onPress }: DeleteProps) {
         if (!syncing) onPress()
       }}
       className={cn(
-        "flex size-8 flex-none items-center justify-center rounded-[8px] text-muted transition-colors duration-150 motion-reduce:transition-none",
+        "flex size-7 flex-none items-center justify-center rounded-[8px] text-muted transition-colors duration-200 ease-[ease] motion-reduce:transition-none",
         syncing
           ? "cursor-not-allowed opacity-40"
-          : "cursor-pointer hover:bg-default/60 hover:text-(--err)",
+          : "mg-press cursor-pointer hover:text-(--err) hover:before:bg-(--danger-soft)",
       )}
     >
-      <Trash2 aria-hidden className="size-4" />
+      <Trash2 aria-hidden className="size-3.5" />
       {tip.bubble}
     </button>
   )
@@ -244,7 +244,7 @@ export function DeleteAccountDialog({
       if (store.account === target.token) store.selectAccount(null)
       close()
     } catch (e) {
-      setError(`${t.deleteFailed}: ${toBackendError(e).message}`)
+      setError(text.withReason(t.deleteFailed, toBackendError(e).message))
     }
   }
   return (

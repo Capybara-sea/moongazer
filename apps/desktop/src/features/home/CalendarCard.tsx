@@ -141,7 +141,7 @@ function Burst({ span, at, bar: [start, end] }: BurstProps) {
   if (to <= from) return null
   return (
     <span
-      className="absolute inset-y-0 bg-amber-400/45"
+      className="absolute inset-y-0 bg-(--warn)/45"
       style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }}
     />
   )

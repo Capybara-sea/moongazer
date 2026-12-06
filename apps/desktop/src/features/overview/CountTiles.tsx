@@ -4,6 +4,7 @@
 import { ChevronRight } from "lucide-react"
 import { useState } from "react"
 import { Delta } from "@/components/Delta"
+import { CARD_CLICK } from "@/components/Panel"
 import { RollingNumber, useRollReset } from "@/components/RollingNumber"
 import { Tip } from "@/components/Tip"
 import { text } from "@/i18n"
@@ -34,7 +35,7 @@ export function CountTiles({ snapshot, older }: { snapshot: Snapshot; older: Sna
             key={tile.label}
             type="button"
             onClick={() => navigate(page)}
-            className={cn(look, "cursor-pointer transition-colors hover:border-(--field-border)")}
+            className={cn(look, CARD_CLICK)}
           >
             <TileContent tile={tile} fade={fades[i] ?? 0} />
           </button>

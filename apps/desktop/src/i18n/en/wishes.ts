@@ -307,7 +307,7 @@ export const wishes: Text["wishes"] = {
     up5: (name: string) => `${name} (featured 5-star)`,
     up4: (name: string) => `${name} (featured 4-star)`,
     more: (from: string, to: string) => `Show earlier versions (${from} … ${to})`,
-    empty: "No banner wished on in this range",
+    empty: "No matching banners",
     version: (version: string) => `Version ${version}`,
   },
   history: {

@@ -94,7 +94,7 @@ function SyncSection() {
       <Row
         title={text.settings.status}
         hint={text.settings.statusHint}
-        error={loadError && `${text.settings.syncLoadFailed}: ${loadError}`}
+        error={loadError && text.withReason(text.settings.syncLoadFailed, loadError)}
       >
         <Button
           variant="outline"
@@ -123,7 +123,10 @@ function NotificationsPanel() {
 
 function moveFailed(e: unknown) {
   const error = toBackendError(e)
-  return `${text.settings.moveFailed}: ${text.settings.locationErrors.get(error.kind) ?? error.message}`
+  return text.withReason(
+    text.settings.moveFailed,
+    text.settings.locationErrors.get(error.kind) ?? error.message,
+  )
 }
 
 function DataPanel() {
@@ -178,7 +181,7 @@ function DataPanel() {
             onPress={() => {
               setError(null)
               openDataDir().catch((e: unknown) =>
-                setError(`${text.settings.openFailed}: ${toBackendError(e).message}`),
+                setError(text.withReason(text.settings.openFailed, toBackendError(e).message)),
               )
             }}
             className={ROW_BUTTON}

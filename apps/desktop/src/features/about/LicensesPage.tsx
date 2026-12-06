@@ -108,7 +108,7 @@ function FrontendNote({ state }: { state: FrontendState }) {
   if (state.status === "failed") {
     return (
       <p className="select-text pb-2 text-[12px] text-(--err)">
-        {`${text.licenses.frontendFailed}: ${state.message}`}
+        {text.withReason(text.licenses.frontendFailed, state.message)}
       </p>
     )
   }

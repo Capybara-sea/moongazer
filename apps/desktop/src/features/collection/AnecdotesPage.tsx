@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronDown, CircleHelp, TriangleAlert } from "lucide-react"
+import { ChevronDown, CircleHelp } from "lucide-react"
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CheckboxField } from "@/components/CheckboxField"
+import { EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
@@ -68,16 +69,10 @@ export function AnecdotesPage() {
         {view && <Toolbar />}
       </div>
       <AccountNotices />
-      {account && !view && <Notice title={t.notRead} />}
+      {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
       {view?.seals.reward?.full && (
-        <div
-          role="status"
-          className="flex items-center gap-2.5 rounded-[12px] border border-(--warn) bg-(--warn)/10 px-3.5 py-2.5 text-[13px]"
-        >
-          <TriangleAlert size={16} aria-hidden className="flex-none text-(--warn)" />
-          {t.full(view.seals.reward.target, ANECDOTE_REWARD.primogems)}
-        </div>
+        <Notice tone="warn" title={t.full(view.seals.reward.target, ANECDOTE_REWARD.primogems)} />
       )}
       {view && <Stats view={view} />}
       {view && <Areas view={view} />}

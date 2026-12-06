@@ -15,9 +15,9 @@ import type { WeaponRow } from "./order"
 
 const t = text.weapons
 
-/** The weapons as a grid of cards, the other view of the table. */
-export function WeaponCards({ rows }: { rows: readonly WeaponRow[] }) {
-  if (rows.length === 0) return <EmptyState>{t.none}</EmptyState>
+/** The weapons as a grid of cards, the other view of the table; `empty` says why there are none. */
+export function WeaponCards({ rows, empty }: { rows: readonly WeaponRow[]; empty: string }) {
+  if (rows.length === 0) return <EmptyState>{empty}</EmptyState>
   return (
     <section
       aria-label={t.cards}

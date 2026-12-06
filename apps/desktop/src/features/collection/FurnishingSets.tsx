@@ -186,7 +186,7 @@ export function CharacterList({ view }: { view: FurnishingView }) {
   if (people.length === 0) {
     return (
       <Panel className="p-2">
-        <Empty text={emptyText(view, "claimable", query)} />
+        <Empty text={query || view.claimable > 0 ? t.noneCharacters : t.allClaimed} />
       </Panel>
     )
   }

@@ -32,7 +32,7 @@ export const furnishingPage: Text["furnishingPage"] = {
   summary: (total: number, indoor: number, outdoor: number) =>
     `${counted(total, "set")} (${n(indoor)} indoor, ${n(outdoor)} outdoor)`,
   views: { sets: "By set", characters: "By character", furnishings: "Furnishings needed" },
-  setFilters: { claimable: "Primogems to claim", all: "All", notLearned: "Not obtained" },
+  setFilters: { claimable: "Primogems to claim", all: "All", notLearned: "Blueprint not learned" },
   setFilterLabel: "Filter sets",
   companionStatus: { claimable: "To claim", claimed: "Claimed", notOwned: "Not owned" },
   allLearned: "All set blueprints learned",
@@ -99,6 +99,7 @@ export const furnishingPage: Text["furnishingPage"] = {
   characterClaimable: (count: number, primogems: number) =>
     `${counted(count, "claim")} left · Primogems ×${n(primogems)}`,
   none: "No matching sets",
+  noneCharacters: "No matching characters",
   allClaimed: "No companion Primogems to claim (all claimed, or the characters are not owned yet)",
   notRead: "Furnishing sets were not read in this snapshot.",
 }

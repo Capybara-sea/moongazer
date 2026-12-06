@@ -112,6 +112,8 @@
     --warning-soft-foreground: var(--warn);
     --danger-soft: color-mix(in oklab, var(--err) 15%, transparent);
     --danger-soft-foreground: var(--err);
+    /* A field's or a clickable card's border under the pointer. */
+    --field-hover: color-mix(in oklab, var(--field-border), var(--foreground) 18%);
   }
 
   /* Account pages: links, the 5-star gold, and the Mora and Primogem series. */
@@ -613,14 +615,15 @@ button#decorum-tb-close:hover {
     [data-page] > * > :not(:has(.glass)),
     [data-page] > * > :has(.glass) > :not(:has(.glass)),
     [data-page] > * > :has(.glass) .glass {
-      /* The border too, quick and at once: this replaces a card's own hover transition. */
-      transition-property: opacity, transform, scale, filter, border-color;
-      transition-duration: 480ms, 480ms, 160ms, 160ms, 150ms;
+      /* The border and fill too, quick and at once: this replaces a card's own hover transition. */
+      transition-property: opacity, transform, scale, filter, border-color, background-color;
+      transition-duration: 480ms, 480ms, 160ms, 160ms, 150ms, 150ms;
       transition-timing-function:
-        var(--ease-out-soft), var(--ease-out-soft), ease-out, linear, var(--ease-out-soft);
+        var(--ease-out-soft), var(--ease-out-soft), ease-out, linear, var(--ease-out-soft),
+        var(--ease-out-soft);
       transition-delay:
         var(--rise-delay, 0ms), var(--rise-delay, 0ms), var(--rise-delay, 0ms),
-        var(--rise-delay, 0ms), 0ms;
+        var(--rise-delay, 0ms), 0ms, 0ms;
     }
     [data-page] > * > :nth-child(2) {
       --rise-delay: 70ms;

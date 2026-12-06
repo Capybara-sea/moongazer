@@ -4,7 +4,6 @@
 import { Button } from "@heroui/react"
 import { useState } from "react"
 import { Notice } from "@/components/Notice"
-import { Panel } from "@/components/Panel"
 import type { Account } from "@/domain/account"
 import { isNewest } from "@/domain/accounts"
 import { TodoCard } from "@/features/tasks/TodoCard"
@@ -70,7 +69,9 @@ export function OverviewPage() {
       <Header snapshot={snapshot} list={list} />
       <ImportResults />
       {snapshots && <ReviewNotices snapshots={snapshots} />}
-      {loadError && !snapshots && <Notice title={text.overview.loadFailed} detail={loadError} />}
+      {loadError && !snapshots && (
+        <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
+      )}
       {snapshots?.length === 0 && <Notice title={text.overview.emptyTitle} detail={emptyBody} />}
       {snapshot && list && (
         <>
@@ -84,7 +85,7 @@ export function OverviewPage() {
             <Notice title={text.snapshot.summaryOnly} />
           )}
           {entry?.status === "failed" && (
-            <Notice title={text.snapshot.loadFailed} detail={entry.message} />
+            <Notice tone="err" title={text.snapshot.loadFailed} detail={entry.message} />
           )}
           <CountTiles snapshot={snapshot} older={older ?? []} />
           {account && <TodayBlocks account={account} snapshot={snapshot} latest={latest} />}
@@ -161,12 +162,18 @@ function Plans({ account, snapshot }: { account: Account; snapshot: Snapshot }) 
 /** In place of the tasks and the resin plan while an older snapshot is shown. */
 function LatestOnly() {
   return (
-    <Panel className="flex-row flex-wrap items-center justify-between gap-2 py-2.5">
-      <p className="text-[13px] text-muted">{text.overview.latestOnly}</p>
-      <Button variant="secondary" onPress={() => useAccountStore.getState().select(null)}>
-        {text.overview.showLatest}
-      </Button>
-    </Panel>
+    <Notice
+      detail={text.overview.latestOnly}
+      actions={
+        <Button
+          variant="outline"
+          className="btn-s"
+          onPress={() => useAccountStore.getState().select(null)}
+        >
+          {text.overview.showLatest}
+        </Button>
+      }
+    />
   )
 }
 

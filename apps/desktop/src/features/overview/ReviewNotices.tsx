@@ -44,9 +44,9 @@ function ReviewNotice({ snapshot, previous, takes }: NoticeProps) {
       await (keep ? store.keep(snapshot.id) : store.remove(snapshot.id))
       // The answer went through, but the history may not have been read again.
       const loadError = useSnapshotStore.getState().loadError
-      if (loadError) setError(`${text.overview.loadFailed}: ${loadError}`)
+      if (loadError) setError(text.withReason(text.overview.loadFailed, loadError))
     } catch (e) {
-      setError(`${text.review.failed}: ${toBackendError(e).message}`)
+      setError(text.withReason(text.review.failed, toBackendError(e).message))
     } finally {
       setBusy(false)
     }

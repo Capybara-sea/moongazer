@@ -84,6 +84,7 @@ export const en: Text = {
   appNameLatin: "望月",
   devBuild: "Dev build",
   testBuild: "Test build",
+  withReason: (prefix: string, reason: string) => `${prefix}: ${reason}`,
   nav: {
     label: "Main menu",
     home: "Home",
@@ -505,6 +506,7 @@ export const en: Text = {
     unequipped: "Unequipped",
     locked: "Locked",
     none: "No matching weapons",
+    allEquipped: "All weapons are equipped.",
     empty: "This snapshot has no weapon data.",
   },
   artifacts: {
@@ -527,6 +529,7 @@ export const en: Text = {
     elixir: "Elixir-defined",
     rolls: (n: number) => `${n} ${plural(n, "roll", "rolls")}`,
     none: "No matching artifacts",
+    allEquipped: "All artifacts are equipped.",
     empty: "This snapshot has no artifact data.",
   },
   materials: {

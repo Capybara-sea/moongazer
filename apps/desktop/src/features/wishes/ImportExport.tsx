@@ -81,7 +81,7 @@ export function ImportButton({
       if (active.uid === uid) {
         active.setNotice({
           kind: "error",
-          message: `${t.notice.importFailed}: ${toBackendError(error).message}`,
+          message: text.withReason(t.notice.importFailed, toBackendError(error).message),
         })
       }
     } finally {
@@ -102,7 +102,7 @@ export function ImportButton({
           ? t.notice.oldVersion(failure.message)
           : failure.kind === "notJson" || failure.kind === "notUigf"
             ? t.notice.notUigf
-            : `${t.notice.importFailed}: ${failure.message}`
+            : text.withReason(t.notice.importFailed, failure.message)
       store().setNotice({ kind: "error", message })
       return
     } finally {
@@ -228,7 +228,7 @@ export function ExportMenu({ uid, name, records, className, outline = false, siz
     } catch (error) {
       store().setNotice({
         kind: "error",
-        message: `${t.notice.exportFailed}: ${toBackendError(error).message}`,
+        message: text.withReason(t.notice.exportFailed, toBackendError(error).message),
       })
     }
   }

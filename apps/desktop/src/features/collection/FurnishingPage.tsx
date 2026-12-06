@@ -3,6 +3,7 @@
 
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
+import { EmptyState } from "@/components/EmptyState"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
@@ -59,7 +60,7 @@ export function FurnishingPage() {
         {view && <Toolbar />}
       </div>
       <AccountNotices />
-      {account && !read && <Notice title={t.notRead} />}
+      {account && !read && <EmptyState>{t.notRead}</EmptyState>}
       {view && !view.bag && <Notice title={t.noBag} />}
       {view && <Stats view={view} />}
       {view && (

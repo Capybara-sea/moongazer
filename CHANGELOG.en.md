@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs now tip up into place from slightly tilted back, smaller and blurred, and close as quickly as they open; dialog buttons all sit on the right.
 - Notices at the bottom right spring up from below and shrink and fade where they are when closed; they sit in a column and slide up to make room for a new one. Success notices (such as a copied wish link or a finished wish read) are green, and errors are red and stay until closed.
 - Switching tabs slides the old content out and the new in from the other side, with the frame easing to its new height; the welcome guide's steps do the same. Folds (FAQ, licenses, past challenges, furnishing sets, recent snapshots) open and close smoothly, buttons whose text changes ease to their new width, and the sync panel's four steps fold into one "All set" row once all are done.
+- Notice bars are colored and iconed by kind (note, done, warning, error), warnings with an amber edge; the collection pages show a dashed box when nothing was read, and weapons and artifacts with only "Unequipped only" ticked and none left say all are equipped. Furnishing sets show all by default, and "Not obtained" is now "Blueprint not learned".
 
 ## [0.5.7] - 2026-12-05
 

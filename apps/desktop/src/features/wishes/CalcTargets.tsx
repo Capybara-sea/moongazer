@@ -187,7 +187,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
             key={kind}
             type="button"
             onClick={() => setAdding(kind)}
-            className="h-8 cursor-pointer rounded-[9px] border border-border border-dashed px-3 text-[13px] hover:bg-default/60"
+            className="mg-press h-8 cursor-pointer rounded-[8px] px-3 font-medium text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
           >
             {kind === "characters" ? t.addCharacter : t.addWeapon}
           </button>

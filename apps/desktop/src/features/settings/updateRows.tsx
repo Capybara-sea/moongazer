@@ -62,7 +62,9 @@ export function UpdateProbeRow() {
           </span>
         ))}
         {error && (
-          <span className="select-text text-[12px] text-(--err)">{`${t.probeError}: ${error}`}</span>
+          <span className="select-text text-[12px] text-(--err)">
+            {text.withReason(t.probeError, error)}
+          </span>
         )}
       </div>
       <Button

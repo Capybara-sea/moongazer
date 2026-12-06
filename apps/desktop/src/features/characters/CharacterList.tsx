@@ -57,13 +57,15 @@ export function CharacterList() {
           </span>
         )}
       </div>
-      {loadError && !snapshots && <Notice title={text.overview.loadFailed} detail={loadError} />}
+      {loadError && !snapshots && (
+        <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
+      )}
       {snapshots?.length === 0 && <Notice title={text.overview.emptyTitle} detail={emptyBody} />}
       {snapshot && (!snapshot.hasRaw || entry?.status === "summaryOnly") && (
         <Notice title={text.snapshot.summaryOnly} />
       )}
       {entry?.status === "failed" && (
-        <Notice title={text.snapshot.loadFailed} detail={entry.message} />
+        <Notice tone="err" title={text.snapshot.loadFailed} detail={entry.message} />
       )}
       {account &&
         (account.characters.length === 0 ? (

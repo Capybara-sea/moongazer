@@ -26,7 +26,7 @@ export const furnishingPage = {
     `共 ${n(total)} 套（室内 ${n(indoor)}、室外 ${n(outdoor)}）`,
   views: { sets: "按套装", characters: "按角色", furnishings: "所需摆设" },
   viewLabel: "查看方式",
-  setFilters: { claimable: "可领原石", all: "全部", notLearned: "未获得套装" },
+  setFilters: { claimable: "可领原石", all: "全部", notLearned: "未学习图纸" },
   setFilterLabel: "筛选套装",
   companionStatus: { claimable: "可领取", claimed: "已领取", notOwned: "未拥有" },
   allLearned: "已学会全部套装图纸",
@@ -84,6 +84,7 @@ export const furnishingPage = {
   characterClaimable: (count: number, primogems: number) =>
     `可领取 ${n(count)} 次 · 原石 ×${n(primogems)}`,
   none: "无符合条件的套装",
+  noneCharacters: "无符合条件的角色",
   allClaimed: "暂无可领取的伙伴原石（已领完，或尚未拥有对应角色）",
   notRead: "此快照未读取到摆设套装。",
 }

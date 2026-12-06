@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useMemo, useState } from "react"
+import { EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
@@ -59,11 +60,7 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
       {visible.map(v => (
         <VersionBlock key={v.version} version={v} keep={keep} />
       ))}
-      {visible.length === 0 && (
-        <p className="rounded-[14px] border border-border border-dashed p-8 text-center text-[13px] text-muted">
-          {t.empty}
-        </p>
-      )}
+      {visible.length === 0 && <EmptyState>{t.empty}</EmptyState>}
       {!all && earlier.length > 0 && (
         <button
           type="button"

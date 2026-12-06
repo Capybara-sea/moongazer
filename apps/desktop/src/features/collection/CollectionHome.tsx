@@ -4,6 +4,7 @@
 import { Armchair, BookOpen, CookingPot, Disc3, type LucideIcon, Trophy } from "lucide-react"
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
+import { CARD_CLICK } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { achievementView } from "@/domain/achievements"
 import { anecdoteView } from "@/domain/anecdotes"
@@ -11,6 +12,7 @@ import { cookingView, RECIPES, SPECIAL_DISHES } from "@/domain/cooking"
 import { COMPANION_PRIMOGEMS, FURNISHING_SETS, furnishingView } from "@/domain/furnishing"
 import { SPINCRYSTALS, spincrystalView } from "@/domain/spincrystals"
 import { text } from "@/i18n"
+import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
@@ -131,7 +133,10 @@ function PartCard({ icon: Icon, title, part, progress, line }: Props) {
     <button
       type="button"
       onClick={() => navigate("collection", part)}
-      className="glass flex cursor-pointer flex-col gap-2.5 rounded-[14px] border border-border bg-surface px-4.5 py-4 text-left transition-colors duration-150 hover:border-(--field-border) motion-reduce:transition-none"
+      className={cn(
+        "glass flex flex-col gap-2.5 rounded-[14px] border border-border bg-surface px-4.5 py-4",
+        CARD_CLICK,
+      )}
     >
       <span className="flex items-center gap-2.5">
         <span

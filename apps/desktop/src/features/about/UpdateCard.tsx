@@ -55,7 +55,9 @@ export function UpdateCard() {
     ready: text.update.ready(version),
     restarting: text.update.restarting,
     disabled: text.update.disabled,
-    error: `${FAILED[failed ?? "install"]}${error ? `: ${error}` : ""}`,
+    error: error
+      ? text.withReason(FAILED[failed ?? "install"], error)
+      : FAILED[failed ?? "install"],
   }[status]
 
   const busy = status === "checking" || status === "downloading" || status === "restarting"

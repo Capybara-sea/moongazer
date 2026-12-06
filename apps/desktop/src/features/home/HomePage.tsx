@@ -58,7 +58,8 @@ function Next() {
   const snapshots = useSnapshotStore(s => s.snapshots)
   const loadError = useSnapshotStore(s => s.loadError)
   if (snapshots?.length === 0) return <FirstSteps />
-  if (loadError && !snapshots) return <Notice title={text.overview.loadFailed} detail={loadError} />
+  if (loadError && !snapshots)
+    return <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
   return null
 }
 

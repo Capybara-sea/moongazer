@@ -98,7 +98,7 @@ export function WishesPage() {
       </header>
       {uid === null && <Notice title={current.snapshot ? t.noUid : t.noAccount} />}
       {status === "failed" && storeUid === uid && (
-        <Notice title={t.loadFailed} detail={error ?? ""} />
+        <Notice tone="err" title={t.loadFailed} detail={error ?? ""} />
       )}
       <TabFrame
         value={view}
@@ -111,7 +111,7 @@ export function WishesPage() {
         render={shown => (
           <>
             {hasUnknownRanks && (shown === "records" || shown === "predict") && (
-              <Notice title={text.hutao.rankWarning} />
+              <Notice tone="warn" title={text.hutao.rankWarning} />
             )}
             {shown === "records" && ready && !hasRecords && uid !== null && (
               <>

@@ -47,13 +47,15 @@ export function WeaponsPage() {
           <span className="text-[12px] text-muted tabular">{subtitle(rows, snapshot.takenAt)}</span>
         )}
       </div>
-      {loadError && !snapshots && <Notice title={text.overview.loadFailed} detail={loadError} />}
+      {loadError && !snapshots && (
+        <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
+      )}
       {snapshots?.length === 0 && <Notice title={text.overview.emptyTitle} detail={emptyBody} />}
       {snapshot && (!snapshot.hasRaw || entry?.status === "summaryOnly") && (
         <Notice title={text.snapshot.summaryOnly} />
       )}
       {entry?.status === "failed" && (
-        <Notice title={text.snapshot.loadFailed} detail={entry.message} />
+        <Notice tone="err" title={text.snapshot.loadFailed} detail={entry.message} />
       )}
       {rows && (rows.length === 0 ? <EmptyState>{t.empty}</EmptyState> : <Weapons rows={rows} />)}
     </div>
@@ -79,6 +81,7 @@ function Weapons({ rows }: { rows: readonly WeaponRow[] }) {
     [rows, type, onlyFree, sort],
   )
   const { setOnlyFree, setSort, setView } = useWeaponListStore.getState()
+  const empty = onlyFree && type === null ? t.allEquipped : t.none
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -98,7 +101,11 @@ function Weapons({ rows }: { rows: readonly WeaponRow[] }) {
           <ShownCount shown={shown.length} total={rows.length} format={t.shown} />
         </div>
       </div>
-      {view === "cards" ? <WeaponCards rows={shown} /> : <WeaponTable rows={shown} />}
+      {view === "cards" ? (
+        <WeaponCards rows={shown} empty={empty} />
+      ) : (
+        <WeaponTable rows={shown} empty={empty} />
+      )}
     </>
   )
 }

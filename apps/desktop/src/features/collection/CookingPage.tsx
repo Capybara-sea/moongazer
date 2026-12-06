@@ -4,9 +4,9 @@
 import { Fragment, useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CheckboxField } from "@/components/CheckboxField"
+import { EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
-import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
 import { RollingNumber } from "@/components/RollingNumber"
@@ -52,7 +52,7 @@ export function CookingPage() {
         )}
       </div>
       <AccountNotices />
-      {account && !view && <Notice title={t.notRead} />}
+      {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && <Stats view={view} />}
       {view && <Toolbar view={view} />}
       {view && <Table view={view} />}

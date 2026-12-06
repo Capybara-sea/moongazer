@@ -22,7 +22,7 @@ const RARITY_TEXT: Record<number, string> = {
 }
 
 /** One glass frame around a plain grid, so a few hundred rows stay cheap to draw. */
-export function WeaponTable({ rows }: { rows: readonly WeaponRow[] }) {
+export function WeaponTable({ rows, empty }: { rows: readonly WeaponRow[]; empty: string }) {
   return (
     <section
       aria-label={t.list}
@@ -37,7 +37,7 @@ export function WeaponTable({ rows }: { rows: readonly WeaponRow[] }) {
           ))}
         </div>
         {rows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[13px] text-muted">{t.none}</p>
+          <p className="px-4 py-8 text-center text-[13px] text-muted">{empty}</p>
         ) : (
           rows.map(row => <Row key={row.id} row={row} />)
         )}

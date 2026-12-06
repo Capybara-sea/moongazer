@@ -57,7 +57,7 @@ export function RecordsView({ uid, name, records, pools, snapshot, account }: Pr
           <button
             type="button"
             onClick={() => useWishStore.getState().setDisplayOpen(true)}
-            className="h-[26px] cursor-pointer self-start rounded-[8px] border border-border border-dashed px-2.5 text-[12px] text-muted hover:text-foreground"
+            className="mg-press h-7 cursor-pointer self-start rounded-[8px] px-2.5 font-medium text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
           >
             {t.display.hidden(
               hidden.length,
@@ -194,7 +194,7 @@ function FixButton() {
     } catch (error) {
       store.setNotice({
         kind: "error",
-        message: `${t.notice.refileFailed}: ${toBackendError(error).message}`,
+        message: text.withReason(t.notice.refileFailed, toBackendError(error).message),
       })
     } finally {
       setBusy(false)

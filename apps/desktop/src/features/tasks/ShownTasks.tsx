@@ -33,7 +33,12 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Tip content={t.shown} className="flex">
-        <Button variant="secondary" isIconOnly aria-label={t.shown} className="min-w-0 flex-none">
+        <Button
+          variant="ghost"
+          isIconOnly
+          aria-label={t.shown}
+          className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
+        >
           <ListChecks aria-hidden size={16} />
         </Button>
       </Tip>

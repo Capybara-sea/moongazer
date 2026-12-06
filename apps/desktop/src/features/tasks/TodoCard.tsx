@@ -88,12 +88,12 @@ export function TodoCard({ board, uid, now, bell }: Props) {
         {bell}
         <Tip content={t.newTask} className="flex">
           <Button
-            variant="secondary"
+            variant="ghost"
             isIconOnly
             aria-label={t.newTask}
             isDisabled={!editable}
             onPress={() => setEditing({ task: newTask(now), isNew: true })}
-            className="min-w-0 flex-none"
+            className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
           >
             <Plus aria-hidden size={16} />
           </Button>

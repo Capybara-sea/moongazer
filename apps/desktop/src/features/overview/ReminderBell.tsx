@@ -128,11 +128,11 @@ export function ReminderBell({ card, uid }: { card: ReminderCard; uid: number | 
     >
       <Tip content={uid === null ? t.noUid : title} className="flex">
         <Button
-          variant="secondary"
+          variant="ghost"
           isIconOnly
           aria-label={title}
           isDisabled={uid === null}
-          className="min-w-0 flex-none"
+          className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
         >
           <Icon aria-hidden size={16} />
         </Button>

@@ -23,7 +23,7 @@ pre-commit:
 
 commit-msg:
   commands:
-    english:
+    message:
       run: cargo xtask commit-msg {1}
       env:
         RUSTUP_TOOLCHAIN: stable

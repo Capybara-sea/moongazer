@@ -80,7 +80,7 @@ export function WelcomeGuide() {
             </AlertDialog.Body>
             <AlertDialog.Footer>
               {!last && (
-                <Button variant="tertiary" onPress={finish} className="mr-auto">
+                <Button variant="tertiary" onPress={finish}>
                   {t.skip}
                 </Button>
               )}

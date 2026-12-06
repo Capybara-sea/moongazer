@@ -28,12 +28,15 @@ type Props = { editing: Editing | null; onClose: () => void }
 
 /** Adds a task of the player's own, or changes or deletes one. */
 export function CustomTaskDialog({ editing, onClose }: Props) {
+  // The last one stays rendered while the dialog fades out.
+  const [shown, setShown] = useState(editing)
+  if (editing && editing !== shown) setShown(editing)
   return (
     <AlertDialog isOpen={editing !== null} onOpenChange={open => open || onClose()}>
       <AlertDialog.Backdrop isDismissable isKeyboardDismissDisabled={false}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="max-w-[460px]">
-            {editing && <Form key={editing.task.id} {...editing} onClose={onClose} />}
+            {shown && <Form key={shown.task.id} {...shown} onClose={onClose} />}
           </AlertDialog.Dialog>
         </AlertDialog.Container>
       </AlertDialog.Backdrop>
@@ -175,9 +178,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Remove({ onRemove }: { onRemove: () => void }) {
   return (
     <Popover>
-      <Button variant="danger-soft" className="mr-auto">
-        {t.delete}
-      </Button>
+      <Button variant="danger-soft">{t.delete}</Button>
       <Popover.Content placement="top start" offset={6} className="pop w-[236px]">
         <Popover.Dialog
           aria-label={t.delete}

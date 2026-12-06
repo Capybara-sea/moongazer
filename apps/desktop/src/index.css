@@ -840,11 +840,12 @@ button#decorum-tb-close:hover {
 
 /*
  * Dialogs look like the popovers: see-through and blurred with glass on,
- * solid with it off. HeroUI fades a dialog's backdrop and its positioning
- * wrapper, both its ancestors, and an ancestor's opacity cuts the glass off
- * from what is behind it until the fade ends, when the colors jump. With
- * glass on, the backdrop fades its color instead and the dialog itself
- * scales and fades, in as it mounts and out with the wrapper's exit.
+ * solid with it off. HeroUI fades the backdrop and the positioning wrapper,
+ * both ancestors of the dialog, and an ancestor's opacity cuts the glass off
+ * from what is behind it. So the backdrop fades only its color, the wrapper
+ * stays still, and the dialog itself flips up from -10deg and unblurs on one
+ * spring (RULES 5). The backdrop's exit, as long as the dialog's, keeps both
+ * mounted until it ends.
  */
 .alert-dialog__dialog {
   border: 1px solid var(--border);
@@ -860,23 +861,33 @@ button#decorum-tb-close:hover {
   background-color: rgb(0 0 0 / 0.2);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-glass="off"]):not([data-reduce-motion="true"]) {
+  :root:not([data-reduce-motion="true"]) {
     .alert-dialog__backdrop[data-entering="true"] {
-      animation-name: dialog-scrim-in;
+      animation: dialog-scrim-in 250ms var(--mg-ease-soft);
     }
     .alert-dialog__backdrop[data-exiting="true"] {
-      animation-name: dialog-scrim-out;
+      pointer-events: none;
+      animation: dialog-scrim-out 200ms var(--mg-ease-soft) forwards;
     }
     .alert-dialog__container[data-entering="true"],
     .alert-dialog__container[data-exiting="true"] {
       animation: none;
     }
     .alert-dialog__dialog {
-      animation: heroui-overlay-enter-105 250ms var(--ease-out-quad);
+      --mg-b: 4px;
+      animation:
+        mg-fade-in 200ms var(--mg-ease-soft) backwards,
+        dialog-flip-in var(--mg-spring-dialog) backwards,
+        mg-blur-in var(--mg-spring-dialog) backwards;
     }
-    /* The backdrop's exit, as long as this, keeps it mounted meanwhile. */
+    /* Until react-aria shows the backdrop (two frames on a touch screen, hidden
+       with inline styles) the dialog waits, so the two start together. */
+    .alert-dialog__backdrop[style*="inset(50%)"] .alert-dialog__dialog {
+      animation-play-state: paused;
+    }
     .alert-dialog__container[data-exiting="true"] > .alert-dialog__dialog {
-      animation: heroui-overlay-exit 100ms var(--ease-out-quad) forwards;
+      pointer-events: none;
+      animation: dialog-flip-out 200ms var(--mg-ease-soft) forwards;
     }
   }
 }
@@ -888,6 +899,24 @@ button#decorum-tb-close:hover {
 @keyframes dialog-scrim-out {
   to {
     background-color: transparent;
+  }
+}
+@keyframes dialog-flip-in {
+  from {
+    transform: perspective(500px) rotateX(-10deg) scale(0.8);
+  }
+  to {
+    transform: perspective(500px) rotateX(0deg) scale(1);
+  }
+}
+@keyframes dialog-flip-out {
+  from {
+    transform: perspective(500px) rotateX(0deg) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: perspective(500px) rotateX(-10deg) scale(0.8);
+    filter: blur(4px);
   }
 }
 

@@ -32,6 +32,9 @@ type Props = { card: Card | undefined; onClose: () => void }
 
 /** Changes a goal; every pick is saved at once. */
 export function GoalEditor({ card, onClose }: Props) {
+  // The last one stays rendered while the dialog fades out.
+  const [shown, setShown] = useState(card)
+  if (card && card !== shown) setShown(card)
   const update = (edit: (goal: Goal) => Goal) =>
     usePlannerStore.getState().change(plan => ({
       ...plan,
@@ -41,29 +44,29 @@ export function GoalEditor({ card, onClose }: Props) {
     <AlertDialog isOpen={card !== undefined} onOpenChange={open => open || onClose()}>
       <AlertDialog.Backdrop isDismissable isKeyboardDismissDisabled={false}>
         <AlertDialog.Container>
-          <AlertDialog.Dialog className={width(card?.goal)}>
-            {card && (
+          <AlertDialog.Dialog className={width(shown?.goal)}>
+            {shown && (
               <>
                 <AlertDialog.Header>
-                  <AlertDialog.Heading>{goalName(card.goal)}</AlertDialog.Heading>
+                  <AlertDialog.Heading>{goalName(shown.goal)}</AlertDialog.Heading>
                 </AlertDialog.Header>
                 <AlertDialog.Body className="flex flex-col gap-5 text-[13px]">
-                  {(card.goal.kind === "custom" || card.goal.kind === "customWeapon") && (
-                    <CustomFields key={card.goal.id} goal={card.goal} update={update} />
+                  {(shown.goal.kind === "custom" || shown.goal.kind === "customWeapon") && (
+                    <CustomFields key={shown.goal.id} goal={shown.goal} update={update} />
                   )}
                   <div
                     className={cn(
                       "grid gap-5",
-                      isWeaponGoal(card.goal)
+                      isWeaponGoal(shown.goal)
                         ? "grid-cols-[minmax(0,252px)]"
                         : "grid-cols-[200px_1fr]",
                     )}
                   >
-                    <StagePicker card={card} update={update} />
-                    {isWeaponGoal(card.goal) ? (
+                    <StagePicker card={shown} update={update} />
+                    {isWeaponGoal(shown.goal) ? (
                       <div className="flex">
                         <CheckboxField
-                          checked={card.goal.expBoost === true}
+                          checked={shown.goal.expBoost === true}
                           label={t.expBoost}
                           onChange={on =>
                             update(g => (isWeaponGoal(g) ? { ...g, expBoost: on || undefined } : g))
@@ -72,8 +75,8 @@ export function GoalEditor({ card, onClose }: Props) {
                       </div>
                     ) : (
                       <div className="flex flex-col gap-4">
-                        <TalentPickers card={card} update={update} />
-                        <OrderEditor card={card} update={update} />
+                        <TalentPickers card={shown} update={update} />
+                        <OrderEditor card={shown} update={update} />
                       </div>
                     )}
                   </div>

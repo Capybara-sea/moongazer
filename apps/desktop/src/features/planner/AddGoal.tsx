@@ -44,8 +44,11 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
   const [query, setQuery] = useState("")
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [boost, setBoost] = useState(false)
-  const kind = adding?.kind
-  const replacing = adding?.replacing !== undefined
+  // The last one stays rendered while the dialog fades out.
+  const [shown, setShown] = useState(adding)
+  if (adding && adding !== shown) setShown(adding)
+  const kind = shown?.kind
+  const replacing = shown?.replacing !== undefined
   const options = useMemo(() => {
     if (kind === undefined) return []
     return kind === "weapon" ? weaponOptions(account, plan) : characterOptions(account, plan)

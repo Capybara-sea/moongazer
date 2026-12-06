@@ -53,6 +53,9 @@ export function ImportButton({
     [accounts, uid, wishUids],
   )
   const [asking, setAsking] = useState<Asking | null>(null)
+  // The last one stays rendered while the dialog fades out.
+  const [shownAsking, setShownAsking] = useState(asking)
+  if (asking && asking !== shownAsking) setShownAsking(asking)
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set())
   const [busy, setBusy] = useState(false)
   const store = useWishStore.getState
@@ -144,7 +147,7 @@ export function ImportButton({
                 <AlertDialog.Heading>{t.importDialog.title}</AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body className="flex flex-col gap-2 text-[13px]">
-                {asking?.accounts.map(account => {
+                {shownAsking?.accounts.map(account => {
                   const line = t.importDialog.line(maskUid(account.uid), account.records)
                   return known.has(account.uid) ? (
                     <CheckboxField

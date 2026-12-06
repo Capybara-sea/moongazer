@@ -20,6 +20,8 @@ type RealmListState = {
   /** A spincrystal area id, or null for every area. */
   area: number | null
   filter: SpincrystalFilter
+  /** The spincrystals page's search, apart from the furnishing sets' one. */
+  crystalQuery: string
   setView: (view: FurnishingListView) => void
   setSets: (sets: SetFilter) => void
   setQuery: (query: string) => void
@@ -27,6 +29,11 @@ type RealmListState = {
   setOpen: (open: number | null) => void
   setArea: (area: number | null) => void
   setFilter: (filter: SpincrystalFilter) => void
+  setCrystalQuery: (crystalQuery: string) => void
+  /** Puts the furnishing sets' filters and search back; the view and the open row stay. */
+  resetSets: () => void
+  /** Puts the spincrystals' filters and search back. */
+  resetCrystals: () => void
 }
 
 export const useRealmListStore = create<RealmListState>(set => ({
@@ -37,6 +44,7 @@ export const useRealmListStore = create<RealmListState>(set => ({
   open: null,
   area: null,
   filter: "all",
+  crystalQuery: "",
   setView: view => set({ view }),
   setSets: sets => set({ sets }),
   setQuery: query => set({ query }),
@@ -44,4 +52,7 @@ export const useRealmListStore = create<RealmListState>(set => ({
   setOpen: open => set({ open }),
   setArea: area => set({ area }),
   setFilter: filter => set({ filter }),
+  setCrystalQuery: crystalQuery => set({ crystalQuery }),
+  resetSets: () => set({ sets: "all", query: "", onlyShort: true }),
+  resetCrystals: () => set({ area: null, filter: "all", crystalQuery: "" }),
 }))

@@ -3,7 +3,7 @@
 
 import { useMemo } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
@@ -60,7 +60,11 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
       {visible.map(v => (
         <VersionBlock key={v.version} version={v} keep={keep} />
       ))}
-      {visible.length === 0 && <EmptyState>{t.empty}</EmptyState>}
+      {visible.length === 0 && (
+        <EmptyState action={<ClearFilters onPress={useWishViewsStore.getState().resetBanners} />}>
+          {t.empty}
+        </EmptyState>
+      )}
       {!all && earlier.length > 0 && (
         <button
           type="button"

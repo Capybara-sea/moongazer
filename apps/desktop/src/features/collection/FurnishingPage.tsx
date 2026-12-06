@@ -118,7 +118,7 @@ function Toolbar({ view, materials }: ToolbarProps) {
         options={options}
         onPick={setView}
       />
-      <SearchBox value={query} label={t.search} onChange={setQuery} className="w-[170px]" />
+      <SearchBox value={query} label={t.search} onChange={setQuery} />
       {/* Another view lists other things: its counts show at once. */}
       <RollReset value={`${reset}|${shown}`}>
         <ShownCount shown={count.shown} total={count.total} format={t.shown} />

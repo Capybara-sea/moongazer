@@ -289,6 +289,8 @@ export const wishes = {
     stars: { 5: "五星", 4: "四星" },
     starLabel: "星级",
     sortLabel: "排序",
+    search: "搜索角色或武器",
+    none: "无符合条件的角色或武器",
     sorts: { gap: "最久未 UP", recent: "最近 UP", count: "UP 次数" },
     head: (kind: string, count: number) => `${kind} · ${count}`,
     count: "次数",

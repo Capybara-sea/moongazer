@@ -102,3 +102,18 @@ export function takeRows(groups: readonly MaterialGroup[], count: number) {
   }
   return taken
 }
+
+/**
+ * How many rows the tabs other than `tab` keep, and the one keeping most (the earlier tab on a
+ * tie); undefined when they keep none.
+ */
+export function otherTabs(counts: ReadonlyMap<MaterialTab, number>, tab: MaterialTab) {
+  let count = 0
+  let best: MaterialTab | undefined
+  for (const option of MATERIAL_TABS) {
+    const n = option === tab ? 0 : (counts.get(option) ?? 0)
+    count += n
+    if (n > 0 && (best === undefined || n > (counts.get(best) ?? 0))) best = option
+  }
+  return best && { count, best }
+}

@@ -8,8 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Weapons, cooking, spincrystals and banner history get a search box; a list left empty by its filters offers "Clear filters".
+
 ### Changed
 
+- Search boxes share one width across pages; fields show an accent border with a thin ring while focused, and a red border when what they hold is wrong.
 - The minimum WebView2 runtime is now 113 instead of 111; older versions get an update prompt at startup.
 - Buttons are now rounded rectangles, and a press gently shrinks the fill while the text stays still; focus rings and secondary button text are easier to see in dark mode.
 - Switches, checkboxes, segmented choices and view toggles move: knobs and selections slide into place and ticks are drawn; filter chips and page buttons press in gently.

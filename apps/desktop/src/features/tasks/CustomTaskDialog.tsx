@@ -45,7 +45,7 @@ export function CustomTaskDialog({ editing, onClose }: Props) {
 }
 
 const FIELD =
-  "flex h-9 items-center gap-2 rounded-[9px] border border-(--field-border) bg-(--field-background) px-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2"
+  "mg-field flex h-9 items-center gap-2 rounded-[9px] border bg-(--field-background) px-2.5"
 const INPUT = "min-w-0 flex-1 bg-transparent text-foreground outline-none"
 
 function Form({ task, isNew, onClose }: Editing & { onClose: () => void }) {
@@ -99,6 +99,7 @@ function Form({ task, isNew, onClose }: Editing & { onClose: () => void }) {
                 min={1}
                 max={MAX_REPEAT_DAYS}
                 value={days}
+                aria-invalid={!daysValid}
                 onChange={e => setDays(e.currentTarget.value)}
                 className={`${INPUT} tabular w-14`}
               />

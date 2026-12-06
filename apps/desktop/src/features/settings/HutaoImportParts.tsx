@@ -133,7 +133,7 @@ export function ProjectAccountPicker({
             aria-invalid={account.value !== "" && uid === null}
             value={account.value}
             onChange={event => onChange({ manual: true, value: event.currentTarget.value })}
-            className="h-9 rounded-[9px] border border-border bg-(--field-background) px-2.5"
+            className="mg-field h-9 rounded-[9px] border bg-(--field-background) px-2.5"
           />
           {uid === null && <span className="text-muted">{t.uidFormat}</span>}
         </label>

@@ -8,6 +8,7 @@
 
 import { collection as data } from "@/domain/gameData"
 import type { Account } from "./account"
+import { lookup } from "./names"
 
 export type RecipeType = "heal" | "attack" | "defense" | "adventure"
 export const RECIPE_TYPES: RecipeType[] = ["heal", "attack", "defense", "adventure"]
@@ -119,15 +120,27 @@ export function cookingView(account: Account): CookingView | undefined {
 }
 
 /**
- * The recipes the list shows for a type (null for every type) and a status;
- * special dishes are rows under them, not counted.
+ * The recipes the list shows for a type (null for every type), a status and a search in the
+ * dish's name, and in its special dish's while special dishes show; special dishes are rows
+ * under them, not counted.
  */
 export function listedRecipes(
   view: CookingView,
   type: RecipeType | null,
   filter: "all" | RecipeStatus,
+  query = "",
+  specials = true,
 ): RecipeRow[] {
+  const q = query.trim().toLowerCase()
+  const named = (info: RecipeInfo) =>
+    info.name.toLowerCase().includes(q) ||
+    (specials &&
+      info.special !== undefined &&
+      lookup("materials", info.special.dish).name.toLowerCase().includes(q))
   return view.rows.filter(
-    r => (type === null || r.info.type === type) && (filter === "all" || r.status === filter),
+    r =>
+      (type === null || r.info.type === type) &&
+      (filter === "all" || r.status === filter) &&
+      (q === "" || named(r.info)),
   )
 }

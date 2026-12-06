@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
 import { memo, useMemo } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { SearchBox } from "@/components/SearchBox"
@@ -21,6 +22,7 @@ import {
   type MaterialGroup,
   type MaterialRow,
   materialRows,
+  otherTabs,
   tabCounts,
   tabGroups,
   takeRows,
@@ -111,6 +113,8 @@ function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompar
       <Groups
         groups={groups}
         label={t.tabs[tab]}
+        elsewhere={otherTabs(counts, tab)}
+        filtered={onlyChanged || query !== ""}
         resetOn={[token, chosen, tab, onlyChanged, query]}
       />
     </>
@@ -157,13 +161,35 @@ type GroupsProps = {
   label: string
   /** The account, the snapshot chosen and the filters: the batches start over when one changes. */
   resetOn: readonly unknown[]
+  /** What the other tabs keep, offered when this one keeps nothing. */
+  elsewhere?: { count: number; best: MaterialTab }
+  /** Whether a filter or the search is set, so clearing them is offered. */
+  filtered: boolean
 }
 
 /** The tab's blocks, or a note when the filters leave none; drawn in batches like the artifact cards. */
-function Groups({ groups, label, resetOn }: GroupsProps) {
+function Groups({ groups, label, resetOn, elsewhere, filtered }: GroupsProps) {
   const flat = useMemo(() => groups.flatMap(group => group.rows), [groups])
   const { visible, more, sentinel } = useBatches(flat, resetOn)
-  if (groups.length === 0) return <EmptyState>{t.none}</EmptyState>
+  if (groups.length === 0) {
+    const { reset, setTab } = useMaterialListStore.getState()
+    return (
+      <EmptyState
+        action={
+          <>
+            {filtered && <ClearFilters onPress={reset} />}
+            {elsewhere && (
+              <Button variant="ghost" size="sm" onPress={() => setTab(elsewhere.best)}>
+                {t.elsewhere(formatNumber(elsewhere.count))}
+              </Button>
+            )}
+          </>
+        }
+      >
+        {t.none}
+      </EmptyState>
+    )
+  }
   const blocks = takeRows(groups, visible.length).map(({ group, rows }) => (
     <section
       key={group.title ?? label}

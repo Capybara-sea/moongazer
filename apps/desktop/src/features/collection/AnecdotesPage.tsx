@@ -90,7 +90,7 @@ function Toolbar() {
     <div className="flex flex-wrap items-center gap-2.5">
       <CheckboxField checked={onlyTodo} label={t.onlyTodo} onChange={setOnlyTodo} />
       <CheckboxField checked={onlyHidden} label={t.onlyHidden} onChange={setOnlyHidden} />
-      <SearchBox value={query} label={t.search} onChange={setQuery} className="w-[170px]" />
+      <SearchBox value={query} label={t.search} onChange={setQuery} />
     </div>
   )
 }

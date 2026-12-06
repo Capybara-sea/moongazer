@@ -4,12 +4,13 @@
 import { Fragment, useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CheckboxField } from "@/components/CheckboxField"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
 import { RollingNumber } from "@/components/RollingNumber"
+import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
 import { ShownCount } from "@/components/ShownCount"
 import { Tip } from "@/components/Tip"
@@ -109,9 +110,10 @@ function Toolbar({ view }: { view: CookingView }) {
   const type = useCookingListStore(s => s.type)
   const filter = useCookingListStore(s => s.filter)
   const specials = useCookingListStore(s => s.specials)
-  const { setType, setFilter, setSpecials } = useCookingListStore.getState()
+  const query = useCookingListStore(s => s.query)
+  const { setType, setFilter, setSpecials, setQuery } = useCookingListStore.getState()
   const chips = [null, ...RECIPE_TYPES]
-  const shown = listedRecipes(view, type, filter).length
+  const shown = listedRecipes(view, type, filter, query, specials).length
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <fieldset aria-label={t.typesLabel} className="flex flex-wrap gap-1.5">
@@ -144,6 +146,7 @@ function Toolbar({ view }: { view: CookingView }) {
           options={FILTERS.map(value => ({ value, label: t.filters[value] }))}
           onPick={setFilter}
         />
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
         <CheckboxField checked={specials} label={t.showSpecials} onChange={setSpecials} />
         <ShownCount shown={shown} total={view.rows.length} format={t.shown} />
       </div>
@@ -161,11 +164,14 @@ function Table({ view }: { view: CookingView }) {
   const type = useCookingListStore(s => s.type)
   const filter = useCookingListStore(s => s.filter)
   const specials = useCookingListStore(s => s.specials)
-  const rows = listedRecipes(view, type, filter)
+  const query = useCookingListStore(s => s.query)
+  const rows = listedRecipes(view, type, filter, query, specials)
   return (
     <Panel className="p-2">
       {rows.length === 0 ? (
-        <p className="p-3 text-[13px] text-muted">{t.noMatch}</p>
+        <EmptyLine action={<ClearFilters onPress={useCookingListStore.getState().reset} />}>
+          {t.noMatch}
+        </EmptyLine>
       ) : (
         <table className="w-full text-[13px]">
           <thead className="text-left text-[12px] text-muted">

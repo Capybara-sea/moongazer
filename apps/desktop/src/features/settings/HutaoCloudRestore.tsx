@@ -22,7 +22,7 @@ import { ROW_BUTTON } from "./parts"
 
 const t = text.hutao.cloud
 const field =
-  "h-9 rounded-[9px] border border-(--field-border) bg-(--field-background) px-3 text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
+  "mg-field h-9 rounded-[9px] border bg-(--field-background) px-3 text-foreground disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
 
 type Step =
   | { kind: "login" }

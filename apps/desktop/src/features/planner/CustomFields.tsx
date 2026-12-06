@@ -141,7 +141,7 @@ export function CustomFields({ goal, update }: Props) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-[9px] border border-(--field-border) bg-(--field-background) px-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2">
+        <label className="mg-field flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-[9px] border bg-(--field-background) px-2.5">
           <span className="flex-none text-muted">{t.name}</span>
           <input
             value={name}

@@ -203,7 +203,7 @@ export function WishCalc({ pools, account, fate }: Props) {
               <b className="font-semibold text-[13px]">{t.extra}</b>
               <span className="text-[11px] text-muted">{t.extraHint}</span>
             </span>
-            <span className="flex items-center rounded-[8px] border border-(--field-border) bg-field">
+            <span className="mg-field flex items-center rounded-[8px] border bg-field">
               <button
                 type="button"
                 aria-label={t.extraDec}
@@ -350,12 +350,12 @@ function PityFields({
   onThird,
 }: PityProps) {
   const field =
-    "flex min-w-0 flex-col items-start rounded-[8px] border border-(--field-border) bg-field px-2 py-1 text-left"
+    "flex min-w-0 flex-col items-start rounded-[8px] border bg-field px-2 py-1 text-left"
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] text-muted">{title}</span>
       <div className="grid grid-cols-3 gap-1.5">
-        <label className={field}>
+        <label className={cn("mg-field", field)}>
           <span className="text-[10px] text-muted">{t.fields.pity}</span>
           <input
             type="number"
@@ -370,7 +370,7 @@ function PityFields({
           type="button"
           aria-pressed={guaranteed}
           onClick={() => onGuaranteed(!guaranteed)}
-          className={cn(field, "cursor-pointer")}
+          className={cn(field, "cursor-pointer border-(--field-border)")}
         >
           <span className="text-[10px] text-muted">{t.fields.guarantee}</span>
           <span
@@ -385,7 +385,7 @@ function PityFields({
         <button
           type="button"
           onClick={() => onThird((third.value + 1) % (third.of + 1))}
-          className={cn(field, "cursor-pointer")}
+          className={cn(field, "cursor-pointer border-(--field-border)")}
         >
           <span className="text-[10px] text-muted">{third.label}</span>
           <span className="font-semibold text-[14px] tabular">

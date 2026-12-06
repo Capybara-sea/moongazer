@@ -5,7 +5,7 @@ import { Trophy } from "lucide-react"
 import { memo, useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CheckboxField } from "@/components/CheckboxField"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
@@ -132,7 +132,7 @@ function Toolbar({ view }: { view: AchievementView }) {
             if (picked) setSort(picked)
           }}
         />
-        <SearchBox value={query} label={t.search} onChange={setQuery} className="w-[180px]" />
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
         <CheckboxField checked={hiddenShown} label={t.hiddenShown} onChange={setHiddenShown} />
         <ShownCount shown={shown} total={view.total} format={t.shown} />
       </div>
@@ -179,7 +179,11 @@ function Body({ view }: { view: AchievementView }) {
           className="flex min-w-0 flex-[999_1_520px] flex-col gap-2 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto min-[1060px]:pr-1 min-[1060px]:[scrollbar-gutter:stable]"
         >
           {series.length === 0 ? (
-            <EmptyState>{t.none}</EmptyState>
+            <EmptyState
+              action={<ClearFilters onPress={useAchievementListStore.getState().reset} />}
+            >
+              {t.none}
+            </EmptyState>
           ) : (
             visible.map(s => (
               <Card

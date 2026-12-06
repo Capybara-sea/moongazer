@@ -3,6 +3,7 @@
 
 import { ChevronDown } from "lucide-react"
 import { DoneBadge } from "@/components/DoneBadge"
+import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { Fold } from "@/components/Fold"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
@@ -23,9 +24,16 @@ import { listedCharacters, listedSets, shownCompanions } from "./furnishingLists
 
 const t = text.furnishingPage
 
-/** What an empty list says: nothing the search finds, or nothing left in the filter. */
+/**
+ * What an empty list says: nothing left in the filter, or nothing the search and filter find,
+ * which offers to clear them.
+ */
 function Empty({ text: said }: { text: string }) {
-  return <p className="p-3 text-[13px] text-muted">{said}</p>
+  const action =
+    said === t.none || said === t.noneCharacters ? (
+      <ClearFilters onPress={useRealmListStore.getState().resetSets} />
+    ) : undefined
+  return <EmptyLine action={action}>{said}</EmptyLine>
 }
 
 function emptyText(view: FurnishingView, filter: SetFilter, query: string) {

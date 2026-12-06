@@ -183,6 +183,10 @@ export const en: Text = {
     list: "List",
     table: "Table",
   },
+  filters: {
+    clearSearch: "Clear search",
+    clear: "Clear filters",
+  },
   pager: {
     label: "Pages",
     previous: "Previous page",
@@ -490,6 +494,7 @@ export const en: Text = {
     onlyFree: "Unequipped only",
     sort: "Sort",
     sorts: { rarity: "Rarity", level: "Level", refinement: "Refinement" },
+    search: "Search weapons",
     shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
     list: "Weapon list",
     cards: "Weapon cards",
@@ -553,6 +558,7 @@ export const en: Text = {
     kinds: (n: string) => `${n} ${pluralOf(n, "item", "items")}`,
     noType: "Other",
     none: "No matching items",
+    elsewhere: (n: string) => `${n} in other categories`,
     empty: "This snapshot has no inventory data.",
   },
   characterDetail: {

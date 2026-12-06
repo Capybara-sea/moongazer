@@ -2,9 +2,11 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useMemo } from "react"
+import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
@@ -45,10 +47,13 @@ export function HistoryView({ account }: { account: Account | undefined }) {
   const kind = useWishViewsStore(s => s.historyKind)
   const star = useWishViewsStore(s => s.historyStar)
   const sort = useWishViewsStore(s => s.historySort)
+  const query = useWishViewsStore(s => s.historyQuery)
   const {
     setHistoryKind: setKind,
     setHistoryStar: setStar,
     setHistorySort: setSort,
+    setHistoryQuery: setQuery,
+    resetHistory,
   } = useWishViewsStore.getState()
   const latest = VERSIONS.length - 1
   const { second } = latestVersion()
@@ -74,6 +79,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
           ),
         }
       })
+    const q = query.trim().toLowerCase()
+    const found = q === "" ? list : list.filter(row => row.name.toLowerCase().includes(q))
     const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, "zh")
     const compare: Record<HistorySort, (a: Row, b: Row) => number> = {
       gap: (a, b) => b.gap - a.gap || byName(a, b),
@@ -81,8 +88,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
       count: (a, b) => b.count - a.count || b.last - a.last,
     }
     // Ones now in the standard wish go last, whatever the order.
-    return list.sort((a, b) => Number(a.gap < 0) - Number(b.gap < 0) || compare[sort](a, b))
-  }, [kind, star, sort, account, latest])
+    return found.sort((a, b) => Number(a.gap < 0) - Number(b.gap < 0) || compare[sort](a, b))
+  }, [kind, star, sort, query, account, latest])
   const fill = star === "5" ? "bg-(--gold-fg)" : "bg-(--purple-fg)"
   const sticky = "sticky z-1 bg-overlay"
   const { handlers, dragging } = useDragScroll<HTMLDivElement>()
@@ -103,6 +110,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
           onPick={setStar}
         />
         <span className="flex-1" />
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
         <span className="text-[12px] text-muted">{t.sortLabel}</span>
         {SORTS.map(s => (
           <FilterChip key={s} pressed={sort === s} onPress={() => setSort(s)}>
@@ -277,6 +285,14 @@ export function HistoryView({ account }: { account: Account | undefined }) {
               ))}
             </tbody>
           </table>
+          {rows.length === 0 && (
+            <EmptyLine
+              action={<ClearFilters onPress={resetHistory} />}
+              className="sticky left-0 px-3"
+            >
+              {t.none}
+            </EmptyLine>
+          )}
         </div>
       </section>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted">

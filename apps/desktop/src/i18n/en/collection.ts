@@ -38,7 +38,7 @@ export const furnishingPage: Text["furnishingPage"] = {
   companionStatus: { claimable: "To claim", claimed: "Claimed", notOwned: "Not owned" },
   allLearned: "All set blueprints learned",
   viewLabel: "View",
-  search: "Sets, characters, items",
+  search: "Search sets",
   noBag:
     "This snapshot has no furnishing counts from the inventory, so completeness and missing furnishings are not shown. Log in to the game with auto sync on to read them.",
   placedNote: "Furnishings placed in the realm cannot be read and count as missing.",
@@ -129,6 +129,7 @@ export const spincrystalPage: Text["spincrystalPage"] = {
   columns: { label: "No.", song: "Song title", hint: "Location", status: "Status" },
   status: { placed: "Owned", bag: "In inventory", none: "Not owned" } as Record<string, string>,
   noMatch: "No matching Spincrystals",
+  search: "Search spincrystals",
 }
 
 export const cookingPage: Text["cookingPage"] = {
@@ -160,6 +161,7 @@ export const cookingPage: Text["cookingPage"] = {
     mastered: "Complete",
   },
   showSpecials: "Show special dishes",
+  search: "Search dishes",
   columns: {
     recipe: "Dish",
     type: "Type",

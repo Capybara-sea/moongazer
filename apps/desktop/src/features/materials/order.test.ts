@@ -7,6 +7,7 @@ import { text } from "@/i18n"
 import {
   type MaterialRow,
   materialRows,
+  otherTabs,
   tabCounts,
   tabGroups,
   takeRows,
@@ -248,5 +249,38 @@ describe("takeRows", () => {
 
   it("gives every row when the count covers them all", () => {
     expect(keys(10).flatMap(([, rows]) => rows)).toHaveLength(4)
+  })
+})
+
+describe("otherTabs", () => {
+  const tabs = (pairs: [MaterialTab, number][]) =>
+    new Map<MaterialTab, number>([...MATERIAL_TABS.map(tab => [tab, 0] as const), ...pairs])
+
+  it("adds up the other tabs and picks the one with the most", () => {
+    const found = otherTabs(
+      tabs([
+        ["develop", 9],
+        ["food", 2],
+        ["material", 5],
+      ]),
+      "develop",
+    )
+    expect(found).toEqual({ count: 7, best: "material" })
+  })
+
+  it("picks the earlier tab on a tie", () => {
+    expect(
+      otherTabs(
+        tabs([
+          ["item", 3],
+          ["food", 3],
+        ]),
+        "develop",
+      ),
+    ).toEqual({ count: 6, best: "food" })
+  })
+
+  it("finds nothing when only the tab shown keeps rows", () => {
+    expect(otherTabs(tabs([["develop", 4]]), "develop")).toBeUndefined()
   })
 })

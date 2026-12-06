@@ -50,17 +50,19 @@ const VALUES: Record<WeaponSort, (row: WeaponRow) => number> = {
   refinement: row => row.weapon.refinement,
 }
 
-type Options = { type: WeaponType | null; onlyFree: boolean; sort: WeaponSort }
+type Options = { type: WeaponType | null; onlyFree: boolean; query: string; sort: WeaponSort }
 
 /**
- * The rows the table and cards show, in their order: filtered by type and, if asked,
- * to unequipped weapons; sorted by the chosen value, then by the other two in
+ * The rows the table and cards show, in their order: filtered by type, by the search in the
+ * name and, if asked, to unequipped weapons; sorted by the chosen value, then by the other two in
  * the order rarity, level, refinement, all highest first, then by name and key.
  */
 export function visibleWeapons(rows: readonly WeaponRow[], options: Options) {
   const sorts = [options.sort, ...WEAPON_SORTS.filter(sort => sort !== options.sort)]
+  const query = options.query.trim().toLowerCase()
   return rows
     .filter(row => options.type === null || row.type === options.type)
+    .filter(row => query === "" || row.name.toLowerCase().includes(query))
     .filter(row => !options.onlyFree || row.weapon.location === "")
     .sort(
       (a, b) =>

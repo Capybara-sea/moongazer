@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { CheckboxField } from "@/components/CheckboxField"
+import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { claimNeed, type FurnishingView } from "@/domain/furnishing"
 import { text } from "@/i18n"
@@ -53,7 +54,16 @@ export function NeedList({ view, materials }: Props) {
         />
       )}
       {items.length === 0 ? (
-        <p className="py-2 text-[13px] text-muted">{empty}</p>
+        <EmptyLine
+          action={
+            empty === t.noneFurnishings ? (
+              <ClearFilters onPress={useRealmListStore.getState().resetSets} />
+            ) : undefined
+          }
+          className="px-0 py-2"
+        >
+          {empty}
+        </EmptyLine>
       ) : (
         <UnitTable caption={t.views.furnishings} units={items} bag={view.bag} usedBy />
       )}

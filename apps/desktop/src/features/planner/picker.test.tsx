@@ -111,6 +111,7 @@ describe("the picker", () => {
         options={shown}
         filters={filters}
         onFilters={noop}
+        onClear={noop}
         onCustom={noop}
         onPick={noop}
       />,
@@ -143,6 +144,7 @@ describe("the picker", () => {
         options={weapons}
         filters={NO_FILTERS}
         onFilters={noop}
+        onClear={noop}
         onPick={noop}
       />,
     )

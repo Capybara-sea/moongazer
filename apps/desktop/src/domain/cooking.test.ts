@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "./account"
 import { cookingView, listedRecipes, RECIPES, SPECIAL_DISHES } from "./cooking"
+import { lookup } from "./names"
 
 const special = RECIPES.find(r => r.special)
 const plain = RECIPES.find(r => !r.special)
@@ -63,6 +64,19 @@ describe("listedRecipes", () => {
     const type = special.type
     expect(listedRecipes(view, type, "all")).toHaveLength(
       RECIPES.filter(r => r.type === type).length,
+    )
+  })
+
+  it("finds a dish by its name or its special dish's, in any case", () => {
+    const view = cookingView(parseAccount({ format: "GOOD", gi_collections: { recipes: {} } }))
+    if (!view || !special.special) throw new Error("no view")
+    const ids = (query: string) => listedRecipes(view, null, "all", query).map(r => r.info.id)
+    expect(ids(special.name.toUpperCase())).toContain(special.id)
+    expect(ids(` ${lookup("materials", special.special.dish).name} `)).toContain(special.id)
+    expect(ids("no dish is called this")).toEqual([])
+    const dish = lookup("materials", special.special.dish).name
+    expect(listedRecipes(view, null, "all", dish, false).map(r => r.info.id)).not.toContain(
+      special.id,
     )
   })
 })

@@ -3,7 +3,6 @@
 
 import { Lock } from "lucide-react"
 import { memo, type ReactNode } from "react"
-import { EmptyState } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone, RarityChip } from "@/components/RarityChip"
 import { Tip } from "@/components/Tip"
@@ -15,9 +14,8 @@ import type { WeaponRow } from "./order"
 
 const t = text.weapons
 
-/** The weapons as a grid of cards, the other view of the table; `empty` says why there are none. */
-export function WeaponCards({ rows, empty }: { rows: readonly WeaponRow[]; empty: string }) {
-  if (rows.length === 0) return <EmptyState>{empty}</EmptyState>
+/** The weapons as a grid of cards, the other view of the table. */
+export function WeaponCards({ rows }: { rows: readonly WeaponRow[] }) {
   return (
     <section
       aria-label={t.cards}

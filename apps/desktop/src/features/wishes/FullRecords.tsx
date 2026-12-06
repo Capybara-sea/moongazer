@@ -3,6 +3,7 @@
 
 import { AlertDialog, Button } from "@heroui/react"
 import { useMemo, useState } from "react"
+import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { Pager } from "@/components/Pager"
@@ -125,16 +126,15 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                     </FilterChip>
                   ),
                 )}
-                <div className="ml-auto flex w-[200px] flex-col">
-                  <SearchBox
-                    value={query}
-                    onChange={value => {
-                      setQuery(value)
-                      setPage(0)
-                    }}
-                    label={t.full.search}
-                  />
-                </div>
+                <SearchBox
+                  value={query}
+                  onChange={value => {
+                    setQuery(value)
+                    setPage(0)
+                  }}
+                  label={t.full.search}
+                  className="ml-auto"
+                />
               </div>
               <div className="max-h-[470px] overflow-y-auto rounded-[12px] border border-(--separator)">
                 <table className="w-full border-collapse text-[13px] tabular">
@@ -161,7 +161,19 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                   </tbody>
                 </table>
                 {rows.length === 0 && (
-                  <p className="px-3.5 py-6 text-center text-[13px] text-muted">{t.full.none}</p>
+                  <EmptyLine
+                    action={
+                      <ClearFilters
+                        onPress={() => {
+                          useWishViewsStore.getState().resetRecords()
+                          setPage(0)
+                        }}
+                      />
+                    }
+                    className="justify-center px-3.5 py-6"
+                  >
+                    {t.full.none}
+                  </EmptyLine>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2.5 text-[12px] text-muted">

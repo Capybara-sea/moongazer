@@ -73,6 +73,28 @@
     scale: var(--mg-press);
   }
 
+  /*
+   * A text field (components/SearchBox.tsx and the hand-written ones): the
+   * border darkens under the pointer and turns to the accent, with a 1 px ring,
+   * while it has focus. Its border color is set here, not with a class, so these win.
+   */
+  .mg-field {
+    border-color: var(--field-border);
+  }
+  .mg-field:hover {
+    border-color: var(--field-hover);
+  }
+  .mg-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    outline: none;
+  }
+  /* A field holding something it cannot take: a red border, no ring, focused or not. */
+  .mg-field:is([aria-invalid="true"], :has([aria-invalid="true"])) {
+    border-color: var(--err);
+    box-shadow: none;
+  }
+
   /* Two icons in one place; the one marked is-shown shows. */
   .mg-swap {
     display: inline-grid;
@@ -213,6 +235,9 @@
 
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-reduce-motion="true"]) {
+      .mg-field {
+        transition: border-color 200ms ease;
+      }
       .mg-press::before {
         transition:
           background-color 200ms ease,

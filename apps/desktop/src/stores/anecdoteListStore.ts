@@ -17,6 +17,8 @@ type AnecdoteListState = {
   setArea: (area: number | null) => void
   setCharacter: (character: string | null) => void
   setQuery: (query: string) => void
+  /** Puts the filters and search back, to what is left to do. */
+  reset: () => void
 }
 
 export const useAnecdoteListStore = create<AnecdoteListState>(set => ({
@@ -30,4 +32,5 @@ export const useAnecdoteListStore = create<AnecdoteListState>(set => ({
   setArea: area => set({ area }),
   setCharacter: character => set({ character }),
   setQuery: query => set({ query }),
+  reset: () => set({ onlyTodo: true, onlyHidden: false, area: null, character: null, query: "" }),
 }))

@@ -3,7 +3,12 @@
 
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "./account"
-import { SPINCRYSTAL_AREAS, SPINCRYSTALS, spincrystalView } from "./spincrystals"
+import {
+  listedSpincrystals,
+  SPINCRYSTAL_AREAS,
+  SPINCRYSTALS,
+  spincrystalView,
+} from "./spincrystals"
 
 const [a, b] = SPINCRYSTALS
 if (!a || !b) throw new Error("the bundled table has no spincrystals")
@@ -31,5 +36,24 @@ describe("spincrystalView", () => {
   it("reads the bag alone when the export lists none placed", () => {
     const view = spincrystalView(parseAccount({ format: "GOOD", materials: { [a.key]: 1 } }))
     expect([view.placed, view.bag, view.realmRead]).toEqual([0, 1, false])
+  })
+})
+
+describe("listedSpincrystals", () => {
+  const view = spincrystalView(parseAccount({ format: "GOOD" }))
+  const ids = (query: string) => listedSpincrystals(view, null, "all", query).map(r => r.info.id)
+  const sung = SPINCRYSTALS.find(info => info.song && info.hint)
+  const { song, hint } = sung ?? {}
+  if (!sung || !song || !hint) throw new Error("the bundled table has no titled spincrystal")
+
+  it("finds a spincrystal by its number, song title or where it is found, in any case", () => {
+    expect(ids(sung.label)).toContain(sung.id)
+    expect(ids(` ${song.toUpperCase()} `)).toContain(sung.id)
+    expect(ids(hint)).toContain(sung.id)
+    expect(ids("no song is called this")).toEqual([])
+  })
+
+  it("keeps every row with no search", () => {
+    expect(ids("")).toHaveLength(SPINCRYSTALS.length)
   })
 })

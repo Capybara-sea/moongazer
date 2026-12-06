@@ -162,6 +162,10 @@ export const zh = {
     list: "列表",
     table: "表格",
   },
+  filters: {
+    clearSearch: "清除搜索",
+    clear: "清除筛选",
+  },
   pager: {
     label: "分页",
     previous: "上一页",
@@ -466,6 +470,7 @@ export const zh = {
     onlyFree: "仅显示未装备",
     sort: "排序",
     sorts: { rarity: "星级", level: "等级", refinement: "精炼" },
+    search: "搜索武器",
     shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     list: "武器列表",
     cards: "武器卡片",
@@ -529,6 +534,7 @@ export const zh = {
     kinds: (n: string) => `${n} 种`,
     noType: "其他",
     none: "无符合条件的物品",
+    elsewhere: (n: string) => `其他分类中有 ${n} 项`,
     empty: "此快照未读取到背包物品。",
   },
   characterDetail: {

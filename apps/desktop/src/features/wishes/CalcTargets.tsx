@@ -122,7 +122,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
                     const value = e.currentTarget.value
                     onTargets(targets.map(x => (x.id === target.id ? { ...x, name: value } : x)))
                   }}
-                  className="h-7 w-[9em] rounded-[7px] border border-(--field-border) bg-field px-2 font-semibold text-[14px]"
+                  className="mg-field h-7 w-[9em] rounded-[7px] border bg-field px-2 font-semibold text-[14px]"
                 />
               ) : (
                 <b className="font-semibold text-[14px]">{name}</b>
@@ -259,7 +259,13 @@ function Picker({
               </AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body className="flex flex-col gap-3">
-              <SearchBox value={query} onChange={setQuery} label={t.pickSearch} />
+              {/* In a dialog the box fills the row rather than keeping its 180 px. */}
+              <SearchBox
+                value={query}
+                onChange={setQuery}
+                label={t.pickSearch}
+                className="w-full"
+              />
               <div className="grid h-[360px] auto-rows-min grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2 overflow-y-auto">
                 {custom && (
                   <button

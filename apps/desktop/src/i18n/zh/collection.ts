@@ -113,6 +113,7 @@ export const spincrystalPage = {
   columns: { label: "编号", song: "曲名", hint: "获取地点", status: "状态" },
   status: { placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<string, string>,
   noMatch: "无符合条件的旋曜玉帛",
+  search: "搜索旋曜玉帛",
 }
 
 export const cookingPage = {
@@ -139,6 +140,7 @@ export const cookingPage = {
   filterLabel: "熟练度",
   filters: { all: "全部", unlearned: "未学会", learning: "未满", mastered: "已满" },
   showSpecials: "显示特色料理",
+  search: "搜索料理",
   columns: {
     recipe: "料理",
     type: "类型",

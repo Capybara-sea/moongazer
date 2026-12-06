@@ -3,7 +3,7 @@
 
 import { memo, useMemo, useRef } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
@@ -140,9 +140,13 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
         </div>
       </div>
       {shown.length === 0 ? (
-        <EmptyState>
-          {onlyFree && slot === null && set === null ? t.allEquipped : t.none}
-        </EmptyState>
+        onlyFree && slot === null && set === null ? (
+          <EmptyState>{t.allEquipped}</EmptyState>
+        ) : (
+          <EmptyState action={<ClearFilters onPress={useArtifactListStore.getState().reset} />}>
+            {t.none}
+          </EmptyState>
+        )
       ) : (
         <section
           ref={list}

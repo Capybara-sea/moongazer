@@ -21,6 +21,8 @@ type CharacterListState = {
   setQuery: (query: string) => void
   setSort: (sort: CharacterSort) => void
   setView: (view: CharacterView) => void
+  /** Puts the filters and search back; the sort and view stay. */
+  reset: () => void
 }
 
 export const useCharacterListStore = create<CharacterListState>(set => ({
@@ -32,4 +34,5 @@ export const useCharacterListStore = create<CharacterListState>(set => ({
   setQuery: query => set({ query }),
   setSort: sort => set({ sort }),
   setView: view => set({ view }),
+  reset: () => set({ element: null, query: "" }),
 }))

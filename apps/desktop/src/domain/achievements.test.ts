@@ -10,6 +10,7 @@ import {
   type AchievementSort,
   achievementView,
   filterCounts,
+  listedSeries,
   visibleSeries,
 } from "./achievements"
 
@@ -165,10 +166,49 @@ describe("visibleSeries", () => {
     const goal = one.goal
     const shown = visibleSeries(view, { ...base, goal })
     expect(shown.every(s => s.goal === goal)).toBe(true)
-    expect(filterCounts(view, goal)).toEqual({
+    expect(filterCounts(view, { goal, query: "", hideHidden: false })).toEqual({
       all: view.goals.get(goal)?.total,
       done: 1,
       todo: (view.goals.get(goal)?.total ?? 0) - 1,
     })
+  })
+})
+
+describe("filterCounts", () => {
+  const view = achievementView(state([one.id], { [two.id]: 7 }))
+  const none = { goal: null, query: "", hideHidden: false }
+
+  it("counts what the search leaves", () => {
+    expect(filterCounts(view, { ...none, query: "no achievement says this" })).toEqual({
+      all: 0,
+      done: 0,
+      todo: 0,
+    })
+  })
+
+  it("leaves out unfinished hidden tiers when asked", () => {
+    const hiddenTodo = all.filter(a => a.hidden && a.id !== one.id).length
+    expect(filterCounts(view, { ...none, hideHidden: true })).toEqual({
+      all: all.length - hiddenTodo,
+      done: 1,
+      todo: all.length - 1 - hiddenTodo,
+    })
+  })
+
+  it("counts every goal where the goal picked has nothing in that state, as the list shows", () => {
+    const other = all.find(a => a.goal !== one.goal)?.goal
+    if (other === undefined) throw new Error("no second goal")
+    const total = view.goals.get(other)?.total
+    expect(filterCounts(view, { ...none, goal: other })).toEqual({
+      all: total,
+      done: 1,
+      todo: total,
+    })
+    const done = listedSeries(view, { ...none, goal: other, filter: "done", sort: "game" })
+    expect(done.goal).toBeNull()
+    expect(done.series.map(s => s.rows.map(r => r.info.id))).toEqual([[one.id]])
+    expect(listedSeries(view, { ...none, goal: other, filter: "todo", sort: "game" }).goal).toBe(
+      other,
+    )
   })
 })

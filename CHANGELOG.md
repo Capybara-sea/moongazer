@@ -6,6 +6,21 @@
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-05
+
+### 变更
+
+- 游戏图标优先从 Snap Hutao 的图标站下载，国内更快；那里没有的仍从 Enka.Network、Project Amber 下载。
+
+### 修复
+
+- 卡池历史的"次数"和"已隔"算进集录祈愿的五星。
+- 别的工具补录在同一时间的旧祈愿记录，不再把限定五星标成"歪"。
+- 自动同步时，圣遗物页不再跳回第 1 页，背包和成就页不再截回前 60 条。
+- 成就：状态筛选上的数字也跟着搜索和"不含隐藏成就"变，和列表显示的一致。
+- 游逸旅闻：选了地区或角色后列表为空时，提示"无符合条件的旅闻"，不再误写"已全部完成"。
+- 祈愿记录的完整记录和祈愿预测的目标搜索不再区分英文大小写。
+
 ## [0.5.6] - 2026-12-03
 
 ### 变更
@@ -347,7 +362,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...HEAD
+[0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4

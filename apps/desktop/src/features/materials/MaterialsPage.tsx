@@ -13,7 +13,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { useBatches } from "@/lib/useBatches"
-import { useCurrentAccount, usePreviousAccount } from "@/stores/accountStore"
+import { useAccountStore, useCurrentAccount, usePreviousAccount } from "@/stores/accountStore"
 import { useMaterialListStore } from "@/stores/materialListStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { MaterialCard } from "./MaterialCard"
@@ -102,6 +102,8 @@ function Toolbar({ hasCompared }: { hasCompared: boolean }) {
 
 /** The tabs, then the selected one's blocks; the counts on the tabs follow the filters too. */
 function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompared: boolean }) {
+  const token = useAccountStore(s => s.shownAccount)
+  const chosen = useAccountStore(s => s.shownSelected)
   // Hidden with nothing to compare with, "only changed" keeps everything then.
   const onlyChanged = useMaterialListStore(s => s.onlyChanged) && hasCompared
   const query = useMaterialListStore(s => s.query)
@@ -112,7 +114,11 @@ function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompar
   return (
     <>
       <Tabs tab={tab} counts={counts} />
-      <Groups groups={groups} label={t.tabs[tab]} />
+      <Groups
+        groups={groups}
+        label={t.tabs[tab]}
+        resetOn={[token, chosen, tab, onlyChanged, query]}
+      />
     </>
   )
 }
@@ -142,10 +148,17 @@ function Tabs({ tab, counts }: { tab: MaterialTab; counts: ReadonlyMap<MaterialT
   )
 }
 
+type GroupsProps = {
+  groups: readonly MaterialGroup[]
+  label: string
+  /** The account, the snapshot chosen and the filters: the batches start over when one changes. */
+  resetOn: readonly unknown[]
+}
+
 /** The tab's blocks, or a note when the filters leave none; drawn in batches like the artifact cards. */
-function Groups({ groups, label }: { groups: readonly MaterialGroup[]; label: string }) {
+function Groups({ groups, label, resetOn }: GroupsProps) {
   const flat = useMemo(() => groups.flatMap(group => group.rows), [groups])
-  const { visible, more, sentinel } = useBatches(flat)
+  const { visible, more, sentinel } = useBatches(flat, resetOn)
   if (groups.length === 0) return <EmptyState>{t.none}</EmptyState>
   const blocks = takeRows(groups, visible.length).map(({ group, rows }) => (
     <section

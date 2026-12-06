@@ -18,6 +18,7 @@ import {
   byCharacterIn,
   type CharacterGroup,
   characterName,
+  emptyMeansDone,
   type Need,
   visibleRows,
 } from "@/domain/anecdotes"
@@ -51,12 +52,15 @@ export function AnecdoteBody({ view }: { view: AnecdoteView }) {
       return [{ group, rows: visible ?? [] }]
     })
   }, [view, groups, onlyTodo, onlyHidden, area, character, query])
+  const done = emptyMeansDone({ onlyTodo, onlyHidden, area, character, query })
+  // A section is that character's in the picked area anyway, as its header counts.
+  const sectionDone = emptyMeansDone({ onlyTodo, onlyHidden, area: null, character: null, query })
   return (
     <div className="flex flex-wrap items-start gap-4">
       <Characters groups={groups} />
       <section aria-label={t.entries} className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
         {sections.length === 0 ? (
-          <EmptyState>{onlyTodo && !query ? t.none : t.noMatch}</EmptyState>
+          <EmptyState>{done ? t.none : t.noMatch}</EmptyState>
         ) : (
           sections.map(s => (
             <Section
@@ -64,6 +68,7 @@ export function AnecdoteBody({ view }: { view: AnecdoteView }) {
               group={s.group}
               rows={s.rows}
               large={character !== null}
+              empty={sectionDone ? t.none : t.noMatch}
             />
           ))
         )}
@@ -148,9 +153,9 @@ function Characters({ groups }: { groups: CharacterGroup[] }) {
   )
 }
 
-type SectionProps = { group: CharacterGroup; rows: AnecdoteRow[]; large: boolean }
+type SectionProps = { group: CharacterGroup; rows: AnecdoteRow[]; large: boolean; empty: string }
 
-function Section({ group, rows, large }: SectionProps) {
+function Section({ group, rows, large, empty }: SectionProps) {
   const counted = group.rows.filter(r => r.status !== "absent")
   const areas = t.areaList(
     [...new Set(group.rows.map(r => r.info.area))].map(id => AREA_NAMES.get(id) ?? String(id)),
@@ -172,7 +177,7 @@ function Section({ group, rows, large }: SectionProps) {
         </span>
       </div>
       {rows.length === 0 ? (
-        <p className="border-(--separator) border-t px-3.5 py-3 text-[13px] text-muted">{t.none}</p>
+        <p className="border-(--separator) border-t px-3.5 py-3 text-[13px] text-muted">{empty}</p>
       ) : (
         rows.map(row => <AnecdoteItem key={row.info.id} row={row} />)
       )}

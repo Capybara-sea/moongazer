@@ -135,6 +135,18 @@ describe("wish pools", () => {
     expect(second && bannerOf(second)).toBe(banner)
   })
 
+  it("counts a five-star not featured at its time but not standard as won", () => {
+    // Some exports fill old history in at one made-up time.
+    const elsewhere = BANNERS.flatMap(b => b.up5).find(
+      id => !isStandard(id) && !BANNERS.some(b => b.from === banner.from && b.up5.includes(id)),
+    )
+    if (elsewhere === undefined) throw new Error("the bundled data has no such five-star")
+    const tags = pullsByPool([...wishes(0, 5, elsewhere), ...wishes(0, 5, standard)]).character.map(
+      p => p.tag,
+    )
+    expect(tags).toEqual(["won", "lost"])
+  })
+
   it("finds the second banner's wish an export wrote as 301 by its five-star", () => {
     const at = (time: number, itemId: number, rank: number): WishRecord => ({
       id: String(nextId++),
@@ -184,5 +196,18 @@ describe("banner data", () => {
     expect(item?.rank).toBe(5)
     const keys = item?.times.map(t => `${t.version}-${t.half}`) ?? []
     expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it("counts the chronicled wish's five-stars, not its four-stars", () => {
+    const chronicled = BANNERS.find(b => b.type === 500)
+    const five = chronicled?.up5.find(id => !isStandard(id))
+    const four = chronicled?.up4.find(
+      id => !BANNERS.some(b => b.type !== 500 && b.up4.includes(id)),
+    )
+    if (!chronicled || five === undefined)
+      throw new Error("the bundled data has no chronicled wish")
+    const history = featuredHistory()
+    expect(history.find(h => h.itemId === five)?.times.some(t => t.chronicled)).toBe(true)
+    if (four !== undefined) expect(history.some(h => h.itemId === four)).toBe(false)
   })
 })

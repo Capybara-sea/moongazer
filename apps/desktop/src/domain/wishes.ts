@@ -197,9 +197,10 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
       pull.pity = count[5]
       count[5] = 0
       if (pool === "character" || pool === "weapon") {
-        const banner = bannerOf(record)
-        // A banner newer than the bundled data: anything not standard was featured.
-        const up = banner ? banner.up5.includes(record.itemId) : !isStandard(record.itemId)
+        // A lost 50/50 gives a standard five-star, so anything else was featured,
+        // whatever banner the record's time falls in: some exports fill old
+        // history in at one made-up time.
+        const up = !isStandard(record.itemId) || !!bannerOf(record)?.up5.includes(record.itemId)
         const counted = pool === "character" && record.time >= RADIANCE_FROM
         if (guaranteed[pool]) {
           pull.tag = "guaranteed"
@@ -329,21 +330,21 @@ export type Featured = {
   itemId: number
   kind: "characters" | "weapons"
   rank: 4 | 5
-  /** Version index (into VERSIONS) and half (0 first, 1 second), oldest first. */
-  times: { version: number; half: 0 | 1 }[]
+  /** Version index (into VERSIONS) and half (0 first, 1 second), oldest first; chronicled for the chronicled wish. */
+  times: { version: number; half: 0 | 1; chronicled: boolean }[]
   standard: boolean
 }
 
-/** Every item featured on a character or weapon event banner, the chronicled wish aside. */
+/** Every item featured on a character or weapon event banner, and the chronicled wish's five-stars. */
 export function featuredHistory(): Featured[] {
   const byItem = new Map<number, Featured>()
   for (const banner of BANNERS) {
-    if (banner.type === 500) continue
+    const chronicled = banner.type === 500
     const version = VERSIONS.indexOf(banner.version)
     const half = banner.phase >= 2 ? 1 : 0
     for (const [rank, list] of [
       [5, banner.up5],
-      [4, banner.up4],
+      [4, chronicled ? [] : banner.up4],
     ] as const) {
       for (const itemId of list) {
         const item = itemOf(itemId)
@@ -353,8 +354,12 @@ export function featuredHistory(): Featured[] {
           entry = { itemId, kind: item.kind, rank, times: [], standard: isStandard(itemId) }
           byItem.set(itemId, entry)
         }
-        if (!entry.times.some(t => t.version === version && t.half === half)) {
-          entry.times.push({ version, half })
+        if (
+          !entry.times.some(
+            t => t.version === version && t.half === half && t.chronicled === chronicled,
+          )
+        ) {
+          entry.times.push({ version, half, chronicled })
         }
       }
     }

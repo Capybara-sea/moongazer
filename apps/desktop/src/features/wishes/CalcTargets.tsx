@@ -235,8 +235,9 @@ function Picker({
         .sort((a, b) => b.last - a.last),
     [kind],
   )
-  const shown = items.filter(item => query === "" || item.name.includes(query.trim()))
-  const custom = kind === "characters" && (query === "" || t.addCustom.includes(query.trim()))
+  const q = query.trim().toLowerCase()
+  const shown = items.filter(item => q === "" || item.name.toLowerCase().includes(q))
+  const custom = kind === "characters" && (q === "" || t.addCustom.toLowerCase().includes(q))
   return (
     <AlertDialog
       isOpen={kind !== null}

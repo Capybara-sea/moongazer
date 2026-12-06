@@ -206,7 +206,7 @@ pnpm --filter @moongazer/desktop tauri dev
 - [DimbreathBot/AnimeGameData](https://github.com/DimbreathBot/AnimeGameData): game data.
 - [Snap.Metadata](https://github.com/SnapHutaoRemasteringProject/Snap.Metadata): game data.
 - [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer): the GOOD format, which Leyline builds on. Data generation checks item keys against it; the program includes none of its data.
-- [Enka.Network](https://enka.network) and [Project Amber](https://gi.yatta.moe): game icons.
+- [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao), [Enka.Network](https://enka.network) and [Project Amber](https://gi.yatta.moe): game icons.
 - [Sarasa Gothic](https://github.com/be5invis/Sarasa-Gothic): the UI font, under the SIL Open Font License 1.1.
 - [原神游逸旅闻](https://www.bilibili.com/toy/genshin-travelers-tales) by Bilibili creator 栖霆杨: where each anecdote is met, what brings the hidden ones on and what comes first; drawn on with the author's permission.
 - [Genshin Impact Wiki](https://genshin-impact.fandom.com/wiki/Genshin_Impact_Wiki): where to obtain the recipes the game data says nothing of, on the cooking page; compiled with reference to it, in our own words.

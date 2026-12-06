@@ -325,11 +325,20 @@ export const wishes: Text["wishes"] = {
     current: "Now",
     versions: (count: number) => counted(count, "version"),
     currentVersion: (version: string) => `${version} (current version)`,
-    cell: (version: string, first: boolean, second: boolean, unknown: boolean) =>
+    cell: (
+      version: string,
+      first: boolean,
+      second: boolean,
+      unknown: boolean,
+      firstChronicled: boolean,
+      secondChronicled: boolean,
+    ) =>
       [
         version,
         ...(first ? ["featured in the first half"] : []),
+        ...(firstChronicled ? ["in the first half's Chronicled Wish"] : []),
         ...(second ? ["featured in the second half"] : []),
+        ...(secondChronicled ? ["in the second half's Chronicled Wish"] : []),
         ...(unknown ? ["second half not announced"] : []),
       ].join(" · "),
     owned: "On your account",
@@ -338,9 +347,10 @@ export const wishes: Text["wishes"] = {
     legend: {
       first: "First half",
       second: "Second half",
+      chronicled: "Chronicled Wish",
       unknown: "Not announced",
       owned: "On your account (constellation)",
-      note: '"Since" counts the versions since last featured; standard items go last',
+      note: '"Since" counts the versions since last featured, Chronicled Wish included; standard items go last',
     },
     table: "Banner history",
   },

@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "account"
-version = "0.5.6"
+version = "0.5.7"
 dependencies = [
  "serde",
  "serde_json",
@@ -2581,7 +2581,7 @@ dependencies = [
 
 [[package]]
 name = "moongazer"
-version = "0.5.6"
+version = "0.5.7"
 dependencies = [
  "account",
  "anyhow",
@@ -2625,7 +2625,7 @@ dependencies = [
 
 [[package]]
 name = "moongazer-headless"
-version = "0.5.6"
+version = "0.5.7"
 dependencies = [
  "account",
  "anyhow",
@@ -2653,7 +2653,7 @@ dependencies = [
 
 [[package]]
 name = "moongazer-ipc"
-version = "0.5.6"
+version = "0.5.7"
 dependencies = [
  "account",
  "chrono",
@@ -4459,7 +4459,7 @@ checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
 
 [[package]]
 name = "storage"
-version = "0.5.6"
+version = "0.5.7"
 dependencies = [
  "account",
  "anyhow",
@@ -6447,7 +6447,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.5.6"
+version = "0.5.7"
 dependencies = [
  "anyhow",
  "flate2",

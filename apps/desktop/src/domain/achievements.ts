@@ -156,6 +156,14 @@ export type AchievementFilter = "all" | "done" | "todo"
 /** The game's order, or the latest finished first. */
 export type AchievementSort = "game" | "recent"
 
+type ListOptions = {
+  goal: number | null
+  filter: AchievementFilter
+  query: string
+  hideHidden: boolean
+  sort: AchievementSort
+}
+
 /**
  * The series to show, each with only its tiers that pass; `hideHidden` leaves
  * out unfinished hidden tiers. Sorted by `recent`, a series goes by the latest
@@ -163,19 +171,7 @@ export type AchievementSort = "game" | "recent"
  */
 export function visibleSeries(
   view: AchievementView,
-  {
-    goal,
-    filter,
-    query,
-    hideHidden,
-    sort,
-  }: {
-    goal: number | null
-    filter: AchievementFilter
-    query: string
-    hideHidden: boolean
-    sort: AchievementSort
-  },
+  { goal, filter, query, hideHidden, sort }: ListOptions,
 ): AchievementSeries[] {
   const q = query.trim().toLowerCase()
   const matches = (row: AchievementRow) =>
@@ -195,10 +191,32 @@ export function visibleSeries(
   return shown.sort((a, b) => (latest.get(b) ?? -1) - (latest.get(a) ?? -1))
 }
 
-/** Finished, unfinished and all tiers in a goal, or in every goal. */
-export function filterCounts(view: AchievementView, goal: number | null) {
-  const counts = goal === null ? { done: view.done, total: view.total } : view.goals.get(goal)
-  const done = counts?.done ?? 0
-  const all = counts?.total ?? 0
-  return { all, done, todo: all - done }
+/**
+ * What the list shows: the series that pass in the goal picked, or in every
+ * goal where this snapshot lacks that goal or the filters leave nothing in it.
+ * `hits` are the goals the filters leave something in.
+ */
+export function listedSeries(view: AchievementView, options: ListOptions) {
+  const matched = visibleSeries(view, { ...options, goal: null })
+  const hits = new Set(matched.map(s => s.goal))
+  const { goal } = options
+  const shown = goal !== null && view.goals.has(goal) && hits.has(goal) ? goal : null
+  return {
+    series: shown === null ? matched : matched.filter(s => s.goal === shown),
+    goal: shown,
+    hits,
+  }
+}
+
+/** The tiers the list shows under each state, with the other filters as they are. */
+export function filterCounts(
+  view: AchievementView,
+  options: Omit<ListOptions, "filter" | "sort">,
+): Record<AchievementFilter, number> {
+  const tiers = (filter: AchievementFilter) =>
+    listedSeries(view, { ...options, filter, sort: "game" }).series.reduce(
+      (n, s) => n + s.rows.length,
+      0,
+    )
+  return { all: tiers("all"), done: tiers("done"), todo: tiers("todo") }
 }

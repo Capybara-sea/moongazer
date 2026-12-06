@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-05
+
+### Changed
+
+- Game icons now come first from Snap Hutao's icon host, quicker from mainland China; the ones it lacks still come from Enka.Network and Project Amber.
+
+### Fixed
+
+- Banner history counts the Chronicled Wish's five-stars in "Since" and the counts.
+- Old wishes another tool filled in at one made-up time no longer mark limited five-stars as lost 50/50s.
+- With auto sync on, the Artifacts page no longer jumps back to page 1, and Inventory and Achievements no longer cut back to the first 60.
+- Achievements: the counts on the state filters follow the search and "Exclude hidden" too, as the list does.
+- Travelers' Tales: an empty list with an area or character picked now says "No matching anecdotes", not "All completed".
+- Searching the full wish records and the wish prediction targets ignores letter case.
+
 ## [0.5.6] - 2026-12-03
 
 ### Changed
@@ -463,7 +478,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...HEAD
+[0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4

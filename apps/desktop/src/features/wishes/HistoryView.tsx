@@ -63,7 +63,9 @@ export function HistoryView({ account }: { account: Account | undefined }) {
           count: item.times.length,
           last,
           gap: star === "5" && item.standard ? -1 : latest - last,
-          halves: new Set(item.times.map(time => `${time.version}-${time.half}`)),
+          halves: new Set(
+            item.times.map(time => `${time.version}-${time.half}${time.chronicled ? "c" : ""}`),
+          ),
         }
       })
     const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, "zh")
@@ -222,11 +224,14 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   {ORDER.map((index, k) => {
                     const a = row.halves.has(`${index}-0`)
                     const b = row.halves.has(`${index}-1`)
+                    // Only on the chronicled wish: the same colour, fainter.
+                    const ac = !a && row.halves.has(`${index}-0c`)
+                    const bc = !b && row.halves.has(`${index}-1c`)
                     const unknown = index === latest && !second
                     return (
                       <td
                         key={index}
-                        title={t.cell(VERSIONS[index] ?? "", a, b, unknown)}
+                        title={t.cell(VERSIONS[index] ?? "", a, b, unknown, ac, bc)}
                         className={cn(
                           "border-(--separator) border-b px-0.5",
                           index === latest && "bg-(--accent-soft)",
@@ -239,7 +244,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                           <span
                             className={cn(
                               "h-3.5 w-2 rounded-[2px]",
-                              a ? fill : "bg-surface-secondary",
+                              a ? fill : ac ? cn(fill, "opacity-40") : "bg-surface-secondary",
                             )}
                           />
                           <span
@@ -247,9 +252,11 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                               "h-3.5 w-2 rounded-[2px]",
                               b
                                 ? fill
-                                : unknown
-                                  ? "shadow-[inset_0_0_0_1px_var(--border)]"
-                                  : "bg-surface-secondary",
+                                : bc
+                                  ? cn(fill, "opacity-40")
+                                  : unknown
+                                    ? "shadow-[inset_0_0_0_1px_var(--border)]"
+                                    : "bg-surface-secondary",
                             )}
                           />
                         </span>
@@ -277,6 +284,12 @@ export function HistoryView({ account }: { account: Account | undefined }) {
           </span>
           {t.legend.second}
         </span>
+        {star === "5" && (
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className={cn("h-3.5 w-2 rounded-[2px] opacity-40", fill)} />
+            {t.legend.chronicled}
+          </span>
+        )}
         <span className="flex items-center gap-1.5">
           <span
             aria-hidden

@@ -1088,7 +1088,7 @@ export const zh = {
       { name: "DimbreathBot/AnimeGameData", what: "游戏数据。" },
       { name: "Snap.Metadata", what: "游戏数据。" },
       { name: "Genshin Optimizer", what: "GOOD 格式。" },
-      { name: "Enka.Network、Project Amber", what: "游戏图标。" },
+      { name: "Snap Hutao、Enka.Network、Project Amber", what: "游戏图标。" },
       { name: "更纱黑体 Sarasa Gothic", what: "界面字体。" },
     ],
     // From the Traveler's reply at the end of the Project Moongazer quest.

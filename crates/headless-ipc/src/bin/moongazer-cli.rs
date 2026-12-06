@@ -4,6 +4,9 @@
 mod inventory;
 
 #[cfg(windows)]
+mod snapshot_diff;
+
+#[cfg(windows)]
 #[path = "setup/init.rs"]
 mod init;
 
@@ -16,18 +19,32 @@ mod windows_cli {
     use std::thread;
     use std::time::{Duration, Instant};
 
+    use chrono::{Days, NaiveDate};
     use moongazer_ipc::api::{ArtifactQuery, Command, MAX_MESSAGE, Reply, Section};
     use moongazer_ipc::{client, pipe};
     use serde::Deserialize;
     use serde_json::{Value, json};
 
     use super::inventory::{self, ARTIFACTS_USAGE, CHARACTERS_USAGE, WEAPONS_USAGE};
+    use super::snapshot_diff::{self, Comparison};
 
     const SYNC_START_USAGE: &str =
         "moongazer-cli sync start --uid UID [--timeout SECONDS] [--authorize] [--compatible]";
     const SYNC_WAIT_USAGE: &str = "moongazer-cli sync wait --session ID [--timeout SECONDS]";
     const SYNC_STOP_USAGE: &str = "moongazer-cli sync stop --session ID";
-    const SNAPSHOT_USAGE: &str = "moongazer-cli snapshot --uid UID --section materials|characters|weapons|artifacts [--max-age SECONDS]";
+    const SNAPSHOT_USAGE: &str = "Usage:
+  moongazer-cli snapshot --uid UID --section materials|characters|weapons|artifacts [--max-age SECONDS] [--json] [--output FILE]
+  moongazer-cli snapshot --list [--uid UID] [--from TIME] [--to TIME] [--json] [--output FILE]
+  moongazer-cli snapshot --id ID [--json] [--output FILE]
+  moongazer-cli snapshot --diff BEFORE_ID AFTER_ID [--json] [--output FILE]
+  moongazer-cli snapshot --day YYYY-MM-DD --uid UID [--full] [--json] [--output FILE]
+
+TIME is Unix milliseconds or a UTC date (YYYY-MM-DD). Both bounds are
+inclusive, and a date passed to --to includes the entire day.
+--day uses the game day from 04:00 to 04:00 (UTC+08:00).
+Use --full to include 1-3 star artifacts in the daily summary.
+--json prints JSON to stdout using the same format as --output.
+--output writes successful JSON results to FILE instead of stdout.";
     const IMPORT_USAGE: &str = "moongazer-cli import --uid UID --file LEYLINE.json";
     const MATERIALS_USAGE: &str = "moongazer-cli materials --uid UID [KEY] [--max-age SECONDS]";
 
@@ -43,7 +60,7 @@ Commands:
   auto-sync   Control continuous automatic sync
   sync        Start, wait for, or stop a capture session
   import      Import a Leyline snapshot
-  snapshot    Print a snapshot section as JSON
+  snapshot    List, read, export, or compare snapshots
   materials   Print materials as TSV, or print the count for one key
   characters  Print characters as TSV
   weapons     Print weapons as TSV
@@ -75,10 +92,10 @@ Options:
 
     fn completion_script(shell: &str) -> Option<&'static str> {
         match shell {
-            "bash" => Some("_moongazer_cli() {\n  local cur prev\n  cur=${COMP_WORDS[COMP_CWORD]}\n  prev=${COMP_WORDS[COMP_CWORD-1]}\n  if (( COMP_CWORD == 1 )); then COMPREPLY=( $(compgen -W 'init start status stop sync import snapshot materials characters weapons artifacts completions help' -- \"$cur\") ); return; fi\n  if [[ ${COMP_WORDS[1]} == sync && COMP_CWORD == 2 ]]; then COMPREPLY=( $(compgen -W 'start wait stop' -- \"$cur\") ); return; fi\n  case $prev in --section) COMPREPLY=( $(compgen -W 'materials characters weapons artifacts' -- \"$cur\") ); return;; --uid|--timeout|--max-age|--session|--file) return;; esac\n  case ${COMP_WORDS[1]} in snapshot) COMPREPLY=( $(compgen -W '--uid --section --max-age --help' -- \"$cur\") );; import) COMPREPLY=( $(compgen -W '--uid --file --help' -- \"$cur\") );; materials) COMPREPLY=( $(compgen -W '--uid --max-age --help' -- \"$cur\") );; sync) COMPREPLY=( $(compgen -W '--uid --timeout --session --authorize --compatible --help' -- \"$cur\") );; esac\n}\ncomplete -F _moongazer_cli moongazer-cli\n"),
-            "zsh" => Some("#compdef moongazer-cli\n_arguments '1:command:(init start status stop sync import snapshot materials characters weapons artifacts completions help)' '*::argument:->args'\ncase $words[2] in sync) _arguments '2:action:(start wait stop)' '*:option:(--uid --timeout --session --authorize --compatible --help)' ;; snapshot) _arguments '*:option:(--uid --section --max-age --help)' ;; import) _arguments '*:option:(--uid --file --help)' ;; materials) _arguments '*:option:(--uid --max-age --help)' ;; esac\n"),
-            "fish" => Some("complete -c moongazer-cli -f -n '__fish_use_subcommand' -a 'init start status stop sync import snapshot materials characters weapons artifacts completions help'\ncomplete -c moongazer-cli -f -n '__fish_seen_subcommand_from sync; and not __fish_seen_subcommand_from start wait stop' -a 'start wait stop'\ncomplete -c moongazer-cli -l uid -r -n '__fish_seen_subcommand_from sync import snapshot materials characters weapons artifacts'\ncomplete -c moongazer-cli -l timeout -r -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l session -r -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l section -r -a 'materials characters weapons artifacts' -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l max-age -r -n '__fish_seen_subcommand_from snapshot materials characters weapons artifacts'\ncomplete -c moongazer-cli -l file -r -n '__fish_seen_subcommand_from import'\ncomplete -c moongazer-cli -l authorize -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l compatible -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l help -s h\n"),
-            "powershell" => Some("Register-ArgumentCompleter -Native -CommandName moongazer-cli -ScriptBlock {\n  param($wordToComplete, $commandAst, $cursorPosition)\n  $tokens = $commandAst.ToString().Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)\n  $commands = @('init','start','status','stop','sync','import','snapshot','materials','characters','weapons','artifacts','completions','help')\n  $items = if ($tokens.Count -le 1) { $commands } elseif ($tokens.Count -eq 2 -and $tokens[1] -eq 'sync') { @('start','wait','stop') } else { @('--uid','--timeout','--session','--section','--max-age','--file','--authorize','--compatible','--help') }\n  $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object { [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }\n}\n"),
+            "bash" => Some("_moongazer_cli() {\n  local cur prev\n  cur=${COMP_WORDS[COMP_CWORD]}\n  prev=${COMP_WORDS[COMP_CWORD-1]}\n  if (( COMP_CWORD == 1 )); then COMPREPLY=( $(compgen -W 'init start status stop sync import snapshot materials characters weapons artifacts completions help' -- \"$cur\") ); return; fi\n  if [[ ${COMP_WORDS[1]} == sync && COMP_CWORD == 2 ]]; then COMPREPLY=( $(compgen -W 'start wait stop' -- \"$cur\") ); return; fi\n  case $prev in --section) COMPREPLY=( $(compgen -W 'materials characters weapons artifacts' -- \"$cur\") ); return;; --uid|--timeout|--max-age|--session|--file|--from|--to|--output) return;; esac\n  case ${COMP_WORDS[1]} in snapshot) COMPREPLY=( $(compgen -W '--uid --section --max-age --list --from --to --id --diff --day --full --json --output --help' -- \"$cur\") );; import) COMPREPLY=( $(compgen -W '--uid --file --help' -- \"$cur\") );; materials) COMPREPLY=( $(compgen -W '--uid --max-age --help' -- \"$cur\") );; sync) COMPREPLY=( $(compgen -W '--uid --timeout --session --authorize --compatible --help' -- \"$cur\") );; esac\n}\ncomplete -F _moongazer_cli moongazer-cli\n"),
+            "zsh" => Some("#compdef moongazer-cli\n_arguments '1:command:(init start status stop sync import snapshot materials characters weapons artifacts completions help)' '*::argument:->args'\ncase $words[2] in sync) _arguments '2:action:(start wait stop)' '*:option:(--uid --timeout --session --authorize --compatible --help)' ;; snapshot) _arguments '*:option:(--uid --section --max-age --list --from --to --id --diff --day --full --json --output --help)' ;; import) _arguments '*:option:(--uid --file --help)' ;; materials) _arguments '*:option:(--uid --max-age --help)' ;; esac\n"),
+            "fish" => Some("complete -c moongazer-cli -f -n '__fish_use_subcommand' -a 'init start status stop sync import snapshot materials characters weapons artifacts completions help'\ncomplete -c moongazer-cli -f -n '__fish_seen_subcommand_from sync; and not __fish_seen_subcommand_from start wait stop' -a 'start wait stop'\ncomplete -c moongazer-cli -l uid -r -n '__fish_seen_subcommand_from sync import snapshot materials characters weapons artifacts'\ncomplete -c moongazer-cli -l timeout -r -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l session -r -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l id -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l day -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l full -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l json -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l diff -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l list -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l from -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l to -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l output -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l section -r -a 'materials characters weapons artifacts' -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l max-age -r -n '__fish_seen_subcommand_from snapshot materials characters weapons artifacts'\ncomplete -c moongazer-cli -l file -r -n '__fish_seen_subcommand_from import'\ncomplete -c moongazer-cli -l authorize -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l compatible -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l help -s h\n"),
+            "powershell" => Some("Register-ArgumentCompleter -Native -CommandName moongazer-cli -ScriptBlock {\n  param($wordToComplete, $commandAst, $cursorPosition)\n  $tokens = $commandAst.ToString().Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)\n  $commands = @('init','start','status','stop','sync','import','snapshot','materials','characters','weapons','artifacts','completions','help')\n  $items = if ($tokens.Count -le 1) { $commands } elseif ($tokens.Count -eq 2 -and $tokens[1] -eq 'sync') { @('start','wait','stop') } else { @('--uid','--timeout','--session','--section','--max-age','--file','--list','--from','--to','--id','--diff','--day','--full','--json','--output','--authorize','--compatible','--help') }\n  $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object { [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }\n}\n"),
             _ => None,
         }
     }
@@ -101,7 +118,7 @@ Options:
                 "auto-sync" => return Some(writeln!(output, "{AUTO_SYNC_HELP}")),
                 "sync" => return Some(output.write_all(SYNC_HELP.as_bytes())),
                 "import" => IMPORT_USAGE,
-                "snapshot" => SNAPSHOT_USAGE,
+                "snapshot" => return Some(writeln!(output, "{SNAPSHOT_USAGE}")),
                 "materials" => MATERIALS_USAGE,
                 "characters" => CHARACTERS_USAGE,
                 "weapons" => WEAPONS_USAGE,
@@ -109,6 +126,9 @@ Options:
                 "completions" => COMPLETIONS_HELP,
                 _ => return None,
             },
+            [command, flag] if command == "snapshot" && flag == "--list" => {
+                return Some(writeln!(output, "{SNAPSHOT_USAGE}"));
+            }
             [command, subcommand] if command == "sync" => match subcommand.as_str() {
                 "start" => SYNC_START_USAGE,
                 "wait" => SYNC_WAIT_USAGE,
@@ -186,6 +206,353 @@ Options:
             .transpose()
     }
 
+    fn snapshot_bound(value: &str, end_of_day: bool) -> Result<i64, ()> {
+        if let Ok(ms) = value.parse() {
+            return Ok(ms);
+        }
+        let date = NaiveDate::parse_from_str(value, "%Y-%m-%d").map_err(|_| ())?;
+        let day = if end_of_day {
+            date.checked_add_days(Days::new(1)).ok_or(())?
+        } else {
+            date
+        };
+        let midnight = day
+            .and_hms_opt(0, 0, 0)
+            .ok_or(())?
+            .and_utc()
+            .timestamp_millis();
+        Ok(midnight - i64::from(end_of_day))
+    }
+
+    enum SnapshotOutput {
+        Reply(Reply),
+        Raw(Value),
+        Diff(Comparison),
+        Daily(Reply),
+        List(Reply),
+        Section(Section, Reply),
+    }
+
+    fn send_snapshot(command: Command) -> Reply {
+        match pipe::name() {
+            Ok(name) => client::send(&name, command),
+            Err(_) => Reply::code("identity_unavailable"),
+        }
+    }
+
+    fn snapshot_by_id(id: i64) -> Result<Value, Reply> {
+        let reply = send_snapshot(Command::SnapshotDocument { id });
+        if reply.status != "ok" {
+            return Err(reply);
+        }
+        match reply.data {
+            value @ Value::Object(_) => Ok(value),
+            Value::Null => Err(Reply::new("snapshot_missing", json!({"snapshot_id": id}))),
+            _ => Err(Reply::new("invalid_response", json!({"snapshot_id": id}))),
+        }
+    }
+
+    fn snapshot_id(id: &str) -> Result<i64, ()> {
+        id.parse::<i64>()
+            .ok()
+            .filter(|id| *id != 0 && *id != i64::MIN)
+            .ok_or(())
+    }
+
+    fn snapshot_command(mut args: Vec<String>) -> Result<(Option<String>, bool, SnapshotOutput), ()> {
+        let output = take(&mut args, "--output")?;
+        let json = flag(&mut args, "--json");
+        if output.as_deref() == Some("") {
+            return Err(());
+        }
+        if let Some(day) = take(&mut args, "--day")? {
+            let uid = value(&mut args, "--uid")?.ok_or(())?;
+            let full = flag(&mut args, "--full");
+            if !args.is_empty() {
+                return Err(());
+            }
+            let reply = send_snapshot(Command::SnapshotDaily { uid, day, full });
+            return Ok((output, json, SnapshotOutput::Daily(reply)));
+        }
+        if let Some(index) = args.iter().position(|arg| arg == "--diff") {
+            let before = snapshot_id(args.get(index + 1).ok_or(())?)?;
+            let after = snapshot_id(args.get(index + 2).ok_or(())?)?;
+            args.drain(index..index + 3);
+            if !args.is_empty() {
+                return Err(());
+            }
+            let result = snapshot_by_id(before).and_then(|old| {
+                let new = if before == after { old.clone() } else { snapshot_by_id(after)? };
+                snapshot_diff::compare(before, after, old, new)
+            });
+            return Ok((
+                output,
+                json,
+                result.map_or_else(SnapshotOutput::Reply, SnapshotOutput::Diff),
+            ));
+        }
+        if let Some(id) = take(&mut args, "--id")? {
+            if !args.is_empty() {
+                return Err(());
+            }
+            let result = snapshot_by_id(snapshot_id(&id)?);
+            return Ok((
+                output,
+                json,
+                result.map_or_else(SnapshotOutput::Reply, SnapshotOutput::Raw),
+            ));
+        }
+        let uid: Option<u64> = value(&mut args, "--uid")?;
+        let list = flag(&mut args, "--list");
+        let (command, section, from, to) = if list {
+            let from = take(&mut args, "--from")?
+                .map(|time| snapshot_bound(&time, false))
+                .transpose()?;
+            let to = take(&mut args, "--to")?
+                .map(|time| snapshot_bound(&time, true))
+                .transpose()?;
+            if matches!((from, to), (Some(from), Some(to)) if from > to) {
+                return Err(());
+            }
+            (Command::DesktopSnapshots, None, from, to)
+        } else {
+            let section = match take(&mut args, "--section")?.as_deref() {
+                Some("materials") => Section::Materials,
+                Some("characters") => Section::Characters,
+                Some("weapons") => Section::Weapons,
+                Some("artifacts") => Section::Artifacts,
+                _ => return Err(()),
+            };
+            let max_age = value(&mut args, "--max-age")?;
+            (
+                Command::Snapshot {
+                    uid: uid.ok_or(())?,
+                    section,
+                    max_age,
+                    artifact_query: None,
+                },
+                Some(section),
+                None,
+                None,
+            )
+        };
+        if !args.is_empty() {
+            return Err(());
+        }
+
+        let mut reply = send_snapshot(command);
+        if list && reply.status == "ok" {
+            if let Some(rows) = reply.data.as_array_mut() {
+                rows.retain(|row| {
+                    uid.is_none_or(|uid| row["uid"].as_u64() == Some(uid))
+                        && row["takenAt"].as_i64().is_some_and(|taken| {
+                            from.is_none_or(|bound| taken >= bound)
+                                && to.is_none_or(|bound| taken <= bound)
+                        })
+                });
+            } else {
+                reply = Reply::code("invalid_response");
+            }
+        }
+        let result = match section {
+            Some(section) => SnapshotOutput::Section(section, reply),
+            None => SnapshotOutput::List(reply),
+        };
+        Ok((output, json, result))
+    }
+
+    fn write_snapshot(mut output: impl Write, value: &impl serde::Serialize) -> io::Result<()> {
+        serde_json::to_writer(&mut output, value)?;
+        output.write_all(b"\n")?;
+        output.flush()
+    }
+
+    fn tsv_cell(output: &mut impl Write, value: &Value) -> io::Result<()> {
+        if let Some(text) = value.as_str() {
+            for ch in text.chars() {
+                match ch {
+                    '\\' => output.write_all(b"\\\\")?,
+                    '\t' => output.write_all(b"\\t")?,
+                    '\r' => output.write_all(b"\\r")?,
+                    '\n' => output.write_all(b"\\n")?,
+                    ch if ch.is_control() => write!(output, "\\u{{{:x}}}", u32::from(ch))?,
+                    ch => write!(output, "{ch}")?,
+                }
+            }
+            Ok(())
+        } else {
+            write!(output, "{value}")
+        }
+    }
+
+    fn write_snapshot_list(mut output: impl Write, data: &Value) -> io::Result<()> {
+        let rows = data.as_array().ok_or(io::ErrorKind::InvalidData)?;
+        writeln!(output, "ID\tUID\tTAKEN_AT_MS\tSOURCE\tHAS_RAW\tLIVE")?;
+        for row in rows {
+            for (index, field) in ["id", "uid", "takenAt", "source", "hasRaw", "live"]
+                .into_iter()
+                .enumerate()
+            {
+                if index != 0 {
+                    output.write_all(b"\t")?;
+                }
+                tsv_cell(&mut output, &row[field])?;
+            }
+            output.write_all(b"\n")?;
+        }
+        output.flush()
+    }
+
+    fn write_snapshot_document(mut output: impl Write, document: &Value) -> io::Result<()> {
+        fn fields(output: &mut impl Write, value: &Value, path: &mut String) -> io::Result<()> {
+            let length = path.len();
+            match value {
+                Value::Object(object) if !object.is_empty() => {
+                    for (key, value) in object {
+                        path.push('/');
+                        path.push_str(&key.replace('~', "~0").replace('/', "~1"));
+                        fields(output, value, path)?;
+                        path.truncate(length);
+                    }
+                }
+                Value::Array(array) if !array.is_empty() => {
+                    for (index, value) in array.iter().enumerate() {
+                        path.push('/');
+                        path.push_str(&index.to_string());
+                        fields(output, value, path)?;
+                        path.truncate(length);
+                    }
+                }
+                value => {
+                    tsv_cell(output, &Value::String(path.clone()))?;
+                    output.write_all(b"\t")?;
+                    tsv_cell(output, value)?;
+                    output.write_all(b"\n")?;
+                }
+            }
+            Ok(())
+        }
+        writeln!(output, "FIELD\tVALUE")?;
+        fields(&mut output, document, &mut String::new())?;
+        output.flush()
+    }
+
+    fn write_daily(mut output: impl Write, data: &Value) -> io::Result<()> {
+        let sections = data["sections"].as_object().ok_or(io::ErrorKind::InvalidData)?;
+        writeln!(
+            output,
+            "Game day {} | UID {} | 04:00–04:00 UTC+08:00 | Artifacts: {}+ stars",
+            data["day"].as_str().unwrap_or("?"),
+            data["uid"],
+            data["artifact_min_rarity"],
+        )?;
+        writeln!(
+            output,
+            "Observations: {} | Compared pairs: {} | Incomplete pairs: {} | Unreadable: {}",
+            data["observations"], data["compared_pairs"], data["incomplete_pairs"],
+            data["unreadable_observations"],
+        )?;
+        if data["baseline_at"].is_null() {
+            writeln!(output, "No readable snapshot before the start of the day.")?;
+        }
+        if let Some(missing) = data["unobserved_sections"].as_array().filter(|rows| !rows.is_empty()) {
+            let names: Vec<_> = missing.iter().filter_map(Value::as_str).collect();
+            writeln!(output, "Missing in at least one observation: {}", names.join(", "))?;
+        }
+        if sections.is_empty() {
+            writeln!(output, "No observed changes.")?;
+        }
+        for (name, rows) in sections {
+            let rows = rows.as_array().ok_or(io::ErrorKind::InvalidData)?;
+            writeln!(output, "\n[{name}]\nFIELD\tINCREASE\tDECREASE\tADDED\tREMOVED\tCHANGED")?;
+            for row in rows {
+                let path: Vec<_> = row["path"].as_array().ok_or(io::ErrorKind::InvalidData)?
+                    .iter().filter_map(Value::as_str).collect();
+                let field = if path.is_empty() { "(whole section)".to_owned() } else { path.join(".") };
+                let label = row["label"].as_str().map_or(String::new(), |label| format!(" [{label}]"));
+                writeln!(
+                    output, "{field}{label}\t{}\t{}\t{}\t{}\t{}",
+                    row["increased"].as_f64().unwrap_or(0.0),
+                    row["decreased"].as_f64().unwrap_or(0.0),
+                    row["added"], row["removed"], row["changed"],
+                )?;
+            }
+        }
+        output.flush()
+    }
+
+    fn run_snapshot(args: Vec<String>) -> ExitCode {
+        let requested_json = args.iter().any(|arg| arg == "--json");
+        let (path, json, result) = snapshot_command(args).unwrap_or_else(|_| {
+            (
+                None,
+                requested_json,
+                SnapshotOutput::Reply(Reply::new("invalid_arguments", json!({"usage": SNAPSHOT_USAGE}))),
+            )
+        });
+        let stdout = || BufWriter::new(io::stdout().lock());
+        let (written, code) = match (path, result) {
+            (Some(path), SnapshotOutput::Diff(diff)) => (
+                File::create(path).and_then(|file| write_snapshot(BufWriter::new(file), &diff)),
+                ExitCode::SUCCESS,
+            ),
+            (None, SnapshotOutput::Diff(diff)) if json => {
+                (write_snapshot(stdout(), &diff), ExitCode::SUCCESS)
+            }
+            (None, SnapshotOutput::Diff(diff)) => (diff.write_text(stdout()), ExitCode::SUCCESS),
+            (Some(path), SnapshotOutput::Raw(raw)) => (
+                File::create(path).and_then(|file| write_snapshot(BufWriter::new(file), &raw)),
+                ExitCode::SUCCESS,
+            ),
+            (None, SnapshotOutput::Raw(raw)) if json => (write_snapshot(stdout(), &raw), ExitCode::SUCCESS),
+            (None, SnapshotOutput::Raw(raw)) => (write_snapshot_document(stdout(), &raw), ExitCode::SUCCESS),
+            (None, SnapshotOutput::List(reply)) if !json && reply.status == "ok" => (
+                write_snapshot_list(stdout(), &reply.data),
+                ExitCode::SUCCESS,
+            ),
+            (None, SnapshotOutput::Section(section, reply)) if !json && reply.status == "ok" => {
+                let result = match section {
+                    Section::Materials => write_materials(&reply.data["data"], None, stdout()),
+                    _ => inventory::write_unfiltered(section, &reply.data, stdout()),
+                };
+                if let Err(status) = result {
+                    return snapshot_error(&status);
+                }
+                return ExitCode::SUCCESS;
+            }
+            (None, SnapshotOutput::Daily(reply)) if !json && reply.status == "ok" => (
+                write_daily(stdout(), &reply.data),
+                ExitCode::SUCCESS,
+            ),
+            (path, SnapshotOutput::Reply(reply) | SnapshotOutput::Daily(reply)
+                | SnapshotOutput::List(reply) | SnapshotOutput::Section(_, reply)) => {
+                if reply.status != "ok" && !json {
+                    return snapshot_error(&reply.status);
+                }
+                let written = match (path, reply.status.as_str()) {
+                    (Some(path), "ok") => File::create(path)
+                        .and_then(|file| write_snapshot(BufWriter::new(file), &reply)),
+                    (Some(_), _) => write_snapshot(io::stderr().lock(), &reply),
+                    (None, _) => write_snapshot(stdout(), &reply),
+                };
+                (written, exit_code(&reply.status))
+            }
+        };
+        if let Err(error) = written {
+            eprintln!("moongazer-cli snapshot: {error}");
+            return ExitCode::FAILURE;
+        }
+        code
+    }
+
+    fn snapshot_error(status: &str) -> ExitCode {
+        eprintln!("moongazer-cli snapshot: {status}");
+        if status == "invalid_arguments" {
+            eprintln!("{SNAPSHOT_USAGE}");
+        }
+        exit_code(status)
+    }
+
     fn command(name: &str, mut args: Vec<String>) -> Result<Reply, ()> {
         if args.is_empty() {
             return Err(());
@@ -217,27 +584,6 @@ Options:
                 }
                 let text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned();
                 Ok(client::send(name, Command::Import { uid, leyline: text }))
-            }
-            "snapshot" => {
-                let uid = value(&mut args, "--uid")?.ok_or(())?;
-                let section = match take(&mut args, "--section")?.as_deref() {
-                    Some("materials") => Section::Materials,
-                    Some("characters") => Section::Characters,
-                    Some("weapons") => Section::Weapons,
-                    Some("artifacts") => Section::Artifacts,
-                    _ => return Err(()),
-                };
-                let max_age = value(&mut args, "--max-age")?;
-                no_extra(&args)?;
-                Ok(client::send(
-                    name,
-                    Command::Snapshot {
-                        uid,
-                        section,
-                        max_age,
-                        artifact_query: None,
-                    },
-                ))
             }
             "sync" if !args.is_empty() => {
                 let sub = args.remove(0);
@@ -372,6 +718,10 @@ Options:
         };
         let reply = snapshot_reply(uid, Section::Materials, max_age, None)?;
         let data = reply.data.get("data").ok_or("invalid_response")?;
+        write_materials(data, key.map(String::as_str), &mut output)
+    }
+
+    fn write_materials(data: &Value, key: Option<&str>, mut output: impl Write) -> Result<(), String> {
         if data.is_null() {
             return Err("materials_unobserved".into());
         }
@@ -563,6 +913,10 @@ Options:
                 }
             };
         }
+        if args.first().is_some_and(|arg| arg == "snapshot") {
+            args.remove(0);
+            return run_snapshot(args);
+        }
         let shell_command = match args.first().map(String::as_str) {
             Some("materials") => Some((Section::Materials, MATERIALS_USAGE)),
             Some("artifacts") => Some((Section::Artifacts, ARTIFACTS_USAGE)),
@@ -591,23 +945,11 @@ Options:
         let action = args.first().cloned().unwrap_or_default();
         let subcommand = args.get(1).cloned().unwrap_or_default();
         let reply = match pipe::name() {
-            Ok(name) => command(&name, args).unwrap_or_else(|_| {
-                if action == "snapshot" {
-                    Reply::new("invalid_arguments", json!({"usage": SNAPSHOT_USAGE}))
-                } else {
-                    Reply::code("invalid_arguments")
-                }
-            }),
+            Ok(name) => command(&name, args).unwrap_or_else(|_| Reply::code("invalid_arguments")),
             Err(_) => Reply::code("identity_unavailable"),
         };
         let mut output = io::stdout().lock();
-        if action == "snapshot" {
-            if serde_json::to_writer(&mut output, &reply).is_err()
-                || output.write_all(b"\n").is_err()
-            {
-                return ExitCode::FAILURE;
-            }
-        } else if reply.status == "ok" {
+        if reply.status == "ok" {
             let result = if action == "status" {
                 let capture = pipe::name().map(|name| client::send(&name, Command::DesktopCaptureStatus));
                 match capture {

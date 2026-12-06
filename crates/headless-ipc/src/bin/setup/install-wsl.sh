@@ -24,10 +24,15 @@ trap 'rm -f -- "$temp"' EXIT
     printf '#!/usr/bin/env bash\n%s\nwindows_cli=%q\n' "$marker" "$windows_cli"
     cat <<'LAUNCHER'
 set -e
-if [[ ${1-} == import ]]; then
+case ${1-} in
+    import) path_option=--file ;;
+    snapshot) path_option=--output ;;
+    *) path_option= ;;
+esac
+if [[ -n $path_option ]]; then
     args=("$@")
     for ((i = 1; i + 1 < ${#args[@]}; i++)); do
-        [[ ${args[i]} == --file ]] || continue
+        [[ ${args[i]} == "$path_option" ]] || continue
         case ${args[i+1]} in
             ''|--*|[a-zA-Z]:*|\\\\*) ;;
             *) args[i+1]=$(wslpath -w "$(realpath -m -- "${args[i+1]}")") ;;

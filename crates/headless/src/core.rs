@@ -101,6 +101,7 @@ impl Sync {
                 )
             }) {
                 Ok(result) => {
+                    crate::daily::prime_saved(host, self.uid, &result);
                     self.state = "saved";
                     self.result = result;
                     host.emit("snapshots-changed", ());
@@ -217,7 +218,10 @@ impl Core {
             &command,
             Command::Snapshot { .. }
                 | Command::Import { .. }
+                | Command::SnapshotDaily { .. }
+                | Command::SnapshotDays { .. }
                 | Command::DesktopSnapshots
+                | Command::SnapshotDocument { .. }
                 | Command::DesktopSnapshotExport { .. }
                 | Command::DesktopSnapshotImport { .. }
                 | Command::DesktopTimeline { .. }
@@ -268,8 +272,10 @@ impl Core {
                 Reply::new("ok", current.view())
             }
             Command::Import { uid, leyline } => {
-                match snapshots::save(&mut self.host.db(), uid, &leyline, None) {
+                let outcome = snapshots::save(&mut self.host.db(), uid, &leyline, None);
+                match outcome {
                     Ok(result) => {
+                        crate::daily::prime_saved(&self.host, uid, &result);
                         self.host.emit("snapshots-changed", ());
                         Reply::new("ok", result)
                     }
@@ -353,15 +359,26 @@ impl Core {
             Command::DesktopWishRecords { uid } => desktop_reply(self.wish_records(uid)),
             Command::DesktopGrant => self.grant_state(),
             Command::DesktopRevokeGrant => self.revoke_grant(),
+            Command::SnapshotDays { uid, from, to } => {
+                crate::daily::days(&self.host, uid, &from, &to)
+            }
+            Command::SnapshotDaily { uid, day, full } => {
+                crate::daily::query(&self.host, uid, &day, full)
+            }
             Command::DesktopSnapshots => desktop_reply(self.host.list().map(|rows| json!(rows))),
             Command::DesktopSnapshotImport {
                 text,
                 modified_at,
                 confirmed,
             } => self.host.import(&text, modified_at, confirmed),
-            Command::DesktopSnapshotExport { id } => {
-                desktop_reply(self.host.export(id).map(|raw| json!(raw)))
+            Command::SnapshotDocument { id } => {
+                desktop_reply(self.host.export(id).map(|doc| doc.unwrap_or(Value::Null)))
             }
+            Command::DesktopSnapshotExport { id } => desktop_reply(
+                self.host
+                    .export(id)
+                    .map(|doc| doc.map_or(Value::Null, |value| Value::String(value.to_string()))),
+            ),
             Command::DesktopTimeline { session } => desktop_reply(self.host.timeline(session)),
             Command::DesktopSnapshotKeep { id } => self.change_snapshots(|db| db.keep(id)),
             Command::DesktopSnapshotDelete { id } => self.change_snapshots(|db| db.delete(id)),

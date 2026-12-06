@@ -124,12 +124,28 @@ pub enum Command {
     },
     DesktopGrant,
     DesktopRevokeGrant,
+    SnapshotDays {
+        uid: u64,
+        from: String,
+        to: String,
+    },
+    SnapshotDaily {
+        uid: u64,
+        day: String,
+        #[serde(default)]
+        full: bool,
+    },
     DesktopSnapshots,
     DesktopSnapshotImport {
         text: String,
         modified_at: Option<i64>,
         confirmed: bool,
     },
+    /// Snapshot document as a JSON object (or null when no raw data is kept).
+    SnapshotDocument {
+        id: i64,
+    },
+    /// Legacy desktop clients expect the document as JSON text.
     DesktopSnapshotExport {
         id: i64,
     },

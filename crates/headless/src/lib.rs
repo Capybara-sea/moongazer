@@ -4,6 +4,7 @@
 
 mod capture;
 pub mod core;
+mod daily;
 mod desktop;
 pub mod snapshots;
 pub mod wish_time;

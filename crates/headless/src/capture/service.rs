@@ -1138,6 +1138,10 @@ impl Supervisor {
         if at <= chain.last_at {
             return;
         }
+        if storage::game_day_start(at) != storage::game_day_start(chain.last_at) {
+            self.store_export(export, json, exported.causes, false);
+            return;
+        }
         let changes = delta::diff(&chain.last, &export.value);
         if changes.is_empty() {
             return;
@@ -1183,7 +1187,7 @@ impl Supervisor {
     /// With `only_if_changed`, nothing is saved when nothing changed since
     /// the last snapshot.
     fn store(&mut self, mut exported: Exported, only_if_changed: bool) -> bool {
-        let mut causes = std::mem::take(&mut exported.causes);
+        let causes = std::mem::take(&mut exported.causes);
         let json = self.take(exported);
         let none = Carry::new();
         let carry = self.chain.as_ref().map_or(&none, |chain| &chain.carry);
@@ -1193,6 +1197,16 @@ impl Supervisor {
         if let Some(chain) = &mut self.chain {
             chain.carry.extend(carry::held(&export.value));
         }
+        self.store_export(export, json, causes, only_if_changed)
+    }
+
+    fn store_export(
+        &mut self,
+        export: Export,
+        json: String,
+        mut causes: Vec<Cause>,
+        only_if_changed: bool,
+    ) -> bool {
         let at = taken_at(&export);
         let mut session = None;
         // The changes since the last batch, and whether storing them failed.
@@ -1203,7 +1217,11 @@ impl Supervisor {
                 return !chain.unsaved;
             }
             let changes = delta::diff(&chain.last, &export.value);
-            if only_if_changed && changes.is_empty() && !chain.unsaved {
+            if only_if_changed
+                && changes.is_empty()
+                && !chain.unsaved
+                && storage::game_day_start(at) == storage::game_day_start(chain.last_at)
+            {
                 return true;
             }
             session = chain.session.map(Session::Of);

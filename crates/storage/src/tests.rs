@@ -470,8 +470,11 @@ fn a_v3_database_upgrades_empty_or_with_rows_outside_any_session() {
 fn a_v6_database_keeps_its_rows_and_exports_and_never_reuses_a_deleted_id() {
     let dir = TempDir::new("v6");
     let path = dir.0.join("moongazer.db");
+    let conn = old_database(&path, 6);
+    super::daily_history::init(&conn).unwrap();
     let mut db = Db {
-        conn: old_database(&path, 6),
+        conn,
+        daily_history: false,
     };
     let first = export_text(1000, 1, 1);
     let login = saved(import_into(

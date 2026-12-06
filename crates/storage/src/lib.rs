@@ -30,6 +30,8 @@ use flate2::write::DeflateEncoder;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use serde::Serialize;
 
+mod daily_history;
+pub use daily_history::game_day_start;
 mod imports;
 mod wishes;
 
@@ -257,7 +259,7 @@ fn move_exports_last(tx: &Transaction<'_>) -> Result<()> {
 
 const COLUMNS: &str = "id, taken_at, imported_at, source, uid, characters, weapons, artifacts, \
                        artifacts_4, artifacts_3, materials, mora, primogems, essence, \
-                       raw IS NOT NULL, review, session";
+                       raw IS NOT NULL OR EXISTS (SELECT 1 FROM game_day_patches p WHERE p.snapshot_id=snapshots.id), review, session";
 
 /// A batch as a row of the list (`COLUMNS` in the same order), standing for
 /// the export it leads to: with its login snapshot's source and account, and
@@ -266,7 +268,8 @@ const HEAD_COLUMNS: &str = "-b.id, b.at, b.at, s.source, s.uid, b.characters, b.
                             b.artifacts, b.artifacts_4, b.artifacts_3, b.materials, b.mora, \
                             b.primogems, b.essence, \
                             EXISTS (SELECT 1 FROM snapshots k WHERE k.session = b.session \
-                                AND k.raw IS NOT NULL AND k.taken_at <= b.at), \
+                                AND (k.raw IS NOT NULL OR EXISTS (SELECT 1 FROM game_day_patches p WHERE p.snapshot_id=k.id))
+                                AND k.taken_at <= b.at), \
                             0, b.session";
 
 /// Whether snapshot `?1` is a login snapshot.
@@ -292,6 +295,15 @@ pub struct Snapshot {
     /// The head row of the export auto sync holds right now. Never set
     /// here: only the app knows it.
     pub live: bool,
+}
+
+/// A saved snapshot (positive id) or an intermediate batch (negative id).
+#[derive(Clone, Copy, Debug)]
+pub struct SnapshotPoint {
+    pub id: i64,
+    pub at: i64,
+    pub session: Option<i64>,
+    pub batch: Option<i64>,
 }
 
 /// Which auto sync session a snapshot belongs to.
@@ -358,6 +370,7 @@ pub enum Outcome {
 
 pub struct Db {
     conn: Connection,
+    daily_history: bool,
 }
 
 impl Db {
@@ -386,7 +399,62 @@ impl Db {
         // the last few, never the file. Auto sync commits every 15 s in play.
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         migrate(&mut conn)?;
-        Ok(Self { conn })
+        daily_history::init(&conn)?;
+        Ok(Self {
+            conn,
+            daily_history: false,
+        })
+    }
+
+    pub fn enable_game_day_history(&mut self) {
+        self.daily_history = true;
+    }
+
+    /// Optional derived data. It can be rebuilt from snapshots and batches
+    /// and is readable alongside builds that predate the cache.
+    pub fn init_daily_pairs(&self) -> Result<()> {
+        self.conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS daily_pairs_v1 (
+                before_id INTEGER NOT NULL,
+                after_id INTEGER NOT NULL,
+                full INTEGER NOT NULL,
+                summary BLOB NOT NULL,
+                PRIMARY KEY (after_id, before_id, full)
+            ) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS daily_pairs_v1_before ON daily_pairs_v1(before_id);
+            CREATE TRIGGER IF NOT EXISTS daily_pairs_v1_snapshot_deleted AFTER DELETE ON snapshots
+            BEGIN
+                DELETE FROM daily_pairs_v1 WHERE before_id = old.id OR after_id = old.id;
+            END;
+            CREATE TRIGGER IF NOT EXISTS daily_pairs_v1_batch_deleted AFTER DELETE ON batches
+            BEGIN
+                DELETE FROM daily_pairs_v1 WHERE before_id = -old.id OR after_id = -old.id;
+            END;",
+        )?;
+        Ok(())
+    }
+
+    pub fn daily_pair(&self, before: i64, after: i64, full: bool) -> Result<Option<Vec<u8>>> {
+        Ok(self
+            .conn
+            .prepare(
+                "SELECT summary FROM daily_pairs_v1 WHERE before_id=?1 AND after_id=?2 AND full=?3",
+            )?
+            .query_row(params![before, after, full], |row| row.get(0))
+            .optional()?)
+    }
+
+    pub fn save_daily_pair(
+        &self,
+        before: i64,
+        after: i64,
+        full: bool,
+        summary: &[u8],
+    ) -> Result<()> {
+        self.conn
+            .prepare("INSERT OR REPLACE INTO daily_pairs_v1 VALUES (?1, ?2, ?3, ?4)")?
+            .execute(params![before, after, full, summary])?;
+        Ok(())
     }
 
     /// Saves `export` as a snapshot taken at `taken_at` (unix milliseconds),
@@ -488,15 +556,20 @@ impl Db {
         if session == Some(Session::New) {
             tx.execute("UPDATE snapshots SET session = id WHERE id = ?1", [id])?;
         }
-        // Free pages are reused by later inserts, so the file stops growing
-        // once it holds the newest exports. Only this account gained a row;
-        // `IS` makes the rows without a UID one group.
-        tx.execute(
-            "UPDATE snapshots SET raw = NULL WHERE raw IS NOT NULL AND uid IS ?2 AND id NOT IN
-                 (SELECT id FROM snapshots WHERE uid IS ?2 ORDER BY taken_at DESC, id DESC
-                  LIMIT ?1)",
-            params![FULL_SNAPSHOTS, uid],
-        )?;
+        if self.daily_history
+            && let Some(uid) = uid
+        {
+            daily_history::compact(&tx, id, uid, taken_at, &export.value)?;
+        } else {
+            // Keep the existing retention rule for desktop databases and
+            // snapshots that have no account to group by game day.
+            tx.execute(
+                "UPDATE snapshots SET raw = NULL WHERE raw IS NOT NULL AND uid IS ?2 AND id NOT IN
+                     (SELECT id FROM snapshots WHERE uid IS ?2 ORDER BY taken_at DESC, id DESC
+                      LIMIT ?1)",
+                params![FULL_SNAPSHOTS, uid],
+            )?;
+        }
         tx.commit()?;
         let snapshot = self.conn.query_row(
             &format!("SELECT {COLUMNS} FROM snapshots WHERE id = ?1"),
@@ -534,6 +607,61 @@ impl Db {
         }
         list.sort_unstable_by_key(|row| std::cmp::Reverse((row.taken_at, row.id)));
         Ok(list)
+    }
+
+    /// Returns the final observation before the range and every observation
+    /// inside it, in chronological order. A checkpoint and its matching
+    /// batch represent the same observation.
+    pub fn snapshot_points(&self, uid: u64, start: i64, end: i64) -> Result<Vec<SnapshotPoint>> {
+        let mut stmt = self.conn.prepare(
+            "WITH points AS (
+                SELECT s.id, s.taken_at AS at, s.session, (
+                    SELECT b.id FROM batches b WHERE b.session = s.session
+                        AND b.at = s.taken_at AND b.content_hash = s.content_hash
+                    ORDER BY b.id DESC LIMIT 1
+                ) AS batch FROM snapshots s
+                WHERE s.uid = ?1 AND s.taken_at < ?3 AND (
+                    s.raw IS NOT NULL OR EXISTS (SELECT 1 FROM game_day_patches p WHERE p.snapshot_id=s.id) OR NOT EXISTS (
+                        SELECT 1 FROM batches b WHERE b.session = s.session
+                            AND b.at = s.taken_at AND b.content_hash = s.content_hash
+                    )
+                )
+                UNION ALL
+                SELECT -b.id, b.at, b.session, b.id FROM batches b
+                JOIN snapshots login ON login.id = b.session
+                WHERE login.uid = ?1 AND b.at < ?3 AND NOT EXISTS (
+                    SELECT 1 FROM snapshots s WHERE s.session = b.session AND s.taken_at = b.at
+                        AND s.content_hash = b.content_hash AND (s.raw IS NOT NULL OR EXISTS (SELECT 1 FROM game_day_patches p WHERE p.snapshot_id=s.id))
+                )
+            ), baseline AS (
+                SELECT * FROM points WHERE at < ?2 ORDER BY at DESC, id > 0 DESC, abs(id) DESC LIMIT 1
+            ), selected AS (
+                SELECT * FROM baseline
+                UNION ALL
+                SELECT * FROM points WHERE at >= ?2
+            )
+            SELECT id, at, session, batch FROM selected ORDER BY at, id > 0, abs(id)",
+        )?;
+        let rows = stmt.query_map(params![uid, start, end], |row| {
+            Ok(SnapshotPoint {
+                id: row.get(0)?,
+                at: row.get(1)?,
+                session: row.get(2)?,
+                batch: row.get(3)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// The changes stored for one batch, without replaying its session.
+    pub fn batch_changes(&self, id: i64) -> Result<Option<Vec<u8>>> {
+        let changes: Option<Vec<u8>> = self
+            .conn
+            .query_row("SELECT changes FROM batches WHERE id = ?1", [id], |row| {
+                row.get(0)
+            })
+            .optional()?;
+        changes.map(|bytes| decompress(&bytes)).transpose()
     }
 
     /// Stores a batch of `session`'s changes (`changes`, their JSON) that
@@ -624,14 +752,19 @@ impl Db {
         let base = self
             .conn
             .query_row(
-                "SELECT taken_at, raw FROM snapshots
-                 WHERE session = ?1 AND raw IS NOT NULL AND taken_at <= ?2
+                "SELECT taken_at, id FROM snapshots
+                 WHERE session = ?1 AND taken_at <= ?2 AND (
+                     raw IS NOT NULL OR EXISTS (SELECT 1 FROM game_day_patches p WHERE p.snapshot_id=snapshots.id)
+                 )
                  ORDER BY taken_at DESC, id DESC LIMIT 1",
                 params![session, at],
-                |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Vec<u8>>(1)?)),
+                |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
             )
             .optional()?;
-        let Some((base_at, base)) = base else {
+        let Some((base_at, base_id)) = base else {
+            return Ok(None);
+        };
+        let Some(base) = self.raw(base_id)? else {
             return Ok(None);
         };
         let mut select = self.conn.prepare(
@@ -643,7 +776,7 @@ impl Db {
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(Some(RebuildParts {
-            base: decompress(&base)?,
+            base,
             batches: compressed
                 .iter()
                 .map(|bytes| decompress(bytes))
@@ -676,14 +809,7 @@ impl Db {
 
     /// The original export of a snapshot, if it is still kept.
     pub fn raw(&self, id: i64) -> Result<Option<Vec<u8>>> {
-        let compressed: Option<Vec<u8>> = self
-            .conn
-            .query_row("SELECT raw FROM snapshots WHERE id = ?1", [id], |row| {
-                row.get(0)
-            })
-            .optional()?
-            .flatten();
-        compressed.map(|bytes| decompress(&bytes)).transpose()
+        daily_history::restore(&self.conn, id)
     }
 
     /// Keeps a snapshot marked for review: the mark goes.
@@ -699,6 +825,7 @@ impl Db {
     /// otherwise show its state again.
     pub fn delete(&mut self, id: i64) -> Result<()> {
         let tx = self.conn.transaction()?;
+        daily_history::before_delete(&tx, id)?;
         tx.execute(
             &format!("DELETE FROM batches WHERE session = ?1 AND {IS_LOGIN}"),
             [id],

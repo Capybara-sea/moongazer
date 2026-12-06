@@ -193,8 +193,12 @@ fn transfer(
     Ok(())
 }
 
-pub fn read<T: DeserializeOwned>(mut pipe: &File) -> io::Result<T> {
-    let deadline = Instant::now() + IO_TIMEOUT;
+pub fn read<T: DeserializeOwned>(pipe: &File) -> io::Result<T> {
+    read_with_timeout(pipe, IO_TIMEOUT)
+}
+
+fn read_with_timeout<T: DeserializeOwned>(mut pipe: &File, timeout: Duration) -> io::Result<T> {
+    let deadline = Instant::now() + timeout;
     let mut size = [0; 4];
     transfer(size.len(), deadline, |offset| {
         pipe.read(&mut size[offset..])
@@ -226,6 +230,11 @@ pub fn write(mut pipe: &File, value: &impl Serialize) -> io::Result<()> {
 }
 
 pub fn request(mut pipe: &File, command: Command) -> io::Result<Reply> {
+    let timeout = if matches!(&command, Command::SnapshotDaily { .. }) {
+        Duration::from_secs(60)
+    } else {
+        IO_TIMEOUT
+    };
     write(
         pipe,
         &Request {
@@ -233,7 +242,7 @@ pub fn request(mut pipe: &File, command: Command) -> io::Result<Reply> {
             command,
         },
     )?;
-    let reply: Reply = read(pipe)?;
+    let reply: Reply = read_with_timeout(pipe, timeout)?;
     // Acknowledgement lets the server disconnect without dropping unread data.
     transfer(1, Instant::now() + IO_TIMEOUT, |_| pipe.write(&[1]))?;
     if reply.version != VERSION {

@@ -132,6 +132,8 @@ fn main() {
             snapshots::delete_snapshot,
             snapshots::delete_account,
             snapshots::list_snapshots,
+            snapshots::snapshot_days,
+            snapshots::snapshot_daily,
             snapshots::snapshot_export,
             snapshots::session_timeline,
             data_location::data_dir,

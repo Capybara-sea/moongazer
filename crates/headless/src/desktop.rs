@@ -51,9 +51,12 @@ pub struct Observation {
 
 impl Host {
     pub fn open(file: &Path, pack: PathBuf) -> Result<Self> {
+        let mut db = Db::open(file)?;
+        db.enable_game_day_history();
+        db.init_daily_pairs()?;
         Ok(Self {
             pack,
-            db: Mutex::new(Db::open(file)?),
+            db: Mutex::new(db),
             live: Mutex::default(),
             events: Mutex::default(),
             observations: Mutex::default(),
@@ -143,6 +146,11 @@ impl Host {
             },
             Outcome::NeedsConfirmation { .. } => unreachable!("Check::Mark never asks"),
         };
+        if captured.saved
+            && let Some(uid) = export.uid()
+        {
+            crate::daily::prime_snapshot(self, uid, id, at, Some(&export.value));
+        }
         if session == Some(Session::New)
             && let Some(uid) = export.uid()
         {
@@ -199,7 +207,16 @@ impl Host {
             .import(&export, text.as_bytes(), taken_at, now, check, None);
         match outcome {
             Ok(outcome) => {
-                if matches!(outcome, Outcome::Saved { .. }) {
+                if let Outcome::Saved { snapshot } = &outcome {
+                    if let Some(uid) = snapshot.uid {
+                        crate::daily::prime_snapshot(
+                            self,
+                            uid,
+                            snapshot.id,
+                            snapshot.taken_at,
+                            Some(&export.value),
+                        );
+                    }
                     self.emit("snapshots-changed", ());
                 }
                 Reply::new("ok", json!({ "outcome": outcome, "keys": export.keys() }))
@@ -285,12 +302,12 @@ impl Host {
         Ok(rows)
     }
 
-    pub fn export(&self, id: i64) -> Result<Option<String>> {
+    pub fn export(&self, id: i64) -> Result<Option<Value>> {
         if id >= 0 {
             return self
                 .db()
                 .raw(id)?
-                .map(String::from_utf8)
+                .map(|raw| serde_json::from_slice(&raw))
                 .transpose()
                 .map_err(Into::into);
         }
@@ -304,12 +321,12 @@ impl Host {
             .as_ref()
             && *live == batch
         {
-            return Ok(Some(json.clone()));
+            return Ok(Some(serde_json::from_str(json)?));
         }
         let parts = self.db().rebuild_parts(batch)?;
         parts
             .map(|parts| {
-                delta::rebuild(
+                delta::rebuild_value(
                     &parts.base,
                     parts.batches.iter().map(Vec::as_slice),
                     parts.at,
@@ -318,6 +335,19 @@ impl Host {
                 .map_err(Into::into)
             })
             .transpose()
+    }
+
+    pub(crate) fn snapshot_points(
+        &self,
+        uid: u64,
+        start: i64,
+        end: i64,
+    ) -> Result<Vec<storage::SnapshotPoint>> {
+        self.db().snapshot_points(uid, start, end)
+    }
+
+    pub(crate) fn batch_changes(&self, id: i64) -> Result<Option<Vec<u8>>> {
+        self.db().batch_changes(id)
     }
 
     pub fn timeline(&self, session: i64) -> Result<Value> {
@@ -338,6 +368,126 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn daily_totals_include_intermediate_batches_and_filter_artifacts() {
+        let host = Host {
+            pack: PathBuf::new(),
+            db: Mutex::new(Db::open_in_memory().unwrap()),
+            live: Mutex::default(),
+            events: Mutex::default(),
+            observations: Mutex::default(),
+        };
+        host.db().init_daily_pairs().unwrap();
+        let uid = 100_000_001;
+        let start = 1_796_155_200_000; // 2026-12-02 04:00 at UTC+08:00.
+        let artifact = |guid: &str, rarity| {
+            json!({
+                "setKey": "TestSet", "slotKey": "flower", "mainStatKey": "hp",
+                "gi_guid": guid, "rarity": rarity, "level": 0,
+            })
+        };
+        let snapshot = |at, mora, artifacts| {
+            json!({
+                "format": "GOOD", "version": 3, "leyline": true, "timestamp": at,
+                "gi_player": {"uid": uid}, "materials": {"Mora": mora},
+                "characters": [], "weapons": [], "artifacts": artifacts,
+            })
+        };
+        let mut before = snapshot(start - 1, 100, vec![]);
+        before["gi_anecdotes"] = json!({
+            "anecdotes": {"101": {"state": 2}, "102": {"state": 2, "finishCount": 1}},
+            "reward": {"index": 1, "progress": 2}
+        });
+        before["gi_achievements"] = json!([201]);
+        before["gi_tasks"] = json!({"respawns": {"1": 4}, "resin": {"value": 15}});
+        before["gi_collections"] = json!({"defeats": {"300": {"defeated": 2}}});
+        let mut intermediate = snapshot(start, 140, vec![artifact("low", 3), artifact("high", 5)]);
+        intermediate["gi_anecdotes"] = json!({
+            "anecdotes": {"101": {"state": 3, "finishCount": 1}, "102": {"state": 3, "finishCount": 2}},
+            "reward": {"index": 2, "progress": 0}
+        });
+        intermediate["gi_achievements"] = json!([201, 202]);
+        intermediate["gi_tasks"] = json!({"respawns": {"1": 7}, "resin": {"value": 17}});
+        intermediate["gi_collections"] = json!({"defeats": {"300": {"defeated": 3}}});
+        let mut after = intermediate.clone();
+        after["timestamp"] = json!(start + 1_000);
+        after["materials"]["Mora"] = json!(115);
+        after["artifacts"] = json!([]);
+        let next_day = snapshot(start + 86_400_000, 999, vec![]);
+        let baseline_export = account::from_value(before.clone()).unwrap();
+        let session = match host
+            .db()
+            .import(
+                &baseline_export,
+                &serde_json::to_vec(&before).unwrap(),
+                start - 1,
+                start - 1,
+                Check::Confirmed,
+                Some(Session::New),
+            )
+            .unwrap()
+        {
+            Outcome::Saved { snapshot } => snapshot.id,
+            _ => panic!("expected a saved baseline"),
+        };
+        for (prior, current) in [
+            (&before, &intermediate),
+            (&intermediate, &after),
+            (&after, &next_day),
+        ] {
+            let export = account::from_value(current.clone()).unwrap();
+            assert!(
+                host.append_batch(
+                    session,
+                    export.taken_at().unwrap(),
+                    &export,
+                    &delta::diff(prior, current),
+                    None,
+                )
+                .unwrap()
+                .is_some()
+            );
+        }
+        let reply = crate::daily::query(&host, uid, "2026-12-02", false);
+        assert_eq!(reply.status, "ok");
+        assert_eq!(reply.data["observations"], 2);
+        assert_eq!(reply.data["compared_pairs"], 2);
+        assert_eq!(reply.data["baseline_at"], start - 1);
+        let warmed = crate::daily::query(&host, uid, "2026-12-02", false);
+        assert_eq!(warmed.data, reply.data);
+        let mora = &reply.data["sections"]["materials"][0];
+        assert_eq!(mora["increased"], 40.0);
+        assert_eq!(mora["decreased"], 25.0);
+        let anecdotes = reply.data["sections"]["gi_anecdotes"].as_array().unwrap();
+        assert_eq!(anecdotes.len(), 1);
+        assert_eq!(anecdotes[0]["path"], json!(["101"]));
+        assert_eq!(anecdotes[0]["added"], 1);
+        assert_eq!(
+            reply.data["sections"]["gi_achievements"][0]["path"],
+            json!(["202"])
+        );
+        assert_eq!(reply.data["sections"]["gi_achievements"][0]["added"], 1);
+        assert_eq!(
+            reply.data["sections"]["gi_tasks"][0]["path"],
+            json!(["resin", "value"])
+        );
+        assert!(reply.data["sections"].get("gi_collections").is_none());
+        let artifacts = reply.data["sections"]["artifacts"].as_array().unwrap();
+        assert_eq!(artifacts.len(), 1);
+        assert_eq!(artifacts[0]["path"][2], "5");
+        assert_eq!(artifacts[0]["added"], 1);
+        assert_eq!(artifacts[0]["removed"], 1);
+        let details = artifacts[0]["artifact_details"].as_array().unwrap();
+        assert_eq!(details.len(), 2);
+        assert_eq!(details[0]["after"]["mainStatKey"], "hp");
+        assert_eq!(details[1]["before"]["gi_guid"], "high");
+        let full = crate::daily::query(&host, uid, "2026-12-02", true);
+        assert_eq!(
+            full.data["sections"]["artifacts"].as_array().unwrap().len(),
+            2
+        );
+    }
 
     #[test]
     fn a_fresh_login_can_complete_a_wait_even_when_its_snapshot_is_a_duplicate() {

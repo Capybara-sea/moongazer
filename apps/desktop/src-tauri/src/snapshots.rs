@@ -249,39 +249,51 @@ pub async fn list_snapshots(storage: State<'_, Storage>) -> Result<Vec<Value>, S
     Ok(rows)
 }
 
+/// Game days with observations in a bounded date range.
+#[tauri::command]
+pub async fn snapshot_days(uid: u64, from: String, to: String) -> Result<Value, SnapshotError> {
+    core_service::request(Command::SnapshotDays { uid, from, to }).await
+}
+
+/// The gains and losses observed during one game day.
+#[tauri::command]
+pub async fn snapshot_daily(uid: u64, day: String, full: bool) -> Result<Value, SnapshotError> {
+    core_service::request(Command::SnapshotDaily { uid, day, full }).await
+}
+
 /// The original export of a snapshot, or `None` once it is no longer kept.
 /// A head row's (negative id) is rebuilt, or the one held when it is live.
 #[tauri::command]
 pub async fn snapshot_export(
     storage: State<'_, Storage>,
     id: i64,
-) -> Result<Option<String>, SnapshotError> {
+) -> Result<Option<Value>, SnapshotError> {
     if let Some(id) = core_id(id) {
-        let result = core_service::request(Command::DesktopSnapshotExport { id }).await?;
-        return serde_json::from_value(result)
-            .map_err(|err| SnapshotError::Storage(err.to_string()));
+        let result = core_service::request(Command::SnapshotDocument { id }).await?;
+        return match result {
+            Value::Null => Ok(None),
+            value @ Value::Object(_) => Ok(Some(value)),
+            _ => Err(SnapshotError::Storage("invalid_response".into())),
+        };
     }
     if id < 0 {
         // Not logged: one comes every 15 s while playing.
         return head_export(&storage, id);
     }
-    let text = {
-        let raw = {
-            let guard = storage.lock();
-            let db = guard
-                .as_ref()
-                .map_err(|err| SnapshotError::Storage(err.clone()))?;
-            db.raw(id).map_err(storage_error)?
-        };
-        raw.map(String::from_utf8)
-            .transpose()
-            .map_err(|err| SnapshotError::Storage(err.to_string()))?
+    let raw = {
+        let guard = storage.lock();
+        let db = guard
+            .as_ref()
+            .map_err(|err| SnapshotError::Storage(err.clone()))?;
+        db.raw(id).map_err(storage_error)?
     };
-    tracing::info!(bytes = text.as_ref().map(String::len), "export read");
-    Ok(text)
+    tracing::info!(bytes = raw.as_ref().map(Vec::len), "export read");
+    raw.map(|bytes| serde_json::from_slice(&bytes))
+        .transpose()
+        .map_err(|err| SnapshotError::Storage(err.to_string()))
 }
 
-fn head_export(storage: &Storage, id: i64) -> Result<Option<String>, SnapshotError> {
+fn head_export(storage: &Storage, id: i64) -> Result<Option<Value>, SnapshotError> {
     let Some(batch) = id.checked_neg() else {
         return Ok(None);
     };
@@ -297,7 +309,7 @@ fn head_export(storage: &Storage, id: i64) -> Result<Option<String>, SnapshotErr
         return Ok(None);
     };
     let batches = parts.batches.len();
-    let text = account::delta::rebuild(
+    let value = account::delta::rebuild_value(
         &parts.base,
         parts.batches.iter().map(Vec::as_slice),
         parts.at,
@@ -308,7 +320,7 @@ fn head_export(storage: &Storage, id: i64) -> Result<Option<String>, SnapshotErr
         SnapshotError::Storage(err.to_string())
     })?;
     tracing::info!(batches, "export rebuilt");
-    Ok(Some(text))
+    Ok(Some(value))
 }
 
 /// An auto sync session's batches, oldest first: a JSON array of

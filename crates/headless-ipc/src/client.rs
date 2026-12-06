@@ -20,11 +20,14 @@ use crate::{
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 pub const EXECUTABLE: &str = "moongazer-core.exe";
 
-fn connect(name: &str) -> io::Result<File> {
-    let deadline = Instant::now() + Duration::from_secs(3);
+fn connect(name: &str, timeout: Duration) -> io::Result<File> {
+    let deadline = Instant::now() + timeout;
     loop {
         match pipe::connect(name) {
-            Err(error) if error.raw_os_error() == Some(231) && Instant::now() < deadline => {
+            Err(error) if error.raw_os_error() == Some(231) => {
+                if Instant::now() >= deadline {
+                    return Err(io::ErrorKind::WouldBlock.into());
+                }
                 thread::sleep(Duration::from_millis(30));
             }
             other => return other,
@@ -33,9 +36,41 @@ fn connect(name: &str) -> io::Result<File> {
 }
 
 pub fn send(name: &str, command: Command) -> Reply {
-    match connect(name).and_then(|file| pipe::request(&file, command)) {
+    if let Command::SnapshotDocument { id } = command {
+        let reply = send_command(name, Command::SnapshotDocument { id });
+        if reply.status != "invalid_request" {
+            return reply;
+        }
+
+        // A running Core can predate the desktop or CLI update.
+        let mut legacy = send_command(name, Command::DesktopSnapshotExport { id });
+        if legacy.status == "ok" {
+            legacy.data = match legacy.data {
+                serde_json::Value::Null => serde_json::Value::Null,
+                serde_json::Value::String(raw) => match serde_json::from_str(&raw) {
+                    Ok(value) => value,
+                    Err(_) => return Reply::code("invalid_response"),
+                },
+                _ => return Reply::code("invalid_response"),
+            };
+        }
+        return legacy;
+    }
+    send_command(name, command)
+}
+
+fn send_command(name: &str, command: Command) -> Reply {
+    let daily = matches!(&command, Command::SnapshotDaily { .. });
+    let timeout = Duration::from_secs(if daily { 30 } else { 3 });
+    match connect(name, timeout).and_then(|file| pipe::request(&file, command)) {
         Ok(reply) => reply,
         Err(error) if error.kind() == io::ErrorKind::NotFound => Reply::code("core_offline"),
+        Err(error) if daily && error.kind() == io::ErrorKind::WouldBlock => {
+            Reply::code("core_busy")
+        }
+        Err(error) if daily && error.kind() == io::ErrorKind::TimedOut => {
+            Reply::code("query_timeout")
+        }
         Err(_) => Reply::code("core_unreachable"),
     }
 }
@@ -81,7 +116,7 @@ pub fn start(name: &str, executable: impl FnOnce() -> io::Result<Option<PathBuf>
 }
 
 pub fn stop(name: &str) -> Reply {
-    let file = match connect(name) {
+    let file = match connect(name, Duration::from_secs(3)) {
         Ok(file) => file,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Reply::new("ok", json!({"state": "stopped"}));

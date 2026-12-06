@@ -41,11 +41,75 @@ grant. This is separate from `sync start`, which captures one matching login.
 The Core is the sole writer of `%LOCALAPPDATA%\MoongazerCore\moongazer-core.db`.
 The desktop and CLI read the same Core account history. The desktop still
 opens older history and UI settings stored in its original local database.
-`snapshot` replies in UTF-8 JSON with `version`, `status` and `data`.
-`sync start` prints just the session ID. `start`, `status`, `stop`,
+`snapshot` prints text by default. Use `--json` to write structured data to
+stdout, or `--output FILE` to save it directly. List, section and day JSON
+include `version`, `status` and `data`.
+`sync start` prints just the session ID. `start`, `stop`,
 `sync wait`, `sync stop` and `import` print one `key=value` pair per line.
 `status` prints a readable Core and automatic-sync summary.
-Control and inventory errors go to stderr, and failed commands exit nonzero.
+Default errors go to stderr, and failed commands exit nonzero.
+List snapshot history or save a JSON result to a file:
+
+```powershell
+moongazer-cli snapshot --list --uid 100000001 --from 2026-12-01 --to 2026-12-03 --output history.json
+moongazer-cli snapshot --uid 100000001 --section materials --output materials.json
+```
+
+With `--list`, omit `--uid` for all accounts, and omit either time bound for
+an open range. Both bounds are inclusive and accept UTC calendar dates
+(YYYY-MM-DD) or Unix milliseconds. The list is ordered newest first and
+includes each row's ID, capture time, and whether raw data is available.
+The terminal list is TSV, and section queries use the same TSV columns as
+the inventory commands. An ID query prints field/value TSV with JSON Pointer
+paths. `--output` writes the same JSON as `--json` and replaces an existing
+file when the query succeeds. Use only paths you intend to overwrite.
+
+Use snapshot IDs from the list to export complete raw GOOD/Leyline files or
+compare two snapshots from the same account:
+
+~~~powershell
+moongazer-cli snapshot --id 55 --output before.json
+moongazer-cli snapshot --id 56 --output after.json
+moongazer-cli snapshot --diff 55 56
+moongazer-cli snapshot --diff 55 56 --output diff.json
+~~~
+
+The first ID in a diff is the baseline. The terminal shows changed fields
+grouped by section, with signed differences for comparable material counts.
+File output keeps the full before and after values in JSON. If raw data has
+been pruned, the export fails. A section missing from either snapshot is
+unobserved. If a snapshot is marked partial, the comparison omits additions,
+removals, and whole-section replacements. Characters match by key and
+equipment by game GUID when available. Without unique IDs, an equipment list
+is compared as a whole.
+
+To summarize a Genshin game day, use the date when it starts at 04:00
+China Standard Time (UTC+08:00):
+
+~~~powershell
+moongazer-cli snapshot --day 2026-12-02 --uid 100000001
+moongazer-cli snapshot --day 2026-12-02 --uid 100000001 --json
+moongazer-cli snapshot --day 2026-12-02 --uid 100000001 --full --output daily.json
+~~~
+
+The service includes the last available observation before the day as a
+baseline, then walks saved snapshots and intermediate capture batches in
+order. The next day's 04:00 is excluded. Numeric increases and decreases are
+accumulated separately, and item additions, removals, and other field changes
+are counted separately. The default excludes 1–3 star artifacts. Use
+--full to include every star rating. The result reports incomplete comparisons
+and unreadable observations. Changes between observations are only visible
+if the capture recorded them. Use `--json` to print the structured response
+to stdout, or `--output FILE` to write the same JSON to a file.
+
+Core stores the first full snapshot of each account's game day and saves
+subsequent snapshots as patches against that day's first snapshot.
+Individual snapshot IDs still export complete GOOD documents. Earlier
+snapshots remain readable. Daily queries reuse persisted comparisons
+between adjacent observations, filling missing comparisons on the first
+query. Inserting or deleting an observation changes only the adjacent
+comparisons that the query uses.
+
 Snapshot times are Unix milliseconds. A missing section has
 `coverage: "unobserved"` and `data: null`. Incomplete game-data coverage is
 reported as `partial`.
@@ -138,7 +202,7 @@ export PATH="$HOME/.local/bin:$PATH"
 ```
 
 The WSL launcher uses Windows interoperability to call the Windows CLI. It
-converts Linux paths passed to `import --file` to Windows paths.
+converts Linux paths passed to `import --file` and `snapshot --output` to Windows paths.
 
 ### Examples in WSL Bash
 

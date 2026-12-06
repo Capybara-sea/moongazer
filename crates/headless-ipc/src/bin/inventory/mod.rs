@@ -448,12 +448,28 @@ pub fn run(section: Section, mut args: Vec<String>, output: impl Write) -> Resul
         _ => None,
     };
     let reply = snapshot_reply(uid, section, max_age, artifact_query)?;
-    let data = reply.data.get("data").ok_or("invalid_response")?;
+    write_inventory(section, &reply.data, &filter, &catalog, output)
+}
+
+pub fn write_unfiltered(section: Section, snapshot: &Value, output: impl Write) -> Result<(), String> {
+    let catalog = Catalog::load()?;
+    let filter = Filter::parse(section, &mut Vec::new(), &catalog)?;
+    write_inventory(section, snapshot, &filter, &catalog, output)
+}
+
+fn write_inventory(
+    section: Section,
+    snapshot: &Value,
+    filter: &Filter,
+    catalog: &Catalog,
+    output: impl Write,
+) -> Result<(), String> {
+    let data = snapshot.get("data").ok_or("invalid_response")?;
     if data.is_null() {
         return Err("snapshot_unobserved".into());
     }
-    if reply.data["coverage"] == "partial" {
+    if snapshot["coverage"] == "partial" {
         eprintln!("moongazer-cli {}: snapshot_partial", section.key());
     }
-    filter.write(data, &catalog, output).map_err(Into::into)
+    filter.write(data, catalog, output).map_err(Into::into)
 }

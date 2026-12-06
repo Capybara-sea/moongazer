@@ -339,13 +339,8 @@ export async function listSnapshots() {
  */
 export async function getSnapshotExport(id: number): Promise<unknown> {
   const value = await call("snapshot_export", { id })
-  if (value === null) return null
-  if (typeof value !== "string") throw protocolError("snapshot export")
-  try {
-    return JSON.parse(value)
-  } catch {
-    throw protocolError("snapshot export")
-  }
+  if (value === null || isRecord(value)) return value
+  throw protocolError("snapshot export")
 }
 
 /** Clears a snapshot's review mark. */

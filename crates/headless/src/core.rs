@@ -219,6 +219,7 @@ impl Core {
             Command::Snapshot { .. }
                 | Command::Import { .. }
                 | Command::SnapshotDaily { .. }
+                | Command::SnapshotDayState { .. }
                 | Command::SnapshotDays { .. }
                 | Command::DesktopSnapshots
                 | Command::SnapshotDocument { .. }
@@ -365,6 +366,7 @@ impl Core {
             Command::SnapshotDaily { uid, day, full } => {
                 crate::daily::query(&self.host, uid, &day, full)
             }
+            Command::SnapshotDayState { uid, day } => crate::daily::state(&self.host, uid, &day),
             Command::DesktopSnapshots => desktop_reply(self.host.list().map(|rows| json!(rows))),
             Command::DesktopSnapshotImport {
                 text,

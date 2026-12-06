@@ -400,7 +400,8 @@ mod tests {
             "reward": {"index": 1, "progress": 2}
         });
         before["gi_achievements"] = json!([201]);
-        before["gi_tasks"] = json!({"respawns": {"1": 4}, "resin": {"value": 15}});
+        before["gi_tasks"] = json!({"respawns": {"1": 4}, "resin": {"value": 15},
+            "commissions": {"claimed": false, "finished": 4, "total": 4}});
         before["gi_collections"] = json!({"defeats": {"300": {"defeated": 2}}});
         let mut intermediate = snapshot(start, 140, vec![artifact("low", 3), artifact("high", 5)]);
         intermediate["gi_anecdotes"] = json!({
@@ -408,7 +409,8 @@ mod tests {
             "reward": {"index": 2, "progress": 0}
         });
         intermediate["gi_achievements"] = json!([201, 202]);
-        intermediate["gi_tasks"] = json!({"respawns": {"1": 7}, "resin": {"value": 17}});
+        intermediate["gi_tasks"] = json!({"respawns": {"1": 7}, "resin": {"value": 17},
+            "commissions": {"claimed": true, "finished": 4, "total": 4}});
         intermediate["gi_collections"] = json!({"defeats": {"300": {"defeated": 3}}});
         let mut after = intermediate.clone();
         after["timestamp"] = json!(start + 1_000);
@@ -468,10 +470,23 @@ mod tests {
             json!(["202"])
         );
         assert_eq!(reply.data["sections"]["gi_achievements"][0]["added"], 1);
-        assert_eq!(
-            reply.data["sections"]["gi_tasks"][0]["path"],
-            json!(["resin", "value"])
+        assert!(
+            reply.data["sections"]["gi_tasks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["path"] == json!(["resin", "value"]))
         );
+        let state = crate::daily::state(&host, uid, "2026-12-02");
+        assert_eq!(state.status, "ok");
+        assert_eq!(state.data["observed_at"], start + 1_000);
+        assert_eq!(state.data["tasks"]["commissions"]["claimed"], true);
+        assert!(state.data["tasks"].get("respawns").is_none());
+        let next_state = crate::daily::state(&host, uid, "2026-12-03");
+        assert_eq!(next_state.data["observed_at"], start + 86_400_000);
+        assert_eq!(next_state.data["tasks"], Value::Null);
+        let missing = crate::daily::state(&host, uid, "2026-12-04");
+        assert_eq!(missing.status, "snapshot_missing");
         assert!(reply.data["sections"].get("gi_collections").is_none());
         let artifacts = reply.data["sections"]["artifacts"].as_array().unwrap();
         assert_eq!(artifacts.len(), 1);

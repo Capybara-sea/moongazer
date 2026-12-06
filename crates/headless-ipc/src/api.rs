@@ -135,6 +135,10 @@ pub enum Command {
         #[serde(default)]
         full: bool,
     },
+    SnapshotDayState {
+        uid: u64,
+        day: String,
+    },
     DesktopSnapshots,
     DesktopSnapshotImport {
         text: String,

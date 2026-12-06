@@ -90,6 +90,7 @@ China Standard Time (UTC+08:00):
 moongazer-cli snapshot --day 2026-12-02 --uid 100000001
 moongazer-cli snapshot --day 2026-12-02 --uid 100000001 --json
 moongazer-cli snapshot --day 2026-12-02 --uid 100000001 --full --output daily.json
+moongazer-cli snapshot --day 2026-12-02 --uid 100000001 --state --json
 ~~~
 
 The service includes the last available observation before the day as a
@@ -101,6 +102,13 @@ are counted separately. The default excludes 1–3 star artifacts. Use
 and unreadable observations. Changes between observations are only visible
 if the capture recorded them. Use `--json` to print the structured response
 to stdout, or `--output FILE` to write the same JSON to a file.
+
+Add `--state` to read the last readable observation within the game day.
+The response includes `observed_at` in Unix milliseconds, optional observed
+account, task and exploration fields, and the challenge records held in that
+snapshot. For example, `data.tasks.commissions.claimed` holds the observed
+claim flag. A missing value is unobserved, and a day without a readable
+observation returns `snapshot_missing`. The default output is field/value TSV.
 
 Core stores the first full snapshot of each account's game day and saves
 subsequent snapshots as patches against that day's first snapshot.

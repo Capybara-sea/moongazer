@@ -619,6 +619,69 @@ pub(crate) fn query(host: &Host, uid: u64, day: &str, full: bool) -> Reply {
     }
 }
 
+fn selected_fields(value: &Value, keys: &[&str]) -> Value {
+    let Some(fields) = value.as_object() else {
+        return Value::Null;
+    };
+    Value::Object(
+        keys.iter()
+            .filter_map(|&key| Some((key.to_owned(), fields.get(key)?.clone())))
+            .collect(),
+    )
+}
+
+pub(crate) fn state(host: &Host, uid: u64, day: &str) -> Reply {
+    if !valid_uid(uid) {
+        return Reply::code("invalid_uid");
+    }
+    let Some((start, end)) = bounds(day) else {
+        return Reply::code("invalid_day");
+    };
+    let points = match host.snapshot_points(uid, start, end) {
+        Ok(points) => points,
+        Err(error) => {
+            tracing::warn!(%error, "could not list game-day observations");
+            return Reply::code("storage_error");
+        }
+    };
+    let mut unreadable_newer = 0;
+    for point in points
+        .into_iter()
+        .rev()
+        .take_while(|point| point.at >= start)
+    {
+        let Some(doc) = read_snapshot(host, point) else {
+            unreadable_newer += 1;
+            continue;
+        };
+        let tasks = &doc["gi_tasks"];
+        let endgame = &doc["gi_endgame"];
+        return Reply::new(
+            "ok",
+            json!({
+                "uid": uid, "day": day, "timezone": "UTC+08:00", "from": start, "to_exclusive": end,
+                "snapshot_id": point.id, "observed_at": point.at, "unreadable_newer": unreadable_newer,
+                "partial": doc["headless_partial"] == true,
+                "account": selected_fields(&doc["gi_player"], &["uid", "nickname", "ar", "wl", "birthday", "signature", "resin"]),
+                "tasks": selected_fields(tasks, &["commissions", "resin", "resinSpent", "expeditions", "realm", "weeklyBosses", "transformer", "welkin"]),
+                "challenges": {
+                    "abyss": tasks["abyss"],
+                    "theater": endgame["theater"],
+                    "stygian": endgame["stygian"],
+                },
+                "exploration": selected_fields(&doc["gi_exploration"], &["explore", "statues", "offerings", "reputation"]),
+            }),
+        );
+    }
+    Reply::new(
+        "snapshot_missing",
+        json!({
+            "uid": uid, "day": day, "from": start, "to_exclusive": end,
+            "unreadable": unreadable_newer,
+        }),
+    )
+}
+
 fn summarize(host: &Host, uid: u64, day: &str, start: i64, end: i64, full: bool) -> Result<Value> {
     let points = host.snapshot_points(uid, start, end)?;
     let mut totals = Totals::new();

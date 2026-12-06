@@ -38,10 +38,12 @@ mod windows_cli {
   moongazer-cli snapshot --id ID [--json] [--output FILE]
   moongazer-cli snapshot --diff BEFORE_ID AFTER_ID [--json] [--output FILE]
   moongazer-cli snapshot --day YYYY-MM-DD --uid UID [--full] [--json] [--output FILE]
+  moongazer-cli snapshot --day YYYY-MM-DD --uid UID --state [--json] [--output FILE]
 
 TIME is Unix milliseconds or a UTC date (YYYY-MM-DD). Both bounds are
 inclusive, and a date passed to --to includes the entire day.
 --day uses the game day from 04:00 to 04:00 (UTC+08:00).
+--state shows account, tasks, challenges and exploration as of the last readable observation that day.
 Use --full to include 1-3 star artifacts in the daily summary.
 --json prints JSON to stdout using the same format as --output.
 --output writes successful JSON results to FILE instead of stdout.";
@@ -92,10 +94,10 @@ Options:
 
     fn completion_script(shell: &str) -> Option<&'static str> {
         match shell {
-            "bash" => Some("_moongazer_cli() {\n  local cur prev\n  cur=${COMP_WORDS[COMP_CWORD]}\n  prev=${COMP_WORDS[COMP_CWORD-1]}\n  if (( COMP_CWORD == 1 )); then COMPREPLY=( $(compgen -W 'init start status stop sync import snapshot materials characters weapons artifacts completions help' -- \"$cur\") ); return; fi\n  if [[ ${COMP_WORDS[1]} == sync && COMP_CWORD == 2 ]]; then COMPREPLY=( $(compgen -W 'start wait stop' -- \"$cur\") ); return; fi\n  case $prev in --section) COMPREPLY=( $(compgen -W 'materials characters weapons artifacts' -- \"$cur\") ); return;; --uid|--timeout|--max-age|--session|--file|--from|--to|--output) return;; esac\n  case ${COMP_WORDS[1]} in snapshot) COMPREPLY=( $(compgen -W '--uid --section --max-age --list --from --to --id --diff --day --full --json --output --help' -- \"$cur\") );; import) COMPREPLY=( $(compgen -W '--uid --file --help' -- \"$cur\") );; materials) COMPREPLY=( $(compgen -W '--uid --max-age --help' -- \"$cur\") );; sync) COMPREPLY=( $(compgen -W '--uid --timeout --session --authorize --compatible --help' -- \"$cur\") );; esac\n}\ncomplete -F _moongazer_cli moongazer-cli\n"),
-            "zsh" => Some("#compdef moongazer-cli\n_arguments '1:command:(init start status stop sync import snapshot materials characters weapons artifacts completions help)' '*::argument:->args'\ncase $words[2] in sync) _arguments '2:action:(start wait stop)' '*:option:(--uid --timeout --session --authorize --compatible --help)' ;; snapshot) _arguments '*:option:(--uid --section --max-age --list --from --to --id --diff --day --full --json --output --help)' ;; import) _arguments '*:option:(--uid --file --help)' ;; materials) _arguments '*:option:(--uid --max-age --help)' ;; esac\n"),
-            "fish" => Some("complete -c moongazer-cli -f -n '__fish_use_subcommand' -a 'init start status stop sync import snapshot materials characters weapons artifacts completions help'\ncomplete -c moongazer-cli -f -n '__fish_seen_subcommand_from sync; and not __fish_seen_subcommand_from start wait stop' -a 'start wait stop'\ncomplete -c moongazer-cli -l uid -r -n '__fish_seen_subcommand_from sync import snapshot materials characters weapons artifacts'\ncomplete -c moongazer-cli -l timeout -r -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l session -r -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l id -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l day -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l full -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l json -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l diff -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l list -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l from -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l to -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l output -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l section -r -a 'materials characters weapons artifacts' -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l max-age -r -n '__fish_seen_subcommand_from snapshot materials characters weapons artifacts'\ncomplete -c moongazer-cli -l file -r -n '__fish_seen_subcommand_from import'\ncomplete -c moongazer-cli -l authorize -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l compatible -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l help -s h\n"),
-            "powershell" => Some("Register-ArgumentCompleter -Native -CommandName moongazer-cli -ScriptBlock {\n  param($wordToComplete, $commandAst, $cursorPosition)\n  $tokens = $commandAst.ToString().Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)\n  $commands = @('init','start','status','stop','sync','import','snapshot','materials','characters','weapons','artifacts','completions','help')\n  $items = if ($tokens.Count -le 1) { $commands } elseif ($tokens.Count -eq 2 -and $tokens[1] -eq 'sync') { @('start','wait','stop') } else { @('--uid','--timeout','--session','--section','--max-age','--file','--list','--from','--to','--id','--diff','--day','--full','--json','--output','--authorize','--compatible','--help') }\n  $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object { [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }\n}\n"),
+            "bash" => Some("_moongazer_cli() {\n  local cur prev\n  cur=${COMP_WORDS[COMP_CWORD]}\n  prev=${COMP_WORDS[COMP_CWORD-1]}\n  if (( COMP_CWORD == 1 )); then COMPREPLY=( $(compgen -W 'init start status stop sync import snapshot materials characters weapons artifacts completions help' -- \"$cur\") ); return; fi\n  if [[ ${COMP_WORDS[1]} == sync && COMP_CWORD == 2 ]]; then COMPREPLY=( $(compgen -W 'start wait stop' -- \"$cur\") ); return; fi\n  case $prev in --section) COMPREPLY=( $(compgen -W 'materials characters weapons artifacts' -- \"$cur\") ); return;; --uid|--timeout|--max-age|--session|--file|--from|--to|--output) return;; esac\n  case ${COMP_WORDS[1]} in snapshot) COMPREPLY=( $(compgen -W '--uid --section --max-age --list --from --to --id --diff --day --state --full --json --output --help' -- \"$cur\") );; import) COMPREPLY=( $(compgen -W '--uid --file --help' -- \"$cur\") );; materials) COMPREPLY=( $(compgen -W '--uid --max-age --help' -- \"$cur\") );; sync) COMPREPLY=( $(compgen -W '--uid --timeout --session --authorize --compatible --help' -- \"$cur\") );; esac\n}\ncomplete -F _moongazer_cli moongazer-cli\n"),
+            "zsh" => Some("#compdef moongazer-cli\n_arguments '1:command:(init start status stop sync import snapshot materials characters weapons artifacts completions help)' '*::argument:->args'\ncase $words[2] in sync) _arguments '2:action:(start wait stop)' '*:option:(--uid --timeout --session --authorize --compatible --help)' ;; snapshot) _arguments '*:option:(--uid --section --max-age --list --from --to --id --diff --day --state --full --json --output --help)' ;; import) _arguments '*:option:(--uid --file --help)' ;; materials) _arguments '*:option:(--uid --max-age --help)' ;; esac\n"),
+            "fish" => Some("complete -c moongazer-cli -f -n '__fish_use_subcommand' -a 'init start status stop sync import snapshot materials characters weapons artifacts completions help'\ncomplete -c moongazer-cli -f -n '__fish_seen_subcommand_from sync; and not __fish_seen_subcommand_from start wait stop' -a 'start wait stop'\ncomplete -c moongazer-cli -l uid -r -n '__fish_seen_subcommand_from sync import snapshot materials characters weapons artifacts'\ncomplete -c moongazer-cli -l timeout -r -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l session -r -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l id -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l day -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l state -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l full -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l json -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l diff -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l list -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l from -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l to -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l output -r -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l section -r -a 'materials characters weapons artifacts' -n '__fish_seen_subcommand_from snapshot'\ncomplete -c moongazer-cli -l max-age -r -n '__fish_seen_subcommand_from snapshot materials characters weapons artifacts'\ncomplete -c moongazer-cli -l file -r -n '__fish_seen_subcommand_from import'\ncomplete -c moongazer-cli -l authorize -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l compatible -n '__fish_seen_subcommand_from sync'\ncomplete -c moongazer-cli -l help -s h\n"),
+            "powershell" => Some("Register-ArgumentCompleter -Native -CommandName moongazer-cli -ScriptBlock {\n  param($wordToComplete, $commandAst, $cursorPosition)\n  $tokens = $commandAst.ToString().Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)\n  $commands = @('init','start','status','stop','sync','import','snapshot','materials','characters','weapons','artifacts','completions','help')\n  $items = if ($tokens.Count -le 1) { $commands } elseif ($tokens.Count -eq 2 -and $tokens[1] -eq 'sync') { @('start','wait','stop') } else { @('--uid','--timeout','--session','--section','--max-age','--file','--list','--from','--to','--id','--diff','--day','--state','--full','--json','--output','--authorize','--compatible','--help') }\n  $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object { [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }\n}\n"),
             _ => None,
         }
     }
@@ -229,6 +231,7 @@ Options:
         Raw(Value),
         Diff(Comparison),
         Daily(Reply),
+        State(Reply),
         List(Reply),
         Section(Section, Reply),
     }
@@ -267,9 +270,14 @@ Options:
         }
         if let Some(day) = take(&mut args, "--day")? {
             let uid = value(&mut args, "--uid")?.ok_or(())?;
+            let day_state = flag(&mut args, "--state");
             let full = flag(&mut args, "--full");
-            if !args.is_empty() {
+            if !args.is_empty() || (day_state && full) {
                 return Err(());
+            }
+            if day_state {
+                let reply = send_snapshot(Command::SnapshotDayState { uid, day });
+                return Ok((output, json, SnapshotOutput::State(reply)));
             }
             let reply = send_snapshot(Command::SnapshotDaily { uid, day, full });
             return Ok((output, json, SnapshotOutput::Daily(reply)));
@@ -510,6 +518,10 @@ Options:
                 write_snapshot_list(stdout(), &reply.data),
                 ExitCode::SUCCESS,
             ),
+            (None, SnapshotOutput::State(reply)) if !json && reply.status == "ok" => (
+                write_snapshot_document(stdout(), &reply.data),
+                ExitCode::SUCCESS,
+            ),
             (None, SnapshotOutput::Section(section, reply)) if !json && reply.status == "ok" => {
                 let result = match section {
                     Section::Materials => write_materials(&reply.data["data"], None, stdout()),
@@ -524,7 +536,7 @@ Options:
                 write_daily(stdout(), &reply.data),
                 ExitCode::SUCCESS,
             ),
-            (path, SnapshotOutput::Reply(reply) | SnapshotOutput::Daily(reply)
+            (path, SnapshotOutput::Reply(reply) | SnapshotOutput::Daily(reply) | SnapshotOutput::State(reply)
                 | SnapshotOutput::List(reply) | SnapshotOutput::Section(_, reply)) => {
                 if reply.status != "ok" && !json {
                     return snapshot_error(&reply.status);

@@ -6,6 +6,7 @@ import { RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { AnimatedLogo } from "@/components/brand/AnimatedLogo"
 import { StatusDot } from "@/components/StatusDot"
+import { TabFrame } from "@/components/TabFrame"
 import { ImportButton } from "@/features/overview/ImportButton"
 import {
   AutoStartRow,
@@ -26,6 +27,8 @@ import { useWelcomeStore, welcomeSeen } from "@/stores/welcomeStore"
 
 const t = text.welcome
 const STEPS = [Welcome, General, Sync, Wishes, Done]
+/** The steps as the tab frame keys them. */
+const KEYS = STEPS.map((_, i) => String(i))
 
 /**
  * On the first run, once the snapshot list is read and empty, a few steps
@@ -38,21 +41,22 @@ export function WelcomeGuide() {
   const open = useWelcomeStore(s => s.open)
   const snapshots = useSnapshotStore(s => s.snapshots)
   const [step, setStep] = useState(0)
-  const [forward, setForward] = useState(true)
+  // Each opening starts at the first step, in a frame of its own, so the last one seen never leaves first.
+  const [wasOpen, setWasOpen] = useState(open)
+  const [opening, setOpening] = useState(0)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setStep(0)
+      setOpening(opening + 1)
+    }
+  }
   useEffect(() => {
     if (snapshots?.length === 0 && !welcomeSeen()) useWelcomeStore.getState().show()
   }, [snapshots])
-  useEffect(() => {
-    if (open) setStep(0)
-  }, [open])
 
   const finish = () => useWelcomeStore.getState().finish()
-  const go = (to: number) => {
-    setForward(to > step)
-    setStep(to)
-  }
   const last = step === STEPS.length - 1
-  const Step = STEPS[step] ?? Welcome
   return (
     <AlertDialog
       isOpen={open}
@@ -67,16 +71,18 @@ export function WelcomeGuide() {
               <Dots step={step} />
               <AlertDialog.Heading>{step === 0 ? t.title : t.steps[step]}</AlertDialog.Heading>
             </AlertDialog.Header>
-            <AlertDialog.Body className="h-[420px] max-h-[calc(100vh-220px)] flex-none overflow-y-auto">
-              <div
-                key={step}
-                className={cn(
-                  "welcome-step flex flex-col",
-                  forward ? "[--welcome-shift:24px]" : "[--welcome-shift:-24px]",
-                )}
-              >
-                <Step />
-              </div>
+            {/* Clipped sideways, so a step sliding in shows no scroll bar. */}
+            <AlertDialog.Body className="h-[420px] max-h-[calc(100vh-220px)] flex-none overflow-x-clip overflow-y-auto">
+              <TabFrame
+                key={opening}
+                value={String(step)}
+                order={KEYS}
+                panelClassName="flex flex-col"
+                render={key => {
+                  const Step = STEPS[Number(key)] ?? Welcome
+                  return <Step />
+                }}
+              />
             </AlertDialog.Body>
             <AlertDialog.Footer>
               {!last && (
@@ -85,7 +91,7 @@ export function WelcomeGuide() {
                 </Button>
               )}
               {step > 0 && (
-                <Button variant="tertiary" onPress={() => go(step - 1)}>
+                <Button variant="tertiary" onPress={() => setStep(step - 1)}>
                   {t.back}
                 </Button>
               )}
@@ -93,7 +99,7 @@ export function WelcomeGuide() {
                 key={step}
                 autoFocus
                 variant="primary"
-                onPress={() => (last ? finish() : go(step + 1))}
+                onPress={() => (last ? finish() : setStep(step + 1))}
               >
                 {last ? t.finish : t.next}
               </Button>

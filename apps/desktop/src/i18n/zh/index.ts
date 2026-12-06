@@ -740,6 +740,7 @@ export const zh = {
     },
     leftOutList: (parts: readonly string[]) => parts.join("、"),
     steps: { helper: "同步进程", game: "原神启动", login: "进入提瓦特", live: "实时同步" },
+    allReady: "全部就绪",
     detail: {
       none: "—",
       running: "运行中",

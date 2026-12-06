@@ -2,12 +2,13 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Minus, Plus, RotateCcw } from "lucide-react"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useId, useMemo, useState } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
 import { Switch } from "@/components/Switch"
+import { TabFrame } from "@/components/TabFrame"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { lookup } from "@/domain/names"
@@ -32,6 +33,7 @@ import { CalcTargets, copiesFor, type Target } from "./CalcTargets"
 import { ChanceBar, StepChip } from "./calcParts"
 
 const t = text.wishes.calc
+const MODES = ["simple", "multi"] as const
 
 type Props = {
   pools: readonly PoolSummary[]
@@ -46,6 +48,7 @@ export function WishCalc({ pools, account, fate }: Props) {
   const [refund, setRefund] = useState(true)
   const [extra, setExtra] = useState(0)
   const [mode, setMode] = useState<"simple" | "multi">("simple")
+  const tabs = useId()
   const [strategy, setStrategy] = useState<Strategy>(0)
   const [targets, setTargets] = useState<Target[]>([])
   const character = pools.find(pool => pool.key === "character")
@@ -272,17 +275,36 @@ export function WishCalc({ pools, account, fate }: Props) {
         </Panel>
         <div className="flex min-w-0 flex-col gap-3">
           <Segmented
+            mode="tab"
+            idBase={tabs}
             label={t.modeLabel}
             value={mode}
-            options={(["simple", "multi"] as const).map(m => ({ value: m, label: t.modes[m] }))}
+            options={MODES.map(m => ({ value: m, label: t.modes[m] }))}
             onPick={setMode}
             className="grid grid-cols-2"
           />
-          {mode === "simple" ? (
-            <SimpleTable strategy={strategy} onStrategy={setStrategy} total={total} odds={odds} />
-          ) : (
-            <CalcTargets account={account} targets={targets} onTargets={setTargets} odds={odds} />
-          )}
+          <TabFrame
+            value={mode}
+            order={MODES}
+            idBase={tabs}
+            render={shown =>
+              shown === "simple" ? (
+                <SimpleTable
+                  strategy={strategy}
+                  onStrategy={setStrategy}
+                  total={total}
+                  odds={odds}
+                />
+              ) : (
+                <CalcTargets
+                  account={account}
+                  targets={targets}
+                  onTargets={setTargets}
+                  odds={odds}
+                />
+              )
+            }
+          />
         </div>
       </div>
       <p className="text-[11px] text-muted leading-[1.6]">{t.model}</p>

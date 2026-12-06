@@ -686,22 +686,8 @@ button#decorum-tb-close:hover {
   }
 }
 
-/*
- * The welcome guide's steps slide in from the side they come from
- * (--welcome-shift, set by WelcomeGuide), and its progress dot grows.
- */
+/* The welcome guide's progress dot grows (its steps switch as tab panels do). */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion="true"]) .welcome-step {
-    transition-property: opacity, transform;
-    transition-duration: 250ms;
-    transition-timing-function: var(--ease-out-soft);
-  }
-  @starting-style {
-    :root:not([data-reduce-motion="true"]) .welcome-step {
-      opacity: 0;
-      transform: translateX(var(--welcome-shift, 24px));
-    }
-  }
   :root:not([data-reduce-motion="true"]) .welcome-dot {
     transition-property: transform, background-color;
     transition-duration: 200ms;
@@ -709,7 +695,11 @@ button#decorum-tb-close:hover {
   }
 }
 
-/* Rows that appear inside a card (a list growing, a new snapshot) fade up, not again as it moves. */
+/*
+ * Rows that appear inside a card (a list growing, a new snapshot) fade up, not
+ * again as it moves, nor when what holds them comes in as a whole (a tab panel
+ * entering, a fold opening, a block taking another's place: data-arriving).
+ */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]) [data-rise] {
     transition-property: opacity, transform;
@@ -717,7 +707,8 @@ button#decorum-tb-close:hover {
     transition-timing-function: var(--ease-out-soft);
   }
   @starting-style {
-    :root:not([data-reduce-motion="true"]) [data-rise]:not([data-moved], [data-moved] *) {
+    :root:not([data-reduce-motion="true"])
+      [data-rise]:not([data-moved], [data-moved] *, [data-entering] *, [data-arriving] *) {
       opacity: 0;
       transform: translateY(6px);
     }

@@ -151,6 +151,66 @@
     --pop-from: 0.7;
   }
 
+  /*
+   * Tab panels (components/TabFrame.tsx), coming in from the side of
+   * --tab-dir. A frame or a fold sliding to a new height (lib/useHeightGlide.ts)
+   * clips what it holds, with room for the cards' shadows.
+   */
+  [data-tab-panel] {
+    --tab-dir: 1;
+  }
+  [data-tab-panel][data-back] {
+    --tab-dir: -1;
+  }
+  [data-gliding] {
+    overflow: clip;
+    overflow-clip-margin: 24px;
+  }
+
+  /*
+   * A fold (components/Fold.tsx): its rows go from 0fr to 1fr, and what it
+   * holds stays out of reach of the reader and Tab until it is open.
+   */
+  .mg-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+  }
+  .mg-fold[data-open] {
+    grid-template-rows: 1fr;
+  }
+  .mg-fold > .mg-fold__inner {
+    min-height: 0;
+    overflow: clip;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .mg-fold[data-open] > .mg-fold__inner {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /*
+   * A button whose text changes (lib/useFitWidth.ts): its content keeps its own
+   * width while the button slides to it, held to the end that stays.
+   */
+  .mg-fit {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: inherit;
+  }
+  [data-fitting] {
+    overflow: clip;
+    overflow-clip-margin: 1px;
+  }
+  [data-fitting][data-fit="start"] {
+    justify-content: flex-start;
+  }
+  [data-fitting][data-fit="end"] {
+    justify-content: flex-end;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-reduce-motion="true"]) {
       .mg-press::before {
@@ -254,6 +314,47 @@
           mg-fade-out var(--mg-spring-pop) forwards,
           mg-scale-out var(--mg-spring-pop) forwards;
       }
+
+      /* The parts of a tab panel, as TabFrame's PARTS: blur settles before the slide. */
+      :is(
+          [data-tab-panel][data-entering] > :not(:has(.glass)),
+          [data-tab-panel][data-entering] > :has(.glass) > :not(:has(.glass)),
+          [data-tab-panel][data-entering] > :has(.glass) .glass
+        ) {
+        --mg-b: 5px;
+        animation:
+          mg-panel-in 300ms var(--mg-ease-enter) backwards,
+          mg-blur-in 160ms var(--mg-ease-enter) backwards;
+      }
+      :is(
+          [data-tab-panel][data-leaving] > :not(:has(.glass)),
+          [data-tab-panel][data-leaving] > :has(.glass) > :not(:has(.glass)),
+          [data-tab-panel][data-leaving] > :has(.glass) .glass
+        ) {
+        pointer-events: none;
+        animation: mg-panel-out 150ms ease-out forwards;
+      }
+
+      .mg-fold {
+        transition: grid-template-rows 450ms var(--mg-ease-resize);
+      }
+      .mg-fold > .mg-fold__inner {
+        transition:
+          opacity 200ms var(--mg-ease-out),
+          visibility 0s 450ms;
+      }
+      .mg-fold[data-open] > .mg-fold__inner {
+        transition:
+          opacity 300ms var(--mg-ease-out) 100ms,
+          visibility 0s;
+      }
+      .mg-fold-arrow {
+        transition: rotate 350ms var(--mg-ease-soft);
+      }
+      /* Content that takes another's place in a block sliding to its height. */
+      .mg-appear {
+        animation: mg-fade-in 200ms var(--mg-ease-soft) backwards;
+      }
     }
   }
 }
@@ -301,5 +402,18 @@
     opacity: 0;
     translate: 0 -6px;
     filter: blur(4px);
+  }
+}
+@keyframes mg-panel-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--tab-dir) * 12px) 0;
+  }
+}
+@keyframes mg-panel-out {
+  to {
+    opacity: 0;
+    translate: calc(var(--tab-dir) * -12px) 0;
+    filter: blur(5px);
   }
 }

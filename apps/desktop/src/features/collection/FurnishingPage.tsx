@@ -8,6 +8,7 @@ import { Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
+import { TabFrame } from "@/components/TabFrame"
 import {
   COMPANION_PRIMOGEMS,
   COMPANION_TOTAL,
@@ -18,13 +19,15 @@ import {
 import { text } from "@/i18n"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
-import { type FurnishingListView, type SetFilter, useRealmListStore } from "@/stores/realmListStore"
+import { type SetFilter, useRealmListStore } from "@/stores/realmListStore"
 import { NeedList } from "./FurnishingNeed"
 import { CharacterList, SetList } from "./FurnishingSets"
 import { AccountNotices, BackLink } from "./parts"
 
 const t = text.furnishingPage
 const OUTDOOR = FURNISHING_SETS.filter(s => s.outdoor).length
+const VIEWS = ["sets", "characters", "furnishings"] as const
+const ID_BASE = "furnishing-view"
 
 /**
  * The gift sets: how many are learned and whole in the bag, and those the companions still give
@@ -59,10 +62,22 @@ export function FurnishingPage() {
       {account && !read && <Notice title={t.notRead} />}
       {view && !view.bag && <Notice title={t.noBag} />}
       {view && <Stats view={view} />}
-      {view && shown === "sets" && <SetList view={view} />}
-      {view && shown === "characters" && <CharacterList view={view} />}
-      {view && account && shown === "furnishings" && (
-        <NeedList view={view} materials={account.materials} />
+      {view && (
+        <TabFrame
+          value={shown}
+          order={VIEWS}
+          idBase={ID_BASE}
+          panelClassName="flex flex-col gap-4"
+          render={of =>
+            of === "sets" ? (
+              <SetList view={view} />
+            ) : of === "characters" ? (
+              <CharacterList view={view} />
+            ) : (
+              account && <NeedList view={view} materials={account.materials} />
+            )
+          }
+        />
       )}
     </div>
   )
@@ -73,11 +88,7 @@ function Toolbar() {
   const sets = useRealmListStore(s => s.sets)
   const query = useRealmListStore(s => s.query)
   const { setView, setSets, setQuery } = useRealmListStore.getState()
-  const options: { value: FurnishingListView; label: string }[] = [
-    { value: "sets", label: t.views.sets },
-    { value: "characters", label: t.views.characters },
-    { value: "furnishings", label: t.views.furnishings },
-  ]
+  const options = VIEWS.map(value => ({ value, label: t.views[value] }))
   const filters: { value: SetFilter; label: string }[] = [
     { value: "all", label: t.setFilters.all },
     { value: "notLearned", label: t.setFilters.notLearned },
@@ -88,7 +99,14 @@ function Toolbar() {
       {shown === "sets" && (
         <Segmented label={t.setFilterLabel} value={sets} options={filters} onPick={setSets} />
       )}
-      <Segmented label={t.viewLabel} value={shown} options={options} onPick={setView} />
+      <Segmented
+        mode="tab"
+        idBase={ID_BASE}
+        label={t.viewLabel}
+        value={shown}
+        options={options}
+        onPick={setView}
+      />
       <SearchBox value={query} label={t.search} onChange={setQuery} className="w-[170px]" />
     </div>
   )

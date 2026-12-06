@@ -3,6 +3,7 @@
 
 import { ChevronDown } from "lucide-react"
 import { DoneBadge } from "@/components/DoneBadge"
+import { Fold } from "@/components/Fold"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
 import { iconTone } from "@/components/RarityChip"
@@ -76,6 +77,7 @@ export function SetList({ view }: { view: FurnishingView }) {
             <button
               type="button"
               aria-expanded={opened}
+              aria-controls={`set-${row.info.id}`}
               onClick={() => setOpen(opened ? null : row.info.id)}
               className="grid w-full cursor-pointer grid-cols-[44px_minmax(140px,1fr)_200px_300px_72px_16px] items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-surface-secondary motion-reduce:transition-none"
             >
@@ -102,13 +104,12 @@ export function SetList({ view }: { view: FurnishingView }) {
               <ChevronDown
                 size={16}
                 aria-hidden
-                className={cn(
-                  "text-muted transition-transform motion-reduce:transition-none",
-                  opened && "rotate-180",
-                )}
+                className={cn("mg-fold-arrow text-muted", opened && "rotate-180")}
               />
             </button>
-            {opened && <SetDetail row={row} bag={view.bag} />}
+            <Fold open={opened} id={`set-${row.info.id}`}>
+              <SetDetail row={row} bag={view.bag} />
+            </Fold>
           </div>
         )
       })}

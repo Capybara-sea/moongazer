@@ -67,8 +67,9 @@ export function MessageCenter() {
             aria-hidden
             strokeWidth={1.75}
             className={cn(
-              "size-[15px] origin-[50%_3px]",
-              rings > 0 && "animate-[bell-ring_0.8s_ease-in-out] motion-reduce:animate-none",
+              "size-[15px] origin-[50%_8%]",
+              rings > 0 &&
+                "animate-[bell-ring_700ms_var(--mg-ease-soft)] motion-reduce:animate-none",
             )}
           />
           {unseen && (

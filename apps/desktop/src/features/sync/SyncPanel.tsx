@@ -3,6 +3,7 @@
 
 import { Button } from "@heroui/react"
 import { Check, ChevronRight, TriangleAlert, X } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { LabeledList } from "@/components/Delta"
 import { ProfileAvatar } from "@/components/ProfileAvatar"
 import { StatusDot, TONE_SOFT } from "@/components/StatusDot"
@@ -13,12 +14,15 @@ import type { CaptureStatus } from "@/lib/backend/sync"
 import { cn } from "@/lib/cn"
 import { formatTime } from "@/lib/format"
 import { navigate } from "@/lib/route"
+import { useFitWidth } from "@/lib/useFitWidth"
+import { useHeightGlide } from "@/lib/useHeightGlide"
 import { useAccountStore } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import {
   type Action,
   actionsOf,
+  allReady,
   connectionOf,
   PHASE_TONE,
   problemNote,
@@ -31,6 +35,8 @@ import {
 const t = text.sync
 /** Rows of changes shown before "N more". */
 const SHOWN_ROWS = 8
+/** The fade of a block taking another's place (controls.css .mg-appear). */
+const APPEAR_MS = 200
 
 const close = () => useCaptureStore.getState().setPanelOpen(false)
 
@@ -63,11 +69,7 @@ export function SyncPanel({ now }: { now: number }) {
       <p key={summaryText(status)} data-rise className="text-[13px] text-muted">
         {summaryText(status)}
       </p>
-      <ol className="flex flex-col">
-        {stepsOf(status).map(step => (
-          <StepRow key={step.name} step={step} />
-        ))}
-      </ol>
+      <Steps status={status} />
       {note && (
         <div
           role="note"
@@ -156,9 +158,59 @@ const DETAIL: Record<StepLook, string> = {
   err: "text-(--err)",
 }
 
-function StepRow({ step }: { step: Step }) {
+/**
+ * The four steps, folded into one row once all are done. The block slides to
+ * the new height and the new rows fade in; only its height moves, as the
+ * panel is glass (RULES 5).
+ */
+function Steps({ status }: { status: CaptureStatus }) {
+  const ready = allReady(status)
+  const frame = useRef<HTMLDivElement>(null)
+  useHeightGlide(frame, ready === null)
+  // Faded in on a fold or unfold only, not as the panel opens; meanwhile its rows don't rise (index.css).
+  const four = ready === null
+  const [was, setWas] = useState(four)
+  const [changed, setChanged] = useState(false)
+  const [arriving, setArriving] = useState(false)
+  if (four !== was) {
+    setWas(four)
+    setChanged(true)
+    setArriving(true)
+  }
+  useEffect(() => {
+    if (!arriving) return
+    const timer = setTimeout(() => setArriving(false), APPEAR_MS)
+    return () => clearTimeout(timer)
+  }, [arriving])
   return (
-    <li className="flex min-h-[42px] items-center gap-3 border-(--separator) border-t">
+    <div ref={frame}>
+      {ready === null ? (
+        <ol
+          key="four"
+          data-arriving={arriving || undefined}
+          className={cn("flex flex-col", changed && "mg-appear")}
+        >
+          {stepsOf(status).map(step => (
+            <StepRow key={step.name} step={step} />
+          ))}
+        </ol>
+      ) : (
+        <div
+          key="one"
+          role="status"
+          data-arriving={arriving || undefined}
+          className={cn(changed && "mg-appear")}
+        >
+          <StepRow step={{ name: t.allReady, look: "done", detail: ready }} as="div" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StepRow({ step, as: Row = "li" }: { step: Step; as?: "li" | "div" }) {
+  return (
+    <Row className="flex min-h-[42px] items-center gap-3 border-(--separator) border-t">
       <span
         aria-hidden
         className={cn(
@@ -178,7 +230,7 @@ function StepRow({ step }: { step: Step }) {
       >
         {step.detail}
       </span>
-    </li>
+    </Row>
   )
 }
 
@@ -257,6 +309,7 @@ function PanelLink({ label, to }: { label: string; to: () => void }) {
 function Actions({ status }: { status: CaptureStatus }) {
   const busy = useCaptureStore(s => s.busy)
   const { primary, secondary, note } = actionsOf(status)
+  const fit = useFitWidth()
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
@@ -265,7 +318,9 @@ function Actions({ status }: { status: CaptureStatus }) {
           onPress={() => act(primary)}
           className="px-3.5 font-medium text-[13px]"
         >
-          {LABEL[primary]}
+          <span ref={fit} className="mg-fit">
+            {LABEL[primary]}
+          </span>
         </Button>
         {secondary.map(action => (
           <Button

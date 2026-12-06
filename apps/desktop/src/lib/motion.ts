@@ -38,3 +38,15 @@ export function revealFrom(
   style.setProperty("--reveal-r", `${r}px`)
   document.startViewTransition({ update, types: ["reveal"] })
 }
+
+/**
+ * A curve or spring of index.css (`--mg-ease-…`, `--mg-spring-…`) as an
+ * animation's timing: a spring carries its own duration, a curve takes
+ * `duration`.
+ */
+export function timingOf(name: string, duration = 0) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  const spring = /^(\d+)ms\s+([\s\S]+)$/.exec(value)
+  if (spring?.[1] && spring[2]) return { duration: Number(spring[1]), easing: spring[2] }
+  return { duration, easing: value || "ease-out" }
+}

@@ -2,11 +2,13 @@
 // Copyright (c) 2026 DGP-Studio (https://github.com/DGP-Studio)
 
 import { AlertDialog, Button } from "@heroui/react"
-import { History } from "lucide-react"
-import { useEffect, useState } from "react"
+import { ChevronRight, History } from "lucide-react"
+import { useEffect, useId, useState } from "react"
+import { Fold } from "@/components/Fold"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Pager } from "@/components/Pager"
 import { Segmented } from "@/components/Segmented"
+import { TabFrame } from "@/components/TabFrame"
 import { serverDay } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { itemOf } from "@/domain/wishes"
@@ -18,6 +20,7 @@ import {
   getChallengeHistoryUids,
 } from "@/lib/backend/hutao"
 import { isRecord } from "@/lib/backend/shared"
+import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { useUidLabel } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
@@ -42,7 +45,7 @@ export function ChallengeHistory({ uid }: { uid: number | null }) {
               <AlertDialog.Header>
                 <AlertDialog.Heading>{t.challengeHistory}</AlertDialog.Heading>
               </AlertDialog.Header>
-              <AlertDialog.Body className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto px-1 text-[13px]">
+              <AlertDialog.Body className="flex max-h-[65vh] flex-col gap-3 overflow-x-clip overflow-y-auto px-1 text-[13px]">
                 {open && <HistoryContents key={uid ?? "none"} currentUid={uid} />}
               </AlertDialog.Body>
               <AlertDialog.Footer>
@@ -64,6 +67,7 @@ function HistoryContents({ currentUid }: { currentUid: number | null }) {
   const [accountError, setAccountError] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
   const [kind, setKind] = useState<ChallengeKind>("abyss")
+  const tabs = useId()
   useEffect(() => {
     let active = true
     void getChallengeHistoryUids().then(
@@ -84,7 +88,14 @@ function HistoryContents({ currentUid }: { currentUid: number | null }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented label={t.challengeHistory} options={MODES} value={kind} onPick={setKind} />
+        <Segmented
+          mode="tab"
+          idBase={tabs}
+          label={t.challengeHistory}
+          options={MODES}
+          value={kind}
+          onPick={setKind}
+        />
         {uid !== null && candidates.length > 1 && (
           <LabeledSelect
             label="UID"
@@ -94,7 +105,15 @@ function HistoryContents({ currentUid }: { currentUid: number | null }) {
           />
         )}
       </div>
-      {uid !== null && <SeasonList key={`${uid}:${kind}`} uid={uid} kind={kind} />}
+      {uid !== null && (
+        <TabFrame
+          value={kind}
+          order={CHALLENGE_KINDS}
+          idBase={tabs}
+          panelClassName="flex flex-col gap-3"
+          render={shown => <SeasonList key={`${uid}:${shown}`} uid={uid} kind={shown} />}
+        />
+      )}
       {uid === null && !accountError && (
         <p role="status">{accounts === null ? t.loading : t.noChallenges}</p>
       )}
@@ -150,15 +169,27 @@ function SeasonList({ uid, kind }: { uid: number; kind: ChallengeKind }) {
 }
 
 function SeasonCard({ entry, kind }: { entry: Season; kind: ChallengeKind }) {
-  const [expanded, setExpanded] = useState(false)
+  const [open, setOpen] = useState(false)
+  const id = useId()
   return (
-    <details
-      className="rounded-[9px] border border-border px-3 py-2"
-      onToggle={event => setExpanded(event.currentTarget.open)}
-    >
-      <summary className="cursor-pointer font-medium">{title(entry, kind)}</summary>
-      {expanded && <Fields value={entry} />}
-    </details>
+    <div className="rounded-[9px] border border-border">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-3 py-2 text-left font-medium transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none"
+      >
+        <ChevronRight
+          aria-hidden
+          className={cn("mg-fold-arrow size-3.5 flex-none text-muted", open && "rotate-90")}
+        />
+        {title(entry, kind)}
+      </button>
+      <Fold open={open} id={id} className="px-3 pb-2">
+        <Fields value={entry} />
+      </Fold>
+    </div>
   )
 }
 

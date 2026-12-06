@@ -777,6 +777,7 @@ export const en: Text = {
     },
     leftOutList: (parts: readonly string[]) => parts.join(", "),
     steps: { helper: "Sync helper", game: "Game launch", login: "Enter Teyvat", live: "Live sync" },
+    allReady: "All set",
     detail: {
       none: "—",
       running: "Running",

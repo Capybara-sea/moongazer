@@ -4,6 +4,7 @@
 import { AlertDialog, Button } from "@heroui/react"
 import { type ReactNode, useEffect, useState } from "react"
 import { text } from "@/i18n"
+import { useFitWidth } from "@/lib/useFitWidth"
 
 /** How long the delete button stays disabled, against a hasty click. */
 const DELETE_DELAY_S = 3
@@ -21,6 +22,7 @@ export function ConfirmDelete({ open, title, children, onAnswer }: Props) {
   const [left, setLeft] = useState(DELETE_DELAY_S)
   // Set back during render, so a dialog opened again never shows the button enabled.
   const [wasOpen, setWasOpen] = useState(open)
+  const fit = useFitWidth()
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) setLeft(DELETE_DELAY_S)
@@ -50,13 +52,17 @@ export function ConfirmDelete({ open, title, children, onAnswer }: Props) {
               <Button variant="tertiary" onPress={() => onAnswer(false)}>
                 {text.confirmDelete.cancel}
               </Button>
+              {/* The countdown is at its end, so the button narrows from there. */}
               <Button
+                data-fit="start"
                 variant="danger"
                 isDisabled={left > 0}
                 onPress={() => onAnswer(true)}
                 className="tabular"
               >
-                {left > 0 ? text.confirmDelete.deleteIn(left) : text.confirmDelete.delete}
+                <span ref={fit} className="mg-fit">
+                  {left > 0 ? text.confirmDelete.deleteIn(left) : text.confirmDelete.delete}
+                </span>
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

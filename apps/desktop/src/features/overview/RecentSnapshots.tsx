@@ -4,6 +4,7 @@
 import { ChevronRight } from "lucide-react"
 import { useEffect, useId, useMemo, useState } from "react"
 import { LabeledList } from "@/components/Delta"
+import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
 import { Tip } from "@/components/Tip"
 import { type ChangeRow, changeRows } from "@/domain/changes"
@@ -142,10 +143,7 @@ function SessionRow({ item, now }: { item: SessionItem; now: number }) {
           <span className="flex min-w-0 items-center gap-1.5">
             <ChevronRight
               aria-hidden
-              className={cn(
-                "size-3.5 flex-none text-muted transition-transform duration-150 ease-out motion-reduce:transition-none",
-                open && "rotate-90",
-              )}
+              className={cn("mg-fold-arrow size-3.5 flex-none text-muted", open && "rotate-90")}
             />
             <Tip className="font-semibold text-[13px]" content={formatDateTime(oldest.takenAt)}>
               {formatWhen(oldest.takenAt, now)}
@@ -170,7 +168,9 @@ function SessionRow({ item, now }: { item: SessionItem; now: number }) {
         </span>
       </button>
       {/* The newest row's id moves with each batch, so an open timeline reads again. */}
-      {open && <Timeline id={id} session={item.session} version={newest.id} />}
+      <Fold open={open}>
+        <Timeline id={id} session={item.session} version={newest.id} />
+      </Fold>
     </div>
   )
 }

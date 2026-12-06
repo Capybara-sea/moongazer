@@ -208,6 +208,12 @@ export function stepsOf(status: CaptureStatus): Step[] {
   return [step(t.steps.helper, ...helper), game, login, live]
 }
 
+/** With all four steps done, what the one row they fold into says after "all set"; else null. */
+export function allReady(status: CaptureStatus): string | null {
+  if (!status.server || !stepsOf(status).every(step => step.look === "done")) return null
+  return `${t.servers[status.server]} · ${t.detail.syncing}`
+}
+
 export type Action = "start" | "stop" | "restart" | "saveNow" | "openLog"
 
 /** The panel's buttons, and the note under them. */

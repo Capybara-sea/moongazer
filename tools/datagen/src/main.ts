@@ -77,6 +77,7 @@ const PLANNER_MINIMUM: Partial<Record<keyof Planner, number>> = {
   combine: 100,
   combineMora: 100,
   openDays: 100,
+  regions: 150,
 }
 const OVERVIEW_MINIMUM: Record<keyof Overview, number> = {
   profilePictures: 150,

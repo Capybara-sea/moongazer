@@ -40,6 +40,7 @@ type Table = {
   combine: Record<string, string>
   combineMora: Record<string, number>
   openDays: Record<string, number>
+  regions: Record<string, number>
 }
 
 const table: Table = data
@@ -372,6 +373,11 @@ export function covers(lines: readonly Line[], cost: Need) {
 /** The day group a domain material drops in: see `openOn`. */
 export function openGroup(key: string): number | undefined {
   return table.openDays[key]
+}
+
+/** The city a domain material or local specialty comes from, by its id in overview.json. */
+export function regionOf(key: string): number | undefined {
+  return table.regions[key]
 }
 
 /** A game day as the domains see it: `weekday` 0 Monday; till when every one is open, if it is. */

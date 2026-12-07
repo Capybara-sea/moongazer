@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Home: the event calendar is now "Current events", the wishes and events of the official in-game
   notices on a timeline; click one for its notice. Events are tied to the to-do, which also lists
   those only the notices show.
+- Planner: in a custom character's or weapon's material lists, local specialties and talent books
+  are grouped by region, and hovering an option shows a larger icon and its name.
 
 ### Fixed
 

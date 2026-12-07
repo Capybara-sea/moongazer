@@ -9,7 +9,9 @@ import { familyOptions, SLOTS } from "@/domain/customCharacter"
 import { CUSTOM_WEAPON_RARITIES, WEAPON_SLOTS, weaponFamilyOptions } from "@/domain/customWeapon"
 import { isWeaponType, WEAPON_TYPES } from "@/domain/elements"
 import { materialData } from "@/domain/names"
+import { CITIES } from "@/domain/overviewData"
 import type { CustomGoal, CustomWeaponGoal, Goal } from "@/domain/plan"
+import { regionOf } from "@/domain/planner"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { Choice } from "./Choice"
@@ -25,11 +27,21 @@ type SlotPick = {
   placeholder?: string
 }
 
-/** A pick with its material's icon, as LabeledSelect lays icons out. */
+/** A pick with its material's icon, as LabeledSelect lays icons out, and a larger one on hover. */
 function withIcon({ value, label, icon, rarity, placeholder }: SlotPick) {
   return {
     value,
     label,
+    tip: icon && (
+      <span className="flex items-center gap-3">
+        <GameIcon
+          icon={icon}
+          label={label}
+          className={cn("size-16 flex-none rounded-[12px] text-[15px]", iconTone(rarity))}
+        />
+        <span className="font-semibold">{label}</span>
+      </span>
+    ),
     icon: (
       <span aria-hidden className="contents">
         <GameIcon
@@ -48,15 +60,25 @@ const WEAPON_TYPE_OPTIONS = [
   ...WEAPON_TYPES.map(type => ({ value: type, label: text.game.weaponTypes[type] })),
 ]
 
-/** A slot's picks: not known yet, then each family by its top tier, in the game's order. */
+/**
+ * A slot's picks: not known yet, then each family by its top tier, in the game's order; under
+ * their regions, region by region, for slots whose every family has one.
+ */
 function slotOptions(families: readonly string[][]) {
   const known = families.flatMap(family => {
     const top = family.at(-1)
     if (top === undefined) return []
     const { name, icon, rarity } = materialData(top)
-    return [withIcon({ value: top, label: name, icon, rarity })]
+    return [{ ...withIcon({ value: top, label: name, icon, rarity }), region: regionOf(top) }]
   })
-  return [withIcon({ value: "", label: t.unknown, placeholder: "?" }), ...known]
+  const unknown = withIcon({ value: "", label: t.unknown, placeholder: "?" })
+  if (known.some(pick => pick.region === undefined)) return [unknown, ...known]
+  const order = (region?: number) => CITIES.findIndex(city => city.id === region)
+  const byRegion = known
+    .map((pick, at) => ({ pick, at }))
+    .sort((a, b) => order(a.pick.region) - order(b.pick.region) || a.at - b.at)
+    .map(({ pick }) => ({ ...pick, group: CITIES.find(city => city.id === pick.region)?.name }))
+  return [unknown, ...byRegion]
 }
 
 /** `slots` with `slot` set to the family of `top`, or not known when `top` is empty. */
@@ -179,6 +201,7 @@ export function CustomFields({ goal, update }: Props) {
             label={t.weaponType}
             value={goal.type ?? ""}
             options={WEAPON_TYPE_OPTIONS}
+            fitList
             onChange={value =>
               update(g =>
                 g.kind === "customWeapon"
@@ -198,6 +221,7 @@ export function CustomFields({ goal, update }: Props) {
             value={slot.value}
             options={slotOptions(slot.families)}
             onChange={top => setSlot(slot.id, top)}
+            fitList
             className="min-w-0"
           />
         ))}

@@ -4,6 +4,7 @@
 import type { ReactNode } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { familyOptions, isUnknown, unknownSlot } from "@/domain/customCharacter"
 import { weaponFamilyOptions } from "@/domain/customWeapon"
@@ -131,11 +132,7 @@ export function GoalCard({ card, flash, totals, day, drag, onEdit, onReplace }: 
             state={targetState(compareStages(from.stage, toStage))}
           />
           {isWeaponGoal(goal) && goal.expBoost && (
-            <Tip
-              data-rise
-              content={t.expBoostTip}
-              className="flex-none self-center rounded-[6px] bg-default/60 px-1.5 text-[11px] text-muted leading-[18px]"
-            >
+            <Tip data-rise content={t.expBoostTip} className={cn(tagClass(), "self-center")}>
               {t.expBoostTag}
             </Tip>
           )}

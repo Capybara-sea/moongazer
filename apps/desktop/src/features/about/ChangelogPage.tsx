@@ -3,6 +3,7 @@
 
 import { useLayoutEffect, useRef } from "react"
 import { Panel } from "@/components/Panel"
+import { Tag } from "@/components/Tag"
 import { text } from "@/i18n"
 import { useUpdateStore } from "@/stores/updateStore"
 import { APP_CHANGELOG, type ChangelogSection } from "./changelog"
@@ -26,11 +27,7 @@ export function ChangelogPage() {
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             <h2 className="tabular font-semibold text-[15px]">{entry.version}</h2>
             <span className="tabular text-[12px] text-muted">{entry.date}</span>
-            {entry.version === current && (
-              <span className="rounded-full bg-(--accent-soft) px-2 py-px font-medium text-(--accent-text) text-[11px]">
-                {t.current}
-              </span>
-            )}
+            {entry.version === current && <Tag tone="accent">{t.current}</Tag>}
           </div>
           <ChangelogSections sections={entry.sections} />
         </Panel>

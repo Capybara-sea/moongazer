@@ -4,6 +4,7 @@
 import { RefreshCw, RefreshCwOff } from "lucide-react"
 import { useId } from "react"
 import { TickMark } from "@/components/CheckboxField"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { TaskRow } from "@/domain/tasks"
 import { rowCountdown, rowName } from "@/domain/tasks"
@@ -14,7 +15,6 @@ import { formatCountdown, rowDetail } from "./taskText"
 
 const t = text.tasks
 
-const CHIP = "flex-none rounded-[6px] bg-default/60 px-1.5 text-[11px] text-muted leading-[18px]"
 const FADE = "transition-opacity duration-200 ease-(--ease-out-soft) motion-reduce:transition-none"
 
 type Props = {
@@ -53,9 +53,7 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging }: Prop
             <Tip content={rowTip(row)} className="break-words">
               {name}
             </Tip>
-            {row.kind === "event" && row.tag && (
-              <span className={CHIP}>{t.eventTags[row.tag]}</span>
-            )}
+            {row.kind === "event" && row.tag && <Tag>{t.eventTags[row.tag]}</Tag>}
           </span>
           {detail && (
             <span className="break-words text-[11.5px] text-muted leading-[1.35]">{detail}</span>

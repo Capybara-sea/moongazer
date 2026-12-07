@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Search boxes share one width across pages; fields show an accent border with a thin ring while focused, and a red border when what they hold is wrong.
 - The minimum WebView2 runtime is now 113 instead of 111; older versions get an update prompt at startup.
-- Buttons are now rounded rectangles, and a press gently shrinks the fill while the text stays still; focus rings and secondary button text are easier to see in dark mode.
+- Buttons and small tags (such as "Lost") are now uniform rounded rectangles, and a press gently shrinks the fill while the text stays still; focus rings and secondary button text are easier to see in dark mode.
 - Switches, checkboxes, segmented choices and view toggles move: knobs and selections slide into place and ticks are drawn; filter chips and page buttons press in gently.
 - In the Chinese interface, cooking types are shortened (dropping the word for "dish").
 - Popovers, menus, select lists and tooltips now grow and fade from where they open; menu rows come in one after another, the hover highlight slides along, and a select's new value rises into place.
@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notices at the bottom right spring up from below and shrink and fade where they are when closed; they sit in a column and slide up to make room for a new one. Success notices (such as a copied wish link or a finished wish read) are green, and errors are red and stay until closed.
 - Switching tabs slides the old content out and the new in from the other side, with the frame easing to its new height; the welcome guide's steps do the same. Folds (FAQ, licenses, past challenges, furnishing sets, recent snapshots) open and close smoothly, buttons whose text changes ease to their new width, and the sync panel's four steps fold into one "All set" row once all are done.
 - Notice bars are colored and iconed by kind (note, done, warning, error), warnings with an amber edge; the collection pages show a dashed box when nothing was read, and weapons and artifacts with only "Unequipped only" ticked and none left say all are equipped. Furnishing sets show all by default, and "Not obtained" is now "Blueprint not learned".
-- The achievements tick is now "Hidden achievements": unfinished hidden ones show only when ticked, and it starts unticked (they used to show); a search still finds them. The state and inventory chips no longer carry counts; a "Showing N / total" count sits at the right instead, and cooking, spincrystals and furnishing sets get one too.
+- The achievements tick is now "Hidden achievements": unfinished hidden ones show only when ticked, and it starts unticked (they used to show); a search still finds them. The state, inventory, cooking type and spincrystal area chips no longer carry counts; a "Showing N / total" count sits at the right instead, and cooking, spincrystals and furnishing sets get one too.
 - Challenge history drops the account picker and follows the current account at the bottom left (accounts only imported from Snap Hutao, with no snapshot, no longer show past seasons); "Only banners wished on" under past banners is a checkbox, and the filters of past banners, banner history and the full records stay as they were when you come back.
 
 ### Fixed

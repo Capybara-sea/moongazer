@@ -5,6 +5,7 @@ import { Button, Popover } from "@heroui/react"
 import { GripVertical, Trash2 } from "lucide-react"
 import { GameIcon } from "@/components/GameIcon"
 import { Switch } from "@/components/Switch"
+import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { characterData, lookup } from "@/domain/names"
 import { type Card, goalName, type Plan } from "@/domain/plan"
@@ -73,7 +74,7 @@ export function GoalHeader({ card, drag, onReplace }: Props) {
         {tag && (
           <Tip
             content={standing === "otherElement" ? t.otherElementTip : undefined}
-            className="flex-none rounded-[6px] bg-default/60 px-1.5 text-[11px] text-muted leading-[18px]"
+            className={tagClass()}
           >
             {tag}
           </Tip>

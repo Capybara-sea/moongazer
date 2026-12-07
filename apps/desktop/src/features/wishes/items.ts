@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import type { TagStyle } from "@/components/Tag"
 import type { Account } from "@/domain/account"
 import { lookup } from "@/domain/names"
 import { itemOf, type Luck, type PoolKey, type PoolSummary, type Tag } from "@/domain/wishes"
@@ -14,12 +15,12 @@ export function itemView(itemId: number, fallback = "") {
   return { name, icon, kind: item.kind }
 }
 
-/** The tags' colors: won green, guaranteed blue, lost plain, radiance gold. */
-export const TAG_TONES: Record<Tag, string> = {
-  won: "bg-[color-mix(in_srgb,var(--ok)_18%,transparent)] text-(--ok)",
-  guaranteed: "bg-(--accent-soft) text-(--accent-text)",
-  lost: "text-muted shadow-[inset_0_0_0_1px_var(--border)]",
-  radiance: "bg-(--gold-bg) text-(--gold-fg)",
+/** The tags' colors: won green, guaranteed blue, lost outlined, radiance gold. */
+export const TAG_TONES: Record<Tag, TagStyle> = {
+  won: { tone: "ok" },
+  guaranteed: { tone: "accent" },
+  lost: { outline: true },
+  radiance: { tone: "gold" },
 }
 
 /** A pity number's backing by luck, low in saturation. */

@@ -103,31 +103,15 @@ function Areas({ view }: { view: SpincrystalView }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <fieldset aria-label={t.areas} className="flex flex-wrap gap-1.5">
-        {chips.map(chip => {
-          const rows = view.rows.filter(r => chip.id === null || r.info.area === chip.id)
-          const done = rows.filter(r => r.status !== "none").length
-          return (
-            <FilterChip
-              key={chip.id ?? "all"}
-              pressed={area === chip.id}
-              onPress={() => setArea(chip.id)}
-            >
-              {chip.name}
-              <span
-                className={cn(
-                  "font-normal text-[12px] tabular",
-                  area === chip.id
-                    ? "text-accent-foreground/92"
-                    : done === rows.length
-                      ? "text-(--ok)"
-                      : "text-muted",
-                )}
-              >
-                {formatNumber(done)}/{formatNumber(rows.length)}
-              </span>
-            </FilterChip>
-          )
-        })}
+        {chips.map(chip => (
+          <FilterChip
+            key={chip.id ?? "all"}
+            pressed={area === chip.id}
+            onPress={() => setArea(chip.id)}
+          >
+            {chip.name}
+          </FilterChip>
+        ))}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <Segmented

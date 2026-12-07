@@ -13,6 +13,7 @@ import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
 import { ShownCount } from "@/components/ShownCount"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import {
   type CookingView,
@@ -117,27 +118,11 @@ function Toolbar({ view }: { view: CookingView }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <fieldset aria-label={t.typesLabel} className="flex flex-wrap gap-1.5">
-        {chips.map(chip => {
-          const rows = view.rows.filter(r => chip === null || r.info.type === chip)
-          const done = rows.filter(r => r.status !== "unlearned").length
-          return (
-            <FilterChip key={chip ?? "all"} pressed={type === chip} onPress={() => setType(chip)}>
-              {chip === null ? t.allTypes : t.types[chip]}
-              <span
-                className={cn(
-                  "font-normal text-[12px] tabular",
-                  type === chip
-                    ? "text-accent-foreground/92"
-                    : done === rows.length
-                      ? "text-(--ok)"
-                      : "text-muted",
-                )}
-              >
-                {formatNumber(done)}/{formatNumber(rows.length)}
-              </span>
-            </FilterChip>
-          )
-        })}
+        {chips.map(chip => (
+          <FilterChip key={chip ?? "all"} pressed={type === chip} onPress={() => setType(chip)}>
+            {chip === null ? t.allTypes : t.types[chip]}
+          </FilterChip>
+        ))}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <Segmented
@@ -305,9 +290,7 @@ function SpecialRow({ row, special }: SpecialProps) {
           <span className={cn("font-medium", row.specialHad === false && "text-muted")}>
             {dish.name}
           </span>
-          <span className="flex-none rounded-[6px] border border-border px-1.5 py-px text-[11px] text-muted">
-            {t.special}
-          </span>
+          <Tag>{t.special}</Tag>
         </span>
       </td>
       <td className="whitespace-nowrap px-2.5 py-1.5">{t.types[row.info.type]}</td>

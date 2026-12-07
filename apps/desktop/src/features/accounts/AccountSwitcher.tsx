@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react"
 import { ConfirmDelete } from "@/components/ConfirmDelete"
 import { ProfileAvatar } from "@/components/ProfileAvatar"
 import type { Tone } from "@/components/StatusDot"
+import { Tag } from "@/components/Tag"
 import { Tip, useTip } from "@/components/Tip"
 import { type AccountGroup, liveUid, timeLabel } from "@/domain/accounts"
 import { text } from "@/i18n"
@@ -152,11 +153,7 @@ export function AccountList({ onDelete }: { onDelete: (account: AccountGroup) =>
                     <Tip content={name} className={cn("truncate", current && "font-semibold")}>
                       {name}
                     </Tip>
-                    {syncing && (
-                      <span className="flex-none rounded-full bg-[color-mix(in_srgb,var(--ok)_20%,transparent)] px-1.5 text-(--ok) text-[10px] leading-4">
-                        {t.syncing}
-                      </span>
-                    )}
+                    {syncing && <Tag tone="ok">{t.syncing}</Tag>}
                   </span>
                   <span className="truncate text-[11px] text-muted tabular">
                     {t.meta(

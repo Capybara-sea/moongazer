@@ -7,6 +7,7 @@ import { useMemo, useState } from "react"
 import { DoneBadge } from "@/components/DoneBadge"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
+import { Tag } from "@/components/Tag"
 import { Tip, useTip } from "@/components/Tip"
 import {
   ANECDOTE_AREAS,
@@ -351,45 +352,25 @@ function Source() {
   )
 }
 
-const TAG = "rounded-full border px-[7px] text-[11px] leading-[18px]"
-
 function Tags({ row }: { row: AnecdoteRow }) {
   const { daily, lauma } = ANECDOTE_RULES
   const { info } = row
   const isDaily = info.id === daily.id
   return (
     <>
-      <span className={cn(TAG, "border-border text-muted")}>
-        {AREA_NAMES.get(info.area) ?? info.area}
-      </span>
-      {info.hidden && (
-        <span className={cn(TAG, "border-(--purple-fg) text-(--purple-fg)")}>{t.hidden}</span>
-      )}
+      <Tag>{AREA_NAMES.get(info.area) ?? info.area}</Tag>
+      {info.hidden && <Tag tone="purple">{t.hidden}</Tag>}
       {(isDaily || row.seals !== undefined) && (
-        <span className={cn(TAG, "border-transparent bg-(--gold-bg) text-(--gold-fg) tabular")}>
+        <Tag tone="gold" className="tabular">
           {isDaily ? t.daily : t.sealsTag(row.seals ?? 0)}
-        </span>
+        </Tag>
       )}
-      {isDaily && (row.days ?? 0) > 0 && (
-        <span className={cn(TAG, "border-transparent bg-(--accent-soft) text-(--accent-text)")}>
-          {t.dailyDone(row.days ?? 0)}
-        </span>
-      )}
-      {info.id === daily.last && (
-        <span className={cn(TAG, "border-border text-muted")}>
-          {t.pairTotal(anecdoteName(daily.id), daily.total)}
-        </span>
-      )}
+      {isDaily && (row.days ?? 0) > 0 && <Tag tone="accent">{t.dailyDone(row.days ?? 0)}</Tag>}
+      {info.id === daily.last && <Tag>{t.pairTotal(anecdoteName(daily.id), daily.total)}</Tag>}
       {info.id === lauma.choice && row.days !== undefined && (
-        <span className={cn(TAG, "border-transparent bg-(--accent-soft) text-(--accent-text)")}>
-          {t.repeatDays(lauma.days, row.days)}
-        </span>
+        <Tag tone="accent">{t.repeatDays(lauma.days, row.days)}</Tag>
       )}
-      {row.status === "absent" && (
-        <span className={cn(TAG, "border-transparent bg-(--warn)/15 text-(--warn)")}>
-          {t.needsLauma}
-        </span>
-      )}
+      {row.status === "absent" && <Tag tone="warn">{t.needsLauma}</Tag>}
     </>
   )
 }

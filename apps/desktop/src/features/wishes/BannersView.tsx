@@ -7,6 +7,7 @@ import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { serverMonthDay } from "@/domain/gameTime"
 import { type BannerPulls, bannerPulls, poolOf, type WishRecord } from "@/domain/wishes"
@@ -153,18 +154,9 @@ function BannerCard({ pulls: b }: { pulls: BannerPulls }) {
     >
       <div className="flex items-center gap-2">
         <span className="text-[12px] text-muted">{pool ? text.wishes.pools[pool] : ""}</span>
-        <span
-          className={cn(
-            "ml-auto rounded-full px-2 text-[11px] leading-5",
-            result === "got"
-              ? "bg-[color-mix(in_srgb,var(--ok)_18%,transparent)] text-(--ok)"
-              : result === "missed"
-                ? "text-muted shadow-[inset_0_0_0_1px_var(--border)]"
-                : "text-muted",
-          )}
-        >
+        <Tag tone="ok" outline={result === "missed"} plain={result === "none"} className="ml-auto">
           {t.result[result]}
-        </span>
+        </Tag>
       </div>
       <b className="-mt-1.5 font-semibold text-[16px]">{b.banner.name}</b>
       {pool === "chronicled" ? (
@@ -221,16 +213,7 @@ function BannerCard({ pulls: b }: { pulls: BannerPulls }) {
                   <span className="text-[12px] tabular">
                     {name} · {pull.pity}
                   </span>
-                  {pull.tag && (
-                    <span
-                      className={cn(
-                        "rounded-[4px] px-[5px] text-[10px] leading-[15px]",
-                        TAG_TONES[pull.tag],
-                      )}
-                    >
-                      {tag}
-                    </span>
-                  )}
+                  {pull.tag && <Tag {...TAG_TONES[pull.tag]}>{tag}</Tag>}
                 </span>
               </Tip>
             )

@@ -3,6 +3,7 @@
 
 import { Check, CircleHelp, LoaderCircle, X } from "lucide-react"
 import { useState } from "react"
+import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { type PoolKey, type PoolSummary, poolOf, type Tag, type WishRecord } from "@/domain/wishes"
@@ -241,9 +242,7 @@ function Legend() {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted">
       {TAGS.map(tag => (
         <span key={tag} className="flex items-center gap-1.5">
-          <span className={cn("rounded-[4px] px-[5px] text-[10px] leading-4", TAG_TONES[tag])}>
-            {t.tags[tag]}
-          </span>
+          <span className={tagClass(TAG_TONES[tag])}>{t.tags[tag]}</span>
           {t.tagNotes[tag]}
         </span>
       ))}

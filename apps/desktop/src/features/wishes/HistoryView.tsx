@@ -8,6 +8,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
+import { Tag, tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { featuredHistory, itemOf, latestVersion, VERSIONS } from "@/domain/wishes"
@@ -202,10 +203,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                       />
                       <span>{row.name}</span>
                       {row.owned !== undefined && (
-                        <Tip
-                          content={t.owned}
-                          className="rounded-[4px] bg-(--accent-soft) px-[5px] text-(--accent-text) text-[10px] leading-[15px]"
-                        >
+                        <Tip content={t.owned} className={tagClass({ tone: "accent" })}>
                           C{row.owned}
                         </Tip>
                       )}
@@ -325,9 +323,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
         </span>
         {kind === "characters" && (
           <span className="flex items-center gap-1.5">
-            <span className="rounded-[4px] bg-(--accent-soft) px-[5px] text-(--accent-text) text-[10px] leading-[15px]">
-              C2
-            </span>
+            <Tag tone="accent">C2</Tag>
             {t.legend.owned}
           </span>
         )}

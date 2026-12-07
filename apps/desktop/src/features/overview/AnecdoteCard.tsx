@@ -6,6 +6,7 @@ import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { ANECDOTE_REWARD, type AnecdoteView, anecdoteView } from "@/domain/anecdotes"
@@ -70,11 +71,7 @@ function Seals({ claimed, progress, target, full }: Props) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="flex items-baseline gap-2">
           <span className="text-[13px] text-muted">{text.anecdotes.seals}</span>
-          {full && (
-            <span className="rounded-[6px] bg-(--gold-bg) px-1.5 py-px text-(--gold-fg) text-[11px]">
-              {text.anecdotes.claimable}
-            </span>
-          )}
+          {full && <Tag tone="gold">{text.anecdotes.claimable}</Tag>}
         </span>
         <span className="tabular font-semibold text-[15px]">
           {progress} / {target}

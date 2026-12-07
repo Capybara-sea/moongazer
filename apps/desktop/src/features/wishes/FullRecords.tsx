@@ -9,6 +9,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { Pager } from "@/components/Pager"
 import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import {
   bannerOf,
@@ -216,11 +217,9 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
           />
           <span>{item.name}</span>
           {pull.tag && (
-            <span
-              className={cn("rounded-[4px] px-[5px] text-[10px] leading-4", TAG_TONES[pull.tag])}
-            >
+            <Tag small {...TAG_TONES[pull.tag]}>
               {t.tags[pull.tag]}
-            </span>
+            </Tag>
           )}
         </span>
       </td>

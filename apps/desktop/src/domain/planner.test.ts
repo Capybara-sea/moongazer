@@ -16,6 +16,7 @@ import {
   characterCaps,
   characterNeed,
   covers,
+  type Line,
   lowerTier,
   type Need,
   openGroup,
@@ -173,9 +174,12 @@ describe("allocate", () => {
     const used = new Map([
       [mid, 5],
       [low, 3],
-      ["Mora", 2 * 550 + 175],
     ])
-    expect(first).toEqual([{ key: top, need: 2, have: 2, made: 2, bag: 0, used }])
+    const mora = 2 * 550 + 175
+    expect(first).toEqual([
+      { key: top, need: 2, have: 2, made: 2, bag: 0, used },
+      { key: "Mora", need: mora, have: mora, made: 0, bag: 10_000, used: new Map() },
+    ])
     expect(second).toEqual([{ key: low, need: 9, have: 7, made: 0, bag: 7, used: new Map() }])
   })
 
@@ -187,15 +191,11 @@ describe("allocate", () => {
         ["Mora", 10_000],
       ]),
     )
-    expect(lines?.[0]?.used).toEqual(
-      new Map([
-        [low, 18],
-        ["Mora", 2 * 550 + 6 * 175],
-      ]),
-    )
+    expect(lines?.[0]?.used).toEqual(new Map([[low, 18]]))
+    expect(lines?.find(l => l.key === "Mora")?.need).toBe(2 * 550 + 6 * 175)
   })
 
-  it("combines only as many as the Mora left after the card's own pays for", () => {
+  it("combines even when the Mora runs short, the card's Mora need counting what it costs", () => {
     // 80 to 80★ takes 120,000 Mora and 6 gemstones; each gemstone combined costs 2,700.
     const gem = "ShivadaJadeGemstone"
     const chunk = lowerTier(gem) ?? ""
@@ -203,7 +203,7 @@ describe("allocate", () => {
       [gem, 6],
       ["Mora", 120_000],
     ])
-    const made = (mora: number) => {
+    const allocated = (mora: number) => {
       const [lines] = allocate(
         [ascend],
         new Map([
@@ -211,11 +211,41 @@ describe("allocate", () => {
           ["Mora", mora],
         ]),
       )
-      return { made: lines?.find(l => l.key === gem)?.made, covered: covers(lines ?? [], ascend) }
+      const moraLine = lines?.find(l => l.key === "Mora")
+      return {
+        made: lines?.find(l => l.key === gem)?.made,
+        mora: [moraLine?.have, moraLine?.need],
+        covered: covers(lines ?? [], ascend),
+      }
     }
-    expect(made(120_000)).toEqual({ made: 0, covered: false })
-    expect(made(120_000 + 3 * 2_700)).toEqual({ made: 3, covered: false })
-    expect(made(120_000 + 6 * 2_700)).toEqual({ made: 6, covered: true })
+    const need6 = 120_000 + 6 * 2_700
+    expect(allocated(100_000)).toEqual({ made: 6, mora: [100_000, need6], covered: false })
+    expect(allocated(120_000 + 3 * 2_700)).toEqual({
+      made: 6,
+      mora: [120_000 + 3 * 2_700, need6],
+      covered: true,
+    })
+    expect(allocated(need6)).toEqual({ made: 6, mora: [need6, need6], covered: true })
+  })
+
+  it("combines a later card's gems with no Mora left, whatever the order", () => {
+    // Two cards of different gems, the Mora enough for neither card's own.
+    const cards = ["ShivadaJadeGemstone", "VayudaTurquoiseGemstone"].map(gem =>
+      need([
+        [gem, 6],
+        ["Mora", 120_000],
+      ]),
+    )
+    const bag = new Map([
+      [lowerTier("ShivadaJadeGemstone") ?? "", 18],
+      [lowerTier("VayudaTurquoiseGemstone") ?? "", 18],
+      ["Mora", 150_000],
+    ])
+    const madeOf = (lines: readonly Line[] | undefined) => lines?.find(l => l.key !== "Mora")?.made
+    const [a, b] = allocate(cards, bag)
+    const [b2, a2] = allocate(cards.toReversed(), bag)
+    expect([madeOf(a), madeOf(b)]).toEqual([6, 6])
+    expect([madeOf(a2), madeOf(b2)]).toEqual([6, 6])
   })
 
   it("serves a card's own need of a lower tier before combining it", () => {

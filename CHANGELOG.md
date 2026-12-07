@@ -6,6 +6,31 @@
 
 ## [Unreleased]
 
+### 修复
+
+- 规划：摩拉不够时，排在后面的角色也会算上可合成的材料，合成要的摩拉计入摩拉缺口。
+- 规划：升级用的经验书归到"突破"一行，摩拉按用途分到"突破"和"天赋"两行。
+
+## [0.6.0] - 2026-12-07
+
+### 新增
+
+- 武器、料理、旋曜玉帛和卡池历史可以搜索了。
+
+### 变更
+
+- 界面视觉统一，动效更完善。
+- 成就默认不显示未完成的隐藏成就，勾上"隐藏成就"才显示。
+- 挑战历史跟随当前账号；只从 Snap Hutao 导入、没有快照的账号不再显示往期。
+- 料理类型和摆设套装的部分叫法调整。
+- 需要 WebView2 113 或更新的版本，过旧时启动会提示更新。
+- 待办卡的"显示的任务"弹出框加上标题和说明。
+
+### 修复
+
+- 安装程序不再弹出语言选择框。
+- 新版本下载失败的提示改为红色。
+
 ## [0.5.7] - 2026-12-05
 
 ### 变更
@@ -362,7 +387,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0
 [0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5

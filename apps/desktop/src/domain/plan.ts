@@ -29,6 +29,7 @@ import {
   characterCaps,
   characterNeed,
   combineSteps,
+  combiningMora,
   compareStages,
   covers,
   defaultOrder,
@@ -131,6 +132,8 @@ export type Card = {
   need: Need
   /** The materials the level goal needs; the rest are for talents. */
   stageKeys: ReadonlySet<string>
+  /** Of the Mora needed, what the level goal's ascensions and EXP take. */
+  stageMora: number
   /** Who wields an owned weapon: a character key, "Traveler" or "". */
   wielder?: string
   /** Whose passive halves this weapon's ascension Mora, when the account has them. */
@@ -304,8 +307,12 @@ export function planCards(
     const stageOnly = needOf(goal, base, { ...base, stage: to.stage }, moraDiscount)
     const need = needOf(goal, base, to, moraDiscount)
     const stageKeys = new Set(stageOnly.keys())
+    const stageMora = stageOnly.get("Mora") ?? 0
     const bonus = talentBonus(account, goal)
-    const card = { goal, standing, from, caps, need, stageKeys, wielder, moraDiscount, bonus, off }
+    const card = {
+      ...{ goal, standing, from, caps, need, stageKeys, stageMora },
+      ...{ wielder, moraDiscount, bonus, off },
+    }
     return { card, base: base.stage, reached: compareStages(from.stage, to.stage) >= 0 }
   })
   // An empty need takes nothing, so the cards after one switched off share the bag without it.
@@ -329,6 +336,24 @@ export function planCards(
     const steps = worked.done || card.off ? [] : nextSteps(worked, base, plan.focus)
     return { ...worked, steps }
   })
+}
+
+/**
+ * A card's Mora line split in two: what the level goal takes (its own costs and
+ * combining its materials) and what the talents take, the level goal paid first.
+ * Either is left out when it needs none.
+ */
+export function splitMora(card: Pick<Card, "lines" | "stageKeys" | "stageMora">) {
+  const mora = card.lines.find(l => l.key === "Mora")
+  if (!mora) return { ascension: undefined, talents: undefined }
+  const combined = card.lines
+    .filter(l => card.stageKeys.has(l.key))
+    .reduce((sum, l) => sum + combiningMora(l), 0)
+  const need = Math.min(mora.need, card.stageMora + combined)
+  const have = Math.min(mora.have, need)
+  const part = (need: number, have: number): Line | undefined =>
+    need > 0 ? { ...mora, need, have, made: 0, used: new Map() } : undefined
+  return { ascension: part(need, have), talents: part(mora.need - need, mora.have - have) }
 }
 
 export function goalName(goal: Goal) {

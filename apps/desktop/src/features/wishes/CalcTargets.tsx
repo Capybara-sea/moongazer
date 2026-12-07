@@ -122,7 +122,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
                     const value = e.currentTarget.value
                     onTargets(targets.map(x => (x.id === target.id ? { ...x, name: value } : x)))
                   }}
-                  className="h-7 w-[9em] rounded-[7px] border border-(--field-border) bg-field px-2 font-semibold text-[14px]"
+                  className="mg-field h-7 w-[9em] rounded-[7px] border bg-field px-2 font-semibold text-[14px]"
                 />
               ) : (
                 <b className="font-semibold text-[14px]">{name}</b>
@@ -187,7 +187,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
             key={kind}
             type="button"
             onClick={() => setAdding(kind)}
-            className="h-8 cursor-pointer rounded-[9px] border border-border border-dashed px-3 text-[13px] hover:bg-default/60"
+            className="mg-press h-8 cursor-pointer rounded-[8px] px-3 font-medium text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
           >
             {kind === "characters" ? t.addCharacter : t.addWeapon}
           </button>
@@ -223,21 +223,24 @@ function Picker({
   onPick: (itemId: number) => void
 }) {
   const [query, setQuery] = useState("")
+  // The last kind stays rendered while the dialog fades out.
+  const [lastKind, setLastKind] = useState(kind)
+  if (kind && kind !== lastKind) setLastKind(kind)
   const items = useMemo(
     () =>
       featuredHistory()
-        .filter(item => item.rank === 5 && item.kind === kind)
+        .filter(item => item.rank === 5 && item.kind === lastKind)
         .map(item => ({
           itemId: item.itemId,
           last: Math.max(...item.times.map(time => time.version * 2 + time.half)),
           ...itemView(item.itemId),
         }))
         .sort((a, b) => b.last - a.last),
-    [kind],
+    [lastKind],
   )
   const q = query.trim().toLowerCase()
   const shown = items.filter(item => q === "" || item.name.toLowerCase().includes(q))
-  const custom = kind === "characters" && (q === "" || t.addCustom.toLowerCase().includes(q))
+  const custom = lastKind === "characters" && (q === "" || t.addCustom.toLowerCase().includes(q))
   return (
     <AlertDialog
       isOpen={kind !== null}
@@ -252,11 +255,17 @@ function Picker({
           <AlertDialog.Dialog className="w-[640px] max-w-full">
             <AlertDialog.Header>
               <AlertDialog.Heading>
-                {kind === "weapons" ? t.pickWeapon : t.pickCharacter}
+                {lastKind === "weapons" ? t.pickWeapon : t.pickCharacter}
               </AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body className="flex flex-col gap-3">
-              <SearchBox value={query} onChange={setQuery} label={t.pickSearch} />
+              {/* In a dialog the box fills the row rather than keeping its 180 px. */}
+              <SearchBox
+                value={query}
+                onChange={setQuery}
+                label={t.pickSearch}
+                className="w-full"
+              />
               <div className="grid h-[360px] auto-rows-min grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2 overflow-y-auto">
                 {custom && (
                   <button

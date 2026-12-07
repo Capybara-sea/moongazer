@@ -3,11 +3,12 @@
 
 import { Button } from "@heroui/react"
 import { Plus } from "lucide-react"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useId, useState } from "react"
 import { CardHeader } from "@/components/CardHeader"
 import { CheckboxField } from "@/components/CheckboxField"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
+import { TabFrame } from "@/components/TabFrame"
 import { Tip } from "@/components/Tip"
 import { gameDay } from "@/domain/gameTime"
 import { onTodo, type TaskRow } from "@/domain/tasks"
@@ -37,8 +38,8 @@ type Props = {
 export function TodoCard({ board, uid, now, bell }: Props) {
   const [prefs, setPrefs] = useTodoPrefs()
   const [tab, setTab] = useState<Tab>("all")
-  // Rows done here while done ones are hidden stay till the tab or the switch changes, so the
-  // tick just pressed keeps the keyboard's focus.
+  // Rows done here while done ones are hidden stay till another tab's panel is in or the switch
+  // changes, so the tick just pressed keeps the keyboard's focus (and the leaving panel its rows).
   const [stay, setStay] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<Editing | null>(null)
   // The dialog saves to the account read, so another account shown closes it.
@@ -50,25 +51,15 @@ export function TodoCard({ board, uid, now, bell }: Props) {
   }
   const { doc, editable, problem } = board
   const shown = board.rows.filter(row => onTodo(row) && isShown(row, prefs))
-  const listed = shown.filter(
-    row => inTab(row, tab) && !(prefs.hideDone && row.done && !stay.has(row.id)),
-  )
+  const listed = (of: Tab) =>
+    shown.filter(row => inTab(row, of) && !(prefs.hideDone && row.done && !stay.has(row.id)))
+  const tabs = useId()
   const keep = (row: TaskRow) => setStay(new Set(stay).add(row.id))
   return (
     <Panel aria-label={t.todo} className="min-w-0 flex-[2_1_560px] gap-0 px-[18px] pt-3.5 pb-2">
       <CardHeader
         title={t.todo}
-        lead={
-          <Tabs
-            tab={tab}
-            counts={tabCounts(shown)}
-            onChange={next => {
-              if (next === tab) return
-              setTab(next)
-              setStay(new Set())
-            }}
-          />
-        }
+        lead={<Tabs idBase={tabs} tab={tab} counts={tabCounts(shown)} onChange={setTab} />}
       >
         <CheckboxField
           checked={prefs.hideDone}
@@ -88,40 +79,49 @@ export function TodoCard({ board, uid, now, bell }: Props) {
         {bell}
         <Tip content={t.newTask} className="flex">
           <Button
-            variant="secondary"
+            variant="ghost"
             isIconOnly
             aria-label={t.newTask}
             isDisabled={!editable}
             onPress={() => setEditing({ task: newTask(now), isNew: true })}
-            className="size-9 min-w-0 flex-none rounded-[9px]"
+            className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
           >
             <Plus aria-hidden size={16} />
           </Button>
         </Tip>
       </CardHeader>
       {problem && <p className="pb-2 text-[12px] text-muted">{problem}</p>}
-      {listed.length === 0 ? (
-        <p className="py-3 text-[13px] text-muted">{emptyText(shown, tab, prefs.hideDone)}</p>
-      ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-5">
-          {listed.map(row => (
-            <TaskItem
-              key={row.id}
-              row={row}
-              now={now}
-              editable={editable}
-              onToggle={() => {
-                keep(row)
-                board.toggle(row)
-              }}
-              onToggleJudging={() => {
-                keep(row)
-                board.toggleJudging(row)
-              }}
-            />
-          ))}
-        </ul>
-      )}
+      <TabFrame
+        value={tab}
+        order={TABS}
+        idBase={tabs}
+        onShown={() => setStay(rows => (rows.size === 0 ? rows : new Set()))}
+        render={of => {
+          const rows = listed(of)
+          return rows.length === 0 ? (
+            <p className="py-3 text-[13px] text-muted">{emptyText(shown, of, prefs.hideDone)}</p>
+          ) : (
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-5">
+              {rows.map(row => (
+                <TaskItem
+                  key={row.id}
+                  row={row}
+                  now={now}
+                  editable={editable}
+                  onToggle={() => {
+                    keep(row)
+                    board.toggle(row)
+                  }}
+                  onToggleJudging={() => {
+                    keep(row)
+                    board.toggleJudging(row)
+                  }}
+                />
+              ))}
+            </ul>
+          )
+        }}
+      />
       <CustomTaskDialog editing={editing} onClose={() => setEditing(null)} />
     </Panel>
   )
@@ -145,12 +145,19 @@ function emptyText(shown: readonly TaskRow[], tab: Tab, hideDone: boolean) {
   return tab === "custom" ? t.customEmpty : t.empty
 }
 
-type TabsProps = { tab: Tab; counts: Record<Tab, number>; onChange: (tab: Tab) => void }
+type TabsProps = {
+  idBase: string
+  tab: Tab
+  counts: Record<Tab, number>
+  onChange: (tab: Tab) => void
+}
 
 /** The tabs, each with how many of its tasks are still to do. */
-function Tabs({ tab, counts, onChange }: TabsProps) {
+function Tabs({ idBase, tab, counts, onChange }: TabsProps) {
   return (
     <Segmented
+      mode="tab"
+      idBase={idBase}
       label={t.tabsLabel}
       value={tab}
       options={TABS.map(option => ({

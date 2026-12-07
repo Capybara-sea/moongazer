@@ -3,11 +3,14 @@
 
 import { AlertDialog, Button } from "@heroui/react"
 import { useMemo, useState } from "react"
+import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { Pager } from "@/components/Pager"
 import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
+import { Tag } from "@/components/Tag"
+import { Tip } from "@/components/Tip"
 import {
   bannerOf,
   compareIds,
@@ -21,6 +24,7 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatTimeWithSeconds } from "@/lib/format"
+import { useWishViewsStore } from "@/stores/wishViewsStore"
 import { itemView, LUCK_BARS, TAG_TONES } from "./items"
 
 const t = text.wishes
@@ -40,8 +44,9 @@ type Props = {
 
 /** Every record, newest first, 50 to a page; three-stars are off until asked for. */
 export function FullRecords({ pool, name, records, shown, onPool, onClose }: Props) {
-  const [ranks, setRanks] = useState<ReadonlySet<number>>(() => new Set([5, 4, 0]))
-  const [query, setQuery] = useState("")
+  const ranks = useWishViewsStore(s => s.ranks)
+  const query = useWishViewsStore(s => s.query)
+  const { setRanks, setQuery } = useWishViewsStore.getState()
   const [page, setPage] = useState(0)
   const all = useMemo(() => {
     const pulls = pullsByPool(records)
@@ -109,10 +114,12 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                       pressed={ranks.has(rank)}
                       onPress={() => toggle(rank)}
                       selected={cn(
-                        rank === 5 && "border-(--gold-fg) bg-(--gold-bg) text-(--gold-fg)",
-                        rank === 4 && "border-(--purple-fg) bg-(--purple-bg) text-(--purple-fg)",
+                        rank === 5 &&
+                          "text-(--gold-fg) before:border-(--gold-fg) before:bg-(--gold-bg)",
+                        rank === 4 &&
+                          "text-(--purple-fg) before:border-(--purple-fg) before:bg-(--purple-bg)",
                         rank === 3 &&
-                          "border-(--accent-text) bg-(--accent-soft) text-(--accent-text)",
+                          "text-(--accent-text) before:border-(--accent-text) before:bg-(--accent-soft)",
                       )}
                       className="h-7 px-2.5 text-[12px]"
                     >
@@ -120,16 +127,15 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                     </FilterChip>
                   ),
                 )}
-                <div className="ml-auto flex w-[200px] flex-col">
-                  <SearchBox
-                    value={query}
-                    onChange={value => {
-                      setQuery(value)
-                      setPage(0)
-                    }}
-                    label={t.full.search}
-                  />
-                </div>
+                <SearchBox
+                  value={query}
+                  onChange={value => {
+                    setQuery(value)
+                    setPage(0)
+                  }}
+                  label={t.full.search}
+                  className="ml-auto"
+                />
               </div>
               <div className="max-h-[470px] overflow-y-auto rounded-[12px] border border-(--separator)">
                 <table className="w-full border-collapse text-[13px] tabular">
@@ -156,7 +162,19 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                   </tbody>
                 </table>
                 {rows.length === 0 && (
-                  <p className="px-3.5 py-6 text-center text-[13px] text-muted">{t.full.none}</p>
+                  <EmptyLine
+                    action={
+                      <ClearFilters
+                        onPress={() => {
+                          useWishViewsStore.getState().resetRecords()
+                          setPage(0)
+                        }}
+                      />
+                    }
+                    className="justify-center px-3.5 py-6"
+                  >
+                    {t.full.none}
+                  </EmptyLine>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2.5 text-[12px] text-muted">
@@ -183,11 +201,12 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
   const banner = bannerOf(pull)
   return (
     <tr className="border-(--separator) border-t">
-      <td
-        title={`${formatDateTime(pull.time).slice(0, 10)} ${formatTimeWithSeconds(pull.time)}`}
-        className="whitespace-nowrap px-3.5 py-1.5 text-muted"
-      >
-        {formatDateTime(pull.time)}
+      <td className="whitespace-nowrap px-3.5 py-1.5 text-muted">
+        <Tip
+          content={`${formatDateTime(pull.time).slice(0, 10)} ${formatTimeWithSeconds(pull.time)}`}
+        >
+          {formatDateTime(pull.time)}
+        </Tip>
       </td>
       <td className="px-3.5 py-1.5">
         <span className="flex items-center gap-2.5">
@@ -198,11 +217,9 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
           />
           <span>{item.name}</span>
           {pull.tag && (
-            <span
-              className={cn("rounded-[4px] px-[5px] text-[10px] leading-4", TAG_TONES[pull.tag])}
-            >
+            <Tag small {...TAG_TONES[pull.tag]}>
               {t.tags[pull.tag]}
-            </span>
+            </Tag>
           )}
         </span>
       </td>

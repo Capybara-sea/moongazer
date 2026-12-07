@@ -2,7 +2,7 @@
 // Copyright (c) 2026 DGP-Studio (https://github.com/DGP-Studio)
 
 import { Button } from "@heroui/react"
-import { FolderInput, LoaderCircle } from "lucide-react"
+import { FolderInput } from "lucide-react"
 import { useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { hutaoPlannerCatalog } from "@/domain/hutao"
@@ -25,7 +25,7 @@ import { useAppearanceStore } from "@/stores/appearanceStore"
 import { afterPlannerSaves, usePlannerStore } from "@/stores/plannerStore"
 import { useWishStore } from "@/stores/wishStore"
 import { HutaoCloudRestore } from "./HutaoCloudRestore"
-import { datasetDates, datasetName, HutaoDialog, hutaoError } from "./HutaoDialog"
+import { datasetDates, datasetName, HutaoBusy, HutaoDialog, hutaoError } from "./HutaoDialog"
 import {
   ImportResults,
   type ProjectAccount,
@@ -43,6 +43,10 @@ type Step =
 
 export function HutaoImportRow() {
   const [step, setStep] = useState<Step | null>(null)
+  // The last step stays rendered while the dialog fades out.
+  const [shown, setShown] = useState<Step | null>(step)
+  if (step && step !== shown) setShown(step)
+  const view = step ?? shown
   const [folders, setFolders] = useState<HutaoFolder[]>([])
   const [picked, setPicked] = useState<Set<number>>(new Set())
   const [projectAccounts, setProjectAccounts] = useState<Record<number, ProjectAccount>>({})
@@ -52,7 +56,7 @@ export function HutaoImportRow() {
   const uidLabel = useUidLabel(masked)
   const accounts = useAccountStore(s => s.accounts)
   const wishUids = useWishStore(s => s.wishUids)
-  const previewDatasets = step?.kind === "preview" ? step.preview.datasets : []
+  const previewDatasets = view?.kind === "preview" ? view.preview.datasets : []
   const knownUids = new Set([
     ...accounts.map(account => account.uid),
     ...wishUids,
@@ -143,14 +147,14 @@ export function HutaoImportRow() {
   }
 
   let title: string = t.sourceTitle
-  if (step?.kind === "preview") title = t.preview
-  if (step?.kind === "result") title = t.result
+  if (view?.kind === "preview") title = t.preview
+  if (view?.kind === "result") title = t.result
 
   return (
     <>
       <Row title={t.title} hint={t.hint}>
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" className={ROW_BUTTON} onPress={start}>
+          <Button variant="outline" className={ROW_BUTTON} onPress={start}>
             <FolderInput aria-hidden className="size-[15px]" />
             {t.start}
           </Button>
@@ -164,23 +168,27 @@ export function HutaoImportRow() {
         onClose={() => leave()}
         footer={
           <>
-            {step?.kind === "preview" && (
+            {view?.kind === "preview" && (
               <Button variant="tertiary" isDisabled={busy !== null} onPress={() => leave(true)}>
                 {t.back}
               </Button>
             )}
-            <Button variant="secondary" isDisabled={busy !== null} onPress={() => leave()}>
-              {step?.kind === "result" ? t.close : t.cancel}
+            <Button
+              variant={view?.kind === "result" ? "secondary" : "tertiary"}
+              isDisabled={busy !== null}
+              onPress={() => leave()}
+            >
+              {view?.kind === "result" ? t.close : t.cancel}
             </Button>
-            {step?.kind === "sources" && (
+            {view?.kind === "sources" && (
               <Button isDisabled={busy !== null} onPress={chooseFolder}>
                 {t.pick}
               </Button>
             )}
-            {step?.kind === "preview" && (
+            {view?.kind === "preview" && (
               <Button
                 isDisabled={busy !== null || !canImport}
-                onPress={() => void confirm(step.preview)}
+                onPress={() => void confirm(view.preview)}
               >
                 {t.confirm}
               </Button>
@@ -188,25 +196,22 @@ export function HutaoImportRow() {
           </>
         }
       >
-        {busy !== null && (
-          <p role="status" className="flex items-center gap-2 text-muted">
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            {busy === "importing" ? t.saving : t.loading}
-          </p>
-        )}
+        {busy !== null && <HutaoBusy label={busy === "importing" ? t.saving : t.loading} />}
         {error && (
           <p role="alert" className="text-(--err)">
             {error}
           </p>
         )}
-        {step?.kind === "sources" && (
+        {view?.kind === "sources" && (
           <>
-            {busy === null && !folders.some(f => f.hasDatabase) && <p>{t.noSource}</p>}
+            {busy === null && !folders.some(f => f.hasDatabase) && (
+              <p className="text-muted">{t.noSource}</p>
+            )}
             {folders.map(folder => (
               <Button
                 key={folder.path}
                 variant="secondary"
-                className="h-auto min-h-11 justify-start px-3 py-2"
+                className="h-auto min-h-11 w-full justify-start px-3 py-2 font-normal text-foreground"
                 isDisabled={busy !== null || !folder.hasDatabase}
                 onPress={() => void read(() => openPreview(folder.path))}
               >
@@ -220,12 +225,14 @@ export function HutaoImportRow() {
             ))}
           </>
         )}
-        {step?.kind === "preview" && (
+        {view?.kind === "preview" && (
           <>
-            <p className="break-all text-xs text-muted">{step.preview.source}</p>
-            {!step.preview.datasets.some(d => d.records > 0) && <p>{t.empty}</p>}
+            <p className="break-all text-xs text-muted">{view.preview.source}</p>
+            {!view.preview.datasets.some(d => d.records > 0) && (
+              <p className="text-muted">{t.empty}</p>
+            )}
             <ul className="flex flex-col gap-2">
-              {step.preview.datasets.map(dataset => {
+              {view.preview.datasets.map(dataset => {
                 const count = dataset.kind === "cultivation" ? t.goals : t.records
                 const label = `${datasetName(dataset, masked)} · ${count(formatNumber(dataset.records))}`
                 const details = [
@@ -272,7 +279,7 @@ export function HutaoImportRow() {
                 )
               })}
             </ul>
-            {step.preview.diagnostics.map(d => (
+            {view.preview.diagnostics.map(d => (
               <p key={`${d.kind}-${d.unavailable}`} className="text-xs text-muted">
                 {d.unavailable
                   ? t.unavailable(t.kinds[d.kind])
@@ -281,10 +288,10 @@ export function HutaoImportRow() {
             ))}
           </>
         )}
-        {step?.kind === "result" && (
+        {view?.kind === "result" && (
           <ImportResults
-            preview={step.preview}
-            results={step.results}
+            preview={view.preview}
+            results={view.results}
             masked={masked}
             onLeave={() => leave()}
           />

@@ -26,7 +26,7 @@ import { useRemindersStore } from "@/stores/remindersStore"
 const t = text.reminders
 
 const FIELD =
-  "flex h-8 items-center rounded-[8px] border border-(--field-border) bg-(--field-background) px-2 has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2"
+  "mg-field flex h-8 items-center rounded-[8px] border bg-(--field-background) px-2 has-[:disabled]:opacity-50"
 
 function nameOf(key: ReminderKey) {
   switch (key) {
@@ -128,11 +128,11 @@ export function ReminderBell({ card, uid }: { card: ReminderCard; uid: number | 
     >
       <Tip content={uid === null ? t.noUid : title} className="flex">
         <Button
-          variant="secondary"
+          variant="ghost"
           isIconOnly
           aria-label={title}
           isDisabled={uid === null}
-          className="size-9 min-w-0 flex-none rounded-[9px]"
+          className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
         >
           <Icon aria-hidden size={16} />
         </Button>
@@ -140,9 +140,9 @@ export function ReminderBell({ card, uid }: { card: ReminderCard; uid: number | 
       <Popover.Content
         placement="bottom end"
         offset={6}
-        className="glass w-[480px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+        className="pop w-[480px] max-w-[calc(100vw-32px)] overflow-y-auto"
       >
-        <Popover.Dialog aria-label={title} className="flex flex-col p-4 text-[13px] outline-none">
+        <Popover.Dialog aria-label={title} className="pop-pad gap-0 p-4 text-[13px] outline-none">
           <h3 className="font-semibold">{title}</h3>
           <p className="mt-0.5 mb-1.5 text-[12px] text-muted">{t.hint}</p>
           {problem && <p className="pb-1.5 text-[12px] text-muted">{problem}</p>}

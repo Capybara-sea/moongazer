@@ -3,11 +3,16 @@
 
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
+import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
+import { RollingNumber } from "@/components/RollingNumber"
+import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
+import { ShownCount } from "@/components/ShownCount"
 import {
+  listedSpincrystals,
   SPINCRYSTAL_AREAS,
   SPINCRYSTALS,
   type SpincrystalView,
@@ -61,7 +66,7 @@ function Stats({ view }: { view: SpincrystalView }) {
       <div className="flex flex-col gap-1.5">
         <span className="text-[12px] text-muted">{t.had}</span>
         <span className="font-semibold text-[20px] tabular">
-          {formatNumber(had)}{" "}
+          <RollingNumber value={had} />{" "}
           <span className="font-normal text-[14px] text-muted">/ {formatNumber(total)}</span>
         </span>
         <Bar value={total > 0 ? had / total : 0} className="h-1.5" />
@@ -81,7 +86,9 @@ function Count({ label, value, line }: { label: string; value: string; line?: st
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-semibold text-[20px] tabular">{value}</span>
+      <span className="font-semibold text-[20px] tabular">
+        <RollingNumber text={value} />
+      </span>
       {line && <span className="text-[12px] text-muted">{line}</span>}
     </div>
   )
@@ -90,43 +97,36 @@ function Count({ label, value, line }: { label: string; value: string; line?: st
 function Areas({ view }: { view: SpincrystalView }) {
   const area = useRealmListStore(s => s.area)
   const filter = useRealmListStore(s => s.filter)
-  const { setArea, setFilter } = useRealmListStore.getState()
+  const query = useRealmListStore(s => s.crystalQuery)
+  const { setArea, setFilter, setCrystalQuery } = useRealmListStore.getState()
   const chips = [{ id: null, name: t.allAreas }, ...SPINCRYSTAL_AREAS]
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <fieldset aria-label={t.areas} className="flex flex-wrap gap-1.5">
-        {chips.map(chip => {
-          const rows = view.rows.filter(r => chip.id === null || r.info.area === chip.id)
-          const done = rows.filter(r => r.status !== "none").length
-          return (
-            <FilterChip
-              key={chip.id ?? "all"}
-              pressed={area === chip.id}
-              onPress={() => setArea(chip.id)}
-            >
-              {chip.name}
-              <span
-                className={cn(
-                  "font-normal text-[12px] tabular",
-                  area === chip.id
-                    ? "text-accent-foreground/80"
-                    : done === rows.length
-                      ? "text-(--ok)"
-                      : "text-muted",
-                )}
-              >
-                {formatNumber(done)}/{formatNumber(rows.length)}
-              </span>
-            </FilterChip>
-          )
-        })}
+        {chips.map(chip => (
+          <FilterChip
+            key={chip.id ?? "all"}
+            pressed={area === chip.id}
+            onPress={() => setArea(chip.id)}
+          >
+            {chip.name}
+          </FilterChip>
+        ))}
       </fieldset>
-      <Segmented
-        label={t.filterLabel}
-        value={filter}
-        options={FILTERS.map(value => ({ value, label: t.filters[value] }))}
-        onPick={setFilter}
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label={t.filterLabel}
+          value={filter}
+          options={FILTERS.map(value => ({ value, label: t.filters[value] }))}
+          onPick={setFilter}
+        />
+        <SearchBox value={query} label={t.search} onChange={setCrystalQuery} />
+        <ShownCount
+          shown={listedSpincrystals(view, area, filter, query).length}
+          total={view.rows.length}
+          format={t.shown}
+        />
+      </div>
     </div>
   )
 }
@@ -140,13 +140,14 @@ const STATUS_TONES: Record<string, string> = {
 function Table({ view }: { view: SpincrystalView }) {
   const area = useRealmListStore(s => s.area)
   const filter = useRealmListStore(s => s.filter)
-  const rows = view.rows.filter(
-    r => (area === null || r.info.area === area) && (filter === "all" || r.status === filter),
-  )
+  const query = useRealmListStore(s => s.crystalQuery)
+  const rows = listedSpincrystals(view, area, filter, query)
   return (
     <Panel className="p-2">
       {rows.length === 0 ? (
-        <p className="p-3 text-[13px] text-muted">{t.noMatch}</p>
+        <EmptyLine action={<ClearFilters onPress={useRealmListStore.getState().resetCrystals} />}>
+          {t.noMatch}
+        </EmptyLine>
       ) : (
         <table className="w-full text-[13px]">
           <thead className="text-left text-[12px] text-muted">

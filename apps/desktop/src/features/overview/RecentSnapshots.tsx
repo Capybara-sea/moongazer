@@ -4,7 +4,9 @@
 import { ChevronRight } from "lucide-react"
 import { useEffect, useId, useMemo, useState } from "react"
 import { LabeledList } from "@/components/Delta"
+import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { type ChangeRow, changeRows } from "@/domain/changes"
 import { text } from "@/i18n"
@@ -21,13 +23,8 @@ const t = text.overview
 const FIRST_ROWS = 8
 /** Seconds of a session's timeline shown before "all" is pressed. */
 const FIRST_SECONDS = 20
-const BADGE = "rounded-[6px] bg-surface-secondary px-2 py-px text-[11px] text-muted"
-const REVIEW_BADGE =
-  "rounded-[6px] bg-[color-mix(in_srgb,var(--warn)_16%,transparent)] px-2 py-px text-(--warn) text-[11px]"
-const LIVE_BADGE =
-  "rounded-[6px] bg-[color-mix(in_srgb,var(--ok)_16%,transparent)] px-2 py-px text-(--ok) text-[11px]"
 const MORE =
-  "h-[30px] cursor-pointer rounded-[8px] px-2 text-(--accent-text) text-[13px] hover:bg-default/60"
+  "h-7 cursor-pointer rounded-[8px] px-2 text-(--accent-text) text-[13px] hover:bg-default/60"
 
 /** The source auto sync writes into its exports (src-tauri/src/capture/decoder.rs). */
 const SYNC_SOURCE = "Moongazer"
@@ -110,8 +107,8 @@ function SnapshotRow({ snapshot, older, now }: RowProps) {
           {formatWhen(snapshot.takenAt, now)}
         </Tip>
         <span className="flex flex-none items-center gap-1.5">
-          {snapshot.review && <span className={REVIEW_BADGE}>{text.review.badge}</span>}
-          <span className={BADGE}>{sourceLabel(snapshot)}</span>
+          {snapshot.review && <Tag tone="warn">{text.review.badge}</Tag>}
+          <Tag>{sourceLabel(snapshot)}</Tag>
         </span>
       </div>
       <span className={cn("text-[13px] tabular-nums", !change && "text-muted")}>
@@ -142,10 +139,7 @@ function SessionRow({ item, now }: { item: SessionItem; now: number }) {
           <span className="flex min-w-0 items-center gap-1.5">
             <ChevronRight
               aria-hidden
-              className={cn(
-                "size-3.5 flex-none text-muted transition-transform duration-150 ease-out motion-reduce:transition-none",
-                open && "rotate-90",
-              )}
+              className={cn("mg-fold-arrow size-3.5 flex-none text-muted", open && "rotate-90")}
             />
             <Tip className="font-semibold text-[13px]" content={formatDateTime(oldest.takenAt)}>
               {formatWhen(oldest.takenAt, now)}
@@ -155,9 +149,9 @@ function SessionRow({ item, now }: { item: SessionItem; now: number }) {
             </span>
           </span>
           <span className="flex flex-none items-center gap-1.5">
-            {item.review && <span className={REVIEW_BADGE}>{text.review.badge}</span>}
-            {item.live && <span className={LIVE_BADGE}>{t.live}</span>}
-            <span className={BADGE}>{t.autoSync}</span>
+            {item.review && <Tag tone="warn">{text.review.badge}</Tag>}
+            {item.live && <Tag tone="ok">{t.live}</Tag>}
+            <Tag>{t.autoSync}</Tag>
           </span>
         </span>
         {/* Keyed by what it says, so new totals while playing fade in. */}
@@ -170,7 +164,9 @@ function SessionRow({ item, now }: { item: SessionItem; now: number }) {
         </span>
       </button>
       {/* The newest row's id moves with each batch, so an open timeline reads again. */}
-      {open && <Timeline id={id} session={item.session} version={newest.id} />}
+      <Fold open={open}>
+        <Timeline id={id} session={item.session} version={newest.id} />
+      </Fold>
     </div>
   )
 }

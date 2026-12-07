@@ -3,6 +3,7 @@
 
 import { Check, CircleHelp, LoaderCircle, X } from "lucide-react"
 import { useState } from "react"
+import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { type PoolKey, type PoolSummary, poolOf, type Tag, type WishRecord } from "@/domain/wishes"
@@ -57,7 +58,7 @@ export function RecordsView({ uid, name, records, pools, snapshot, account }: Pr
           <button
             type="button"
             onClick={() => useWishStore.getState().setDisplayOpen(true)}
-            className="h-[26px] cursor-pointer self-start rounded-[8px] border border-border border-dashed px-2.5 text-[12px] text-muted hover:text-foreground"
+            className="mg-press h-7 cursor-pointer self-start rounded-[8px] px-2.5 font-medium text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
           >
             {t.display.hidden(
               hidden.length,
@@ -181,7 +182,7 @@ export function NoticeBar({ uid }: { uid: number }) {
 }
 
 const NOTICE_BUTTON =
-  "h-[30px] flex-none cursor-pointer rounded-[8px] border border-border px-3 text-[12px] hover:bg-default/60 disabled:cursor-default disabled:opacity-60"
+  "h-8 flex-none cursor-pointer rounded-[8px] border border-border px-3 text-[12px] hover:bg-default/60 disabled:cursor-default disabled:opacity-60"
 
 /** Moves the records the import found on the wrong character banner to the right one. */
 function FixButton() {
@@ -194,7 +195,7 @@ function FixButton() {
     } catch (error) {
       store.setNotice({
         kind: "error",
-        message: `${t.notice.refileFailed}: ${toBackendError(error).message}`,
+        message: text.withReason(t.notice.refileFailed, toBackendError(error).message),
       })
     } finally {
       setBusy(false)
@@ -241,9 +242,7 @@ function Legend() {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted">
       {TAGS.map(tag => (
         <span key={tag} className="flex items-center gap-1.5">
-          <span className={cn("rounded-[4px] px-[5px] text-[10px] leading-4", TAG_TONES[tag])}>
-            {t.tags[tag]}
-          </span>
+          <span className={tagClass(TAG_TONES[tag])}>{t.tags[tag]}</span>
           {t.tagNotes[tag]}
         </span>
       ))}

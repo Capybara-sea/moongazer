@@ -2,7 +2,7 @@
 // Copyright (c) 2026 DGP-Studio (https://github.com/DGP-Studio)
 
 import { Button } from "@heroui/react"
-import { CloudDownload, LoaderCircle } from "lucide-react"
+import { CloudDownload } from "lucide-react"
 import { type FormEvent, useEffect, useId, useRef, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { ITEM_IDS } from "@/domain/wishes"
@@ -17,12 +17,12 @@ import { toBackendError } from "@/lib/backend/shared"
 import { formatNumber } from "@/lib/format"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useWishStore } from "@/stores/wishStore"
-import { HutaoDialog, hutaoUidLabel } from "./HutaoDialog"
+import { HutaoBusy, HutaoDialog, hutaoUidLabel } from "./HutaoDialog"
 import { ROW_BUTTON } from "./parts"
 
 const t = text.hutao.cloud
 const field =
-  "h-9 rounded-[9px] border border-(--field-border) bg-(--field-background) px-3 text-foreground focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
+  "mg-field h-9 rounded-[9px] border bg-(--field-background) px-2.5 text-foreground disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
 
 type Step =
   | { kind: "login" }
@@ -33,6 +33,10 @@ export function HutaoCloudRestore() {
   const formId = useId()
   const attempt = useRef<string | null>(null)
   const [step, setStep] = useState<Step | null>(null)
+  // The last step stays rendered while the dialog fades out.
+  const [shown, setShown] = useState<Step | null>(step)
+  if (step && step !== shown) setShown(step)
+  const view = step ?? shown
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -54,6 +58,8 @@ export function HutaoCloudRestore() {
     // Best effort: the next preview or login replaces the session anyway.
     if (id) void cancelHutaoRestore(id).catch(() => {})
     setStep(next)
+    // Closing keeps the last state so the fade-out shows what was there.
+    if (next === null) return
     setSelected(new Set())
     setError(null)
     setBusy(false)
@@ -118,31 +124,35 @@ export function HutaoCloudRestore() {
 
   return (
     <>
-      <Button variant="secondary" className={ROW_BUTTON} onPress={() => leave({ kind: "login" })}>
+      <Button variant="outline" className={ROW_BUTTON} onPress={() => leave({ kind: "login" })}>
         <CloudDownload aria-hidden className="size-[15px]" />
         {t.start}
       </Button>
       <HutaoDialog
         open={step !== null}
-        title={step?.kind === "result" ? t.result : t.title}
+        title={view?.kind === "result" ? t.result : t.title}
         busy={busy}
+        className="w-[480px]"
         onClose={() => leave()}
         footer={
           <>
-            {step?.kind === "select" && !busy && (
+            {view?.kind === "select" && !busy && (
               <Button variant="tertiary" onPress={() => leave({ kind: "login" })}>
                 {t.switchAccount}
               </Button>
             )}
-            <Button variant="secondary" onPress={() => leave()}>
-              {step?.kind === "result" ? text.hutao.close : text.hutao.cancel}
+            <Button
+              variant={view?.kind === "result" ? "secondary" : "tertiary"}
+              onPress={() => leave()}
+            >
+              {view?.kind === "result" ? text.hutao.close : text.hutao.cancel}
             </Button>
-            {step?.kind === "login" && (
+            {view?.kind === "login" && (
               <Button type="submit" form={formId} isDisabled={busy}>
                 {t.login}
               </Button>
             )}
-            {step?.kind === "select" && step.entries.length > 0 && (
+            {view?.kind === "select" && view.entries.length > 0 && (
               <Button isDisabled={busy || selected.size === 0} onPress={() => void restore()}>
                 {t.restore}
               </Button>
@@ -150,36 +160,31 @@ export function HutaoCloudRestore() {
           </>
         }
       >
+        {busy && <HutaoBusy label={view?.kind === "login" ? t.loggingIn : t.restoring} />}
         {error && (
           <p role="alert" className="text-(--err)">
             {error}
           </p>
         )}
-        {busy && (
-          <p role="status" className="flex items-center gap-2 text-muted">
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            {step?.kind === "login" ? t.loggingIn : t.restoring}
-          </p>
-        )}
-        {step?.kind === "login" && (
+        {view?.kind === "login" && (
           <form id={formId} onSubmit={login} autoComplete="off" className="grid gap-3">
             <label className="grid gap-1.5">
-              {t.email}
+              <span className="text-muted">{t.email}</span>
               <input name="email" type="email" required disabled={busy} className={field} />
             </label>
             <label className="grid gap-1.5">
-              {t.password}
+              <span className="text-muted">{t.password}</span>
               <input name="password" type="password" required disabled={busy} className={field} />
             </label>
           </form>
         )}
-        {step?.kind === "select" &&
-          (step.entries.length === 0 ? (
-            <p>{t.empty}</p>
+        {view?.kind === "select" &&
+          (view.entries.length === 0 ? (
+            <p className="text-muted">{t.empty}</p>
           ) : (
             <fieldset disabled={busy} className="grid gap-2">
               <legend className="mb-2">{t.choose}</legend>
-              {step.entries.map(entry => (
+              {view.entries.map(entry => (
                 <CheckboxField
                   key={entry.uid}
                   checked={selected.has(entry.uid)}
@@ -196,16 +201,16 @@ export function HutaoCloudRestore() {
               ))}
             </fieldset>
           ))}
-        {step?.kind === "result" && (
-          <ul className="grid gap-2">
-            {step.results.map(result => (
-              <li key={result.uid} className="rounded-[9px] border border-border px-3 py-2">
+        {view?.kind === "result" && (
+          <ul className="flex flex-col gap-2" aria-live="polite">
+            {view.results.map(result => (
+              <li key={result.uid} className="border-(--separator) border-b pb-2">
                 <p className="font-medium">{hutaoUidLabel(result.uid, masked)}</p>
-                <p className="text-muted">
+                <p className="text-xs text-muted">
                   {t.resultLine(formatNumber(result.added), formatNumber(result.known))}
                 </p>
                 {result.unknownItems > 0 && (
-                  <p className="text-muted">
+                  <p className="text-xs text-muted">
                     {text.hutao.unknownItems(formatNumber(result.unknownItems))}
                   </p>
                 )}

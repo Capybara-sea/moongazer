@@ -4,6 +4,8 @@
 import { useState } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { RollingNumber } from "@/components/RollingNumber"
+import { Tag, type TagStyle, tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { HARD_PITY, luckOf, type PoolSummary, type Pull } from "@/domain/wishes"
 import { text } from "@/i18n"
@@ -13,11 +15,11 @@ import { itemView, LUCK_TONES, TAG_TONES } from "./items"
 
 const t = text.wishes
 
-type Chip = { label: string; tip: string; tone: string }
+type Chip = { label: string; tip: string; tone: TagStyle }
 
-const ACCENT = "bg-(--accent-soft) text-(--accent-text)"
-const PLAIN = "text-muted shadow-[inset_0_0_0_1px_var(--border)]"
-const GOLD = "bg-(--gold-bg) text-(--gold-fg)"
+const ACCENT: TagStyle = { tone: "accent" }
+const PLAIN: TagStyle = { outline: true }
+const GOLD: TagStyle = { tone: "gold" }
 
 type Props = {
   pool: PoolSummary
@@ -57,7 +59,9 @@ export function PoolRow({ pool, fate, onOpen }: Props) {
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-[12px] text-muted">{novice ? t.row.made : t.row.pity}</span>
-          <span className="font-semibold text-[28px] leading-[1.05] tabular">{pool.pity}</span>
+          <span className="font-semibold text-[28px] leading-[1.05] tabular">
+            <RollingNumber value={pool.pity} />
+          </span>
           <span className="text-[12px] text-muted tabular">/ {of}</span>
         </div>
         <span aria-hidden className="block h-1 rounded-full bg-(--separator)">
@@ -68,14 +72,7 @@ export function PoolRow({ pool, fate, onOpen }: Props) {
         </span>
         <div className="flex min-h-[18px] flex-wrap gap-1">
           {chips(pool, fate).map(chip => (
-            <Tip
-              key={chip.label}
-              content={chip.tip}
-              className={cn(
-                "whitespace-nowrap rounded-full px-[7px] text-[11px] leading-[18px]",
-                chip.tone,
-              )}
-            >
+            <Tip key={chip.label} content={chip.tip} className={tagClass(chip.tone)}>
               {chip.label}
             </Tip>
           ))}
@@ -252,14 +249,13 @@ function PullItem({ pull, of, rank }: { pull: Pull; of: number; rank: 4 | 5 }) {
       >
         {pull.pity}
       </span>
-      <span
-        className={cn(
-          "h-[15px] whitespace-nowrap rounded-[4px] px-1 text-[10px] leading-[15px]",
-          tag && TAG_TONES[tag],
-        )}
-      >
-        {tag ? t.tags[tag] : ""}
-      </span>
+      {tag ? (
+        <Tag small {...TAG_TONES[tag]}>
+          {t.tags[tag]}
+        </Tag>
+      ) : (
+        <span className="h-[15px]" />
+      )}
     </Tip>
   )
 }

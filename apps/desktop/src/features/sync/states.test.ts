@@ -8,6 +8,7 @@ import { formatDuration, formatTime, formatWhen } from "@/lib/format"
 import { leftOutText } from "./leftOut"
 import {
   actionsOf,
+  allReady,
   cardView,
   connectionOf,
   loginSettled,
@@ -222,5 +223,15 @@ describe("loginSettled", () => {
 
   it("is not when the status is first read", () => {
     expect(loginSettled(null, connected)).toBe(false)
+  })
+})
+
+describe("allReady", () => {
+  it("folds the steps only once all four are done", () => {
+    expect(allReady(connected)).toBe(`${t.servers.china} · ${t.detail.syncing}`)
+    expect(allReady({ ...connected, settled: false })).toBeNull()
+    expect(allReady(waitingLogin)).toBeNull()
+    expect(allReady(interrupted)).toBeNull()
+    expect(allReady(off)).toBeNull()
   })
 })

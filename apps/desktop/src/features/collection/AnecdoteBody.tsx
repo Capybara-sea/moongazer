@@ -5,8 +5,9 @@ import { toast } from "@heroui/react"
 import { Check, CirclePlay } from "lucide-react"
 import { useMemo, useState } from "react"
 import { DoneBadge } from "@/components/DoneBadge"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
+import { Tag } from "@/components/Tag"
 import { Tip, useTip } from "@/components/Tip"
 import {
   ANECDOTE_AREAS,
@@ -55,12 +56,15 @@ export function AnecdoteBody({ view }: { view: AnecdoteView }) {
   const done = emptyMeansDone({ onlyTodo, onlyHidden, area, character, query })
   // A section is that character's in the picked area anyway, as its header counts.
   const sectionDone = emptyMeansDone({ onlyTodo, onlyHidden, area: null, character: null, query })
+  const { reset } = useAnecdoteListStore.getState()
   return (
     <div className="flex flex-wrap items-start gap-4">
       <Characters groups={groups} />
       <section aria-label={t.entries} className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
         {sections.length === 0 ? (
-          <EmptyState>{done ? t.none : t.noMatch}</EmptyState>
+          <EmptyState action={done ? undefined : <ClearFilters onPress={reset} />}>
+            {done ? t.none : t.noMatch}
+          </EmptyState>
         ) : (
           sections.map(s => (
             <Section
@@ -68,7 +72,7 @@ export function AnecdoteBody({ view }: { view: AnecdoteView }) {
               group={s.group}
               rows={s.rows}
               large={character !== null}
-              empty={sectionDone ? t.none : t.noMatch}
+              done={sectionDone}
             />
           ))
         )}
@@ -153,9 +157,10 @@ function Characters({ groups }: { groups: CharacterGroup[] }) {
   )
 }
 
-type SectionProps = { group: CharacterGroup; rows: AnecdoteRow[]; large: boolean; empty: string }
+/** `done`: an empty section means all of it is done, not that the filters leave nothing. */
+type SectionProps = { group: CharacterGroup; rows: AnecdoteRow[]; large: boolean; done: boolean }
 
-function Section({ group, rows, large, empty }: SectionProps) {
+function Section({ group, rows, large, done }: SectionProps) {
   const counted = group.rows.filter(r => r.status !== "absent")
   const areas = t.areaList(
     [...new Set(group.rows.map(r => r.info.area))].map(id => AREA_NAMES.get(id) ?? String(id)),
@@ -177,7 +182,14 @@ function Section({ group, rows, large, empty }: SectionProps) {
         </span>
       </div>
       {rows.length === 0 ? (
-        <p className="border-(--separator) border-t px-3.5 py-3 text-[13px] text-muted">{empty}</p>
+        <EmptyLine
+          action={
+            done ? undefined : <ClearFilters onPress={useAnecdoteListStore.getState().reset} />
+          }
+          className="border-(--separator) border-t px-3.5"
+        >
+          {done ? t.none : t.noMatch}
+        </EmptyLine>
       ) : (
         rows.map(row => <AnecdoteItem key={row.info.id} row={row} />)
       )}
@@ -296,7 +308,11 @@ function VideoGuide({ title }: { title: string }) {
       aria-label={label}
       onClick={() => {
         openVideoSearch(t.videoKeyword(title)).catch((error: unknown) => {
-          toast(t.openFailed, { description: toBackendError(error).message })
+          toast(t.openFailed, {
+            description: toBackendError(error).message,
+            variant: "danger",
+            timeout: 0,
+          })
         })
       }}
       className="flex flex-none cursor-pointer items-center gap-1 whitespace-nowrap text-(--accent-text) hover:underline"
@@ -320,7 +336,11 @@ function Source() {
         aria-label={t.openSourceLabel}
         onClick={() => {
           openTravelersTales().catch((error: unknown) => {
-            toast(t.openFailed, { description: toBackendError(error).message })
+            toast(t.openFailed, {
+              description: toBackendError(error).message,
+              variant: "danger",
+              timeout: 0,
+            })
           })
         }}
         className="cursor-pointer text-(--accent-text) hover:underline"
@@ -332,45 +352,25 @@ function Source() {
   )
 }
 
-const TAG = "rounded-full border px-[7px] text-[11px] leading-[18px]"
-
 function Tags({ row }: { row: AnecdoteRow }) {
   const { daily, lauma } = ANECDOTE_RULES
   const { info } = row
   const isDaily = info.id === daily.id
   return (
     <>
-      <span className={cn(TAG, "border-border text-muted")}>
-        {AREA_NAMES.get(info.area) ?? info.area}
-      </span>
-      {info.hidden && (
-        <span className={cn(TAG, "border-(--purple-fg) text-(--purple-fg)")}>{t.hidden}</span>
-      )}
+      <Tag>{AREA_NAMES.get(info.area) ?? info.area}</Tag>
+      {info.hidden && <Tag tone="purple">{t.hidden}</Tag>}
       {(isDaily || row.seals !== undefined) && (
-        <span className={cn(TAG, "border-transparent bg-(--gold-bg) text-(--gold-fg) tabular")}>
+        <Tag tone="gold" className="tabular">
           {isDaily ? t.daily : t.sealsTag(row.seals ?? 0)}
-        </span>
+        </Tag>
       )}
-      {isDaily && (row.days ?? 0) > 0 && (
-        <span className={cn(TAG, "border-transparent bg-(--accent-soft) text-(--accent-text)")}>
-          {t.dailyDone(row.days ?? 0)}
-        </span>
-      )}
-      {info.id === daily.last && (
-        <span className={cn(TAG, "border-border text-muted")}>
-          {t.pairTotal(anecdoteName(daily.id), daily.total)}
-        </span>
-      )}
+      {isDaily && (row.days ?? 0) > 0 && <Tag tone="accent">{t.dailyDone(row.days ?? 0)}</Tag>}
+      {info.id === daily.last && <Tag>{t.pairTotal(anecdoteName(daily.id), daily.total)}</Tag>}
       {info.id === lauma.choice && row.days !== undefined && (
-        <span className={cn(TAG, "border-transparent bg-(--accent-soft) text-(--accent-text)")}>
-          {t.repeatDays(lauma.days, row.days)}
-        </span>
+        <Tag tone="accent">{t.repeatDays(lauma.days, row.days)}</Tag>
       )}
-      {row.status === "absent" && (
-        <span className={cn(TAG, "border-transparent bg-(--warn)/15 text-(--warn)")}>
-          {t.needsLauma}
-        </span>
-      )}
+      {row.status === "absent" && <Tag tone="warn">{t.needsLauma}</Tag>}
     </>
   )
 }

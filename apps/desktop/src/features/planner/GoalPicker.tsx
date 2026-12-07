@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { ReactNode } from "react"
+import { ClearFilters } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
@@ -19,13 +20,16 @@ type Props = {
   options: readonly Option[]
   filters: Filters
   onFilters: (filters: Filters) => void
+  /** Puts the filters and the search back, offered when they leave nothing; none when none is set. */
+  onClear?: () => void
   /** The tile for one not out yet, first whatever the filters; none when replacing one. */
   onCustom?: () => void
   onPick: (option: Option) => void
 }
 
 /** The filters, then a tile per character or weapon. */
-export function GoalPicker({ kind, options, filters, onFilters, onCustom, onPick }: Props) {
+export function GoalPicker(props: Props) {
+  const { kind, options, filters, onFilters, onClear, onCustom, onPick } = props
   const set = (change: Partial<Filters>) => onFilters({ ...filters, ...change })
   return (
     <>
@@ -61,7 +65,10 @@ export function GoalPicker({ kind, options, filters, onFilters, onCustom, onPick
       <ul className="grid h-[52vh] grid-cols-[repeat(auto-fill,minmax(100px,1fr))] content-start gap-1.5 overflow-y-auto pr-1 [scrollbar-gutter:stable]">
         {onCustom && <Tile name={t.addCustom[kind]} placeholder="?" onPick={onCustom} />}
         {options.length === 0 && (
-          <li className="col-span-full py-6 text-center text-muted">{t.noMatch}</li>
+          <li className="col-span-full flex flex-col items-center gap-3 py-6 text-center text-muted">
+            {t.noMatch}
+            {onClear && <ClearFilters onPress={onClear} />}
+          </li>
         )}
         {options.map(option => (
           <Tile
@@ -96,7 +103,7 @@ function ChipGroup<T extends string | number>({
 }: ChipGroupProps<T>) {
   return (
     <fieldset aria-label={label} className="flex flex-wrap gap-1">
-      <FilterChip pressed={value === null} onPress={() => onChange(null)} className="h-8 px-2.5">
+      <FilterChip pressed={value === null} onPress={() => onChange(null)} className="h-7 px-2.5">
         {t.all}
       </FilterChip>
       {options.map(option =>
@@ -106,7 +113,7 @@ function ChipGroup<T extends string | number>({
             pressed={value === option.value}
             onPress={() => onChange(option.value)}
             label={option.label}
-            className="h-8 w-8 justify-center px-0"
+            className="h-7 w-7 justify-center px-0"
           >
             <span aria-hidden>
               <GameIcon
@@ -122,7 +129,7 @@ function ChipGroup<T extends string | number>({
             key={option.value}
             pressed={value === option.value}
             onPress={() => onChange(option.value)}
-            className="h-8 px-2.5"
+            className="h-7 px-2.5"
           >
             {option.label}
           </FilterChip>

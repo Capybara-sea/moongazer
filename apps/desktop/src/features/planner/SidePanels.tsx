@@ -5,6 +5,7 @@ import { GripVertical } from "lucide-react"
 import { useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { Panel } from "@/components/Panel"
+import { RollingNumber } from "@/components/RollingNumber"
 import { Tip, useTip } from "@/components/Tip"
 import { isConvertCost } from "@/domain/convert"
 import { isUnknown, SLOTS, unknownSlot } from "@/domain/customCharacter"
@@ -114,6 +115,11 @@ export function TotalCell({ total }: { total: MaterialTotal }) {
   const short = !view.unknown && total.have < total.need
   const converted = !short && total.converted > 0
   const met = !converted && isMet(total.key, total.have, total.need)
+  // The number cellLabel writes: what is short, or else what is needed.
+  const written =
+    view.unknown || isConvertCost(total.key) || total.have >= total.need
+      ? total.need
+      : total.need - total.have
   const { amount, lines, recipe } = totalTip(total, useBagHolds(total.key))
   const tip = useTip<HTMLLIElement>(materialTip(view.name, amount, lines, total.goals, recipe))
   return (
@@ -129,7 +135,7 @@ export function TotalCell({ total }: { total: MaterialTotal }) {
           met && "opacity-70",
         )}
       >
-        {cellLabel(total.key, total.have, total.need)}
+        <RollingNumber text={cellLabel(total.key, total.have, total.need)} value={written} />
       </span>
       {tip.bubble}
     </li>
@@ -246,7 +252,7 @@ export function SummaryPanel({ totals, order }: SummaryProps) {
                     type="button"
                     {...drag.handle(index)}
                     aria-label={t.dragLabel(name)}
-                    className="-ml-1 flex h-5 w-4 flex-none cursor-grab items-center justify-center rounded-[5px] transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 motion-reduce:transition-none"
+                    className="-ml-1 flex h-5 w-4 flex-none cursor-grab items-center justify-center rounded-[5px] transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none"
                   >
                     <GripVertical aria-hidden size={13} />
                   </button>

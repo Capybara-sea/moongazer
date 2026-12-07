@@ -5,6 +5,7 @@ import { Bar } from "@/components/Bar"
 import { GameIcon } from "@/components/GameIcon"
 import { HoverPreview } from "@/components/HoverPreview"
 import { Panel } from "@/components/Panel"
+import { Tag } from "@/components/Tag"
 import { type TalentKey, talentLevels } from "@/domain/builds"
 import type { Character } from "@/domain/good"
 import { characterData, characterProfile, characterTalents, constellations } from "@/domain/names"
@@ -149,16 +150,8 @@ export function TalentsCard({ character }: { character: Character }) {
                   {label}
                   {info && <span className="text-muted">{t.talentName(info.name)}</span>}
                 </span>
-                {maxed && (
-                  <span className="rounded-[6px] bg-(--gold-bg) px-1.5 py-px text-(--gold-fg) text-[11px]">
-                    {t.maxed}
-                  </span>
-                )}
-                {boosted && (
-                  <span className="rounded-[6px] bg-(--accent-soft) px-1.5 py-px text-(--accent-text) text-[11px]">
-                    {t.boosted}
-                  </span>
-                )}
+                {maxed && <Tag tone="gold">{t.maxed}</Tag>}
+                {boosted && <Tag tone="accent">{t.boosted}</Tag>}
                 <span
                   className={cn(
                     "tabular min-w-11 text-right font-semibold",

@@ -4,7 +4,7 @@
 import { toast } from "@heroui/react"
 import { useEffect } from "react"
 import { text } from "@/i18n"
-import { onWishProgress, onWishRead } from "@/lib/backend/wishes"
+import { onWishProgress, onWishRead, type WishReadEnd } from "@/lib/backend/wishes"
 import { useWishStore } from "@/stores/wishStore"
 import { readLines } from "./readNotice"
 
@@ -39,7 +39,7 @@ export function WishEvents() {
         const [title, detail] = readLines(end)
         const options = {
           description: detail,
-          variant: end.error ? ("warning" as const) : ("default" as const),
+          variant: readVariant(end.error),
           isLoading: false,
           // A failure stays until closed: it says what to do, and nothing else on the page does.
           timeout: end.error && end.error !== "stopped" ? 0 : 6000,
@@ -55,4 +55,10 @@ export function WishEvents() {
     }
   }, [])
   return null
+}
+
+/** Green when a read worked, red when it failed, amber when it stopped short or was refused. */
+function readVariant(error: WishReadEnd["error"]) {
+  if (error === null) return "success" as const
+  return error === "expired" || error === "failed" ? ("danger" as const) : ("warning" as const)
 }

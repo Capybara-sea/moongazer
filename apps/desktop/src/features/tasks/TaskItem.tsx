@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Check, RefreshCw, RefreshCwOff } from "lucide-react"
+import { RefreshCw, RefreshCwOff } from "lucide-react"
 import { useId } from "react"
+import { TickMark } from "@/components/CheckboxField"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { TaskRow } from "@/domain/tasks"
 import { rowCountdown, rowName } from "@/domain/tasks"
@@ -13,7 +15,6 @@ import { formatCountdown, rowDetail } from "./taskText"
 
 const t = text.tasks
 
-const CHIP = "flex-none rounded-[6px] bg-default/60 px-1.5 text-[11px] text-muted leading-[18px]"
 const FADE = "transition-opacity duration-200 ease-(--ease-out-soft) motion-reduce:transition-none"
 
 type Props = {
@@ -52,9 +53,7 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging }: Prop
             <Tip content={rowTip(row)} className="break-words">
               {name}
             </Tip>
-            {row.kind === "event" && row.tag && (
-              <span className={CHIP}>{t.eventTags[row.tag]}</span>
-            )}
+            {row.kind === "event" && row.tag && <Tag>{t.eventTags[row.tag]}</Tag>}
           </span>
           {detail && (
             <span className="break-words text-[11.5px] text-muted leading-[1.35]">{detail}</span>
@@ -111,7 +110,7 @@ function Mark({ row, name, editable, onToggle }: MarkProps) {
         type="button"
         aria-label={t.markLabel(name, label)}
         onClick={onToggle}
-        className="-m-1 flex flex-none cursor-pointer rounded-[6px] p-1 text-muted transition-colors duration-150 ease-(--ease-out-soft) hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+        className="-m-1 flex flex-none cursor-pointer rounded-[6px] p-1 text-muted transition-colors duration-150 ease-(--ease-out-soft) hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none"
       >
         <Icon aria-hidden size={12} />
       </button>
@@ -138,9 +137,10 @@ function Tick({ checked, label, disabled, locked, onChange }: TickProps) {
   const explained = locked && !disabled
   const tick = (
     <label
+      data-checked={checked || undefined}
       className={cn(
-        "relative flex size-5 flex-none items-center justify-center rounded-full border-2 transition-[color,background-color,border-color,opacity] duration-150 ease-(--ease-out-soft) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none",
-        checked ? "border-accent bg-accent text-accent-foreground" : "border-(--field-border)",
+        "mg-tick size-5 flex-none rounded-full border-[1.5px] text-accent-foreground transition-[border-color,opacity] duration-300 ease-(--mg-ease-fill) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none",
+        checked ? "border-accent" : "border-(--field-border)",
         off ? "cursor-default" : "cursor-pointer",
         !off && !checked && "hover:border-accent",
         locked && "opacity-50",
@@ -160,15 +160,7 @@ function Tick({ checked, label, disabled, locked, onChange }: TickProps) {
           {t.lockedTick}
         </span>
       )}
-      <Check
-        aria-hidden
-        size={12}
-        strokeWidth={3}
-        className={cn(
-          "transition-opacity duration-150 motion-reduce:transition-none",
-          checked ? "opacity-100" : "opacity-0",
-        )}
-      />
+      <TickMark className="size-3 [stroke-width:3]" />
     </label>
   )
   return explained ? (

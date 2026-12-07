@@ -34,10 +34,10 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Tip content={t.shown} className="flex">
         <Button
-          variant="secondary"
+          variant="ghost"
           isIconOnly
           aria-label={t.shown}
-          className="size-9 min-w-0 flex-none rounded-[9px]"
+          className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
         >
           <ListChecks aria-hidden size={16} />
         </Button>
@@ -45,13 +45,12 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
       <Popover.Content
         placement="bottom end"
         offset={6}
-        className="glass w-[440px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+        className="pop w-[440px] max-w-[calc(100vw-32px)] overflow-y-auto"
       >
-        <Popover.Dialog
-          aria-label={t.shown}
-          className="flex flex-col gap-4 p-4 text-[13px] outline-none"
-        >
-          <Section title={t.shownSections.standing}>
+        <Popover.Dialog aria-label={t.shown} className="pop-pad gap-0 p-4 text-[13px] outline-none">
+          <h3 className="font-semibold">{t.shown}</h3>
+          <p className="mt-0.5 mb-3 text-[12px] text-muted">{t.shownHint}</p>
+          <Section className="mb-4" title={t.shownSections.standing}>
             {STANDING_TASKS.map(task => (
               <SwitchRow
                 key={task}
@@ -63,7 +62,7 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
               />
             ))}
           </Section>
-          <Section title={t.shownSections.events} className="border-border border-t pt-3">
+          <Section title={t.shownSections.events} className="mb-4 border-border border-t pt-3">
             {ACTIVITY_GROUPS.map(group => (
               <SwitchRow
                 key={group}
@@ -76,7 +75,7 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
             ))}
           </Section>
           <section className="flex flex-col gap-1.5 border-border border-t pt-3">
-            <h3 className="font-semibold">{t.shownSections.custom}</h3>
+            <h4 className={HEADING}>{t.shownSections.custom}</h4>
             {custom.length === 0 ? (
               <p className="text-[12px] text-muted">{t.noCustom}</p>
             ) : (
@@ -87,14 +86,13 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
                     <Button
                       variant="ghost"
                       isIconOnly
-                      size="sm"
                       aria-label={t.edit(task.name)}
                       isDisabled={!editable}
                       onPress={() => {
                         setOpen(false)
                         onEdit(task)
                       }}
-                      className="size-7 min-w-0 rounded-[8px] text-muted"
+                      className="btn-s min-w-0 text-muted"
                     >
                       <Pencil aria-hidden size={14} />
                     </Button>
@@ -109,12 +107,14 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
   )
 }
 
+const HEADING = "font-medium text-[12px] text-muted"
+
 type SectionProps = { title: string; className?: string; children: ReactNode }
 
 function Section({ title, className, children }: SectionProps) {
   return (
     <section className={cn("flex flex-col gap-1.5", className)}>
-      <h3 className="font-semibold">{title}</h3>
+      <h4 className={HEADING}>{title}</h4>
       <div className="grid grid-cols-2 gap-x-6 gap-y-1">{children}</div>
     </section>
   )

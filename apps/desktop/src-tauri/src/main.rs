@@ -20,6 +20,7 @@ mod tasks;
 mod text;
 mod update;
 mod update_route;
+mod user_agent;
 mod webview2;
 #[expect(
     unsafe_code,
@@ -148,7 +149,6 @@ fn main() {
             hutao::cloud::login_hutao_restore,
             hutao::cloud::restore_hutao_wishes,
             hutao::cloud::cancel_hutao_restore,
-            hutao::challenge_history_uids,
             hutao::challenge_history,
             snapshots::open_data_dir,
             snapshots::open_log_dir,

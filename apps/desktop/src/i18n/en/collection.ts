@@ -28,16 +28,17 @@ export const collection: Text["collection"] = {
 }
 
 export const furnishingPage: Text["furnishingPage"] = {
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Furnishing Sets",
   summary: (total: number, indoor: number, outdoor: number) =>
     `${counted(total, "set")} (${n(indoor)} indoor, ${n(outdoor)} outdoor)`,
   views: { sets: "By set", characters: "By character", furnishings: "Furnishings needed" },
-  setFilters: { claimable: "Primogems to claim", all: "All", notLearned: "Not obtained" },
+  setFilters: { claimable: "Primogems to claim", all: "All", notLearned: "Blueprint not learned" },
   setFilterLabel: "Filter sets",
   companionStatus: { claimable: "To claim", claimed: "Claimed", notOwned: "Not owned" },
   allLearned: "All set blueprints learned",
   viewLabel: "View",
-  search: "Sets, characters, items",
+  search: "Search sets",
   noBag:
     "This snapshot has no furnishing counts from the inventory, so completeness and missing furnishings are not shown. Log in to the game with auto sync on to read them.",
   placedNote: "Furnishings placed in the realm cannot be read and count as missing.",
@@ -99,11 +100,13 @@ export const furnishingPage: Text["furnishingPage"] = {
   characterClaimable: (count: number, primogems: number) =>
     `${counted(count, "claim")} left · Primogems ×${n(primogems)}`,
   none: "No matching sets",
+  noneCharacters: "No matching characters",
   allClaimed: "No companion Primogems to claim (all claimed, or the characters are not owned yet)",
   notRead: "Furnishing sets were not read in this snapshot.",
 }
 
 export const spincrystalPage: Text["spincrystalPage"] = {
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Spincrystals",
   summary: (total: number) => counted(total, "Spincrystal"),
   stats: "Statistics",
@@ -126,9 +129,11 @@ export const spincrystalPage: Text["spincrystalPage"] = {
   columns: { label: "No.", song: "Song title", hint: "Location", status: "Status" },
   status: { placed: "Owned", bag: "In inventory", none: "Not owned" } as Record<string, string>,
   noMatch: "No matching Spincrystals",
+  search: "Search spincrystals",
 }
 
 export const cookingPage: Text["cookingPage"] = {
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Cooking",
   summary: (total: number, specials: number) =>
     `${counted(total, "dish", "dishes")}, ${n(specials)} with a character's special dish`,
@@ -156,6 +161,7 @@ export const cookingPage: Text["cookingPage"] = {
     mastered: "Complete",
   },
   showSpecials: "Show special dishes",
+  search: "Search dishes",
   columns: {
     recipe: "Dish",
     type: "Type",
@@ -208,7 +214,8 @@ export const achievementPage: Text["achievementPage"] = {
   search: "Search achievements",
   sort: "Sort",
   sorts: { game: "Default", recent: "Completion time" },
-  hideHidden: "Exclude hidden",
+  hiddenShown: "Hidden achievements",
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   goals: "Categories",
   allGoals: "All categories",
   hidden: "Hidden",

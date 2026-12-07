@@ -8,6 +8,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Planner: with Mora short, goals further down count what can be combined too; the Mora
+  combining costs is counted in the Mora still needed.
+- Planner: EXP books now sit in the Ascension row, and Mora is split between the Ascension and
+  Talents rows by what it is spent on.
+
+## [0.6.0] - 2026-12-07
+
+### Added
+
+- Weapons, cooking, spincrystals and banner history can now be searched.
+
+### Changed
+
+- A more consistent look and smoother motion across the app.
+- Unfinished hidden achievements are hidden by default; tick "Hidden achievements" to show them.
+- Challenge history follows the current account; accounts only imported from Snap Hutao, with no snapshot, no longer show past seasons.
+- Some cooking type and furnishing set names were adjusted.
+- WebView2 113 or later is now required; older versions get an update prompt at startup.
+- The To-do card's "Shown tasks" popover now has a title and a short explanation.
+
+### Fixed
+
+- The installer no longer asks for a language.
+- The notice for a failed update download is now red.
+
 ## [0.5.7] - 2026-12-05
 
 ### Changed
@@ -478,7 +505,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0
 [0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5

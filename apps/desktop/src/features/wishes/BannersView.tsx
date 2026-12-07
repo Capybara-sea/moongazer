@@ -2,21 +2,24 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useMemo, useState } from "react"
+import { CheckboxField } from "@/components/CheckboxField"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { serverMonthDay } from "@/domain/gameTime"
 import { type BannerPulls, bannerPulls, poolOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
+import { type BannerFilter, useWishViewsStore } from "@/stores/wishViewsStore"
 import { itemView, TAG_TONES } from "./items"
 import { PullTip } from "./PoolRow"
 
 const t = text.wishes.banners
-const FILTERS = ["all", "character", "weapon", "chronicled"] as const
-type Filter = (typeof FILTERS)[number]
+const FILTERS: readonly BannerFilter[] = ["all", "character", "weapon", "chronicled"]
 /** A half's banners in this order. */
 const TYPE_ORDER = [301, 400, 302, 500]
 /** Versions shown before "show earlier versions". */
@@ -26,9 +29,11 @@ type Version = { version: string; banners: BannerPulls[] }
 
 /** The event banners by version, newest first: what was featured, and how each went for the account. */
 export function BannersView({ records }: { records: readonly WishRecord[] }) {
-  const [filter, setFilter] = useState<Filter>("all")
-  const [only, setOnly] = useState(false)
+  const filter = useWishViewsStore(s => s.bannerFilter)
+  const only = useWishViewsStore(s => s.onlyPulled)
+  // Collapses again when the view is left, unlike the filters.
   const [all, setAll] = useState(false)
+  const { setBannerFilter, setOnlyPulled } = useWishViewsStore.getState()
   const versions = useMemo(() => {
     const list: Version[] = []
     for (const banner of bannerPulls(records)) {
@@ -47,27 +52,20 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map(f => (
-          <FilterChip
-            key={f}
-            pressed={filter === f}
-            onPress={() => setFilter(f)}
-            className="h-[30px]"
-          >
+          <FilterChip key={f} pressed={filter === f} onPress={() => setBannerFilter(f)}>
             {t.filters[f]}
           </FilterChip>
         ))}
         <span className="flex-1" />
-        <FilterChip pressed={only} onPress={() => setOnly(!only)} className="h-[30px]">
-          {t.onlyPulled}
-        </FilterChip>
+        <CheckboxField checked={only} label={t.onlyPulled} onChange={setOnlyPulled} />
       </div>
       {visible.map(v => (
         <VersionBlock key={v.version} version={v} keep={keep} />
       ))}
       {visible.length === 0 && (
-        <p className="rounded-[14px] border border-border border-dashed p-8 text-center text-[13px] text-muted">
-          {t.empty}
-        </p>
+        <EmptyState action={<ClearFilters onPress={useWishViewsStore.getState().resetBanners} />}>
+          {!all && earlier.length > 0 ? t.emptyRecent : t.empty}
+        </EmptyState>
       )}
       {!all && earlier.length > 0 && (
         <button
@@ -156,18 +154,9 @@ function BannerCard({ pulls: b }: { pulls: BannerPulls }) {
     >
       <div className="flex items-center gap-2">
         <span className="text-[12px] text-muted">{pool ? text.wishes.pools[pool] : ""}</span>
-        <span
-          className={cn(
-            "ml-auto rounded-full px-2 text-[11px] leading-5",
-            result === "got"
-              ? "bg-[color-mix(in_srgb,var(--ok)_18%,transparent)] text-(--ok)"
-              : result === "missed"
-                ? "text-muted shadow-[inset_0_0_0_1px_var(--border)]"
-                : "text-muted",
-          )}
-        >
+        <Tag tone="ok" outline={result === "missed"} plain={result === "none"} className="ml-auto">
           {t.result[result]}
-        </span>
+        </Tag>
       </div>
       <b className="-mt-1.5 font-semibold text-[16px]">{b.banner.name}</b>
       {pool === "chronicled" ? (
@@ -224,16 +213,7 @@ function BannerCard({ pulls: b }: { pulls: BannerPulls }) {
                   <span className="text-[12px] tabular">
                     {name} · {pull.pity}
                   </span>
-                  {pull.tag && (
-                    <span
-                      className={cn(
-                        "rounded-[4px] px-[5px] text-[10px] leading-[15px]",
-                        TAG_TONES[pull.tag],
-                      )}
-                    >
-                      {tag}
-                    </span>
-                  )}
+                  {pull.tag && <Tag {...TAG_TONES[pull.tag]}>{tag}</Tag>}
                 </span>
               </Tip>
             )

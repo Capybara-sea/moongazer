@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { toast } from "@heroui/react"
-import { Download, type LucideIcon, RefreshCw, TriangleAlert } from "lucide-react"
+import { Button, toast } from "@heroui/react"
+import { CircleAlert, Download, type LucideIcon, RefreshCw } from "lucide-react"
 import { type ReactNode, useEffect, useRef } from "react"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -14,39 +14,30 @@ type Action = { label: string; primary?: boolean; onPress?: () => void }
 /** A toast that stays until closed, with its buttons under the text as in the design. */
 function notice(
   Icon: LucideIcon,
-  tone: "info" | "warn",
+  tone: "info" | "danger",
   title: string,
   body: ReactNode,
   actions: Action[],
 ) {
   const id: string = toast(title, {
-    indicator: (
-      <Icon
-        aria-hidden
-        className={cn("size-[18px]", tone === "info" ? "text-(--info)" : "text-(--warn)")}
-      />
-    ),
+    variant: tone === "danger" ? "danger" : "default",
+    indicator: <Icon aria-hidden className="size-[18px]" />,
     description: (
       <>
         {body}
         <span className="mt-2 flex gap-2">
           {actions.map(action => (
-            <button
+            <Button
               key={action.label}
-              type="button"
-              onClick={() => {
+              variant={action.primary ? "primary" : "outline"}
+              onPress={() => {
                 toast.close(id)
                 action.onPress?.()
               }}
-              className={cn(
-                "h-7 cursor-pointer rounded-[7px] border px-2.5 text-[12px]",
-                action.primary
-                  ? "border-accent bg-accent font-semibold text-(--on-accent)"
-                  : "border-border bg-transparent font-medium text-foreground",
-              )}
+              className={cn("btn-s text-[12px]", action.primary && "font-semibold")}
             >
               {action.label}
-            </button>
+            </Button>
           ))}
         </span>
       </>
@@ -109,7 +100,7 @@ export function UpdateToasts() {
         { label: text.update.later },
       ])
     } else if (status === "error" && failed === "download") {
-      notice(TriangleAlert, "warn", text.update.downloadFailed, text.update.failedToast, [
+      notice(CircleAlert, "danger", text.update.downloadFailed, text.update.failedToast, [
         {
           label: text.update.retry,
           primary: true,

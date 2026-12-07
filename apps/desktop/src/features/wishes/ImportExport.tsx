@@ -5,6 +5,7 @@ import { AlertDialog, Button, Popover } from "@heroui/react"
 import { ChevronDown, ExternalLink, Upload } from "lucide-react"
 import { useMemo, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
+import { MenuHighlight } from "@/components/MenuHighlight"
 import { ITEM_IDS, itemOf, misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
@@ -33,10 +34,15 @@ type Asking = { text: string; accounts: FileAccount[] }
 export function ImportButton({
   uid,
   primary = false,
+  outline = false,
+  size,
   className,
 }: {
   uid: number
   primary?: boolean
+  size?: "sm"
+  /** Outlined, as the settings page's row buttons, instead of filled. */
+  outline?: boolean
   /** The look where it sits, such as the settings page's row buttons. */
   className?: string
 }) {
@@ -47,6 +53,9 @@ export function ImportButton({
     [accounts, uid, wishUids],
   )
   const [asking, setAsking] = useState<Asking | null>(null)
+  // The last one stays rendered while the dialog fades out.
+  const [shownAsking, setShownAsking] = useState(asking)
+  if (asking && asking !== shownAsking) setShownAsking(asking)
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set())
   const [busy, setBusy] = useState(false)
   const store = useWishStore.getState
@@ -72,7 +81,7 @@ export function ImportButton({
       if (active.uid === uid) {
         active.setNotice({
           kind: "error",
-          message: `${t.notice.importFailed}: ${toBackendError(error).message}`,
+          message: text.withReason(t.notice.importFailed, toBackendError(error).message),
         })
       }
     } finally {
@@ -93,7 +102,7 @@ export function ImportButton({
           ? t.notice.oldVersion(failure.message)
           : failure.kind === "notJson" || failure.kind === "notUigf"
             ? t.notice.notUigf
-            : `${t.notice.importFailed}: ${failure.message}`
+            : text.withReason(t.notice.importFailed, failure.message)
       store().setNotice({ kind: "error", message })
       return
     } finally {
@@ -116,7 +125,8 @@ export function ImportButton({
   return (
     <>
       <Button
-        variant={primary ? "primary" : "secondary"}
+        variant={primary ? "primary" : outline ? "outline" : "secondary"}
+        size={size}
         isDisabled={busy}
         onPress={() => void read()}
         className={className ?? "gap-2"}
@@ -137,7 +147,7 @@ export function ImportButton({
                 <AlertDialog.Heading>{t.importDialog.title}</AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body className="flex flex-col gap-2 text-[13px]">
-                {asking?.accounts.map(account => {
+                {shownAsking?.accounts.map(account => {
                   const line = t.importDialog.line(maskUid(account.uid), account.records)
                   return known.has(account.uid) ? (
                     <CheckboxField
@@ -188,10 +198,13 @@ type ExportProps = {
   records: readonly WishRecord[]
   /** A secondary button with this look, instead of the primary one. */
   className?: string
+  /** With className, outlined instead of filled. */
+  outline?: boolean
+  size?: "sm"
 }
 
 /** Exports the account's every record as a UIGF v4 file, its items named in the UI's language. */
-export function ExportMenu({ uid, name, records, className }: ExportProps) {
+export function ExportMenu({ uid, name, records, className, outline = false, size }: ExportProps) {
   const [open, setOpen] = useState(false)
   const store = useWishStore.getState
   const run = async () => {
@@ -215,33 +228,31 @@ export function ExportMenu({ uid, name, records, className }: ExportProps) {
     } catch (error) {
       store().setNotice({
         kind: "error",
-        message: `${t.notice.exportFailed}: ${toBackendError(error).message}`,
+        message: text.withReason(t.notice.exportFailed, toBackendError(error).message),
       })
     }
   }
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Button
-        variant={className ? "secondary" : "primary"}
+        variant={className ? (outline ? "outline" : "secondary") : "primary"}
+        size={size}
         className={className ?? "gap-1.5"}
         aria-haspopup="menu"
       >
         {t.exportButton}
-        <ChevronDown aria-hidden className="size-3.5" />
+        <ChevronDown aria-hidden className={cn("mg-chev size-3.5", open && "rotate-180")} />
       </Button>
-      <Popover.Content
-        placement="bottom end"
-        offset={6}
-        className="glass w-[260px] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
-      >
+      <Popover.Content placement="bottom end" offset={6} className="pop pop--menu w-[260px]">
+        <MenuHighlight />
         <Popover.Dialog
           aria-label={t.exportButton}
-          className="flex flex-col p-1.5 text-[13px] outline-none"
+          className="pop-rows flex flex-col text-[13px] outline-none"
         >
           <button
             type="button"
             onClick={() => void run()}
-            className="flex cursor-pointer flex-col items-start rounded-[8px] px-2.5 py-2 text-left hover:bg-default/60"
+            className="pop-row flex cursor-pointer flex-col items-start gap-px text-left"
           >
             <span>{t.exportFile}</span>
             <span className="text-[11px] text-muted tabular">
@@ -256,7 +267,7 @@ export function ExportMenu({ uid, name, records, className }: ExportProps) {
               void openUigf().catch(() => {})
             }}
             className={cn(
-              "flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-(--accent-text) text-[12px] hover:bg-default/60",
+              "pop-row flex cursor-pointer items-center gap-1.5 text-(--accent-text) text-[12px]",
             )}
           >
             {t.aboutUigf}

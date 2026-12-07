@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronDown, CircleHelp, TriangleAlert } from "lucide-react"
+import { ChevronDown, CircleHelp } from "lucide-react"
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CheckboxField } from "@/components/CheckboxField"
+import { EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
+import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import {
   ANECDOTE_AREAS,
@@ -67,16 +69,10 @@ export function AnecdotesPage() {
         {view && <Toolbar />}
       </div>
       <AccountNotices />
-      {account && !view && <Notice title={t.notRead} />}
+      {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
       {view?.seals.reward?.full && (
-        <div
-          role="status"
-          className="flex items-center gap-2.5 rounded-[12px] border border-(--warn) bg-(--warn)/10 px-3.5 py-2.5 text-[13px]"
-        >
-          <TriangleAlert size={16} aria-hidden className="flex-none text-(--warn)" />
-          {t.full(view.seals.reward.target, ANECDOTE_REWARD.primogems)}
-        </div>
+        <Notice tone="warn" title={t.full(view.seals.reward.target, ANECDOTE_REWARD.primogems)} />
       )}
       {view && <Stats view={view} />}
       {view && <Areas view={view} />}
@@ -94,7 +90,7 @@ function Toolbar() {
     <div className="flex flex-wrap items-center gap-2.5">
       <CheckboxField checked={onlyTodo} label={t.onlyTodo} onChange={setOnlyTodo} />
       <CheckboxField checked={onlyHidden} label={t.onlyHidden} onChange={setOnlyHidden} />
-      <SearchBox value={query} label={t.search} onChange={setQuery} className="w-[170px]" />
+      <SearchBox value={query} label={t.search} onChange={setQuery} />
     </div>
   )
 }
@@ -109,7 +105,7 @@ function LaumaChip({ hasLauma }: { hasLauma: boolean }) {
     <InfoPopover
       label={t.laumaLabel(chip)}
       triggerClassName={cn(
-        "h-[26px] min-w-0 gap-1.5 rounded-full border px-2.5 font-normal text-[12px] text-foreground",
+        "btn-own-bg h-[26px] min-w-0 gap-1.5 rounded-full border px-2.5 font-normal text-[12px] text-foreground",
         hasLauma ? "border-(--ok) bg-(--ok)/12" : "border-(--warn) bg-(--warn)/12",
       )}
       trigger={
@@ -193,7 +189,7 @@ function Stat({ label, value, of, bar, line, gold, warn }: StatProps) {
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] text-muted">{label}</span>
       <span className="font-semibold text-[20px] tabular">
-        {value === undefined ? text.number.missing : formatNumber(value)}{" "}
+        {value === undefined ? text.number.missing : <RollingNumber value={value} />}{" "}
         <span className="font-normal text-[14px] text-muted">/ {formatNumber(of)}</span>
       </span>
       <Bar value={bar} tone={gold ? "gold" : "accent"} className="h-1.5" />
@@ -296,7 +292,7 @@ function Areas({ view }: { view: AnecdoteView }) {
               className={cn(
                 "font-normal text-[12px] tabular",
                 area === chip.id
-                  ? "text-accent-foreground/80"
+                  ? "text-accent-foreground/92"
                   : done === total && total > 0
                     ? "text-(--ok)"
                     : "text-muted",

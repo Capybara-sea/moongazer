@@ -62,11 +62,13 @@ export function UpdateProbeRow() {
           </span>
         ))}
         {error && (
-          <span className="select-text text-[12px] text-(--err)">{`${t.probeError}: ${error}`}</span>
+          <span className="select-text text-[12px] text-(--err)">
+            {text.withReason(t.probeError, error)}
+          </span>
         )}
       </div>
       <Button
-        variant="secondary"
+        variant="outline"
         isDisabled={running}
         onPress={() => void useUpdateStore.getState().testSources()}
         className={cn(ROW_BUTTON, "min-w-22")}

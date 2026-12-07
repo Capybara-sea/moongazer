@@ -44,9 +44,9 @@ function ReviewNotice({ snapshot, previous, takes }: NoticeProps) {
       await (keep ? store.keep(snapshot.id) : store.remove(snapshot.id))
       // The answer went through, but the history may not have been read again.
       const loadError = useSnapshotStore.getState().loadError
-      if (loadError) setError(`${text.overview.loadFailed}: ${loadError}`)
+      if (loadError) setError(text.withReason(text.overview.loadFailed, loadError))
     } catch (e) {
-      setError(`${text.review.failed}: ${toBackendError(e).message}`)
+      setError(text.withReason(text.review.failed, toBackendError(e).message))
     } finally {
       setBusy(false)
     }
@@ -68,7 +68,8 @@ function ReviewNotice({ snapshot, previous, takes }: NoticeProps) {
           <Button
             isDisabled={busy}
             onPress={() => void answer(true)}
-            className="h-[34px] rounded-[9px] px-3.5 font-medium text-[13px]"
+            size="sm"
+            className="px-3.5 font-medium text-[13px]"
           >
             {text.review.keep}
           </Button>
@@ -76,7 +77,8 @@ function ReviewNotice({ snapshot, previous, takes }: NoticeProps) {
             variant="danger"
             isDisabled={busy}
             onPress={() => setConfirming(true)}
-            className="h-[34px] rounded-[9px] px-3.5 font-medium text-[13px]"
+            size="sm"
+            className="px-3.5 font-medium text-[13px]"
           >
             {text.review.delete}
           </Button>

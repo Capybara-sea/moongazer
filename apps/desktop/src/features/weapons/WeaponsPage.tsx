@@ -4,10 +4,11 @@
 import { LayoutGrid, type LucideIcon, Table } from "lucide-react"
 import { useMemo } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
+import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import { ViewToggle } from "@/components/ViewToggle"
 import { WEAPON_TYPES } from "@/domain/elements"
@@ -47,13 +48,15 @@ export function WeaponsPage() {
           <span className="text-[12px] text-muted tabular">{subtitle(rows, snapshot.takenAt)}</span>
         )}
       </div>
-      {loadError && !snapshots && <Notice title={text.overview.loadFailed} detail={loadError} />}
+      {loadError && !snapshots && (
+        <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
+      )}
       {snapshots?.length === 0 && <Notice title={text.overview.emptyTitle} detail={emptyBody} />}
       {snapshot && (!snapshot.hasRaw || entry?.status === "summaryOnly") && (
         <Notice title={text.snapshot.summaryOnly} />
       )}
       {entry?.status === "failed" && (
-        <Notice title={text.snapshot.loadFailed} detail={entry.message} />
+        <Notice tone="err" title={text.snapshot.loadFailed} detail={entry.message} />
       )}
       {rows && (rows.length === 0 ? <EmptyState>{t.empty}</EmptyState> : <Weapons rows={rows} />)}
     </div>
@@ -72,18 +75,20 @@ function subtitle(rows: readonly WeaponRow[], takenAt: number) {
 function Weapons({ rows }: { rows: readonly WeaponRow[] }) {
   const type = useWeaponListStore(s => s.type)
   const onlyFree = useWeaponListStore(s => s.onlyFree)
+  const query = useWeaponListStore(s => s.query)
   const sort = useWeaponListStore(s => s.sort)
   const view = useWeaponListStore(s => s.view)
   const shown = useMemo(
-    () => visibleWeapons(rows, { type, onlyFree, sort }),
-    [rows, type, onlyFree, sort],
+    () => visibleWeapons(rows, { type, onlyFree, query, sort }),
+    [rows, type, onlyFree, query, sort],
   )
-  const { setOnlyFree, setSort, setView } = useWeaponListStore.getState()
+  const { setOnlyFree, setQuery, setSort, setView, reset } = useWeaponListStore.getState()
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TypeFilter />
         <div className="flex flex-wrap items-center gap-3">
+          <SearchBox value={query} label={t.search} onChange={setQuery} />
           <CheckboxField checked={onlyFree} label={t.onlyFree} onChange={setOnlyFree} />
           <LabeledSelect
             label={t.sort}
@@ -98,7 +103,17 @@ function Weapons({ rows }: { rows: readonly WeaponRow[] }) {
           <ShownCount shown={shown.length} total={rows.length} format={t.shown} />
         </div>
       </div>
-      {view === "cards" ? <WeaponCards rows={shown} /> : <WeaponTable rows={shown} />}
+      {shown.length > 0 ? (
+        view === "cards" ? (
+          <WeaponCards rows={shown} />
+        ) : (
+          <WeaponTable rows={shown} />
+        )
+      ) : onlyFree && type === null && query.trim() === "" ? (
+        <EmptyState>{t.allEquipped}</EmptyState>
+      ) : (
+        <EmptyState action={<ClearFilters onPress={reset} />}>{t.none}</EmptyState>
+      )}
     </>
   )
 }

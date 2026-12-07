@@ -4,6 +4,7 @@
 import { ChevronRight } from "lucide-react"
 import { Fragment, type ReactNode } from "react"
 import { GameIcon } from "@/components/GameIcon"
+import { CARD_CLICK } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
 import { SetEffectTooltip } from "@/components/SetEffectTooltip"
 import { WeaponTooltip } from "@/components/WeaponTooltip"
@@ -24,7 +25,10 @@ export function CharacterCard({ character, info }: { character: Character; info:
     <button
       type="button"
       onClick={() => navigate("characters", character.key)}
-      className="glass flex min-w-0 cursor-pointer flex-col gap-3 rounded-[14px] border border-border bg-surface p-3.5 text-left transition-colors hover:border-(--field-border)"
+      className={cn(
+        "glass flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-surface p-3.5",
+        CARD_CLICK,
+      )}
     >
       <span className="flex w-full items-center gap-3">
         {/* Hidden: the card's text names the character already. */}

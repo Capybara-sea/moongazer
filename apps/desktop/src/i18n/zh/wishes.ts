@@ -179,7 +179,7 @@ export const wishes = {
     search: "搜索角色或武器",
     columns: { time: "时间", item: "物品", pity: "第几抽", banner: "卡池" },
     foot: (count: number) => `共 ${n(count)} 条 · 每页 50 条`,
-    none: "没有符合条件的记录",
+    none: "无符合条件的记录",
     close: "关闭",
   },
   empty: {
@@ -279,7 +279,8 @@ export const wishes = {
     up5: (name: string) => `${name}（UP 五星）`,
     up4: (name: string) => `${name}（UP 四星）`,
     more: (from: string, to: string) => `显示更早的版本（${from} … ${to}）`,
-    empty: "所选范围内没有抽过的卡池",
+    empty: "无符合条件的卡池",
+    emptyRecent: "最近几个版本无符合条件的卡池",
     version: (version: string) => `${version} 版本`,
   },
   history: {
@@ -289,6 +290,8 @@ export const wishes = {
     stars: { 5: "五星", 4: "四星" },
     starLabel: "星级",
     sortLabel: "排序",
+    search: "搜索角色或武器",
+    none: "无符合条件的角色或武器",
     sorts: { gap: "最久未 UP", recent: "最近 UP", count: "UP 次数" },
     head: (kind: string, count: number) => `${kind} · ${count}`,
     count: "次数",

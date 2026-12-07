@@ -14,6 +14,7 @@ export const tasks = {
   tabs: { all: "全部", standing: "常驻", events: "活动", custom: "自定义" },
   hideDone: "隐藏已完成",
   shown: "显示的任务",
+  shownHint: "选择待办卡中显示哪些任务。自定义任务始终显示，可在此编辑。",
   newTask: "新建任务",
   noUid: "此快照不含 UID，无法手动勾选或添加自定义任务。",
   loadFailed: (error: string) => `读取任务失败：${error}`,

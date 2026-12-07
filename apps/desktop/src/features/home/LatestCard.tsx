@@ -77,7 +77,7 @@ export function LatestCard({ group, newest, now }: Props) {
         <button
           type="button"
           onClick={() => navigate("overview")}
-          className="flex h-[30px] cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
+          className="flex h-7 cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
         >
           {t.openOverview}
           <ChevronRight aria-hidden className="size-4" />

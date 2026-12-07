@@ -4,16 +4,21 @@
 import { Fragment, useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CheckboxField } from "@/components/CheckboxField"
+import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
-import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
+import { RollingNumber } from "@/components/RollingNumber"
+import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
+import { ShownCount } from "@/components/ShownCount"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import {
   type CookingView,
   cookingView,
+  listedRecipes,
   RECIPE_TYPES,
   RECIPES,
   type RecipeInfo,
@@ -51,7 +56,7 @@ export function CookingPage() {
         )}
       </div>
       <AccountNotices />
-      {account && !view && <Notice title={t.notRead} />}
+      {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && <Stats view={view} />}
       {view && <Toolbar view={view} />}
       {view && <Table view={view} />}
@@ -70,7 +75,7 @@ function Stats({ view }: { view: CookingView }) {
       <div className="flex flex-col gap-1.5">
         <span className="text-[12px] text-muted">{t.learned}</span>
         <span className="font-semibold text-[20px] tabular">
-          {formatNumber(view.learned)}{" "}
+          <RollingNumber value={view.learned} />{" "}
           <span className="font-normal text-[14px] text-muted">/ {formatNumber(total)}</span>
         </span>
         <Bar value={total > 0 ? view.learned / total : 0} className="h-1.5" />
@@ -94,7 +99,9 @@ function Count({ label, value, line }: { label: string; value: string; line?: st
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-semibold text-[20px] tabular">{value}</span>
+      <span className="font-semibold text-[20px] tabular">
+        <RollingNumber text={value} />
+      </span>
       {line && <span className="text-[12px] text-muted">{line}</span>}
     </div>
   )
@@ -104,41 +111,29 @@ function Toolbar({ view }: { view: CookingView }) {
   const type = useCookingListStore(s => s.type)
   const filter = useCookingListStore(s => s.filter)
   const specials = useCookingListStore(s => s.specials)
-  const { setType, setFilter, setSpecials } = useCookingListStore.getState()
+  const query = useCookingListStore(s => s.query)
+  const { setType, setFilter, setSpecials, setQuery } = useCookingListStore.getState()
   const chips = [null, ...RECIPE_TYPES]
+  const shown = listedRecipes(view, type, filter, query, specials).length
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <fieldset aria-label={t.typesLabel} className="flex flex-wrap gap-1.5">
-        {chips.map(chip => {
-          const rows = view.rows.filter(r => chip === null || r.info.type === chip)
-          const done = rows.filter(r => r.status !== "unlearned").length
-          return (
-            <FilterChip key={chip ?? "all"} pressed={type === chip} onPress={() => setType(chip)}>
-              {chip === null ? t.allTypes : t.types[chip]}
-              <span
-                className={cn(
-                  "font-normal text-[12px] tabular",
-                  type === chip
-                    ? "text-accent-foreground/80"
-                    : done === rows.length
-                      ? "text-(--ok)"
-                      : "text-muted",
-                )}
-              >
-                {formatNumber(done)}/{formatNumber(rows.length)}
-              </span>
-            </FilterChip>
-          )
-        })}
+        {chips.map(chip => (
+          <FilterChip key={chip ?? "all"} pressed={type === chip} onPress={() => setType(chip)}>
+            {chip === null ? t.allTypes : t.types[chip]}
+          </FilterChip>
+        ))}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <CheckboxField checked={specials} label={t.showSpecials} onChange={setSpecials} />
         <Segmented
           label={t.filterLabel}
           value={filter}
           options={FILTERS.map(value => ({ value, label: t.filters[value] }))}
           onPick={setFilter}
         />
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
+        <CheckboxField checked={specials} label={t.showSpecials} onChange={setSpecials} />
+        <ShownCount shown={shown} total={view.rows.length} format={t.shown} />
       </div>
     </div>
   )
@@ -154,13 +149,14 @@ function Table({ view }: { view: CookingView }) {
   const type = useCookingListStore(s => s.type)
   const filter = useCookingListStore(s => s.filter)
   const specials = useCookingListStore(s => s.specials)
-  const rows = view.rows.filter(
-    r => (type === null || r.info.type === type) && (filter === "all" || r.status === filter),
-  )
+  const query = useCookingListStore(s => s.query)
+  const rows = listedRecipes(view, type, filter, query, specials)
   return (
     <Panel className="p-2">
       {rows.length === 0 ? (
-        <p className="p-3 text-[13px] text-muted">{t.noMatch}</p>
+        <EmptyLine action={<ClearFilters onPress={useCookingListStore.getState().reset} />}>
+          {t.noMatch}
+        </EmptyLine>
       ) : (
         <table className="w-full text-[13px]">
           <thead className="text-left text-[12px] text-muted">
@@ -215,7 +211,7 @@ function Name({ info }: { info: RecipeInfo }) {
   return (
     <Tip
       content={<RecipeTip info={info} />}
-      bubbleClassName="flex w-[320px] flex-col gap-2 px-3 py-2.5"
+      bubbleClassName="flex w-[320px] flex-col gap-2"
       className="flex min-w-[180px] items-center gap-2.5"
     >
       <GameIcon
@@ -294,9 +290,7 @@ function SpecialRow({ row, special }: SpecialProps) {
           <span className={cn("font-medium", row.specialHad === false && "text-muted")}>
             {dish.name}
           </span>
-          <span className="flex-none rounded-[6px] border border-border px-1.5 py-px text-[11px] text-muted">
-            {t.special}
-          </span>
+          <Tag>{t.special}</Tag>
         </span>
       </td>
       <td className="whitespace-nowrap px-2.5 py-1.5">{t.types[row.info.type]}</td>

@@ -355,13 +355,6 @@ pub async fn import_hutao(
 }
 
 #[tauri::command]
-pub async fn challenge_history_uids(
-    storage: State<'_, Storage>,
-) -> Result<Vec<u64>, SnapshotError> {
-    storage.with_db(|db| db.challenge_history_uids())
-}
-
-#[tauri::command]
 pub async fn challenge_history(
     storage: State<'_, Storage>,
     uid: u64,

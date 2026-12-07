@@ -21,12 +21,13 @@ export const collection = {
 }
 
 export const furnishingPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "摆设套装",
   summary: (total: number, indoor: number, outdoor: number) =>
     `共 ${n(total)} 套（室内 ${n(indoor)}、室外 ${n(outdoor)}）`,
   views: { sets: "按套装", characters: "按角色", furnishings: "所需摆设" },
   viewLabel: "查看方式",
-  setFilters: { claimable: "可领原石", all: "全部", notLearned: "未获得套装" },
+  setFilters: { claimable: "可领原石", all: "全部", notLearned: "未学习图纸" },
   setFilterLabel: "筛选套装",
   companionStatus: { claimable: "可领取", claimed: "已领取", notOwned: "未拥有" },
   allLearned: "已学会全部套装图纸",
@@ -84,11 +85,13 @@ export const furnishingPage = {
   characterClaimable: (count: number, primogems: number) =>
     `可领取 ${n(count)} 次 · 原石 ×${n(primogems)}`,
   none: "无符合条件的套装",
+  noneCharacters: "无符合条件的角色",
   allClaimed: "暂无可领取的伙伴原石（已领完，或尚未拥有对应角色）",
   notRead: "此快照未读取到摆设套装。",
 }
 
 export const spincrystalPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "旋曜玉帛",
   summary: (total: number) => `共 ${n(total)} 个`,
   stats: "统计",
@@ -110,9 +113,11 @@ export const spincrystalPage = {
   columns: { label: "编号", song: "曲名", hint: "获取地点", status: "状态" },
   status: { placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<string, string>,
   noMatch: "无符合条件的旋曜玉帛",
+  search: "搜索旋曜玉帛",
 }
 
 export const cookingPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "料理",
   summary: (total: number, specials: number) =>
     `共 ${n(total)} 道，其中 ${n(specials)} 道有角色特色料理`,
@@ -127,14 +132,15 @@ export const cookingPage = {
   typesLabel: "料理类型",
   allTypes: "全部",
   types: {
-    heal: "恢复类料理",
-    attack: "攻击类料理",
-    defense: "防御类料理",
-    adventure: "冒险类料理",
+    heal: "恢复类",
+    attack: "攻击类",
+    defense: "防御类",
+    adventure: "冒险类",
   },
   filterLabel: "熟练度",
   filters: { all: "全部", unlearned: "未学会", learning: "未满", mastered: "已满" },
   showSpecials: "显示特色料理",
+  search: "搜索料理",
   columns: {
     recipe: "料理",
     type: "类型",
@@ -186,7 +192,8 @@ export const achievementPage = {
   search: "搜索标题或描述",
   sort: "排序",
   sorts: { game: "默认", recent: "完成时间" },
-  hideHidden: "不含隐藏成就",
+  hiddenShown: "隐藏成就",
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   goals: "成就分类",
   allGoals: "全部分类",
   hidden: "隐藏",

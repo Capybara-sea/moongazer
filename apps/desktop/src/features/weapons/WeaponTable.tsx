@@ -36,11 +36,9 @@ export function WeaponTable({ rows }: { rows: readonly WeaponRow[] }) {
             <span key={column}>{t.columns[column]}</span>
           ))}
         </div>
-        {rows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[13px] text-muted">{t.none}</p>
-        ) : (
-          rows.map(row => <Row key={row.id} row={row} />)
-        )}
+        {rows.map(row => (
+          <Row key={row.id} row={row} />
+        ))}
       </div>
     </section>
   )

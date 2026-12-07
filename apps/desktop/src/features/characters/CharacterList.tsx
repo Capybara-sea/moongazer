@@ -3,7 +3,7 @@
 
 import { LayoutGrid, List, type LucideIcon } from "lucide-react"
 import { useMemo } from "react"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
@@ -27,7 +27,7 @@ import { useSnapshotStore } from "@/stores/snapshotStore"
 import { CharacterCard } from "./CharacterCard"
 import { CharacterTable } from "./CharacterTable"
 import { cardInfos } from "./cardInfo"
-import { ELEMENT_TINT } from "./elementStyles"
+import { ELEMENT_CHIP } from "./elementStyles"
 import { visibleCharacters } from "./order"
 
 const t = text.characters
@@ -57,13 +57,15 @@ export function CharacterList() {
           </span>
         )}
       </div>
-      {loadError && !snapshots && <Notice title={text.overview.loadFailed} detail={loadError} />}
+      {loadError && !snapshots && (
+        <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
+      )}
       {snapshots?.length === 0 && <Notice title={text.overview.emptyTitle} detail={emptyBody} />}
       {snapshot && (!snapshot.hasRaw || entry?.status === "summaryOnly") && (
         <Notice title={text.snapshot.summaryOnly} />
       )}
       {entry?.status === "failed" && (
-        <Notice title={text.snapshot.loadFailed} detail={entry.message} />
+        <Notice tone="err" title={text.snapshot.loadFailed} detail={entry.message} />
       )}
       {account &&
         (account.characters.length === 0 ? (
@@ -125,7 +127,9 @@ function Characters({ account }: { account: Account }) {
         </div>
       </div>
       {shown.length === 0 ? (
-        <EmptyState>{t.none}</EmptyState>
+        <EmptyState action={<ClearFilters onPress={useCharacterListStore.getState().reset} />}>
+          {t.none}
+        </EmptyState>
       ) : view === "list" ? (
         <CharacterTable characters={shown} infos={infos} />
       ) : (
@@ -156,7 +160,7 @@ function ElementFilter() {
             key={option}
             pressed={element === option}
             onPress={() => setElement(option)}
-            selected={ELEMENT_TINT[option]}
+            selected={ELEMENT_CHIP[option]}
             label={name}
             className="w-[34px] justify-center px-0"
           >

@@ -5,6 +5,7 @@ import { Button } from "@heroui/react"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { text } from "@/i18n"
 import type { HutaoPreview, HutaoResult } from "@/lib/backend/hutao"
+import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useAccountStore } from "@/stores/accountStore"
@@ -60,6 +61,7 @@ export function ImportResults({ preview, results, masked, onLeave }: ResultsProp
             {uid !== null && (
               <Button
                 variant="secondary"
+                size="sm"
                 onPress={() => {
                   showAccount(uid)
                   onLeave()
@@ -72,6 +74,7 @@ export function ImportResults({ preview, results, masked, onLeave }: ResultsProp
             {dataset.kind === "cultivation" && (
               <Button
                 variant="secondary"
+                size="sm"
                 onPress={() => {
                   showAccount(result.uid)
                   onLeave()
@@ -123,8 +126,8 @@ export function ProjectAccountPicker({
         />
       )}
       {(account.manual || options.length === 0) && (
-        <label className="flex flex-col gap-1 text-xs">
-          <span>{t.enterProjectUid}</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-muted">{t.enterProjectUid}</span>
           <input
             type={masked ? "password" : "text"}
             inputMode="numeric"
@@ -133,9 +136,15 @@ export function ProjectAccountPicker({
             aria-invalid={account.value !== "" && uid === null}
             value={account.value}
             onChange={event => onChange({ manual: true, value: event.currentTarget.value })}
-            className="h-9 rounded-[9px] border border-border bg-(--field-background) px-2.5"
+            className="mg-field h-9 w-[220px] rounded-[9px] border bg-(--field-background) px-2.5 text-foreground"
           />
-          {uid === null && <span className="text-muted">{t.uidFormat}</span>}
+          {uid === null && (
+            <span
+              className={cn("text-[12px]", account.value === "" ? "text-muted" : "text-(--err)")}
+            >
+              {t.uidFormat}
+            </span>
+          )}
         </label>
       )}
     </div>

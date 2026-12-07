@@ -22,7 +22,6 @@ const CNB_ENDPOINT: &str =
     "https://cnb.cool/capybara_sea/moongazer/-/releases/latest/download/latest.json";
 /// The installer's entry in latest.json, which the connection test samples.
 const INSTALLER_TARGET: &str = "windows-x86_64";
-const USER_AGENT: &str = concat!("Moongazer/", env!("CARGO_PKG_VERSION"));
 /// How long each source's check may take when there are two, and each request
 /// of a speed sample or the connection test.
 pub const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
@@ -122,7 +121,7 @@ fn client() -> Result<Client, String> {
     // reqwest is built without a crypto provider; the updater installs ring.
     let _ = rustls::crypto::ring::default_provider().install_default();
     Client::builder()
-        .user_agent(USER_AGENT)
+        .user_agent(crate::user_agent::moongazer())
         .timeout(CHECK_TIMEOUT)
         .build()
         .map_err(|err| err.to_string())

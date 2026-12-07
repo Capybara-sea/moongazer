@@ -25,7 +25,7 @@ function row(name: string, fields: Fields): WeaponRow {
 }
 
 const names = (rows: WeaponRow[]) => rows.map(r => r.name)
-const all = { type: null, onlyFree: false, sort: "rarity" } as const
+const all = { type: null, onlyFree: false, query: "", sort: "rarity" } as const
 
 describe("weaponRows", () => {
   it("names unknown keys as not in the data and gives them no rarity or type", () => {
@@ -76,6 +76,19 @@ describe("visibleWeapons", () => {
   it("keeps only the chosen type", () => {
     const rows = [row("A", { type: "sword" }), row("B", { type: "bow" }), row("C", {})]
     expect(names(visibleWeapons(rows, { ...all, type: "bow" }))).toEqual(["B"])
+  })
+
+  it("keeps the names holding the search, in any case and either language", () => {
+    const rows = [
+      row("Aquila Favonia", {}),
+      row("\u5929\u7a7a\u4e4b\u5203", {}),
+      row("Skyward Blade", {}),
+    ]
+    expect(names(visibleWeapons(rows, { ...all, query: " aquila " }))).toEqual(["Aquila Favonia"])
+    expect(names(visibleWeapons(rows, { ...all, query: "\u5929\u7a7a" }))).toEqual([
+      "\u5929\u7a7a\u4e4b\u5203",
+    ])
+    expect(names(visibleWeapons(rows, { ...all, query: "BLADE" }))).toEqual(["Skyward Blade"])
   })
 
   it("keeps only unequipped weapons when asked", () => {

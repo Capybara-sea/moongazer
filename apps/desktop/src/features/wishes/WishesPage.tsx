@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
 import { Segmented } from "@/components/Segmented"
+import { TabFrame } from "@/components/TabFrame"
 import { summarizeAll } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -20,6 +21,7 @@ import { WishCalc } from "./WishCalc"
 import { useWishAccount } from "./wishAccount"
 
 const t = text.wishes
+const ID_BASE = "wishes-view"
 const VIEWS = ["records", "predict", "banners", "history"] as const
 type View = (typeof VIEWS)[number]
 
@@ -86,6 +88,8 @@ export function WishesPage() {
           {subtitle && <span className="truncate text-[12px] text-muted tabular">{line}</span>}
         </div>
         <Segmented
+          mode="tab"
+          idBase={ID_BASE}
           label={t.viewLabel}
           value={view}
           options={VIEWS.map(v => ({ value: v, label: t.views[v] }))}
@@ -93,42 +97,53 @@ export function WishesPage() {
         />
       </header>
       {uid === null && <Notice title={current.snapshot ? t.noUid : t.noAccount} />}
-      {hasUnknownRanks && (view === "records" || view === "predict") && (
-        <Notice title={text.hutao.rankWarning} />
-      )}
       {status === "failed" && storeUid === uid && (
-        <Notice title={t.loadFailed} detail={error ?? ""} />
+        <Notice tone="err" title={t.loadFailed} detail={error ?? ""} />
       )}
-      {view === "records" && ready && !hasRecords && uid !== null && (
-        <>
-          <NoticeBar uid={uid} />
-          <EmptyWishes uid={uid} />
-        </>
-      )}
-      {view === "records" && hasRecords && uid !== null && (
-        <RecordsView
-          key={uid}
-          uid={uid}
-          name={name ?? String(uid)}
-          records={records}
-          pools={pools}
-          snapshot={snapshot}
-          account={account}
-        />
-      )}
-      {/* Kept while other views are shown, so its targets and edits stay; a new account starts it over. */}
-      {ready && uid !== null && (
-        <div hidden={view !== "predict"}>
-          <WishCalc
-            key={uid}
-            pools={pools}
-            account={account}
-            fate={fateOf(pools, account, snapshot).points}
-          />
-        </div>
-      )}
-      {view === "banners" && <BannersView records={ready ? records : []} />}
-      {view === "history" && <HistoryView account={account} />}
+      <TabFrame
+        value={view}
+        order={VIEWS}
+        idBase={ID_BASE}
+        // Kept while other views are shown, so its targets and edits stay.
+        keep={["predict"]}
+        className="flex min-h-0 flex-1 flex-col"
+        panelClassName="flex min-h-0 flex-1 flex-col gap-4"
+        render={shown => (
+          <>
+            {hasUnknownRanks && (shown === "records" || shown === "predict") && (
+              <Notice tone="warn" title={text.hutao.rankWarning} />
+            )}
+            {shown === "records" && ready && !hasRecords && uid !== null && (
+              <>
+                <NoticeBar uid={uid} />
+                <EmptyWishes uid={uid} />
+              </>
+            )}
+            {shown === "records" && hasRecords && uid !== null && (
+              <RecordsView
+                key={uid}
+                uid={uid}
+                name={name ?? String(uid)}
+                records={records}
+                pools={pools}
+                snapshot={snapshot}
+                account={account}
+              />
+            )}
+            {/* A new account starts it over. */}
+            {shown === "predict" && ready && uid !== null && (
+              <WishCalc
+                key={uid}
+                pools={pools}
+                account={account}
+                fate={fateOf(pools, account, snapshot).points}
+              />
+            )}
+            {shown === "banners" && <BannersView records={ready ? records : []} />}
+            {shown === "history" && <HistoryView account={account} />}
+          </>
+        )}
+      />
     </div>
   )
 }

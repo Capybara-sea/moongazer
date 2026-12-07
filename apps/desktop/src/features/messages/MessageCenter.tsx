@@ -58,7 +58,7 @@ export function MessageCenter() {
           aria-label={unseen ? t.bellUnread : t.bell}
           className={cn(
             "relative h-full w-10 min-w-0 rounded-none text-foreground",
-            open && "bg-(--accent-soft)",
+            open && "[--button-bg-hover:var(--accent-soft)] [--button-bg:var(--accent-soft)]",
           )}
         >
           {/* A new key restarts the swing for each message; none before the first. */}
@@ -67,8 +67,9 @@ export function MessageCenter() {
             aria-hidden
             strokeWidth={1.75}
             className={cn(
-              "size-[15px] origin-[50%_3px]",
-              rings > 0 && "animate-[bell-ring_0.8s_ease-in-out] motion-reduce:animate-none",
+              "size-[15px] origin-[50%_8%]",
+              rings > 0 &&
+                "animate-[bell-ring_700ms_var(--mg-ease-soft)] motion-reduce:animate-none",
             )}
           />
           {unseen && (
@@ -82,7 +83,7 @@ export function MessageCenter() {
           placement="bottom end"
           offset={6}
           // Under glass the panel lets the blurred page show through; otherwise it is solid.
-          className="glass w-[380px] overflow-hidden rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+          className="pop w-[380px] overflow-hidden"
         >
           <Popover.Dialog
             aria-label={t.bell}
@@ -197,16 +198,16 @@ function Action({ action }: { action: NonNullable<Message["action"]> }) {
   if (!live) return null
   return (
     <div className="pb-2 pl-12">
-      <button
-        type="button"
-        onClick={() => {
+      <Button
+        variant="primary"
+        onPress={() => {
           useMessageStore.getState().setOpen(false)
           void useUpdateStore.getState().install()
         }}
-        className="h-7 cursor-pointer rounded-[7px] border border-accent bg-accent px-2.5 font-semibold text-(--on-accent) text-[12px]"
+        className="btn-s font-semibold text-[12px]"
       >
         {action === "restart" ? text.update.restart : text.update.openPageShort}
-      </button>
+      </Button>
     </div>
   )
 }

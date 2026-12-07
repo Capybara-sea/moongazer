@@ -3,11 +3,12 @@
 
 import { ChevronDown } from "lucide-react"
 import { DoneBadge } from "@/components/DoneBadge"
+import { ClearFilters, EmptyLine } from "@/components/EmptyState"
+import { Fold } from "@/components/Fold"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
 import { iconTone } from "@/components/RarityChip"
 import {
-  byCharacter,
   COMPANION_PRIMOGEMS,
   type CompanionStatus,
   FURNISHING_SETS,
@@ -19,36 +20,20 @@ import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { type SetFilter, useRealmListStore } from "@/stores/realmListStore"
 import { SetDetail } from "./FurnishingDetail"
+import { listedCharacters, listedSets, shownCompanions } from "./furnishingLists"
 
 const t = text.furnishingPage
 
-/** The companions whose reward can be claimed: owned, not claimed yet. */
-function claimable(row: SetRow) {
-  return row.companions.filter(c => c.status === "claimable")
-}
-
-/** Whether a name holds the search, `query` in lower case. */
-const has = (name: string, query: string) => name.toLowerCase().includes(query)
-
-/** The companions a row shows: only those to claim when the list is of those, else all. */
-function shownCompanions(row: SetRow, filter: SetFilter) {
-  return filter === "claimable" ? claimable(row) : row.companions
-}
-
-/** The sets the filter keeps, as the search leaves them. */
-function shownRows(rows: SetRow[], filter: SetFilter, query: string) {
-  return rows.filter(
-    row =>
-      (filter === "all" || (filter === "claimable" ? row.claimable > 0 : !row.learned)) &&
-      (!query ||
-        has(row.info.name, query) ||
-        shownCompanions(row, filter).some(c => has(lookup("characters", c.character).name, query))),
-  )
-}
-
-/** What an empty list says: nothing the search finds, or nothing left in the filter. */
+/**
+ * What an empty list says: nothing left in the filter, or nothing the search and filter find,
+ * which offers to clear them.
+ */
 function Empty({ text: said }: { text: string }) {
-  return <p className="p-3 text-[13px] text-muted">{said}</p>
+  const action =
+    said === t.none || said === t.noneCharacters ? (
+      <ClearFilters onPress={useRealmListStore.getState().resetSets} />
+    ) : undefined
+  return <EmptyLine action={action}>{said}</EmptyLine>
 }
 
 function emptyText(view: FurnishingView, filter: SetFilter, query: string) {
@@ -63,7 +48,7 @@ export function SetList({ view }: { view: FurnishingView }) {
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
-  const rows = shownRows(view.rows, filter, query)
+  const rows = listedSets(view.rows, filter, query)
   const open = useRealmListStore(s => s.open)
   const { setOpen } = useRealmListStore.getState()
   return (
@@ -76,6 +61,7 @@ export function SetList({ view }: { view: FurnishingView }) {
             <button
               type="button"
               aria-expanded={opened}
+              aria-controls={`set-${row.info.id}`}
               onClick={() => setOpen(opened ? null : row.info.id)}
               className="grid w-full cursor-pointer grid-cols-[44px_minmax(140px,1fr)_200px_300px_72px_16px] items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-surface-secondary motion-reduce:transition-none"
             >
@@ -102,13 +88,12 @@ export function SetList({ view }: { view: FurnishingView }) {
               <ChevronDown
                 size={16}
                 aria-hidden
-                className={cn(
-                  "text-muted transition-transform motion-reduce:transition-none",
-                  opened && "rotate-180",
-                )}
+                className={cn("mg-fold-arrow text-muted", opened && "rotate-180")}
               />
             </button>
-            {opened && <SetDetail row={row} bag={view.bag} />}
+            <Fold open={opened} id={`set-${row.info.id}`}>
+              <SetDetail row={row} bag={view.bag} />
+            </Fold>
           </div>
         )
       })}
@@ -176,16 +161,11 @@ export function CharacterList({ view }: { view: FurnishingView }) {
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
-  const people = byCharacter(view.rows).filter(
-    p =>
-      !query ||
-      has(lookup("characters", p.character).name, query) ||
-      p.sets.some(set => has(set.info.name, query)),
-  )
+  const people = listedCharacters(view, query)
   if (people.length === 0) {
     return (
       <Panel className="p-2">
-        <Empty text={emptyText(view, "claimable", query)} />
+        <Empty text={query || view.claimable > 0 ? t.noneCharacters : t.allClaimed} />
       </Panel>
     )
   }

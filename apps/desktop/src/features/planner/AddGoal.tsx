@@ -44,8 +44,11 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
   const [query, setQuery] = useState("")
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [boost, setBoost] = useState(false)
-  const kind = adding?.kind
-  const replacing = adding?.replacing !== undefined
+  // The last one stays rendered while the dialog fades out.
+  const [shown, setShown] = useState(adding)
+  if (adding && adding !== shown) setShown(adding)
+  const kind = shown?.kind
+  const replacing = shown?.replacing !== undefined
   const options = useMemo(() => {
     if (kind === undefined) return []
     return kind === "weapon" ? weaponOptions(account, plan) : characterOptions(account, plan)
@@ -81,10 +84,13 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
               {kind && (
                 <>
                   <div className="flex items-center gap-2">
-                    {/* A column, so the search box fills the row as it does on its own. */}
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <SearchBox value={query} onChange={setQuery} label={t.search} />
-                    </div>
+                    {/* In a dialog the box fills the row rather than keeping its 180 px. */}
+                    <SearchBox
+                      value={query}
+                      onChange={setQuery}
+                      label={t.search}
+                      className="min-w-0 flex-1"
+                    />
                     {kind === "weapon" && !replacing && (
                       <CheckboxField checked={boost} label={t.expBoost} onChange={setBoost} />
                     )}
@@ -94,6 +100,14 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
                     options={shownOptions(options, query, filters)}
                     filters={filters}
                     onFilters={setFilters}
+                    onClear={
+                      query === "" && Object.values(filters).every(value => value === null)
+                        ? undefined
+                        : () => {
+                            setQuery("")
+                            setFilters(NO_FILTERS)
+                          }
+                    }
                     onCustom={replacing ? undefined : () => pick(customGoal(kind, plan.defaults))}
                     onPick={option => pick(option.goal())}
                   />

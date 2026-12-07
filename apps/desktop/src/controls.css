@@ -1,0 +1,444 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Capybara_sea */
+
+/*
+ * The motion of the app's own controls (components/), with the design's values
+ * (RULES 5). Layout and colors stay in the components' classes.
+ */
+@layer components {
+  /*
+   * A fill and border on ::before, given with before: classes, so that a press
+   * shrinks them and leaves the label still.
+   */
+  .mg-press {
+    position: relative;
+    isolation: isolate;
+  }
+  .mg-press::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    scale: var(--mg-press);
+    pointer-events: none;
+  }
+
+  .mg-switch-knob {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+  }
+  [role="switch"][aria-checked="true"] > .mg-switch-knob {
+    translate: 20px 0;
+  }
+
+  /* A checkbox's fill grows in under the border, and then its tick is drawn. */
+  .mg-tick {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .mg-tick::before {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    background: var(--accent);
+    opacity: 0;
+    scale: 0.7;
+  }
+  .mg-tick[data-checked]::before {
+    opacity: 1;
+    scale: 1;
+  }
+  .mg-tick-mark {
+    position: relative;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  .mg-tick[data-checked] .mg-tick-mark {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  /* Segmented's and ViewToggle's selection, which presses in with the picked item. */
+  .mg-segments > .mg-selection {
+    scale: var(--mg-press);
+  }
+
+  /*
+   * A text field (components/SearchBox.tsx and the hand-written ones): the
+   * border darkens under the pointer and turns to the accent, with a 1 px ring,
+   * while it has focus. Its border color is set here, not with a class, so these win.
+   */
+  .mg-field {
+    border-color: var(--field-border);
+  }
+  .mg-field:hover {
+    border-color: var(--field-hover);
+  }
+  .mg-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    outline: none;
+  }
+  /* A field holding something it cannot take: a red border, no ring, focused or not. */
+  .mg-field:is([aria-invalid="true"], :has([aria-invalid="true"])) {
+    border-color: var(--err);
+    box-shadow: none;
+  }
+
+  /* Two icons in one place; the one marked is-shown shows. */
+  .mg-swap {
+    display: inline-grid;
+    place-items: center;
+  }
+  .mg-swap > * {
+    grid-area: 1 / 1;
+  }
+  .mg-swap > :not(.is-shown) {
+    opacity: 0;
+    scale: 0.5;
+    filter: blur(2px);
+  }
+
+  /* A select's value: the new one rises in as the old one leaves upwards. */
+  .mg-vals {
+    position: relative;
+    display: inline-grid;
+    min-width: 0;
+  }
+  .mg-vals > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .mg-vals > .is-leaving {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  /*
+   * A rolling number (components/RollingNumber.tsx): places from the right in
+   * a reversed row; each clips its own column, a line of which is as tall as
+   * the hidden digit that sizes the place.
+   */
+  .mg-roll {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+  /* Not selectable: a copy while it rolls takes the number once, from the sr-only text. */
+  .mg-roll__places {
+    user-select: none;
+    display: inline-flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+  }
+  /* pre: a place holding a space keeps its width. */
+  .mg-roll__place {
+    position: relative;
+    white-space: pre;
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    overflow: clip;
+  }
+  .mg-roll__place > * {
+    min-width: 0;
+  }
+  .mg-roll__place[data-out] {
+    grid-template-columns: 0fr;
+    opacity: 0;
+  }
+  .mg-roll__ghost {
+    visibility: hidden;
+  }
+  .mg-roll__col {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: pre;
+  }
+
+  /* Hover tips (components/Tip.tsx) grow from their corner by the trigger. */
+  .mg-tip {
+    --pop-from: 0.7;
+  }
+
+  /*
+   * Tab panels (components/TabFrame.tsx), coming in from the side of
+   * --tab-dir. A frame or a fold sliding to a new height (lib/useHeightGlide.ts)
+   * clips what it holds, with room for the cards' shadows.
+   */
+  [data-tab-panel] {
+    --tab-dir: 1;
+  }
+  [data-tab-panel][data-back] {
+    --tab-dir: -1;
+  }
+  [data-gliding] {
+    overflow: clip;
+    overflow-clip-margin: 24px;
+  }
+
+  /*
+   * A fold (components/Fold.tsx): its rows go from 0fr to 1fr, and what it
+   * holds stays out of reach of the reader and Tab until it is open.
+   */
+  .mg-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+  }
+  .mg-fold[data-open] {
+    grid-template-rows: 1fr;
+  }
+  .mg-fold > .mg-fold__inner {
+    min-height: 0;
+    overflow: clip;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .mg-fold[data-open] > .mg-fold__inner {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /*
+   * A button whose text changes (lib/useFitWidth.ts): its content keeps its own
+   * width while the button slides to it, held to the end that stays.
+   */
+  .mg-fit {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: inherit;
+  }
+  [data-fitting] {
+    overflow: clip;
+    overflow-clip-margin: 1px;
+  }
+  [data-fitting][data-fit="start"] {
+    justify-content: flex-start;
+  }
+  [data-fitting][data-fit="end"] {
+    justify-content: flex-end;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) {
+      .mg-field {
+        transition: border-color 200ms ease;
+      }
+      .mg-press::before {
+        transition:
+          background-color 200ms ease,
+          border-color 200ms ease,
+          --mg-press var(--mg-spring-press);
+      }
+      .mg-press:not(:disabled):active::before {
+        --mg-press: 0.97;
+      }
+
+      /* Held down, the knob widens towards the side it will move to. */
+      .mg-switch-knob {
+        transition:
+          translate var(--mg-spring-thumb),
+          width var(--mg-spring-thumb);
+      }
+      [role="switch"]:not(:disabled):active > .mg-switch-knob {
+        width: calc(18px + 3.375px);
+      }
+      [role="switch"][aria-checked="true"]:not(:disabled):active > .mg-switch-knob {
+        translate: calc(20px - 3.375px) 0;
+      }
+
+      .mg-tick::before {
+        transition:
+          opacity 200ms var(--mg-ease-fill),
+          scale 200ms var(--mg-ease-fill);
+      }
+      .mg-tick-mark {
+        transition:
+          stroke-dashoffset 150ms ease-out,
+          opacity 150ms ease-out;
+      }
+      /* Drawn once the fill is in; taken away at once. */
+      .mg-tick[data-checked] .mg-tick-mark {
+        transition-delay: 100ms;
+      }
+
+      /* Segmented's and ViewToggle's selection, and the side menu's highlight. */
+      .mg-selection {
+        transition:
+          translate var(--mg-spring-selection),
+          width var(--mg-spring-selection);
+      }
+      .mg-segments > .mg-selection {
+        transition:
+          translate var(--mg-spring-selection),
+          width var(--mg-spring-selection),
+          --mg-press var(--mg-spring-press);
+      }
+      .mg-segments:has(
+          [data-item][aria-checked="true"]:not(:disabled):active,
+          [data-item][aria-selected="true"]:not(:disabled):active
+        )
+        > .mg-selection {
+        --mg-press: 0.97;
+      }
+
+      .mg-roll__place {
+        transition:
+          grid-template-columns var(--mg-spring-num),
+          opacity 200ms var(--mg-ease-out);
+      }
+      .mg-roll:not([data-jump]) .mg-roll__place:not([data-fresh]) > .mg-roll__col {
+        transition: translate var(--mg-spring-num);
+      }
+
+      .mg-swap > * {
+        transition:
+          opacity 150ms var(--mg-ease-out),
+          scale 150ms var(--mg-ease-out),
+          filter 150ms var(--mg-ease-out);
+      }
+
+      /* A select's chevron turns over as its list opens. */
+      .mg-chev {
+        transition: rotate 350ms var(--mg-ease-soft);
+      }
+      .mg-vals > .is-entering {
+        --mg-b: 4px;
+        animation:
+          mg-val-in 400ms var(--mg-ease-soft) backwards,
+          mg-blur-in 200ms var(--mg-ease-soft) backwards;
+      }
+      .mg-vals > .is-leaving {
+        animation: mg-val-out 400ms var(--mg-ease-soft) forwards;
+      }
+
+      .mg-tip {
+        animation:
+          mg-fade-in var(--mg-spring-pop) backwards,
+          mg-scale-in var(--mg-spring-pop) backwards;
+      }
+      /* Closed on the way in, it turns back from where it is. */
+      .mg-tip.is-leaving {
+        animation:
+          mg-fade-in var(--mg-spring-pop) backwards,
+          mg-scale-in var(--mg-spring-pop) backwards,
+          mg-fade-out var(--mg-spring-pop) forwards,
+          mg-scale-out var(--mg-spring-pop) forwards;
+      }
+
+      /* The parts of a tab panel, as TabFrame's PARTS: blur settles before the slide. */
+      :is(
+          [data-tab-panel][data-entering] > :not(:has(.glass)),
+          [data-tab-panel][data-entering] > :has(.glass) > :not(:has(.glass)),
+          [data-tab-panel][data-entering] > :has(.glass) .glass
+        ) {
+        --mg-b: 5px;
+        animation:
+          mg-panel-in 300ms var(--mg-ease-enter) backwards,
+          mg-blur-in 160ms var(--mg-ease-enter) backwards;
+      }
+      :is(
+          [data-tab-panel][data-leaving] > :not(:has(.glass)),
+          [data-tab-panel][data-leaving] > :has(.glass) > :not(:has(.glass)),
+          [data-tab-panel][data-leaving] > :has(.glass) .glass
+        ) {
+        pointer-events: none;
+        animation: mg-panel-out 150ms ease-out forwards;
+      }
+
+      .mg-fold {
+        transition: grid-template-rows 450ms var(--mg-ease-resize);
+      }
+      .mg-fold > .mg-fold__inner {
+        transition:
+          opacity 200ms var(--mg-ease-out),
+          visibility 0s 450ms;
+      }
+      .mg-fold[data-open] > .mg-fold__inner {
+        transition:
+          opacity 300ms var(--mg-ease-out) 100ms,
+          visibility 0s;
+      }
+      .mg-fold-arrow {
+        transition: rotate 350ms var(--mg-ease-soft);
+      }
+      /* Content that takes another's place in a block sliding to its height. */
+      .mg-appear {
+        animation: mg-fade-in 200ms var(--mg-ease-soft) backwards;
+      }
+    }
+  }
+}
+
+/* Shared by the popovers (heroui-overrides.css) and the controls here. */
+@keyframes mg-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mg-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes mg-scale-in {
+  from {
+    scale: var(--pop-from);
+  }
+}
+@keyframes mg-scale-out {
+  to {
+    scale: var(--pop-from);
+  }
+}
+@keyframes mg-blur-in {
+  from {
+    filter: blur(var(--mg-b));
+  }
+}
+@keyframes mg-row-in {
+  from {
+    opacity: 0;
+    translate: 8px 0;
+  }
+}
+@keyframes mg-val-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes mg-val-out {
+  to {
+    opacity: 0;
+    translate: 0 -6px;
+    filter: blur(4px);
+  }
+}
+@keyframes mg-panel-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--tab-dir) * 12px) 0;
+  }
+}
+@keyframes mg-panel-out {
+  to {
+    opacity: 0;
+    translate: calc(var(--tab-dir) * -12px) 0;
+    filter: blur(5px);
+  }
+}

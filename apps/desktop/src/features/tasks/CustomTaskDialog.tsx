@@ -28,12 +28,15 @@ type Props = { editing: Editing | null; onClose: () => void }
 
 /** Adds a task of the player's own, or changes or deletes one. */
 export function CustomTaskDialog({ editing, onClose }: Props) {
+  // The last one stays rendered while the dialog fades out.
+  const [shown, setShown] = useState(editing)
+  if (editing && editing !== shown) setShown(editing)
   return (
     <AlertDialog isOpen={editing !== null} onOpenChange={open => open || onClose()}>
       <AlertDialog.Backdrop isDismissable isKeyboardDismissDisabled={false}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="max-w-[460px]">
-            {editing && <Form key={editing.task.id} {...editing} onClose={onClose} />}
+            {shown && <Form key={shown.task.id} {...shown} onClose={onClose} />}
           </AlertDialog.Dialog>
         </AlertDialog.Container>
       </AlertDialog.Backdrop>
@@ -42,7 +45,7 @@ export function CustomTaskDialog({ editing, onClose }: Props) {
 }
 
 const FIELD =
-  "flex h-9 items-center gap-2 rounded-[9px] border border-(--field-border) bg-(--field-background) px-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2"
+  "mg-field flex h-9 items-center gap-2 rounded-[9px] border bg-(--field-background) px-2.5"
 const INPUT = "min-w-0 flex-1 bg-transparent text-foreground outline-none"
 
 function Form({ task, isNew, onClose }: Editing & { onClose: () => void }) {
@@ -96,6 +99,7 @@ function Form({ task, isNew, onClose }: Editing & { onClose: () => void }) {
                 min={1}
                 max={MAX_REPEAT_DAYS}
                 value={days}
+                aria-invalid={!daysValid}
                 onChange={e => setDays(e.currentTarget.value)}
                 className={`${INPUT} tabular w-14`}
               />
@@ -175,17 +179,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Remove({ onRemove }: { onRemove: () => void }) {
   return (
     <Popover>
-      <Button variant="danger-soft" className="mr-auto">
-        {t.delete}
-      </Button>
-      <Popover.Content
-        placement="top start"
-        offset={6}
-        className="glass w-[236px] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
-      >
+      <Button variant="danger-soft">{t.delete}</Button>
+      <Popover.Content placement="top start" offset={6} className="pop w-[236px]">
         <Popover.Dialog
           aria-label={t.delete}
-          className="flex flex-col gap-3 p-3.5 text-[13px] outline-none"
+          className="pop-pad gap-3 p-3.5 text-[13px] outline-none"
         >
           <p>{t.deleteAsk}</p>
           <div className="flex justify-end gap-2">

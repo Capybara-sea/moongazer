@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Alert, Button } from "@heroui/react"
+import { Button } from "@heroui/react"
 import { Compass, ExternalLink, FolderOpen, type LucideIcon, Users } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { AnimatedLogo } from "@/components/brand/AnimatedLogo"
+import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { text } from "@/i18n"
 import { openGroupChat, openHomepage, openLogDir, toBackendError } from "@/lib/backend"
@@ -40,15 +41,7 @@ function About() {
 
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
-      {loadError && (
-        <Alert status="danger">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{text.update.loadFailed}</Alert.Title>
-            <Alert.Description>{loadError}</Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
+      {loadError && <Notice tone="err" title={text.update.loadFailed} detail={loadError} />}
       <Panel
         aria-label={text.appName}
         className="flex-row flex-wrap items-center gap-6 rounded-[18px] px-6 py-5.5"
@@ -153,12 +146,14 @@ function ActionRow({ title, hint, icon: Icon, label, failed, run, beside }: Acti
       <div className="flex flex-none gap-2">
         {beside}
         <Button
-          variant="secondary"
+          variant="outline"
           onPress={() => {
             setError(null)
-            run().catch((e: unknown) => setError(`${failed}: ${toBackendError(e).message}`))
+            run().catch((e: unknown) =>
+              setError(text.withReason(failed, toBackendError(e).message)),
+            )
           }}
-          className="h-9 flex-none gap-1.5 rounded-[9px] border border-border bg-transparent px-3.5 font-normal text-[13px] text-foreground"
+          className="flex-none gap-1.5 px-3.5 font-normal text-[13px]"
         >
           <Icon aria-hidden className="m-0 size-[15px]" />
           {label}

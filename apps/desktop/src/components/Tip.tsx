@@ -6,6 +6,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -13,13 +14,30 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "@/lib/cn"
+import { motionAllowed } from "@/lib/motion"
 
 const OPEN_DELAY_MS = 400
+/** A bubble's way out (controls.css). */
+const LEAVE_MS = 450
+/** After a tip starts to close, the next one opens at once for this long. */
+const WARM_MS = 300
 /** Between the trigger and the bubble, and between the bubble and the window's edges. */
 const GAP = 8
 const MARGIN = 8
+/** From the pointer down to a bubble under it, clear of the arrow cursor. */
+const CURSOR = 20
 /** A plain text tip's bubble. */
-const TEXT_BUBBLE = "max-w-[300px] gap-1 whitespace-pre-line px-3 py-2"
+const TEXT_BUBBLE = "max-w-[300px] gap-1 whitespace-pre-line"
+
+/** Tips open now, and when one last started to close: the next opens at once while one is warm. */
+const tips = { open: 0, closedAt: Number.NEGATIVE_INFINITY }
+const warm = () => tips.open > 0 || Date.now() - tips.closedAt < WARM_MS
+/** Where the pointer last was over a tip's element, in window coordinates. */
+const pointer = { x: 0, y: 0 }
+const track = (event: { clientX: number; clientY: number }) => {
+  pointer.x = event.clientX
+  pointer.y = event.clientY
+}
 
 /**
  * A bubble shown after the pointer rests on an element, or when it gets
@@ -30,46 +48,98 @@ const TEXT_BUBBLE = "max-w-[300px] gap-1 whitespace-pre-line px-3 py-2"
  * when open, in a portal so scrolling lists do not clip it.
  *
  * Only the outermost tip under the pointer opens, so a block with a tip shows
- * that one tip all over, even on an icon that has its own.
+ * that one tip all over, even on an icon that has its own. Keyboard focus
+ * opens it at once, and so does the pointer while another tip is open or has
+ * just closed. Opened by the pointer, the bubble sits by the pointer and
+ * follows it over the element; opened by focus, it sits by the element.
  */
 export function useTip<E extends HTMLElement = HTMLElement>(
   content: ReactNode,
   bubbleClassName = TEXT_BUBBLE,
 ) {
-  const [open, setOpen] = useState(false)
+  const [phase, setPhase] = useState<"closed" | "open" | "leaving">("closed")
   const anchor = useRef<E>(null)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  // Waiting to open, and the way out before it unmounts: apart, so closing twice keeps the second.
+  const opening = useRef<number | undefined>(undefined)
+  const leaving = useRef<number | undefined>(undefined)
+  const shown = useRef(false)
+  // State, not a ref: a source change while open must re-render the bubble.
+  const [byPointer, setByPointer] = useState(true)
+  // <Activity> runs this on hiding a page and again on showing it, keeping state and refs.
+  useEffect(() => {
+    setPhase("closed")
+    return () => {
+      clearTimeout(opening.current)
+      clearTimeout(leaving.current)
+      if (shown.current) tips.open--
+      shown.current = false
+    }
+  }, [])
   if (content === undefined || content === null || content === false || content === "") {
+    // Content gone while open: no bubble, and it counts as closed.
+    if (phase !== "closed") {
+      clearTimeout(opening.current)
+      clearTimeout(leaving.current)
+      if (shown.current) tips.open--
+      shown.current = false
+      setPhase("closed")
+    }
     return { props: {}, bubble: null }
   }
-  const show = () => {
+  const open = () => {
+    clearTimeout(opening.current)
+    clearTimeout(leaving.current)
+    if (!shown.current) tips.open++
+    shown.current = true
+    setPhase("open")
+  }
+  const show = (now: boolean) => {
     if (anchor.current?.parentElement?.closest("[data-tip]")) return
-    clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setOpen(true), OPEN_DELAY_MS)
+    clearTimeout(opening.current)
+    if (now || phase === "leaving" || warm()) open()
+    else opening.current = window.setTimeout(open, OPEN_DELAY_MS)
   }
   const hide = () => {
-    clearTimeout(timer.current)
-    setOpen(false)
+    clearTimeout(opening.current)
+    if (!shown.current) return
+    shown.current = false
+    tips.open--
+    tips.closedAt = Date.now()
+    if (!motionAllowed()) return setPhase("closed")
+    setPhase("leaving")
+    leaving.current = window.setTimeout(() => setPhase("closed"), LEAVE_MS)
   }
   const props = {
     ref: anchor,
     "data-tip": "",
     onPointerEnter: (event: React.PointerEvent) => {
-      if (event.pointerType !== "touch") show()
+      if (event.pointerType === "touch") return
+      setByPointer(true)
+      track(event)
+      show(false)
     },
+    onPointerMove: track,
     onPointerLeave: hide,
     onPointerDown: hide,
     onFocus: (event: React.FocusEvent) => {
-      if (event.target.matches(":focus-visible")) show()
+      if (!event.target.matches(":focus-visible")) return
+      setByPointer(false)
+      show(true)
     },
     onBlur: hide,
   }
-  const bubble = open ? (
-    <Bubble anchor={anchor} className={bubbleClassName} onClose={hide}>
-      {content}
-    </Bubble>
-  ) : null
+  const bubble =
+    phase === "closed" ? null : (
+      <Bubble
+        anchor={anchor}
+        className={bubbleClassName}
+        follow={byPointer}
+        leaving={phase === "leaving"}
+        onClose={hide}
+      >
+        {content}
+      </Bubble>
+    )
   return { props, bubble }
 }
 
@@ -94,29 +164,65 @@ export function Tip({ content, as = "span", bubbleClassName, children, ...rest }
 type BubbleProps = {
   anchor: RefObject<HTMLElement | null>
   className: string
+  /** By the pointer, following it; else by the anchor. */
+  follow: boolean
+  /** Closing: it shrinks and fades out, then goes. */
+  leaving: boolean
   onClose: () => void
   children: ReactNode
 }
 
-function Bubble({ anchor, className, onClose, children }: BubbleProps) {
+function Bubble({ anchor, className, follow, leaving, onClose, children }: BubbleProps) {
   const box = useRef<HTMLDivElement>(null)
-  // Below the trigger, or above it when only that fits, or as low as the window lets it when
-  // neither does, over the trigger; placed before paint.
-  useLayoutEffect(() => {
-    // A `contents` wrapper has no box of its own; its first child stands for it.
-    const node = anchor.current
-    const target =
-      node && getComputedStyle(node).display === "contents" ? node.firstElementChild : node
-    const at = target?.getBoundingClientRect()
+  // Below the pointer or the trigger, or above it when only that fits, or as low as the window
+  // lets it when neither does, over it; placed before paint.
+  const place = useCallback(() => {
     const element = box.current
-    if (!at || !element) return
+    if (!element) return
+    let at: { left: number; top: number; bottom: number } | undefined
+    if (follow) {
+      at = { left: pointer.x, top: pointer.y, bottom: pointer.y + CURSOR - GAP }
+    } else {
+      // A `contents` wrapper has no box of its own; its first child stands for it.
+      const node = anchor.current
+      const target =
+        node && getComputedStyle(node).display === "contents" ? node.firstElementChild : node
+      const rect = target?.getBoundingClientRect()
+      if (rect) at = { left: rect.left - 4, top: rect.top, bottom: rect.bottom }
+    }
+    if (!at) return
     const below = at.bottom + GAP
     const above = at.top - GAP - element.offsetHeight
     const lowest = Math.max(MARGIN, innerHeight - MARGIN - element.offsetHeight)
     const fitsBelow = below <= lowest
-    element.style.top = `${fitsBelow ? below : above >= MARGIN ? above : lowest}px`
-    element.style.left = `${Math.max(MARGIN, Math.min(at.left - 4, innerWidth - element.offsetWidth - MARGIN))}px`
-  }, [anchor])
+    const top = fitsBelow ? below : above >= MARGIN ? above : lowest
+    const left = Math.max(MARGIN, Math.min(at.left, innerWidth - element.offsetWidth - MARGIN))
+    element.style.top = `${top}px`
+    element.style.left = `${left}px`
+    // It grows from where it points: the pointer, or the trigger's corner.
+    const x = follow ? `${at.left - left}px` : "left"
+    element.style.transformOrigin = `${x} ${!fitsBelow && above >= MARGIN ? "bottom" : "top"}`
+  }, [anchor, follow])
+  useLayoutEffect(place, [place])
+  // Moved without opening again, once a frame; still on the way out.
+  useEffect(() => {
+    if (!follow || leaving) return
+    let frame = 0
+    const move = (event: PointerEvent) => {
+      track(event)
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          place()
+        })
+      }
+    }
+    addEventListener("pointermove", move, { passive: true })
+    return () => {
+      removeEventListener("pointermove", move)
+      cancelAnimationFrame(frame)
+    }
+  }, [follow, leaving, place])
   // The bubble stays where it was placed, so it goes when anything scrolls.
   useEffect(() => {
     addEventListener("scroll", onClose, { capture: true, passive: true })
@@ -128,7 +234,8 @@ function Bubble({ anchor, className, onClose, children }: BubbleProps) {
       ref={box}
       role="tooltip"
       className={cn(
-        "pointer-events-none fixed z-[calc(var(--z-index-overlay)+1)] flex flex-col rounded-[12px] border border-border bg-overlay px-3.5 py-3 text-[12px] text-foreground leading-[1.6] shadow-(--pop-shadow) transition-[opacity,translate] duration-150 ease-(--ease-out-soft) starting:-translate-y-1 starting:opacity-0 motion-reduce:transition-none",
+        "mg-tip pointer-events-none fixed z-[calc(var(--z-index-overlay)+1)] flex flex-col rounded-[12px] border border-border bg-overlay px-3 py-2 text-[12px] text-foreground leading-[1.6] shadow-(--pop-shadow)",
+        leaving && "is-leaving",
         className,
       )}
     >

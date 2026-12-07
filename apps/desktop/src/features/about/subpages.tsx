@@ -37,7 +37,7 @@ export function SubpageLink({ to, label }: { to: Subpage; label: string }) {
     <button
       type="button"
       onClick={() => navigate("about", to)}
-      className="flex h-[30px] flex-none cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
+      className="flex h-7 flex-none cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
     >
       {label}
       <ChevronRight aria-hidden className="size-4" />

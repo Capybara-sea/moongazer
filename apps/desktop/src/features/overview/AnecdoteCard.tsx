@@ -6,6 +6,7 @@ import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { ANECDOTE_REWARD, type AnecdoteView, anecdoteView } from "@/domain/anecdotes"
@@ -25,7 +26,7 @@ export function AnecdoteCard({ account }: { account: Account }) {
         <button
           type="button"
           onClick={() => navigate("collection", PARTS.anecdotes)}
-          className="flex h-[30px] cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
+          className="flex h-7 cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
         >
           {text.anecdotes.open}
           <ChevronRight aria-hidden className="size-4" />
@@ -70,11 +71,7 @@ function Seals({ claimed, progress, target, full }: Props) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="flex items-baseline gap-2">
           <span className="text-[13px] text-muted">{text.anecdotes.seals}</span>
-          {full && (
-            <span className="rounded-[6px] bg-(--gold-bg) px-1.5 py-px text-(--gold-fg) text-[11px]">
-              {text.anecdotes.claimable}
-            </span>
-          )}
+          {full && <Tag tone="gold">{text.anecdotes.claimable}</Tag>}
         </span>
         <span className="tabular font-semibold text-[15px]">
           {progress} / {target}

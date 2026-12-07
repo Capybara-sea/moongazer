@@ -14,6 +14,8 @@ type ArtifactListState = {
   setSlot: (slot: SlotKey | null) => void
   setSet: (set: string | null) => void
   setOnlyFree: (onlyFree: boolean) => void
+  /** Puts the filters back. */
+  reset: () => void
 }
 
 export const useArtifactListStore = create<ArtifactListState>(update => ({
@@ -23,4 +25,5 @@ export const useArtifactListStore = create<ArtifactListState>(update => ({
   setSlot: slot => update({ slot }),
   setSet: set => update({ set }),
   setOnlyFree: onlyFree => update({ onlyFree }),
+  reset: () => update({ slot: null, set: null, onlyFree: false }),
 }))

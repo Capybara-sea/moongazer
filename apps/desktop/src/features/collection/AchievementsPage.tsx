@@ -5,19 +5,20 @@ import { Trophy } from "lucide-react"
 import { memo, useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CheckboxField } from "@/components/CheckboxField"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
+import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
+import { ShownCount } from "@/components/ShownCount"
 import {
   ACHIEVEMENT_GOALS,
   type AchievementFilter,
   type AchievementSort,
   type AchievementView,
   achievementView,
-  filterCounts,
   listedSeries,
 } from "@/domain/achievements"
 import { text } from "@/i18n"
@@ -77,7 +78,7 @@ export function AchievementsPage() {
         )}
       </div>
       <AccountNotices />
-      {account && !view && <Notice title={t.notRead} />}
+      {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
       {view && <Toolbar view={view} />}
       {view && <Body view={view} />}
@@ -90,23 +91,27 @@ function Stat({ label, value, gold }: { label: string; value: string; gold?: boo
     <div className="glass flex min-w-[150px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface px-3 py-2">
       <span className="text-[12px] text-muted">{label}</span>
       <span className={cn("font-semibold text-base tabular", gold && "text-(--gold-fg)")}>
-        {value}
+        <RollingNumber text={value} />
       </span>
     </div>
   )
 }
 
-/** Done or not, each with the count the list shows under it; the sort; the search; hidden ones. */
+/** Done or not; the sort; the search; hidden ones; how many tiers the list shows. */
 function Toolbar({ view }: { view: AchievementView }) {
   const goal = useAchievementListStore(s => s.goal)
   const filter = useAchievementListStore(s => s.filter)
   const query = useAchievementListStore(s => s.query)
-  const hideHidden = useAchievementListStore(s => s.hideHidden)
+  const hiddenShown = useAchievementListStore(s => s.hiddenShown)
   const sort = useAchievementListStore(s => s.sort)
-  const { setFilter, setQuery, setHideHidden, setSort } = useAchievementListStore.getState()
-  const counts = useMemo(
-    () => filterCounts(view, { goal, query, hideHidden }),
-    [view, goal, query, hideHidden],
+  const { setFilter, setQuery, setHiddenShown, setSort } = useAchievementListStore.getState()
+  const shown = useMemo(
+    () =>
+      listedSeries(view, { goal, filter, query, hiddenShown, sort: "game" }).series.reduce(
+        (n, s) => n + s.rows.length,
+        0,
+      ),
+    [view, goal, filter, query, hiddenShown],
   )
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -114,14 +119,6 @@ function Toolbar({ view }: { view: AchievementView }) {
         {FILTERS.map(option => (
           <FilterChip key={option} pressed={filter === option} onPress={() => setFilter(option)}>
             {t.filters[option]}
-            <span
-              className={cn(
-                "font-normal text-[12px] tabular",
-                filter === option ? "text-accent-foreground/80" : "text-muted",
-              )}
-            >
-              {formatNumber(counts[option])}
-            </span>
           </FilterChip>
         ))}
       </fieldset>
@@ -135,8 +132,9 @@ function Toolbar({ view }: { view: AchievementView }) {
             if (picked) setSort(picked)
           }}
         />
-        <SearchBox value={query} label={t.search} onChange={setQuery} className="w-[180px]" />
-        <CheckboxField checked={hideHidden} label={t.hideHidden} onChange={setHideHidden} />
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
+        <CheckboxField checked={hiddenShown} label={t.hiddenShown} onChange={setHiddenShown} />
+        <ShownCount shown={shown} total={view.total} format={t.shown} />
       </div>
     </div>
   )
@@ -149,15 +147,15 @@ function Body({ view }: { view: AchievementView }) {
   const goal = useAchievementListStore(s => s.goal)
   const filter = useAchievementListStore(s => s.filter)
   const query = useAchievementListStore(s => s.query)
-  const hideHidden = useAchievementListStore(s => s.hideHidden)
+  const hiddenShown = useAchievementListStore(s => s.hiddenShown)
   const sort = useAchievementListStore(s => s.sort)
   const {
     series,
     goal: shownGoal,
     hits,
   } = useMemo(
-    () => listedSeries(view, { goal, filter, query, hideHidden, sort }),
-    [view, goal, filter, query, hideHidden, sort],
+    () => listedSeries(view, { goal, filter, query, hiddenShown, sort }),
+    [view, goal, filter, query, hiddenShown, sort],
   )
   const { visible, more, sentinel } = useBatches(series, [
     token,
@@ -165,7 +163,7 @@ function Body({ view }: { view: AchievementView }) {
     shownGoal,
     filter,
     query,
-    hideHidden,
+    hiddenShown,
     sort,
   ])
   const name = shownGoal === null ? t.allGoals : (GOAL_NAMES.get(shownGoal) ?? "")
@@ -181,7 +179,11 @@ function Body({ view }: { view: AchievementView }) {
           className="flex min-w-0 flex-[999_1_520px] flex-col gap-2 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto min-[1060px]:pr-1 min-[1060px]:[scrollbar-gutter:stable]"
         >
           {series.length === 0 ? (
-            <EmptyState>{t.none}</EmptyState>
+            <EmptyState
+              action={<ClearFilters onPress={useAchievementListStore.getState().reset} />}
+            >
+              {t.none}
+            </EmptyState>
           ) : (
             visible.map(s => (
               <Card

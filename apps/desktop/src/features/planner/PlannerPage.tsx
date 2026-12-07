@@ -95,8 +95,8 @@ export function PlannerPage() {
       </header>
       {!snapshot && <Notice title={t.noAccount} detail={t.noAccountDetail} />}
       {snapshot && uid === null && <Notice title={t.noUid} detail={t.noUidDetail} />}
-      {failed && <Notice title={t.loadFailed} detail={error ?? ""} />}
-      {saveError && <Notice title={t.saveFailed} detail={saveError} />}
+      {failed && <Notice tone="err" title={t.loadFailed} detail={error ?? ""} />}
+      {saveError && <Notice tone="err" title={t.saveFailed} detail={saveError} />}
       {account && ready && (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[304px_1fr]">
           {/* Under the cards in a narrow window, where they would push the cards out of view. */}

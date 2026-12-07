@@ -10,7 +10,7 @@ import { Tip } from "./Tip"
 
 const t = text.pager
 const BUTTON =
-  "flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-[8px] px-2 text-[13px] tabular transition-colors duration-150 ease-(--ease-out-soft) disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none"
+  "mg-press flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-[8px] px-2 text-[13px] tabular transition-colors duration-150 ease-(--ease-out-soft) disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none"
 
 type Props = { page: number; pages: number; onPage: (page: number) => void }
 
@@ -30,7 +30,7 @@ export function Pager({ page, pages, onPage }: Props) {
         aria-label={label}
         disabled={to < 0 || to >= pages}
         onClick={() => onPage(to)}
-        className={cn(BUTTON, "enabled:hover:bg-default/60")}
+        className={cn(BUTTON, "enabled:hover:before:bg-default/60")}
       >
         {icon}
       </button>
@@ -61,8 +61,8 @@ export function Pager({ page, pages, onPage }: Props) {
             className={cn(
               BUTTON,
               item === page
-                ? "bg-accent font-semibold text-accent-foreground"
-                : "hover:bg-default/60",
+                ? "font-semibold text-accent-foreground before:bg-accent"
+                : "hover:before:bg-default/60",
             )}
           >
             {item + 1}

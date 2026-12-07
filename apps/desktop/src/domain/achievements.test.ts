@@ -9,7 +9,6 @@ import {
   type AchievementInfo,
   type AchievementSort,
   achievementView,
-  filterCounts,
   listedSeries,
   visibleSeries,
 } from "./achievements"
@@ -106,7 +105,7 @@ describe("visibleSeries", () => {
     goal: null,
     filter: "all" as AchievementFilter,
     query: "",
-    hideHidden: false,
+    hiddenShown: true,
     sort: "game" as AchievementSort,
   }
 
@@ -117,28 +116,29 @@ describe("visibleSeries", () => {
     expect(done.map(s => s.rows.map(r => r.info.id))).toEqual([[one.id]])
   })
 
-  it("searches titles and descriptions, a hidden one's too", () => {
+  it("searches titles and descriptions, an unfinished hidden one's even when hidden ones are not shown", () => {
     expect(visibleSeries(view, { ...base, query: one.title }).length).toBeGreaterThan(0)
     if (!hidden) throw new Error("no hidden one-tier achievement")
     const found = (done: boolean) =>
       visibleSeries(achievementView(state(done ? [hidden.id] : [], {})), {
         ...base,
+        hiddenShown: false,
         query: hidden.desc,
       }).some(s => s.rows.some(r => r.info.id === hidden.id))
     expect(found(true)).toBe(true)
     expect(found(false)).toBe(true)
   })
 
-  it("leaves out unfinished hidden tiers when asked, not finished ones", () => {
+  it("shows unfinished hidden tiers only when asked; finished ones always", () => {
     if (!hidden) throw new Error("no hidden one-tier achievement")
-    const has = (done: boolean, hideHidden: boolean) =>
+    const has = (done: boolean, hiddenShown: boolean) =>
       visibleSeries(achievementView(state(done ? [hidden.id] : [], {})), {
         ...base,
-        hideHidden,
+        hiddenShown,
       }).some(s => s.rows.some(r => r.info.id === hidden.id))
-    expect(has(false, false)).toBe(true)
-    expect(has(false, true)).toBe(false)
-    expect(has(true, true)).toBe(true)
+    expect(has(false, true)).toBe(true)
+    expect(has(false, false)).toBe(false)
+    expect(has(true, false)).toBe(true)
   })
 
   it("puts the latest finished first by the newest tier shown, the rest in the game's order", () => {
@@ -162,53 +162,23 @@ describe("visibleSeries", () => {
     expect(firsts("recent", "todo")).toEqual(firsts("game", "todo"))
   })
 
-  it("lists only the goal picked, and counts by it", () => {
+  it("lists only the goal picked", () => {
     const goal = one.goal
     const shown = visibleSeries(view, { ...base, goal })
     expect(shown.every(s => s.goal === goal)).toBe(true)
-    expect(filterCounts(view, { goal, query: "", hideHidden: false })).toEqual({
-      all: view.goals.get(goal)?.total,
-      done: 1,
-      todo: (view.goals.get(goal)?.total ?? 0) - 1,
-    })
   })
 })
 
-describe("filterCounts", () => {
+describe("listedSeries", () => {
   const view = achievementView(state([one.id], { [two.id]: 7 }))
-  const none = { goal: null, query: "", hideHidden: false }
+  const none = { goal: null, query: "", hiddenShown: true, sort: "game" as AchievementSort }
 
-  it("counts what the search leaves", () => {
-    expect(filterCounts(view, { ...none, query: "no achievement says this" })).toEqual({
-      all: 0,
-      done: 0,
-      todo: 0,
-    })
-  })
-
-  it("leaves out unfinished hidden tiers when asked", () => {
-    const hiddenTodo = all.filter(a => a.hidden && a.id !== one.id).length
-    expect(filterCounts(view, { ...none, hideHidden: true })).toEqual({
-      all: all.length - hiddenTodo,
-      done: 1,
-      todo: all.length - 1 - hiddenTodo,
-    })
-  })
-
-  it("counts every goal where the goal picked has nothing in that state, as the list shows", () => {
+  it("lists every goal where the goal picked has nothing in that state", () => {
     const other = all.find(a => a.goal !== one.goal)?.goal
     if (other === undefined) throw new Error("no second goal")
-    const total = view.goals.get(other)?.total
-    expect(filterCounts(view, { ...none, goal: other })).toEqual({
-      all: total,
-      done: 1,
-      todo: total,
-    })
-    const done = listedSeries(view, { ...none, goal: other, filter: "done", sort: "game" })
+    const done = listedSeries(view, { ...none, goal: other, filter: "done" })
     expect(done.goal).toBeNull()
     expect(done.series.map(s => s.rows.map(r => r.info.id))).toEqual([[one.id]])
-    expect(listedSeries(view, { ...none, goal: other, filter: "todo", sort: "game" }).goal).toBe(
-      other,
-    )
+    expect(listedSeries(view, { ...none, goal: other, filter: "todo" }).goal).toBe(other)
   })
 })

@@ -4,6 +4,7 @@
 import { AlertDialog, Button, ButtonGroup, Dropdown, toast } from "@heroui/react"
 import { ChevronDown, RefreshCw } from "lucide-react"
 import { useState } from "react"
+import { MenuHighlight } from "@/components/MenuHighlight"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { readWishLink, refreshWishes, wishLink } from "@/lib/backend/wishes"
@@ -34,7 +35,7 @@ export function ReadMenu({ uid }: { uid: number }) {
         })
       }
     } catch (err) {
-      toast(toBackendError(err).message, { variant: "danger" })
+      toast(toBackendError(err).message, { variant: "danger", timeout: 0 })
     } finally {
       setAsking(false)
     }
@@ -47,9 +48,9 @@ export function ReadMenu({ uid }: { uid: number }) {
         return
       }
       await navigator.clipboard.writeText(link)
-      toast(t.copied, { description: t.copiedDetail })
+      toast(t.copied, { description: t.copiedDetail, variant: "success" })
     } catch (err) {
-      toast(toBackendError(err).message, { variant: "danger" })
+      toast(toBackendError(err).message, { variant: "danger", timeout: 0 })
     }
   }
   return (
@@ -64,12 +65,10 @@ export function ReadMenu({ uid }: { uid: number }) {
         </Button>
         <Dropdown>
           <Button isIconOnly variant="secondary" isDisabled={asking || reading} aria-label={t.more}>
-            <ChevronDown aria-hidden className="size-4" />
+            <ChevronDown aria-hidden className="mg-chev size-4 in-aria-expanded:rotate-180" />
           </Button>
-          <Dropdown.Popover
-            placement="bottom end"
-            className="glass w-[240px] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) shadow-(--pop-shadow)"
-          >
+          <Dropdown.Popover placement="bottom end" className="pop pop--menu w-[240px]">
+            <MenuHighlight />
             <Dropdown.Menu
               aria-label={t.more}
               onAction={key => {
@@ -98,7 +97,7 @@ export function ReadMenu({ uid }: { uid: number }) {
 
 function MenuLine({ title, hint }: { title: string; hint: string }) {
   return (
-    <span className="flex flex-col gap-0.5 py-0.5">
+    <span className="flex flex-col gap-px">
       <span className="text-[13px]">{title}</span>
       <span className="text-[11px] text-muted">{hint}</span>
     </span>
@@ -121,7 +120,7 @@ function LinkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
       if (await readWishLink(url)) close()
       else setInvalid(true)
     } catch (err) {
-      toast(toBackendError(err).message, { variant: "danger" })
+      toast(toBackendError(err).message, { variant: "danger", timeout: 0 })
     } finally {
       setBusy(false)
     }
@@ -148,12 +147,13 @@ function LinkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
                   setInvalid(false)
                 }}
                 aria-label={t.linkDialog.title}
+                aria-invalid={invalid}
                 placeholder={t.linkDialog.placeholder}
                 rows={4}
                 spellCheck={false}
-                className="resize-none break-all rounded-[9px] border border-(--field-border) bg-(--field-background) px-3 py-2 font-mono text-[12px] text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+                className="mg-field resize-none break-all rounded-[9px] border bg-(--field-background) px-3 py-2 font-mono text-[12px] text-foreground"
               />
-              {invalid && <p className="text-(--err)">{t.linkDialog.invalid}</p>}
+              {invalid && <p className="text-(--err) text-[12px]">{t.linkDialog.invalid}</p>}
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button slot="close" variant="tertiary">

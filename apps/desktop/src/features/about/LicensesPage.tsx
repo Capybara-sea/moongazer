@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronRight } from "lucide-react"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
 import data from "@/generated/notices.json"
 import { text } from "@/i18n"
@@ -107,7 +108,7 @@ function FrontendNote({ state }: { state: FrontendState }) {
   if (state.status === "failed") {
     return (
       <p className="select-text pb-2 text-[12px] text-(--err)">
-        {`${text.licenses.frontendFailed}: ${state.message}`}
+        {text.withReason(text.licenses.frontendFailed, state.message)}
       </p>
     )
   }
@@ -120,18 +121,20 @@ type RowProps = { entry: LicenseEntry; texts: Record<string, string> }
 
 function LicenseRow({ entry, texts }: RowProps) {
   const [open, setOpen] = useState(false)
+  const id = useId()
   return (
     <li className="border-(--separator) border-t">
       <button
         type="button"
         aria-expanded={open}
+        aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-baseline gap-2 rounded-[8px] px-2 py-2 text-left transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
+        className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-baseline gap-2 rounded-[8px] px-2 py-2 text-left transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none"
       >
         <ChevronRight
           aria-hidden
           className={cn(
-            "size-3.5 flex-none self-center text-muted transition-transform duration-150 motion-reduce:transition-none",
+            "mg-fold-arrow size-3.5 flex-none self-center text-muted",
             open && "rotate-90",
           )}
         />
@@ -143,14 +146,16 @@ function LicenseRow({ entry, texts }: RowProps) {
           {entry.license ?? text.licenses.noLicense}
         </span>
       </button>
-      {open && <EntryBody entry={entry} texts={texts} />}
+      <Fold open={open} id={id} className="flex flex-col gap-2 pt-0.5 pb-3 pl-5.5 text-[12px]">
+        <EntryBody entry={entry} texts={texts} />
+      </Fold>
     </li>
   )
 }
 
 function EntryBody({ entry, texts }: RowProps) {
   return (
-    <div data-rise className="flex flex-col gap-2 pt-0.5 pb-3 pl-5.5 text-[12px]">
+    <>
       {entry.copyright.length > 0 && (
         <p className="select-text whitespace-pre-line break-words">{entry.copyright.join("\n")}</p>
       )}
@@ -171,6 +176,6 @@ function EntryBody({ entry, texts }: RowProps) {
           {texts[key] ?? key}
         </pre>
       ))}
-    </div>
+    </>
   )
 }

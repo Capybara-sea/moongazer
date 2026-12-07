@@ -14,6 +14,17 @@ export const ELEMENT_TINT: Record<Element, string> = {
   geo: "border-(--el-geo-line) bg-(--el-geo-bg)",
 }
 
+/** The same for a selected FilterChip, whose fill and border are drawn on ::before. */
+export const ELEMENT_CHIP: Record<Element, string> = {
+  pyro: "before:border-(--el-pyro-line) before:bg-(--el-pyro-bg)",
+  hydro: "before:border-(--el-hydro-line) before:bg-(--el-hydro-bg)",
+  anemo: "before:border-(--el-anemo-line) before:bg-(--el-anemo-bg)",
+  electro: "before:border-(--el-electro-line) before:bg-(--el-electro-bg)",
+  dendro: "before:border-(--el-dendro-line) before:bg-(--el-dendro-bg)",
+  cryo: "before:border-(--el-cryo-line) before:bg-(--el-cryo-bg)",
+  geo: "before:border-(--el-geo-line) before:bg-(--el-geo-bg)",
+}
+
 /** Text in the element's color. */
 export const ELEMENT_TEXT: Record<Element, string> = {
   pyro: "text-(--el-pyro)",

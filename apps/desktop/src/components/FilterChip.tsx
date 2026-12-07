@@ -8,7 +8,7 @@ import { useTip } from "./Tip"
 type Props = {
   pressed: boolean
   onPress: () => void
-  /** Background, border and text when pressed; the accent unless given. */
+  /** Fill and border (before: classes) and text when pressed; the accent unless given. */
   selected?: string
   /** The name read out and shown on hover, for a chip that holds only an icon. */
   label?: string
@@ -16,7 +16,7 @@ type Props = {
   children: ReactNode
 }
 
-/** A rounded toggle in a row of filters, as in the design. */
+/** A rounded toggle in a row of filters, as in the design; its fill and border press in. */
 export function FilterChip({ pressed, onPress, selected, label, className, children }: Props) {
   const tip = useTip<HTMLButtonElement>(label)
   return (
@@ -27,10 +27,13 @@ export function FilterChip({ pressed, onPress, selected, label, className, child
       aria-label={label}
       onClick={onPress}
       className={cn(
-        "flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] transition-colors duration-150 ease-(--ease-out-soft) motion-reduce:transition-none",
+        "mg-press flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-3 text-[13px] transition-colors duration-200 ease-[ease] before:-inset-px before:border before:border-border before:bg-surface motion-reduce:transition-none",
         pressed
-          ? cn("font-semibold", selected ?? "border-accent bg-accent text-accent-foreground")
-          : "hover:border-(--field-border)",
+          ? cn(
+              "font-semibold",
+              selected ?? "text-accent-foreground before:border-accent before:bg-accent",
+            )
+          : "hover:before:border-(--field-border)",
         className,
       )}
     >

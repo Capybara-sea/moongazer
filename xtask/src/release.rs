@@ -78,7 +78,7 @@ pub fn run(root: &Path, args: &[&str]) -> Result<()> {
             }
         }
         println!("  before writing: cargo xtask check");
-        println!("  commit: Release {v}");
+        println!("  commit: chore: \u{53D1}\u{5E03} {v}");
         println!("  tag: v{v} (annotated, not pushed)");
         if blockers.is_empty() {
             println!("no blockers");
@@ -163,7 +163,11 @@ fn write_and_commit(
     }
     util::run(util::command("git", root).arg("add").args(RELEASE_FILES))?;
     // The commit runs the pre-commit and commit-msg hooks.
-    util::run(util::command("git", root).args(["commit", "-m", &format!("Release {v}")]))
+    util::run(util::command("git", root).args([
+        "commit",
+        "-m",
+        &format!("chore: \u{53D1}\u{5E03} {v}"),
+    ]))
 }
 
 fn restore(root: &Path, originals: &[(&str, Vec<u8>)]) -> Result<()> {

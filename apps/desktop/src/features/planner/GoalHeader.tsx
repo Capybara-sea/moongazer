@@ -5,6 +5,7 @@ import { Button, Popover } from "@heroui/react"
 import { GripVertical, Trash2 } from "lucide-react"
 import { GameIcon } from "@/components/GameIcon"
 import { Switch } from "@/components/Switch"
+import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { characterData, lookup } from "@/domain/names"
 import { type Card, goalName, type Plan } from "@/domain/plan"
@@ -60,7 +61,7 @@ export function GoalHeader({ card, drag, onReplace }: Props) {
             {...drag.handle}
             aria-label={t.dragLabel(name)}
             aria-description={t.priorityHint}
-            className="-ml-1.5 flex h-7 w-5 flex-none cursor-grab items-center justify-center rounded-[6px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 motion-reduce:transition-none"
+            className="-ml-1.5 flex h-7 w-5 flex-none cursor-grab items-center justify-center rounded-[6px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none"
           >
             <GripVertical aria-hidden size={15} />
           </button>
@@ -73,7 +74,7 @@ export function GoalHeader({ card, drag, onReplace }: Props) {
         {tag && (
           <Tip
             content={standing === "otherElement" ? t.otherElementTip : undefined}
-            className="flex-none rounded-[6px] bg-default/60 px-1.5 text-[11px] text-muted leading-[18px]"
+            className={tagClass()}
           >
             {tag}
           </Tip>
@@ -124,18 +125,14 @@ function RemoveGoal({ name, onRemove }: { name: string; onRemove: () => void }) 
         variant="ghost"
         isIconOnly
         aria-label={t.removeLabel(name)}
-        className="size-7 min-w-0 flex-none rounded-[8px] text-muted hover:text-(--err)"
+        className="btn-s min-w-0 flex-none text-muted hover:text-(--err)"
       >
         <Trash2 aria-hidden size={15} />
       </Button>
-      <Popover.Content
-        placement="bottom end"
-        offset={6}
-        className="glass w-[236px] rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
-      >
+      <Popover.Content placement="bottom end" offset={6} className="pop w-[236px]">
         <Popover.Dialog
           aria-label={t.remove}
-          className="flex flex-col gap-3 p-3.5 text-[13px] outline-none"
+          className="pop-pad gap-3 p-3.5 text-[13px] outline-none"
         >
           <p>{t.removeAsk}</p>
           <div className="flex justify-end gap-2">

@@ -22,8 +22,8 @@ use crate::{text, win};
 
 /// Microsoft's permanent link to the Evergreen bootstrapper.
 const BOOTSTRAPPER_URL: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
-/// The oldest runtime the page runs on: Tailwind 4 needs Chromium 111.
-const MIN_MAJOR: u32 = 111;
+/// The oldest runtime the page runs on: Tailwind 4 needs Chromium 111, and the linear() easing of the springs needs 113.
+const MIN_MAJOR: u32 = 113;
 /// Keeps curl.exe from flashing a console window.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 

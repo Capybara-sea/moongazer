@@ -30,7 +30,7 @@ export function CaptureMethodRows() {
         onPick={picked => void useCaptureMethodStore.getState().setMethod(picked)}
         hint={
           error
-            ? `${t.saveFailed}: ${error}`
+            ? text.withReason(t.saveFailed, error)
             : `${t.captureMethodHints[method ?? "auto"]}${t.captureMethodNote}`
         }
         disabledHint={method === null && !error ? t.captureMethodHints.auto : undefined}
@@ -61,11 +61,11 @@ function NpcapRow() {
   let error: string | null = null
   if (failure) {
     const e = t.npcapErrors
-    if (failure.kind === "download") error = `${e.download}: ${failure.message}`
+    if (failure.kind === "download") error = text.withReason(e.download, failure.message)
     else if (failure.kind === "unsigned") error = e.unsigned
     else if (failure.kind === "declined") error = e.declined
     else if (failure.kind === "notInstalled") error = e.notInstalled
-    else error = `${e.failed}: ${failure.message}`
+    else error = text.withReason(e.failed, failure.message)
   }
   const manual = !installed && (installing === "downloading" || failure?.kind === "download")
   return (
@@ -82,7 +82,7 @@ function NpcapRow() {
     >
       {!installed && (
         <Button
-          variant="secondary"
+          variant="outline"
           isDisabled={installing !== null}
           onPress={() => void useCaptureMethodStore.getState().install()}
           className={ROW_BUTTON}

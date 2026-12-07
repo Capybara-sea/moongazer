@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react"
 import { Activity, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { RollReset } from "@/components/RollingNumber"
 import { MessageCenter } from "@/features/messages/MessageCenter"
 import { SyncShade } from "@/features/sync/SyncCard"
 import { text } from "@/i18n"
@@ -23,6 +24,7 @@ import { setWindowTitle } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { motionAllowed } from "@/lib/motion"
 import { navigate, type PageKey, usePage } from "@/lib/route"
+import { useAccountStore } from "@/stores/accountStore"
 import { useUpdateStore } from "@/stores/updateStore"
 import { PAGES } from "./route"
 import { SidePanel } from "./SidePanel"
@@ -83,6 +85,8 @@ export function AppShell({ pages }: Props) {
     setLeaving(motionAllowed() ? entered.page : null)
     if (page !== leaving) setFront(page)
   }
+  // Numbers show another account's or snapshot's values at once rather than rolling to them.
+  const rollReset = useAccountStore(s => `${s.shownAccount}:${s.shownSelected}`)
   useEffect(() => {
     if (!leaving) return
     const timer = setTimeout(() => setLeaving(null), LEAVE_MS)
@@ -110,26 +114,28 @@ export function AppShell({ pages }: Props) {
             entered.up ? "[--page-shift:12px]" : "[--page-shift:-12px]",
           )}
         >
-          {PAGES.map(p =>
-            mounted.includes(p.key) ? (
-              <section
-                key={p.key}
-                data-page={p.key}
-                data-leaving={p.key === leaving || undefined}
-                hidden={p.key !== page && p.key !== leaving}
-                inert={p.key === leaving}
-                className={cn(
-                  "h-full min-h-0 overflow-auto [scrollbar-gutter:stable]",
-                  p.key === leaving ? "absolute inset-0" : "relative",
-                  p.key === front ? "z-2" : "z-1",
-                )}
-              >
-                <Activity mode={p.key === page || p.key === leaving ? "visible" : "hidden"}>
-                  {pages[p.key]}
-                </Activity>
-              </section>
-            ) : null,
-          )}
+          <RollReset value={rollReset}>
+            {PAGES.map(p =>
+              mounted.includes(p.key) ? (
+                <section
+                  key={p.key}
+                  data-page={p.key}
+                  data-leaving={p.key === leaving || undefined}
+                  hidden={p.key !== page && p.key !== leaving}
+                  inert={p.key === leaving}
+                  className={cn(
+                    "h-full min-h-0 overflow-auto [scrollbar-gutter:stable]",
+                    p.key === leaving ? "absolute inset-0" : "relative",
+                    p.key === front ? "z-2" : "z-1",
+                  )}
+                >
+                  <Activity mode={p.key === page || p.key === leaving ? "visible" : "hidden"}>
+                    {pages[p.key]}
+                  </Activity>
+                </section>
+              ) : null,
+            )}
+          </RollReset>
           <SyncShade />
         </main>
       </div>
@@ -154,8 +160,8 @@ function SideMenu({ page }: { page: PageKey }) {
       {highlight && (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 rounded-[6px] bg-(--accent-soft) transition-transform duration-200 ease-(--ease-out-soft) before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-accent motion-reduce:transition-none"
-          style={{ height: highlight.height, transform: `translateY(${highlight.top}px)` }}
+          className="mg-selection pointer-events-none absolute inset-x-0 top-0 rounded-[6px] bg-(--accent-soft) before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-accent"
+          style={{ height: highlight.height, translate: `0 ${highlight.top}px` }}
         />
       )}
       {PAGES.map((p, i) => {

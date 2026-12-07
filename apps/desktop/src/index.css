@@ -3,6 +3,8 @@
 
 @import "tailwindcss";
 @import "@heroui/styles";
+@import "./heroui-overrides.css";
+@import "./controls.css";
 
 /*
  * Theme, from the app's design canvas: deep blues seeded from #1668DC, glass
@@ -20,6 +22,8 @@
     --field-border-width: 1px;
     --accent: #1668dc;
     --accent-foreground: #ffffff;
+    /* HeroUI's: a primary button darkens on hover and press, white text stays readable. */
+    --accent-hover: #1259c4;
   }
 
   /*
@@ -50,6 +54,7 @@
     --off: #6b7690;
     --info: #1459bd;
     --knob-off: #8792ab;
+    --seg-shadow: 0 1px 3px rgb(20 28 48 / 0.12), 0 1px 2px -1px rgb(20 28 48 / 0.12);
     --pop-shadow: 0 12px 32px rgb(20 28 48 / 0.14);
     --drag-shadow: 0 18px 40px rgb(20 28 48 / 0.2);
     /* Text and icons on solid accent, ok and error fills; on amber fills. */
@@ -79,12 +84,16 @@
     --segment: #35497a;
     --overlay-shadow: 0 0 0 1px #3a4f7e inset, 0 8px 24px rgb(0 0 0 / 0.45);
     --accent-soft: rgb(22 104 220 / 0.22);
+    /* HeroUI's: secondary button and badge text, and every focus ring; the accent is too dark here. */
+    --accent-soft-foreground: #7fb2ff;
+    --focus: #7fb2ff;
     --ok: #3fbf87;
     --warn: #e0a53a;
     --err: #f9736c;
     --off: #7d8aa8;
     --info: #7fb2ff;
     --knob-off: #93a2c3;
+    --seg-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
     --pop-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 12px 32px rgb(0 0 0 / 0.45);
     --drag-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
     --on-accent: #ffffff;
@@ -103,6 +112,8 @@
     --warning-soft-foreground: var(--warn);
     --danger-soft: color-mix(in oklab, var(--err) 15%, transparent);
     --danger-soft-foreground: var(--err);
+    /* A field's or a clickable card's border under the pointer. */
+    --field-hover: color-mix(in oklab, var(--field-border), var(--foreground) 18%);
   }
 
   /* Account pages: links, the 5-star gold, and the Mora and Primogem series. */
@@ -381,6 +392,196 @@ button#decorum-tb-close:hover {
  */
 :root {
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /*
+   * Controls take animate-ui's curves and springs (RULES 5); the springs are
+   * sampled into linear() and each carries its full duration.
+   */
+  --mg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mg-ease-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --mg-ease-away: cubic-bezier(0.33, 0.17, 0.67, 0.5);
+  --mg-ease-enter: cubic-bezier(0.25, 0.1, 0.35, 1);
+  --mg-ease-fill: cubic-bezier(0.4, 0, 0.2, 1);
+  --mg-ease-resize: cubic-bezier(0.4, 0, 0.1, 1);
+  --mg-spring-press: 400ms
+    linear(
+      0,
+      0.026 2.6%,
+      0.094 5.1%,
+      0.188 7.7%,
+      0.634 17.9%,
+      0.731 20.5%,
+      0.816 23.1%,
+      0.887 25.6%,
+      0.945 28.2%,
+      1.024 33.3%,
+      1.063 38.5%,
+      1.073 43.6%,
+      1.004 71.8%,
+      0.995 84.6%,
+      1
+    );
+  --mg-spring-pop: 450ms
+    linear(
+      0,
+      0.019 2.3%,
+      0.068 4.5%,
+      0.139 6.8%,
+      0.579 18.2%,
+      0.728 22.7%,
+      0.79 25%,
+      0.89 29.5%,
+      0.928 31.8%,
+      0.983 36.4%,
+      1.025 43.2%,
+      1.037 50%,
+      1.005 79.5%,
+      1
+    );
+  /* Damping ratio 0.76: peaks at 1.025 after 160 ms, settled by 300 ms. */
+  --mg-spring-dialog: 300ms
+    linear(
+      0,
+      0.007 1.3%,
+      0.026 2.7%,
+      0.055 4%,
+      0.102 5.7%,
+      0.146 7%,
+      0.207 8.7%,
+      0.442 14.7%,
+      0.554 17.7%,
+      0.655 20.7%,
+      0.743 23.7%,
+      0.816 26.7%,
+      0.876 29.7%,
+      0.922 32.7%,
+      0.961 36%,
+      0.989 39.3%,
+      1.007 42.7%,
+      1.018 46.3%,
+      1.024 50.7%,
+      1.025 53.3%,
+      1.023 57.7%,
+      1.004 81.3%,
+      1
+    );
+  --mg-spring-toast: 550ms
+    linear(
+      0,
+      0.013 1.9%,
+      0.049 3.7%,
+      0.102 5.6%,
+      0.238 9.3%,
+      0.466 14.8%,
+      0.609 18.5%,
+      0.785 24.1%,
+      0.908 29.6%,
+      0.984 35.2%,
+      1.023 40.7%,
+      1.039 48.1%,
+      1.004 77.8%,
+      1
+    );
+  --mg-spring-selection: 500ms
+    linear(
+      0,
+      0.014 2%,
+      0.051 4.1%,
+      0.104 6.1%,
+      0.511 18.4%,
+      0.681 24.5%,
+      0.806 30.6%,
+      0.867 34.7%,
+      0.912 38.8%,
+      0.967 46.9%,
+      0.996 57.1%,
+      1.004 69.4%,
+      1
+    );
+  --mg-spring-highlight: 350ms
+    linear(
+      0,
+      0.023 2.9%,
+      0.081 5.9%,
+      0.159 8.8%,
+      0.51 20.6%,
+      0.655 26.5%,
+      0.768 32.4%,
+      0.813 35.3%,
+      0.882 41.2%,
+      0.946 50%,
+      0.985 61.8%,
+      1 76.5%,
+      1
+    );
+  --mg-spring-thumb: 500ms
+    linear(
+      0,
+      0.014 2%,
+      0.053 4.1%,
+      0.108 6.1%,
+      0.251 10.2%,
+      0.561 18.4%,
+      0.753 24.5%,
+      0.805 26.5%,
+      0.89 30.6%,
+      0.975 36.7%,
+      1.019 42.9%,
+      1.038 51%,
+      1.005 81.6%,
+      1
+    );
+  /* For rolling numbers: no overshoot, within 0.1% of the end at 535 ms. */
+  --mg-spring-num: 535ms
+    linear(
+      0,
+      0.002 0.6%,
+      0.008 1.1%,
+      0.017 1.7%,
+      0.03 2.2%,
+      0.049 3%,
+      0.072 3.7%,
+      0.105 4.7%,
+      0.154 6%,
+      0.268 8.8%,
+      0.35 10.8%,
+      0.414 12.5%,
+      0.467 14%,
+      0.517 15.5%,
+      0.563 17%,
+      0.605 18.5%,
+      0.644 20%,
+      0.679 21.5%,
+      0.715 23.2%,
+      0.748 24.9%,
+      0.776 26.5%,
+      0.805 28.4%,
+      0.832 30.5%,
+      0.855 32.5%,
+      0.877 34.8%,
+      0.897 37.2%,
+      0.916 40%,
+      0.933 43%,
+      0.948 46.4%,
+      0.961 50.3%,
+      0.972 55%,
+      0.982 60.6%,
+      0.989 67.7%,
+      0.995 77.4%,
+      0.998 92.5%,
+      0.999 99.8%,
+      1
+    );
+}
+
+/*
+ * How far a control's fill and border are pressed in (heroui-overrides.css).
+ * Registered, so it eases frame by frame on the main thread instead of the
+ * compositor, which would redraw the text above it with grayscale smoothing.
+ */
+@property --mg-press {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
 }
 
 /*
@@ -414,14 +615,15 @@ button#decorum-tb-close:hover {
     [data-page] > * > :not(:has(.glass)),
     [data-page] > * > :has(.glass) > :not(:has(.glass)),
     [data-page] > * > :has(.glass) .glass {
-      /* The border too, quick and at once: this replaces a card's own hover transition. */
-      transition-property: opacity, transform, scale, filter, border-color;
-      transition-duration: 480ms, 480ms, 160ms, 160ms, 150ms;
+      /* The border and fill too, quick and at once: this replaces a card's own hover transition. */
+      transition-property: opacity, transform, scale, filter, border-color, background-color;
+      transition-duration: 480ms, 480ms, 160ms, 160ms, 150ms, 150ms;
       transition-timing-function:
-        var(--ease-out-soft), var(--ease-out-soft), ease-out, linear, var(--ease-out-soft);
+        var(--ease-out-soft), var(--ease-out-soft), ease-out, linear, var(--ease-out-soft),
+        var(--ease-out-soft);
       transition-delay:
         var(--rise-delay, 0ms), var(--rise-delay, 0ms), var(--rise-delay, 0ms),
-        var(--rise-delay, 0ms), 0ms;
+        var(--rise-delay, 0ms), 0ms, 0ms;
     }
     [data-page] > * > :nth-child(2) {
       --rise-delay: 70ms;
@@ -487,22 +689,8 @@ button#decorum-tb-close:hover {
   }
 }
 
-/*
- * The welcome guide's steps slide in from the side they come from
- * (--welcome-shift, set by WelcomeGuide), and its progress dot grows.
- */
+/* The welcome guide's progress dot grows (its steps switch as tab panels do). */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion="true"]) .welcome-step {
-    transition-property: opacity, transform;
-    transition-duration: 250ms;
-    transition-timing-function: var(--ease-out-soft);
-  }
-  @starting-style {
-    :root:not([data-reduce-motion="true"]) .welcome-step {
-      opacity: 0;
-      transform: translateX(var(--welcome-shift, 24px));
-    }
-  }
   :root:not([data-reduce-motion="true"]) .welcome-dot {
     transition-property: transform, background-color;
     transition-duration: 200ms;
@@ -510,7 +698,11 @@ button#decorum-tb-close:hover {
   }
 }
 
-/* Rows that appear inside a card (a list growing, a new snapshot) fade up, not again as it moves. */
+/*
+ * Rows that appear inside a card (a list growing, a new snapshot) fade up, not
+ * again as it moves, nor when what holds them comes in as a whole (a tab panel
+ * entering, a fold opening, a block taking another's place: data-arriving).
+ */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]) [data-rise] {
     transition-property: opacity, transform;
@@ -518,7 +710,8 @@ button#decorum-tb-close:hover {
     transition-timing-function: var(--ease-out-soft);
   }
   @starting-style {
-    :root:not([data-reduce-motion="true"]) [data-rise]:not([data-moved], [data-moved] *) {
+    :root:not([data-reduce-motion="true"])
+      [data-rise]:not([data-moved], [data-moved] *, [data-entering] *, [data-arriving] *) {
       opacity: 0;
       transform: translateY(6px);
     }
@@ -641,11 +834,12 @@ button#decorum-tb-close:hover {
 
 /*
  * Dialogs look like the popovers: see-through and blurred with glass on,
- * solid with it off. HeroUI fades a dialog's backdrop and its positioning
- * wrapper, both its ancestors, and an ancestor's opacity cuts the glass off
- * from what is behind it until the fade ends, when the colors jump. With
- * glass on, the backdrop fades its color instead and the dialog itself
- * scales and fades, in as it mounts and out with the wrapper's exit.
+ * solid with it off. HeroUI fades the backdrop and the positioning wrapper,
+ * both ancestors of the dialog, and an ancestor's opacity cuts the glass off
+ * from what is behind it. So the backdrop fades only its color, the wrapper
+ * stays still, and the dialog itself flips up from -10deg and unblurs on one
+ * spring (RULES 5). The backdrop's exit, as long as the dialog's, keeps both
+ * mounted until it ends.
  */
 .alert-dialog__dialog {
   border: 1px solid var(--border);
@@ -661,25 +855,36 @@ button#decorum-tb-close:hover {
   background-color: rgb(0 0 0 / 0.2);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-glass="off"]):not([data-reduce-motion="true"]) {
+  :root:not([data-reduce-motion="true"]) {
     .alert-dialog__backdrop[data-entering="true"] {
-      animation-name: dialog-scrim-in;
+      animation: dialog-scrim-in 250ms var(--mg-ease-soft);
     }
     .alert-dialog__backdrop[data-exiting="true"] {
-      animation-name: dialog-scrim-out;
+      pointer-events: none;
+      animation: dialog-scrim-out 200ms var(--mg-ease-soft) forwards;
     }
     .alert-dialog__container[data-entering="true"],
     .alert-dialog__container[data-exiting="true"] {
       animation: none;
     }
     .alert-dialog__dialog {
-      animation: heroui-overlay-enter-105 250ms var(--ease-out-quad);
+      --mg-b: 4px;
+      animation:
+        mg-fade-in 200ms var(--mg-ease-soft) backwards,
+        dialog-flip-in var(--mg-spring-dialog) backwards,
+        mg-blur-in var(--mg-spring-dialog) backwards;
     }
-    /* The backdrop's exit, as long as this, keeps it mounted meanwhile. */
-    .alert-dialog__container[data-exiting="true"] > .alert-dialog__dialog {
-      animation: heroui-overlay-exit 100ms var(--ease-out-quad) forwards;
+    /* Until react-aria shows the backdrop (two frames on a touch screen, hidden
+       with inline styles) the dialog waits, so the two start together. */
+    .alert-dialog__backdrop[style*="inset(50%)"] .alert-dialog__dialog {
+      animation-play-state: paused;
     }
   }
+}
+/* The dialog's exit starts from where its entry has got to, so it runs in
+   lib/dialogExit.ts. */
+.alert-dialog__container[data-exiting="true"] > .alert-dialog__dialog {
+  pointer-events: none;
 }
 @keyframes dialog-scrim-in {
   from {
@@ -691,6 +896,14 @@ button#decorum-tb-close:hover {
     background-color: transparent;
   }
 }
+@keyframes dialog-flip-in {
+  from {
+    transform: perspective(500px) rotateX(-10deg) scale(0.8);
+  }
+  to {
+    transform: perspective(500px) rotateX(0deg) scale(1);
+  }
+}
 
 /*
  * HeroUI's toasts, as in the design: a solid panel with the icon, the text
@@ -700,20 +913,51 @@ button#decorum-tb-close:hover {
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: 10px;
   padding: 12px 10px 12px 14px;
+  overflow: clip;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--overlay);
   box-shadow: var(--pop-shadow);
+  font-size: 13px;
+  /* HeroUI's stacking offset, as a translate so that a scale can go on its own. */
+  transform: none;
+  translate: 0 calc(var(--dir, 1) * (var(--toast-y) + var(--toast-enter)));
+}
+/* Always a list (isExpanded): HeroUI still folds one closing toast behind the last one left. */
+.toast:not([data-frontmost="true"]):not([data-expanded="true"]) {
+  --toast-y: var(--offset-expanded, 0px);
+  height: var(--toast-height, auto);
+  > :not([data-slot="toast-close"]) {
+    opacity: 1;
+  }
 }
 .toast__indicator {
   margin-top: 1px;
   padding: 0;
+  color: var(--info);
+}
+.toast--success .toast__indicator {
+  color: var(--ok);
+}
+.toast--warning .toast__indicator {
+  color: var(--warn);
+}
+.toast--danger .toast__indicator {
+  color: var(--err);
+}
+.toast__content {
+  align-self: start;
 }
 .toast__title {
+  font-size: 13px;
   font-weight: 600;
   line-height: 20px;
 }
+.toast:is(.toast--success, .toast--warning, .toast--danger) .toast__title {
+  color: var(--overlay-foreground);
+}
 .toast__description {
+  margin-top: 2px;
   font-size: 12px;
   line-height: 18px;
 }
@@ -730,6 +974,78 @@ button#decorum-tb-close:hover {
   color: var(--muted);
   opacity: 1;
   pointer-events: auto;
+  [data-slot="close-button-icon"] {
+    width: 14px;
+    height: 14px;
+  }
+  @media (hover: hover) {
+    &:hover,
+    &[data-hovered="true"] {
+      background: var(--default);
+      color: var(--foreground);
+    }
+  }
+}
+/*
+ * Motion (RULES 5): a new toast springs up from a full height below, its scale,
+ * blur and fade settled first; the others slide to their new places, and a
+ * toast whose text changes slides to its new height. One closing shrinks and
+ * fades where it is. HeroUI's own transitions are cut off with motion off.
+ */
+:root[data-reduce-motion="true"] :is(.toast, .toast > *, .toast__indicator > *) {
+  transition: none;
+  animation: none;
+}
+:root[data-reduce-motion="true"] .toast {
+  --toast-enter: 0%;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .toast {
+    --toast-enter: 0%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) {
+    .toast {
+      --mg-b: 4px;
+      transition:
+        translate var(--mg-spring-toast),
+        height var(--mg-spring-toast),
+        opacity 200ms var(--mg-ease-out);
+      animation:
+        mg-fade-in 180ms var(--mg-ease-out) backwards,
+        toast-scale-in 180ms var(--mg-ease-out) backwards,
+        mg-blur-in 180ms var(--mg-ease-out) backwards;
+    }
+    /*
+     * Closed on the way in, it carries on rising as it goes. HeroUI's own
+     * opacity 0 fades it, so one hidden past the third stays hidden.
+     */
+    .toast[data-exiting="true"] {
+      --toast-enter: 0%;
+      pointer-events: none;
+      transition:
+        translate var(--mg-spring-toast),
+        height var(--mg-spring-toast),
+        opacity 200ms var(--mg-ease-away);
+      animation:
+        mg-fade-in 180ms var(--mg-ease-out) backwards,
+        toast-scale-in 180ms var(--mg-ease-out) backwards,
+        mg-blur-in 180ms var(--mg-ease-out) backwards,
+        toast-out 200ms var(--mg-ease-away) forwards;
+    }
+  }
+}
+@keyframes toast-scale-in {
+  from {
+    scale: 0.96;
+  }
+}
+@keyframes toast-out {
+  to {
+    scale: 0.96;
+    filter: blur(4px);
+  }
 }
 
 /* Tabular figures so numbers line up in tables. */

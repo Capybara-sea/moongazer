@@ -65,6 +65,8 @@ export const zh = {
   appNameLatin: "Moongazer",
   devBuild: "开发版",
   testBuild: "测试版",
+  /** A failure and its reason, joined by the language's colon. */
+  withReason: (prefix: string, reason: string) => `${prefix}：${reason}`,
   nav: {
     label: "主菜单",
     home: "首页",
@@ -265,6 +267,10 @@ export const zh = {
     cards: "卡片",
     list: "列表",
     table: "表格",
+  },
+  filters: {
+    clearSearch: "清除搜索",
+    clear: "清除筛选",
   },
   pager: {
     label: "分页",
@@ -546,7 +552,7 @@ export const zh = {
     sorts: { level: "等级", rarity: "星级", constellation: "命座" },
     shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     none: "无符合条件的角色",
-    empty: "此快照不含角色数据。",
+    empty: "此快照未读取到角色。",
     list: "角色列表",
     character: "角色",
     level: "等级",
@@ -570,6 +576,7 @@ export const zh = {
     onlyFree: "仅显示未装备",
     sort: "排序",
     sorts: { rarity: "星级", level: "等级", refinement: "精炼" },
+    search: "搜索武器",
     shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     list: "武器列表",
     cards: "武器卡片",
@@ -586,7 +593,8 @@ export const zh = {
     unequipped: "未装备",
     locked: "已锁定",
     none: "无符合条件的武器",
-    empty: "此快照不含武器数据。",
+    allEquipped: "所有武器均已装备。",
+    empty: "此快照未读取到武器。",
   },
   artifacts: {
     title: "圣遗物",
@@ -608,9 +616,11 @@ export const zh = {
     elixir: "祝圣之霜定制",
     rolls: (n: number) => `词条 ${n} 次`,
     none: "无符合条件的圣遗物",
-    empty: "此快照不含圣遗物数据。",
+    allEquipped: "所有圣遗物均已装备。",
+    empty: "此快照未读取到圣遗物。",
   },
   materials: {
+    shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     title: "背包",
     summary: (total: string) => `共 ${total} 种`,
     compared: "对比上一份快照",
@@ -630,7 +640,8 @@ export const zh = {
     kinds: (n: string) => `${n} 种`,
     noType: "其他",
     none: "无符合条件的物品",
-    empty: "此快照不含背包数据。",
+    elsewhere: (n: string) => `其他分类中有 ${n} 项`,
+    empty: "此快照未读取到背包物品。",
   },
   characterDetail: {
     where: "位置",
@@ -846,6 +857,7 @@ export const zh = {
     },
     leftOutList: (parts: readonly string[]) => parts.join("、"),
     steps: { helper: "同步进程", game: "原神启动", login: "进入提瓦特", live: "实时同步" },
+    allReady: "全部就绪",
     detail: {
       none: "—",
       running: "运行中",

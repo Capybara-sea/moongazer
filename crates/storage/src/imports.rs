@@ -120,15 +120,6 @@ impl Db {
         Ok(counts)
     }
 
-    pub fn challenge_history_uids(&self) -> Result<Vec<u64>> {
-        let mut statement = self
-            .conn
-            .prepare("SELECT DISTINCT uid FROM challenge_seasons ORDER BY uid")?;
-        Ok(statement
-            .query_map([], |row| row.get(0))?
-            .collect::<rusqlite::Result<_>>()?)
-    }
-
     /// The account's seasons of one kind, newest first.
     pub fn challenge_history(&self, uid: u64, kind: &str) -> Result<Vec<Value>> {
         let mut statement = self.conn.prepare(
@@ -264,7 +255,6 @@ mod tests {
             ]
         );
         assert!(db.challenge_history(uid, "theater").unwrap().is_empty());
-        assert_eq!(db.challenge_history_uids().unwrap(), [uid]);
     }
 
     #[test]

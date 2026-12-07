@@ -64,11 +64,11 @@ export function PlannerSettings({ plan }: { plan: Plan }) {
       <Popover.Content
         placement="bottom end"
         offset={6}
-        className="glass w-[400px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-0 shadow-(--pop-shadow)"
+        className="pop w-[400px] max-w-[calc(100vw-32px)] overflow-y-auto"
       >
         <Popover.Dialog
           aria-label={t.settingsLabel}
-          className="flex flex-col gap-4 p-4 text-[13px] outline-none"
+          className="pop-pad gap-4 p-4 text-[13px] outline-none"
         >
           <section className="flex flex-col gap-2">
             <h3 className="font-semibold">{t.focusLabel}</h3>

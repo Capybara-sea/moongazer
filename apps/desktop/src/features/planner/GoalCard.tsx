@@ -4,6 +4,7 @@
 import type { ReactNode } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { familyOptions, isUnknown, unknownSlot } from "@/domain/customCharacter"
 import { weaponFamilyOptions } from "@/domain/customWeapon"
@@ -14,6 +15,7 @@ import {
   type CustomGoal,
   isWeaponGoal,
   type MaterialTotal,
+  splitMora,
   talentOrder,
 } from "@/domain/plan"
 import {
@@ -59,6 +61,10 @@ function byKind(a: Line, b: Line) {
   return rank(keyA) - rank(keyB) || tierOf(keyA) - tierOf(keyB) || keyA.localeCompare(keyB)
 }
 
+function listed(line: Line | undefined) {
+  return line ? [line] : []
+}
+
 /** The Mora cell's note: whose passive halved the ascensions, while any are left to do. */
 export function moraNote(card: Card) {
   const { goal, from, moraDiscount } = card
@@ -90,16 +96,19 @@ export function GoalCard({ card, flash, totals, day, drag, onEdit, onReplace }: 
   const toStage = isWeaponGoal(goal) ? goal.to : goal.to.stage
   const halvedBy = moraNote(card)
   const sorted = lines.toSorted(byKind)
-  const rest = sorted.filter(l => l.key !== "Mora" && !isExp(l.key))
-  const ascension = rest.filter(l => stageKeys.has(l.key))
-  const talents = rest.filter(l => !stageKeys.has(l.key))
-  const tail = sorted.filter(l => l.key === "Mora" || isExp(l.key))
+  const rest = sorted.filter(l => l.key !== "Mora")
+  const mora = splitMora(card)
+  // EXP only ever raises the level; Mora goes where it is spent.
   const rows: [string, Line[]][] = [
-    [t.rows.ascension, ascension],
-    [t.rows.talents, talents],
+    [
+      t.rows.ascension,
+      [...rest.filter(l => stageKeys.has(l.key) || isExp(l.key)), ...listed(mora.ascension)],
+    ],
+    [
+      t.rows.talents,
+      [...rest.filter(l => !stageKeys.has(l.key) && !isExp(l.key)), ...listed(mora.talents)],
+    ],
   ]
-  const last = rows.findLast(([, list]) => list.length > 0) ?? rows[0]
-  if (last) last[1] = [...last[1], ...tail]
   return (
     <article
       {...drag?.item}
@@ -131,11 +140,7 @@ export function GoalCard({ card, flash, totals, day, drag, onEdit, onReplace }: 
             state={targetState(compareStages(from.stage, toStage))}
           />
           {isWeaponGoal(goal) && goal.expBoost && (
-            <Tip
-              data-rise
-              content={t.expBoostTip}
-              className="flex-none self-center rounded-[6px] bg-default/60 px-1.5 text-[11px] text-muted leading-[18px]"
-            >
+            <Tip data-rise content={t.expBoostTip} className={cn(tagClass(), "self-center")}>
               {t.expBoostTag}
             </Tip>
           )}
@@ -178,7 +183,7 @@ export function GoalCard({ card, flash, totals, day, drag, onEdit, onReplace }: 
                   key={line.key}
                   line={line}
                   goals={totals.get(line.key)?.goals ?? []}
-                  note={line.key === "Mora" ? halvedBy : undefined}
+                  note={line === mora.ascension ? halvedBy : undefined}
                 />
               ))}
             </ul>

@@ -4,6 +4,7 @@
 import { toast } from "@heroui/react"
 import { Check, Search } from "lucide-react"
 import { GameIcon } from "@/components/GameIcon"
+import { Tag, tagClass } from "@/components/Tag"
 import { Tip, useTip } from "@/components/Tip"
 import type { AchievementRow, AchievementSeries } from "@/domain/achievements"
 import { lookup } from "@/domain/names"
@@ -53,10 +54,6 @@ type TierProps = {
   version?: string
 }
 
-/** The tags after a title, as on the anecdotes page; only the quest's kind is in colour. */
-const TAG = "flex-none rounded-full border px-[7px] text-[11px] leading-[18px]"
-const PLAIN = cn(TAG, "border-border text-muted")
-
 function Tier({ row, lead, quest, goalName, version }: TierProps) {
   const { info } = row
   const count =
@@ -94,15 +91,12 @@ function Tier({ row, lead, quest, goalName, version }: TierProps) {
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           <b className="text-sm">{info.title}</b>
-          {quest && (
-            <span className={cn(TAG, "border-transparent bg-(--accent-soft) text-(--accent-text)")}>
-              {quest}
-            </span>
-          )}
-          {info.hidden && <span className={PLAIN}>{t.hidden}</span>}
-          {goalName && <span className={PLAIN}>{goalName}</span>}
+          {/* Only the quest's kind is in colour. */}
+          {quest && <Tag tone="accent">{quest}</Tag>}
+          {info.hidden && <Tag>{t.hidden}</Tag>}
+          {goalName && <Tag>{goalName}</Tag>}
           {version && (
-            <Tip content={t.version(version)} className={cn(PLAIN, "tabular")}>
+            <Tip content={t.version(version)} className={cn(tagClass(), "tabular")}>
               {version}
             </Tip>
           )}
@@ -129,7 +123,11 @@ function SearchButton({ title }: { title: string }) {
       aria-label={label}
       onClick={() => {
         openVideoSearch(t.searchKeyword(title)).catch((error: unknown) => {
-          toast(t.searchFailed, { description: toBackendError(error).message })
+          toast(t.searchFailed, {
+            description: toBackendError(error).message,
+            variant: "danger",
+            timeout: 0,
+          })
         })
       }}
       className="flex size-5 flex-none cursor-pointer items-center justify-center self-center rounded-[5px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground motion-reduce:transition-none"

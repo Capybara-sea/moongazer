@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
 import { memo, useMemo } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { EmptyState } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { SearchBox } from "@/components/SearchBox"
+import { ShownCount } from "@/components/ShownCount"
 import { MATERIAL_TABS, type MaterialTab } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
-import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount, usePreviousAccount } from "@/stores/accountStore"
@@ -21,6 +22,7 @@ import {
   type MaterialGroup,
   type MaterialRow,
   materialRows,
+  otherTabs,
   tabCounts,
   tabGroups,
   takeRows,
@@ -33,8 +35,8 @@ const Card = memo(MaterialCard)
 
 /**
  * The materials in tabs, by game type, with the change since the previous
- * snapshot. Header and toolbar, the tabs, then one block per type, as direct
- * children of the page's root so they rise in one after another.
+ * snapshot. Header, the toolbar with the tabs, then one block per type, as
+ * direct children of the page's root so they rise in one after another.
  */
 export function MaterialsPage() {
   const snapshots = useSnapshotStore(s => s.snapshots)
@@ -65,15 +67,16 @@ export function MaterialsPage() {
             </span>
           )}
         </div>
-        {rows && rows.length > 0 && <Toolbar hasCompared={hasCompared} />}
       </div>
-      {loadError && !snapshots && <Notice title={text.overview.loadFailed} detail={loadError} />}
+      {loadError && !snapshots && (
+        <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
+      )}
       {snapshots?.length === 0 && <Notice title={text.overview.emptyTitle} detail={emptyBody} />}
       {snapshot && (!snapshot.hasRaw || entry?.status === "summaryOnly") && (
         <Notice title={text.snapshot.summaryOnly} />
       )}
       {entry?.status === "failed" && (
-        <Notice title={text.snapshot.loadFailed} detail={entry.message} />
+        <Notice tone="err" title={text.snapshot.loadFailed} detail={entry.message} />
       )}
       {rows &&
         (rows.length === 0 ? (
@@ -85,22 +88,7 @@ export function MaterialsPage() {
   )
 }
 
-/** "Only changed" shows only when there is something to compare with. */
-function Toolbar({ hasCompared }: { hasCompared: boolean }) {
-  const onlyChanged = useMaterialListStore(s => s.onlyChanged)
-  const query = useMaterialListStore(s => s.query)
-  const { setOnlyChanged, setQuery } = useMaterialListStore.getState()
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      {hasCompared && (
-        <CheckboxField checked={onlyChanged} label={t.onlyChanged} onChange={setOnlyChanged} />
-      )}
-      <SearchBox value={query} label={t.search} onChange={setQuery} />
-    </div>
-  )
-}
-
-/** The tabs, then the selected one's blocks; the counts on the tabs follow the filters too. */
+/** The tabs, then the selected one's blocks; the count beside them is of the tab picked. */
 function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompared: boolean }) {
   const token = useAccountStore(s => s.shownAccount)
   const chosen = useAccountStore(s => s.shownSelected)
@@ -109,17 +97,45 @@ function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompar
   const query = useMaterialListStore(s => s.query)
   const tab = useMaterialListStore(s => s.tab)
   const shown = useMemo(() => visibleRows(rows, { onlyChanged, query }), [rows, onlyChanged, query])
+  const totals = useMemo(() => tabCounts(rows), [rows])
   const counts = useMemo(() => tabCounts(shown), [shown])
   const groups = useMemo(() => tabGroups(shown, tab), [shown, tab])
   return (
     <>
-      <Tabs tab={tab} counts={counts} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs tab={tab} />
+        <Toolbar
+          hasCompared={hasCompared}
+          shown={counts.get(tab) ?? 0}
+          total={totals.get(tab) ?? 0}
+        />
+      </div>
       <Groups
         groups={groups}
         label={t.tabs[tab]}
+        elsewhere={otherTabs(counts, tab)}
+        filtered={onlyChanged || query !== ""}
         resetOn={[token, chosen, tab, onlyChanged, query]}
       />
     </>
+  )
+}
+
+type ToolbarProps = { hasCompared: boolean; shown: number; total: number }
+
+/** "Only changed" shows only when there is something to compare with. */
+function Toolbar({ hasCompared, shown, total }: ToolbarProps) {
+  const onlyChanged = useMaterialListStore(s => s.onlyChanged)
+  const query = useMaterialListStore(s => s.query)
+  const { setOnlyChanged, setQuery } = useMaterialListStore.getState()
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <SearchBox value={query} label={t.search} onChange={setQuery} />
+      {hasCompared && (
+        <CheckboxField checked={onlyChanged} label={t.onlyChanged} onChange={setOnlyChanged} />
+      )}
+      <ShownCount shown={shown} total={total} format={t.shown} />
+    </div>
   )
 }
 
@@ -127,21 +143,13 @@ function Tabbed({ rows, hasCompared }: { rows: readonly MaterialRow[]; hasCompar
  * Pressed chips in a fieldset, as the other pages' filters are: ARIA tabs
  * would also need arrow keys to move between them.
  */
-function Tabs({ tab, counts }: { tab: MaterialTab; counts: ReadonlyMap<MaterialTab, number> }) {
+function Tabs({ tab }: { tab: MaterialTab }) {
   const { setTab } = useMaterialListStore.getState()
   return (
     <fieldset aria-label={t.byTab} className="flex flex-wrap gap-1.5">
       {MATERIAL_TABS.map(option => (
         <FilterChip key={option} pressed={tab === option} onPress={() => setTab(option)}>
           {t.tabs[option]}
-          <span
-            className={cn(
-              "font-normal text-[12px] tabular",
-              tab === option ? "text-accent-foreground/80" : "text-muted",
-            )}
-          >
-            {formatNumber(counts.get(option) ?? 0)}
-          </span>
         </FilterChip>
       ))}
     </fieldset>
@@ -153,13 +161,35 @@ type GroupsProps = {
   label: string
   /** The account, the snapshot chosen and the filters: the batches start over when one changes. */
   resetOn: readonly unknown[]
+  /** What the other tabs keep, offered when this one keeps nothing. */
+  elsewhere?: { count: number; best: MaterialTab }
+  /** Whether a filter or the search is set, so clearing them is offered. */
+  filtered: boolean
 }
 
 /** The tab's blocks, or a note when the filters leave none; drawn in batches like the artifact cards. */
-function Groups({ groups, label, resetOn }: GroupsProps) {
+function Groups({ groups, label, resetOn, elsewhere, filtered }: GroupsProps) {
   const flat = useMemo(() => groups.flatMap(group => group.rows), [groups])
   const { visible, more, sentinel } = useBatches(flat, resetOn)
-  if (groups.length === 0) return <EmptyState>{t.none}</EmptyState>
+  if (groups.length === 0) {
+    const { reset, setTab } = useMaterialListStore.getState()
+    return (
+      <EmptyState
+        action={
+          <>
+            {filtered && <ClearFilters onPress={reset} />}
+            {elsewhere && (
+              <Button variant="ghost" size="sm" onPress={() => setTab(elsewhere.best)}>
+                {t.elsewhere(formatNumber(elsewhere.count))}
+              </Button>
+            )}
+          </>
+        }
+      >
+        {t.none}
+      </EmptyState>
+    )
+  }
   const blocks = takeRows(groups, visible.length).map(({ group, rows }) => (
     <section
       key={group.title ?? label}

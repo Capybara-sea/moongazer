@@ -71,7 +71,7 @@ export function AutoStartRow() {
     <Row
       title={text.settings.autoStart}
       hint={text.settings.autoStartHint}
-      error={error && `${text.settings.saveFailed}: ${error}`}
+      error={error && text.withReason(text.settings.saveFailed, error)}
     >
       <Switch
         checked={autoStart === true}
@@ -101,7 +101,7 @@ export function GrantRow() {
   let failed: string | null = null
   if (error?.kind === "syncOn") failed = t.grantSyncOn
   else if (error?.kind === "declined") failed = t.grantDeclined
-  else if (error) failed = `${t.grantFailed}: ${error.message}`
+  else if (error) failed = text.withReason(t.grantFailed, error.message)
   return (
     <Row title={t.grant} hint={t.grantHint} detail={detail} error={failed}>
       <Switch
@@ -119,7 +119,11 @@ export function WishAutoReadRow() {
   const error = useWishStore(s => s.autoReadError)
   const t = text.wishes.settings
   return (
-    <Row title={t.autoRead} hint={t.autoReadHint} error={error && `${t.saveFailed}: ${error}`}>
+    <Row
+      title={t.autoRead}
+      hint={t.autoReadHint}
+      error={error && text.withReason(t.saveFailed, error)}
+    >
       <Switch
         checked={autoRead === true}
         label={t.autoRead}
@@ -149,12 +153,13 @@ export function WishFilesRow() {
       >
         {uid !== null && (
           <div className="flex flex-none items-center gap-2">
-            <ImportButton uid={uid} className={ROW_BUTTON} />
+            <ImportButton uid={uid} outline className={ROW_BUTTON} />
             <ExportMenu
               uid={uid}
               name={name ?? String(uid)}
               records={records}
               className={ROW_BUTTON}
+              outline
             />
           </div>
         )}
@@ -182,7 +187,7 @@ export function IconPrefetchRow() {
       title={t.icons}
       hint={t.iconsHint}
       detail={detail}
-      error={error && `${t.iconsFailed}: ${error}`}
+      error={error && text.withReason(t.iconsFailed, error)}
     >
       <Switch
         checked={prefetch}

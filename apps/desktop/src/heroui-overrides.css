@@ -1,0 +1,324 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Capybara_sea */
+
+/*
+ * The design's look and motion laid over HeroUI's own styles (RULES 5). Written
+ * against @heroui/styles 3.2.7, which is pinned: on any upgrade, check every
+ * name below against its stylesheets and look at the buttons in a real window.
+ *
+ * HeroUI's classes: .button, .button--sm, .button--primary, .button--outline,
+ * .button--icon-only, .button-group, .button-group--horizontal,
+ * .alert-dialog__body, .popover, .dropdown__popover, .select__popover,
+ * .list-box, .list-box-item, .list-box-item__indicator, .menu-item and the
+ * dropdown menu's data-slot="dropdown-menu". Its attributes: data-pressed,
+ * data-hovered, data-focus-visible, and React Aria's data-placement and
+ * data-exiting and --trigger-anchor-point on popovers. Its variables:
+ * --button-bg, --button-bg-hover, --button-bg-pressed, --button-fg
+ * (button.css); and in index.css, --accent-hover (button.css's primary hover
+ * and press), --accent-soft-foreground (button.css's secondary text,
+ * badge.css) and --focus (every focus ring). The toasts, styled in index.css,
+ * use .toast, .toast--success/--warning/--danger, .toast__indicator,
+ * .toast__title, .toast__description, .toast__close-button, the attributes
+ * data-entering, data-exiting, data-frontmost, data-expanded, data-slot and
+ * the variables --dir, --toast-y, --toast-enter, --toast-height,
+ * --offset-expanded (toast.css).
+ */
+@layer components {
+  /*
+   * Buttons are rectangles in four heights: 36 (HeroUI's default), 32
+   * (size="sm"), and btn-s 28 and btn-xs 24 here. Height and corners come from
+   * these, not from the call site.
+   */
+  .button {
+    --btn-r: 9px;
+    border-radius: var(--btn-r);
+  }
+  .button--sm {
+    --btn-r: 8px;
+  }
+  .button.btn-s {
+    --btn-r: 8px;
+    height: 28px;
+    padding-inline: 10px;
+  }
+  .button.btn-xs {
+    --btn-r: 6px;
+    height: 24px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .button--icon-only.btn-s {
+    width: 28px;
+    padding: 0;
+  }
+  .button--icon-only.btn-xs {
+    width: 24px;
+    padding: 0;
+  }
+
+  /*
+   * The fill, and an outline's border, are drawn on ::before so that a press
+   * shrinks them and leaves the text still; HeroUI scaled the whole button.
+   * btn-own-bg marks a button whose call site draws its own background: it
+   * keeps HeroUI's fill and is not pressed in.
+   */
+  .button,
+  .button:active,
+  .button[data-pressed="true"] {
+    transform: none;
+    will-change: auto;
+  }
+  .button:not(.btn-own-bg) {
+    background-color: transparent;
+  }
+  .button:not(.btn-own-bg)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--button-bg);
+    scale: var(--mg-press);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    .button:not(.btn-own-bg):is(:hover, [data-hovered="true"])::before {
+      background-color: var(--button-bg-hover);
+    }
+  }
+  .button:not(.btn-own-bg):is(:active, [data-pressed="true"])::before {
+    background-color: var(--button-bg-pressed);
+  }
+  .button--outline:not(.btn-own-bg) {
+    --button-fg: var(--foreground);
+    border-color: transparent;
+  }
+  .button--outline:not(.btn-own-bg)::before {
+    inset: -1px;
+    border: 1px solid var(--border);
+  }
+
+  /* A group: square inner corners and a 1px seam, which a primary group draws in white. */
+  .button-group--horizontal .button:first-child {
+    border-start-start-radius: var(--btn-r);
+    border-end-start-radius: var(--btn-r);
+  }
+  .button-group--horizontal .button:last-child {
+    border-start-end-radius: var(--btn-r);
+    border-end-end-radius: var(--btn-r);
+  }
+  .button-group .button:not(:first-child)::before {
+    box-shadow: inset 1px 0 0 color-mix(in oklab, var(--foreground) 14%, transparent);
+  }
+  .button-group .button--primary:not(:first-child)::before {
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.28);
+  }
+
+  /*
+   * Popovers, and with .pop--menu menus and select lists: one look, glass with
+   * glass on. The class goes on the element that React Aria animates and
+   * HeroUI styles (.popover, .dropdown__popover, .select__popover), so the
+   * glass and its motion are on the same element. They grow from the point on
+   * the trigger that React Aria gives.
+   */
+  .pop {
+    --pop-from: 0.8;
+    --pop-grow: var(--mg-spring-pop);
+    --pop-fade: var(--mg-spring-pop);
+    --pop-out: var(--mg-spring-pop);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--overlay);
+    box-shadow: var(--pop-shadow);
+    transform-origin: var(--trigger-anchor-point, top);
+  }
+  :root:not([data-glass="off"]) .pop {
+    background: var(--overlay-glass);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+  /* A popover of content (Kit .mg-pop--pad); pages with spacing of their own override it. */
+  .pop-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+  .pop--menu {
+    isolation: isolate;
+    --pop-from: 0.9;
+    --pop-grow: 220ms var(--mg-ease-soft);
+    --pop-fade: 100ms var(--mg-ease-out);
+    --pop-out: 220ms var(--mg-ease-soft);
+  }
+  /* Shown at once with motion off; HeroUI's own animations would still play. */
+  :root[data-reduce-motion="true"] .pop:is([data-placement], [data-exiting]) {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root .pop:is([data-placement], [data-exiting]) {
+      animation: none;
+    }
+  }
+
+  /*
+   * A menu's rows (role menuitem, or .pop-row in a .pop-rows of our own) are
+   * 32 high and a select list's options 36, 4 from the edge, with the tick at
+   * the end. Hover and keyboard focus are drawn by the highlight under them
+   * (.pop-hl, which every .pop--menu has), not by the rows.
+   */
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) {
+    gap: 0;
+    padding: 4px;
+    overflow: visible;
+  }
+  .pop--menu [role="listbox"] > * + * {
+    margin-top: 0;
+  }
+  .pop--menu :is([role="menuitem"], [role="option"], .pop-row) {
+    min-height: 32px;
+    padding: 6px 8px;
+    gap: 8px;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+  .pop--menu .pop-row:focus-visible {
+    outline: none;
+  }
+  .pop--menu [role="option"] {
+    min-height: 36px;
+    gap: 10px;
+  }
+  /* Outranks HeroUI's room for a tick at the edge; ours is in the row. */
+  .pop--menu [data-slot="list-box-item"][role="option"]:has(.list-box-item__indicator) {
+    padding-inline-end: 8px;
+  }
+  .pop--menu .list-box-item__indicator {
+    position: static;
+    translate: none;
+    margin-inline-start: auto;
+    color: var(--accent-text);
+  }
+  .pop--menu [aria-selected="true"] .mg-tick-mark {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  .pop-hl {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 4px;
+    left: 4px;
+    display: none;
+    border-radius: 6px;
+    background: color-mix(in oklab, var(--default) 60%, transparent);
+    pointer-events: none;
+  }
+  .pop-hl[data-on] {
+    display: block;
+  }
+  .pop-hl[data-leaving] {
+    opacity: 0;
+  }
+  /* Rows come in one after another, the tenth and later together. */
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > * {
+    --row: 0;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(2) {
+    --row: 1;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(3) {
+    --row: 2;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(4) {
+    --row: 3;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(5) {
+    --row: 4;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(6) {
+    --row: 5;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(7) {
+    --row: 6;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(8) {
+    --row: 7;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(9) {
+    --row: 8;
+  }
+  .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > :nth-child(n + 10) {
+    --row: 9;
+  }
+
+  .alert-dialog__body {
+    font-size: 13px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) {
+      .button:not(.btn-own-bg) {
+        transition: color 200ms ease;
+      }
+      .button:not(.btn-own-bg)::before {
+        transition:
+          background-color 200ms ease,
+          border-color 200ms ease,
+          --mg-press var(--mg-spring-press);
+      }
+      .button:not(.btn-own-bg):is(:active, [data-pressed="true"])::before {
+        --mg-press: 0.97;
+      }
+      /*
+       * A popover grows and fades in from the trigger and back out; closed on
+       * the way in, it turns back from where it is. Its exit animations are
+       * what React Aria waits for before it unmounts it. With data-placement,
+       * so they outrank HeroUI's own and start once it is placed.
+       */
+      .pop[data-placement] {
+        animation:
+          mg-fade-in var(--pop-fade) backwards,
+          mg-scale-in var(--pop-grow) backwards;
+      }
+      .pop[data-placement][data-exiting] {
+        animation:
+          mg-fade-in var(--pop-fade) backwards,
+          mg-scale-in var(--pop-grow) backwards,
+          mg-fade-out var(--pop-out) forwards,
+          mg-scale-out var(--pop-out) forwards;
+      }
+      /* Rows slide in from the right, their blur gone before they stop. */
+      .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) > * {
+        --mg-b: 4px;
+        animation:
+          mg-row-in 300ms var(--mg-ease-soft) backwards,
+          mg-blur-in 160ms var(--mg-ease-soft) backwards;
+        animation-delay: calc(var(--row) * 33ms);
+      }
+      .pop--menu[data-exiting] :is([role="menu"], [role="listbox"], .pop-rows) > * {
+        animation: none;
+      }
+      .pop--menu .mg-tick-mark {
+        transition:
+          stroke-dashoffset 300ms ease-out,
+          opacity 300ms ease-out;
+      }
+      /* It fades out by a transition, so coming back on the way out turns back from there. */
+      .pop-hl {
+        transition:
+          translate var(--mg-spring-highlight),
+          height var(--mg-spring-highlight),
+          opacity 200ms ease;
+        animation: mg-fade-in 200ms ease backwards;
+      }
+
+      /* A group does not press in: both halves shrinking apart looks broken. */
+      .button-group .button:is(:active, [data-pressed="true"])::before {
+        --mg-press: 1;
+      }
+    }
+  }
+}

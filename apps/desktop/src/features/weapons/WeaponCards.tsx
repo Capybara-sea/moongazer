@@ -3,7 +3,6 @@
 
 import { Lock } from "lucide-react"
 import { memo, type ReactNode } from "react"
-import { EmptyState } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone, RarityChip } from "@/components/RarityChip"
 import { Tip } from "@/components/Tip"
@@ -17,7 +16,6 @@ const t = text.weapons
 
 /** The weapons as a grid of cards, the other view of the table. */
 export function WeaponCards({ rows }: { rows: readonly WeaponRow[] }) {
-  if (rows.length === 0) return <EmptyState>{t.none}</EmptyState>
   return (
     <section
       aria-label={t.cards}

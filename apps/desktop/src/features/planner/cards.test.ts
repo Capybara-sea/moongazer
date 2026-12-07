@@ -117,7 +117,7 @@ describe("material cells", () => {
         output: [top, 2],
       },
     ])
-    expect(line.used.get("Mora")).toBe(6 * 175 + 2 * 550)
+    expect(lines?.find(l => l.key === "Mora")?.need).toBe(6 * 175 + 2 * 550)
     const html = renderToStaticMarkup(recipeNote(onCard(line)))
     expect(html.match(/lucide-arrow-right/g)).toHaveLength(2)
     for (const key of [low, mid, top]) expect(html).toContain(`alt="${lineView(key).name}"`)
@@ -156,7 +156,8 @@ describe("material cells", () => {
       ["DustOfAzoth", 100],
     ])
     const [lines] = convertShort(allocate([new Map([["AgnidusAgateChunk", 3]])], bag), bag, ["gem"])
-    const [line, dust] = lines ?? []
+    const line = lines?.[0]
+    const dust = lines?.find(l => l.key === "DustOfAzoth")
     if (!line || !dust) throw new Error("no lines")
     expect(recipes(lineMadeUp(line))).toEqual([
       {

@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+
 ### 新增
 
 - 武器、料理、旋曜玉帛和卡池历史可以搜索了。
@@ -380,7 +382,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0
 [0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5

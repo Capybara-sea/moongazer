@@ -14,19 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Search boxes share one width across pages; fields show an accent border with a thin ring while focused, and a red border when what they hold is wrong.
+- A more consistent look: buttons, tags, notice bars, empty states, fields, search boxes and dialogs now share one style.
+- Smoother motion: dialogs, menus, tabs, folds, notices and switches now animate, numbers roll to new values, and hover tips follow the pointer.
+- "Hidden achievements" starts unticked, so unfinished hidden achievements show only when ticked; challenge history follows the current account (accounts only imported from Snap Hutao, with no snapshot, no longer show past seasons).
+- In the Chinese interface, cooking types are shortened; furnishing sets show all by default, and "Not obtained" is now "Blueprint not learned".
 - The minimum WebView2 runtime is now 113 instead of 111; older versions get an update prompt at startup.
-- Buttons and small tags (such as "Lost") are now uniform rounded rectangles, and a press gently shrinks the fill while the text stays still; focus rings and secondary button text are easier to see in dark mode.
-- Switches, checkboxes, segmented choices and view toggles move: knobs and selections slide into place and ticks are drawn; filter chips and page buttons press in gently.
-- In the Chinese interface, cooking types are shortened (dropping the word for "dish").
-- Popovers, menus, select lists and tooltips now grow and fade from where they open; menu rows come in one after another, the hover highlight slides along, and a select's new value rises into place; hover tips appear by the pointer and follow it.
-- Numbers on the overview, the collection pages, wish pity and the planner's totals roll digit by digit to a new value; they show at once when first shown, on returning to a page, or for another account or snapshot.
-- Dialogs now tip up into place from slightly tilted back, smaller and blurred, and close as quickly as they open, from wherever they had got to, and reopen the same way; dialog buttons all sit on the right, and the two Snap Hutao import dialogs now match the others.
-- Notices at the bottom right spring up from below and shrink and fade where they are when closed; they sit in a column and slide up to make room for a new one. Success notices (such as a copied wish link or a finished wish read) are green, and errors are red and stay until closed.
-- Switching tabs slides the old content out and the new in from the other side, with the frame easing to its new height; the welcome guide's steps do the same. Folds (FAQ, licenses, past challenges, furnishing sets, recent snapshots) open and close smoothly, buttons whose text changes ease to their new width, and the sync panel's four steps fold into one "All set" row once all are done, while its account row and recent changes slide in and out.
-- Notice bars are colored and iconed by kind (note, done, warning, error), warnings with an amber edge; the collection pages show a dashed box when nothing was read, and weapons and artifacts with only "Unequipped only" ticked and none left say all are equipped. Furnishing sets show all by default, and "Not obtained" is now "Blueprint not learned".
-- The achievements tick is now "Hidden achievements": unfinished hidden ones show only when ticked, and it starts unticked (they used to show); a search still finds them. The state, inventory, cooking type and spincrystal area chips no longer carry counts; a "Showing N / total" count sits at the right instead, and cooking, spincrystals and furnishing sets get one too.
-- Challenge history drops the account picker and follows the current account at the bottom left (accounts only imported from Snap Hutao, with no snapshot, no longer show past seasons); "Only banners wished on" under past banners is a checkbox, and the filters of past banners, banner history and the full records stay as they were when you come back.
 
 ### Fixed
 

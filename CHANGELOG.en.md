@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Planner: with Mora short, goals further down count what can be combined too; the Mora
   combining costs is counted in the Mora still needed.
+- Planner: EXP books now sit in the Ascension row, and Mora is split between the Ascension and
+  Talents rows by what it is spent on.
 
 ## [0.6.0] - 2026-12-07
 

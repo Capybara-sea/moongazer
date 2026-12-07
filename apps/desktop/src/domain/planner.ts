@@ -292,6 +292,14 @@ function combining(key: string, count: number, left: ReadonlyMap<string, number>
   return { used, mora }
 }
 
+/** The Mora combining took to make up `line`. */
+export function combiningMora(line: Pick<Line, "key" | "made" | "used">) {
+  return combineSteps(line).reduce(
+    (sum, step) => sum + step.made * (table.combineMora[step.to] ?? 0),
+    0,
+  )
+}
+
 /** A step of combining: `count` of `from` make `made` of `to`. */
 export type CombineStep = { from: string; count: number; to: string; made: number }
 

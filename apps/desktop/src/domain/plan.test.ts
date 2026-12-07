@@ -17,6 +17,7 @@ import {
   orderGroups,
   planCards,
   SPECIALTY_GROUP,
+  splitMora,
   stepCost,
   summaryGroup,
   talentOrder,
@@ -64,6 +65,22 @@ describe("plans", () => {
     const plan = parsePlan({ goals: [goal, { id: "b", kind: "character", key: "Nobody" }, 3] })
     expect(plan.goals).toEqual([{ ...goal, order: undefined }])
     expect(parsePlan("nonsense")).toEqual(EMPTY_PLAN)
+  })
+
+  it("splits the Mora between the level and the talents, the level paid first", () => {
+    const plan = { goals: [goal], focus: "important" as const }
+    const from: CharacterState = {
+      stage: { level: 80, phase: 6 },
+      talents: { auto: 1, skill: 6, burst: 6 },
+    }
+    const level = characterNeed("KamisatoAyaka", from, { ...from, stage: goal.to.stage })
+    const all = characterNeed("KamisatoAyaka", from, goal.to)
+    const levelMora = level.get("Mora") ?? 0
+    const allMora = all.get("Mora") ?? 0
+    const [card] = planCards(plan, account([ayaka]), new Map([["Mora", levelMora + 1]]))
+    const split = card && splitMora(card)
+    expect(split?.ascension).toMatchObject({ need: levelMora, have: levelMora })
+    expect(split?.talents).toMatchObject({ need: allMora - levelMora, have: 1 })
   })
 
   it("raises the level before talents, and only with what the card gets", () => {

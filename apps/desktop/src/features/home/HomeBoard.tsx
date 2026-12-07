@@ -10,16 +10,17 @@ import { text } from "@/i18n"
 import { formatDateTime } from "@/lib/format"
 import { useNow } from "@/lib/useNow"
 import { useNewestAccount } from "@/stores/accountStore"
-import { CalendarCard } from "./CalendarCard"
 import { LatestCard } from "./LatestCard"
+import { NoticesCard } from "./NoticesCard"
 import { UsageCard } from "./UsageCard"
 
 const h = text.home
 
 /**
  * The home page with an account, on the game rather than the account: the
- * game's date and what is counted down to, the newest snapshot with the tasks
- * left, the time played, then the calendar. Always of the account's newest
+ * game's date and what is counted down to, the events the game's notices
+ * list, and beside them the newest snapshot with the tasks left and the time
+ * played. Always of the account's newest
  * snapshot, whatever the overview shows. Blocks are direct children of the
  * root, so they rise in one after another.
  */
@@ -29,11 +30,11 @@ export function HomeBoard({ group }: { group: AccountGroup }) {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <Header now={now} />
-      <div className="flex flex-wrap items-stretch gap-4">
+      <NoticesCard uid={group.uid} now={now} account={newest.account} />
+      <div className="grid gap-4 md:grid-cols-2">
         <LatestCard group={group} newest={newest} now={now} />
         <UsageCard snapshots={group.snapshots} now={now} />
       </div>
-      <CalendarCard account={newest.account} now={now} />
     </div>
   )
 }

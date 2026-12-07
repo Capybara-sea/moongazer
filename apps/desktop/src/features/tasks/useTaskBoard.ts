@@ -12,6 +12,7 @@ import {
   toggleJudging,
 } from "@/domain/tasks"
 import { text } from "@/i18n"
+import { useNotices } from "@/stores/noticeStore"
 import { useTasksStore } from "@/stores/tasksStore"
 
 const t = text.tasks
@@ -57,7 +58,8 @@ function useTasks(uid: number | null) {
 /** The tasks of a snapshot's account, judged at `now`, with its ticks. */
 export function useTaskBoard(account: Account, uid: number | null, now: number): TaskBoard {
   const { doc, editable, problem } = useTasks(uid)
-  const rows = useMemo(() => taskRows(account, doc, now), [account, doc, now])
+  const notices = useNotices(uid)
+  const rows = useMemo(() => taskRows(account, doc, now, notices), [account, doc, now, notices])
   return {
     rows,
     doc,

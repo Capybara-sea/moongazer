@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adding a character or weapon to the planner offers "Below max level only"; adding a weapon offers "Equipped only", and adding a character adds the weapon they wield too unless unticked.
 - Furnishing sets: shows what Tubby sells blueprints, set blueprints and furnishings for in Realm
   Currency, and the total Realm Currency buying what is lacking costs.
+- Home: the event calendar is now "Current events", the wishes and events of the official in-game
+  notices on a timeline; click one for its notice. Events are tied to the to-do, which also lists
+  those only the notices show.
 
 ### Fixed
 

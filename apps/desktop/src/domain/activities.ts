@@ -8,8 +8,19 @@
 
 import { activities as data } from "@/domain/gameData"
 
-/** In the order the to-do card lists them. */
-export const ACTIVITY_GROUPS = ["limited", "gcg", "challenge", "quest", "trial", "banner"] as const
+/**
+ * In the order the to-do card lists them; "notice" is for events only the
+ * game's notices list, which no activity id falls under.
+ */
+export const ACTIVITY_GROUPS = [
+  "limited",
+  "gcg",
+  "challenge",
+  "quest",
+  "trial",
+  "banner",
+  "notice",
+] as const
 export type ActivityGroup = (typeof ACTIVITY_GROUPS)[number]
 /** What a quest or area banner leads to: a quest, or an area to explore. */
 export type ActivityTag = "quest" | "exploration"

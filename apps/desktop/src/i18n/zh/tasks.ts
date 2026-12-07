@@ -48,6 +48,7 @@ export const tasks = {
     quest: "限时开放的任务或区域，可在游戏的「活动」页面前往。",
     trial: "限时试用当期祈愿角色，完成试用战斗可领取原石。",
     banner: "游戏内的宣传页（如新角色、新首领），一般没有需要完成的内容。",
+    notice: "游戏公告中列出、快照中未读取到的活动（如网页活动、地脉移涌），需手动打勾。",
   },
   detail: {
     count: (done: number, total: number) => `${done}/${total}`,
@@ -64,6 +65,7 @@ export const tasks = {
     quest: "任务和区域",
     trial: "试用角色",
     banner: "横幅宣传",
+    notice: "公告中的活动",
   },
   repeat: {
     daily: "每天",

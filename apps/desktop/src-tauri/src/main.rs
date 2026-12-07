@@ -11,6 +11,7 @@ mod data_location;
 mod hutao;
 mod icons;
 mod logging;
+mod notices;
 mod planner;
 mod portable;
 mod reminders;
@@ -100,6 +101,8 @@ fn main() {
         .manage(update::Pending::default())
         .manage(icons::Icons::new().unwrap_or_else(|err| fatal(&err.to_string())))
         .register_asynchronous_uri_scheme_protocol(icons::SCHEME, icons::protocol)
+        .manage(notices::Notices::new().unwrap_or_else(|err| fatal(&err.to_string())))
+        .register_asynchronous_uri_scheme_protocol(notices::SCHEME, notices::protocol)
         .setup(move |app| {
             let guard = logging::init(&app.path().app_log_dir()?)?;
             app.manage(guard);
@@ -184,6 +187,8 @@ fn main() {
             wishes::wish_link,
             icons::prefetch_icons,
             icons::stop_icon_prefetch,
+            notices::cached_notices,
+            notices::fetch_notices,
             update::app_info,
             update::check_update,
             update_route::probe_update_sources,

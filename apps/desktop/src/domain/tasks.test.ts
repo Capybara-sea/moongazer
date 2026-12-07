@@ -150,6 +150,42 @@ describe("events", () => {
   })
 })
 
+describe("events and the game's notices", () => {
+  const [OPEN, CLOSE] = ["\u300c", "\u300d"]
+  const notice = (id: number, name: string, end: number) => ({
+    id,
+    wish: false,
+    name: `${OPEN}${name}${CLOSE}`,
+    title: name,
+    start: cst(11, 1, 4),
+    end,
+    image: null,
+    sections: [],
+  })
+  it("gives an event its notice, and lists events only a notice has, ticked by hand till they end", () => {
+    const forge = activity(5148).name ?? ""
+    const source = account({ events: [{ id: 5148, start: cst(11, 1, 4), end: cst(12, 1, 4) }] })
+    const notices = [
+      notice(1, forge.split("\u00b7")[0] ?? "", cst(12, 1, 4)),
+      notice(2, "Web event", cst(11, 30, 4)),
+      { ...notice(3, "Wish", cst(11, 30, 4)), wish: true },
+    ]
+    const rows = taskRows(source, EMPTY_TASKS, NOW, notices).filter(r => r.kind === "event")
+    expect(rows.map(r => [r.id, r.group, r.notice?.id])).toEqual([
+      ["event:5148", "gcg", 1],
+      ["notice:2", "notice", 2],
+    ])
+    const only = rows[1]
+    if (!only) throw new Error("no notice row")
+    expect(only).toMatchObject({ activityId: null, name: "Web event", auto: "manual", done: false })
+    const ticked = toggleCheck(EMPTY_TASKS, rows, only, NOW)
+    expect(ticked.checks).toEqual([
+      { taskId: "notice:2", period: String(day(11, 1)), done: true, until: cst(11, 30, 4) },
+    ])
+    expect(taskRows(source, ticked, NOW, notices).find(r => r.id === "notice:2")?.done).toBe(true)
+  })
+})
+
 describe("ticks by hand", () => {
   /** The shop bought out this month: judged done. */
   const boughtOut = withTasks({

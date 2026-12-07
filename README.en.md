@@ -81,7 +81,7 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 ## Before you start
 
 - Requires 64-bit Windows 10 or 11, with the PC version of Genshin Impact running on the same computer. Mobile, cloud and console versions cannot be synced. Auto sync has so far been tested only with the Chinese (mainland) PC client.
-- No HoYoLAB, miHoYo or other login is required. Account data is stored only on this computer; Moongazer goes online only to check for updates, to download game icons and, once "read wish history automatically" is on, to read the wish history.
+- No HoYoLAB, miHoYo or other login is required. Account data is stored only on this computer; Moongazer goes online only to check for updates, to download game icons, to read the official in-game notices (the current events on Home) and, once "read wish history automatically" is on, to read the wish history.
 - When auto sync records a change, it also keeps the game messages that caused it, to help track
   down problems; they are deleted after 30 days.
 - Auto sync requires administrator rights. Windows asks for confirmation the first time it starts; after that, Moongazer copies itself into Program Files and adds a scheduled task that runs the sync helper with the highest privileges, so later starts no longer ask (after Moongazer updates, it asks once more). Once allowed, other programs running as this account can also start the sync helper without asking; turning off "Do not ask for administrator permission again" in Settings deletes the task and the copy. Auto sync only reads the game's network traffic; it never sends anything to the game and never modifies game files. Moongazer is an unofficial tool, used at your own risk.

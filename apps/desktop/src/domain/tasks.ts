@@ -18,6 +18,7 @@ import {
 } from "@/domain/activities"
 import { gameDay, gameDayStart } from "@/domain/gameTime"
 import { num, record, str } from "@/domain/json"
+import { noticeFor, type ShownNotice, shownNotices } from "@/domain/notices"
 import {
   type Auto,
   type Period,
@@ -27,6 +28,7 @@ import {
   standing,
 } from "@/domain/standingTasks"
 import { text } from "@/i18n"
+import type { GameNotice } from "@/lib/backend/notices"
 
 export const REPEATS = ["daily", "weekly", "days"] as const
 export type Repeat = (typeof REPEATS)[number]
@@ -71,7 +73,10 @@ export type TasksDoc = {
 export const EMPTY_TASKS: TasksDoc = { version: 1, custom: [], checks: [], manual: [] }
 
 type Base = {
-  /** The standing task, `event:<activity id>` or `custom:<id>`; ticks are kept by it. */
+  /**
+   * The standing task, `event:<activity id>`, `notice:<notice id>` or
+   * `custom:<id>`; ticks are kept by it.
+   */
   id: string
   /** The period now, as a tick records it: the game day it began. */
   periodKey: string
@@ -97,7 +102,8 @@ export type StandingRow = Base &
 export type EventRow = Base &
   Ticked & {
     kind: "event"
-    activityId: number
+    /** Null for an event only the game's notices list. */
+    activityId: number | null
     /** Null when the bundled data has no name for it. */
     name: string | null
     group: ActivityGroup
@@ -105,6 +111,8 @@ export type EventRow = Base &
     /** Reward tiers claimed of all; missing for an event without tiers. */
     progress?: { claimed: number; total: number }
     endsAt: number
+    /** The game's notice of it, when one is read. */
+    notice?: ShownNotice
   }
 
 export type CustomRow = Base &
@@ -124,8 +132,18 @@ export function repeatDays(task: CustomTask) {
   return task.repeat === "daily" ? 1 : task.repeat === "weekly" ? 7 : task.days
 }
 
-/** Every row at `now`, in the to-do card's order: the events, the standing tasks, the player's own. */
-export function taskRows(account: Account, doc: TasksDoc, now: number): TaskRow[] {
+/**
+ * Every row at `now`, in the to-do card's order: the events, the standing
+ * tasks, the player's own. Events of the snapshot take their notice of
+ * `notices`; running events only a notice lists are ticked by hand.
+ */
+export function taskRows(
+  account: Account,
+  doc: TasksDoc,
+  now: number,
+  notices: readonly GameNotice[] = [],
+): TaskRow[] {
+  const listed = shownNotices(notices, now).filter(n => !n.wish && n.start <= now)
   const manual: readonly string[] = doc.manual
   const tick = <T extends Base>(row: T): T & Ticked => {
     const judged = (row.auto === "done" || row.auto === "notDone") && !manual.includes(row.id)
@@ -155,14 +173,31 @@ export function taskRows(account: Account, doc: TasksDoc, now: number): TaskRow[
         tag,
         progress,
         endsAt: end,
+        notice: name === null ? undefined : noticeFor(name, listed),
       })
     })
-    .sort(
-      (a, b) =>
-        ACTIVITY_GROUPS.indexOf(a.group) - ACTIVITY_GROUPS.indexOf(b.group) ||
-        a.endsAt - b.endsAt ||
-        a.activityId - b.activityId,
+  const matched = new Set(events.map(e => e.notice?.id))
+  const noticed = listed
+    .filter(n => !matched.has(n.id))
+    .map(n =>
+      tick<Omit<EventRow, keyof Ticked>>({
+        kind: "event",
+        id: `notice:${n.id}`,
+        periodKey: String(gameDay(n.start)),
+        auto: "manual",
+        activityId: null,
+        name: n.label,
+        group: "notice",
+        endsAt: n.end,
+        notice: n,
+      }),
     )
+  const sorted = [...events, ...noticed].sort(
+    (a, b) =>
+      ACTIVITY_GROUPS.indexOf(a.group) - ACTIVITY_GROUPS.indexOf(b.group) ||
+      a.endsAt - b.endsAt ||
+      (a.activityId ?? 0) - (b.activityId ?? 0),
+  )
   const standings = STANDING_TASKS.map(task => {
     const { start, key, ...rest } = standing(task, account, now)
     return tick<Omit<StandingRow, keyof Ticked>>({
@@ -174,7 +209,7 @@ export function taskRows(account: Account, doc: TasksDoc, now: number): TaskRow[
     })
   })
   const custom = doc.custom.map(task => tick(customRow(task, doc.checks, now)))
-  return [...events, ...standings, ...custom]
+  return [...sorted, ...standings, ...custom]
 }
 
 function customRow(task: CustomTask, checks: ManualCheck[], now: number) {
@@ -333,7 +368,9 @@ const STYGIAN = "LEY_LINE_CHALLENGE"
 
 /** Whether the to-do card lists a row: all but the Stygian Onslaught's event. */
 export function onTodo(row: TaskRow) {
-  return row.kind !== "event" || activity(row.activityId).type !== STYGIAN
+  return (
+    row.kind !== "event" || row.activityId === null || activity(row.activityId).type !== STYGIAN
+  )
 }
 
 export function rowName(row: TaskRow) {
@@ -341,7 +378,7 @@ export function rowName(row: TaskRow) {
     case "standing":
       return text.tasks.standing[row.task]
     case "event":
-      return row.name ?? text.tasks.eventUnnamed(row.activityId)
+      return row.name ?? text.tasks.eventUnnamed(row.activityId ?? 0)
     case "custom":
       return row.custom.name
   }

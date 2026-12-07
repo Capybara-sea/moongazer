@@ -4,11 +4,13 @@
 import { useEffect, useState } from "react"
 import type { Account } from "@/domain/account"
 import { type AccountGroup, latestKept } from "@/domain/accounts"
+import { regionOf } from "@/domain/notices"
 import { CARD_REMINDERS } from "@/domain/reminderSettings"
 import { parseTasksDoc, type TasksDoc } from "@/domain/tasks"
 import { getTasksData } from "@/lib/backend"
 import { useAccountStore } from "@/stores/accountStore"
 import { useMessageStore } from "@/stores/messageStore"
+import { useNoticeStore } from "@/stores/noticeStore"
 import { useRemindersStore } from "@/stores/remindersStore"
 import { useTasksStore } from "@/stores/tasksStore"
 import { useTodoPrefs } from "@/stores/todoPrefsStore"
@@ -64,6 +66,8 @@ function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) 
     settings !== null && CARD_REMINDERS.todo.some(key => settings[key].on),
   )
   const [prefs] = useTodoPrefs()
+  // As read for the home page or the overview; not read for this alone.
+  const notices = useNoticeStore(s => (s.region === regionOf(uid) ? s.notices : undefined))
 
   const { token } = group
   useEffect(() => {
@@ -76,6 +80,7 @@ function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) 
         token,
         settings,
         tasks,
+        notices,
         hiddenGroups: prefs.hiddenGroups,
         now,
       })
@@ -84,7 +89,7 @@ function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) 
     }
     deliver()
     return () => clearTimeout(timer)
-  }, [source, settings, tasks, prefs.hiddenGroups, token])
+  }, [source, settings, tasks, notices, prefs.hiddenGroups, token])
 
   return null
 }

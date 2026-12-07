@@ -68,6 +68,20 @@ fn main() {
         return;
     }
     let portable_dir = portable::detect();
+    if let Some(dir) = portable_dir
+        .as_deref()
+        .filter(|dir| !portable::data_writable(dir))
+    {
+        let text = text::text();
+        let dir = dir.join(portable::DATA_DIR);
+        win::error_box(
+            text.app_name,
+            &text
+                .portable_unwritable
+                .replace("{dir}", &dir.to_string_lossy()),
+        );
+        return;
+    }
     let mut context = tauri::generate_context!();
     let location = match &portable_dir {
         Some(dir) => {

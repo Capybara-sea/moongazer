@@ -48,6 +48,14 @@ pub fn writable(dir: &Path) -> bool {
     ok
 }
 
+/// Whether the data folder in `exe_dir` can be written, or, before the first
+/// start, `exe_dir` itself. WebView2 fails with "the resource is in use"
+/// (0x800700AA) on a data folder it cannot write.
+pub fn data_writable(exe_dir: &Path) -> bool {
+    let data = exe_dir.join(DATA_DIR);
+    writable(if data.is_dir() { &data } else { exe_dir })
+}
+
 fn old_path(exe: &Path) -> PathBuf {
     exe.with_extension("exe.old")
 }

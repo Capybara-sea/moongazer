@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   combining costs is counted in the Mora still needed.
 - Planner: EXP books now sit in the Ascension row, and Mora is split between the Ascension and
   Talents rows by what it is spent on.
+- When Windows keeps Program Files elsewhere (such as on D:) and Moongazer sits in its Moongazer
+  folder, authorizing the sync helper once no longer makes that folder read-only, which kept the
+  app from opening, reinstalling or uninstalling; a portable build whose data folder cannot be
+  written says so on start.
 
 ## [0.6.0] - 2026-12-07
 

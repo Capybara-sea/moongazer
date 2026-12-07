@@ -463,6 +463,8 @@ export const en: Text = {
     snapshotAt: (when: string) => `Snapshot ${when}`,
     openHint: "Click a card for details",
     byElement: "Filter by element",
+    byRarity: "Filter by rarity",
+    rarity: (stars: number) => `${stars}★`,
     all: "All",
     search: "Search characters",
     sort: "Sort",

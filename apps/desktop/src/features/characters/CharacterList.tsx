@@ -90,18 +90,22 @@ function subtitle(account: Account, takenAt: number) {
 /** The toolbar and the cards or rows, or a note when the filters leave none. */
 function Characters({ account }: { account: Account }) {
   const element = useCharacterListStore(s => s.element)
+  const rarity = useCharacterListStore(s => s.rarity)
   const query = useCharacterListStore(s => s.query)
   const sort = useCharacterListStore(s => s.sort)
   const view = useCharacterListStore(s => s.view)
   const infos = useMemo(() => cardInfos(account), [account])
   const shown = useMemo(
-    () => visibleCharacters(account.characters, { element, query, sort }),
-    [account, element, query, sort],
+    () => visibleCharacters(account.characters, { element, rarity, query, sort }),
+    [account, element, rarity, query, sort],
   )
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ElementFilter />
+        <div className="flex flex-wrap items-center gap-3">
+          <ElementFilter />
+          <RarityFilter />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <SearchBox
             value={query}
@@ -141,6 +145,27 @@ function Characters({ account }: { account: Account }) {
         </div>
       )}
     </>
+  )
+}
+
+const RARITIES = [5, 4] as const
+
+/** Two chips beside the elements; pressing the chosen one again shows both. */
+function RarityFilter() {
+  const rarity = useCharacterListStore(s => s.rarity)
+  const { setRarity } = useCharacterListStore.getState()
+  return (
+    <fieldset aria-label={t.byRarity} className="flex gap-1.5">
+      {RARITIES.map(option => (
+        <FilterChip
+          key={option}
+          pressed={rarity === option}
+          onPress={() => setRarity(rarity === option ? null : option)}
+        >
+          {t.rarity(option)}
+        </FilterChip>
+      ))}
+    </fieldset>
   )
 }
 

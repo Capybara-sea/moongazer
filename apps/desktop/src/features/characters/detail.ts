@@ -19,7 +19,12 @@ export function detailOrder(characters: readonly Character[], options: ListOptio
   const visible = visibleCharacters(characters, options)
   return visible.some(c => c.key === key)
     ? visible
-    : visibleCharacters(characters, { element: null, query: "", sort: options.sort })
+    : visibleCharacters(characters, {
+        element: null,
+        rarity: null,
+        query: "",
+        sort: options.sort,
+      })
 }
 
 export type Neighbors = { at: number; total: number; previous: string; next: string }

@@ -440,6 +440,8 @@ export const zh = {
     snapshotAt: (when: string) => `快照 ${when}`,
     openHint: "点击卡片查看详情",
     byElement: "按元素筛选",
+    byRarity: "按星级筛选",
+    rarity: (stars: number) => `${stars}★`,
     all: "全部",
     search: "搜索角色",
     sort: "排序",

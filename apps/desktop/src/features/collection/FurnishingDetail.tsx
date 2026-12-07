@@ -5,23 +5,62 @@ import { CopyLink } from "@/components/CopyLink"
 import { DoneBadge } from "@/components/DoneBadge"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
-import type { NeedRow, SetRow, UnitRow } from "@/domain/furnishing"
+import type { NeedRow, RealmCost, SetRow, UnitRow } from "@/domain/furnishing"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
 
 const t = text.furnishingPage
+const REALM_CURRENCY = lookup("materials", "RealmCurrency")
+
+/** An amount of Realm Currency: its icon, then the count. */
+export function Coins({ amount, className }: { amount: number; className?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1 align-middle tabular", className)}>
+      <GameIcon
+        icon={REALM_CURRENCY.icon}
+        label={REALM_CURRENCY.name}
+        className="size-4 text-[9px]"
+      />
+      ×{formatNumber(amount)}
+    </span>
+  )
+}
 
 /**
  * An opened set: each furnishing with what the bag holds and how it is come by, then what making
- * the lacking ones costs against the bag (the whole set's without the bag's counts).
+ * the lacking ones costs against the bag (the whole set's without the bag's counts), and what
+ * buying from Tubby costs. `coins` is the Realm Currency held.
  */
-export function SetDetail({ row, bag }: { row: SetRow; bag: boolean }) {
+export function SetDetail({ row, bag, coins }: { row: SetRow; bag: boolean; coins?: number }) {
   return (
     <div className="flex flex-col gap-3 px-2.5 pt-1 pb-3.5">
       <UnitTable caption={t.units} units={row.units} bag={bag} />
       <MaterialList title={bag ? t.materials : t.materialsWhole} materials={row.materials} />
+      <CoinCost title={bag ? t.coins : t.coinsWhole} cost={row.coins} have={coins} />
+    </div>
+  )
+}
+
+/** The Realm Currency buying the lacking from Tubby costs, against what is held. */
+export function CoinCost({ title, cost, have }: { title: string; cost: RealmCost; have?: number }) {
+  const short = have !== undefined && cost.cost > have
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="font-semibold text-[13px]">{title}</span>
+      <span className="flex items-center text-[13px] tabular">
+        <Coins amount={cost.cost} />
+        {have !== undefined && (
+          <span className={cn("ml-2 text-[12px]", short ? "text-(--err)" : "text-muted")}>
+            {t.coinsHave(have)}
+          </span>
+        )}
+      </span>
+      <span className="text-[12px] text-muted">
+        {t.coinsNote}
+        {cost.other > 0 && t.coinsOther(cost.other)}
+      </span>
     </div>
   )
 }
@@ -94,12 +133,31 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
           <span className="text-[12px] text-muted">
             {unit.getting === "buy" ? t.sources(unit.info.source ?? []) : recipeText(unit)}
           </span>
+          <Price unit={unit} />
         </span>
       </td>
       {usedBy && "sets" in unit && (
         <td className="py-1.5 pl-4 text-[12px] text-muted">{t.usedBy(unit.sets)}</td>
       )}
     </tr>
+  )
+}
+
+/** What Tubby sells a piece to buy, or a blueprint not learned, for. */
+function Price({ unit }: { unit: UnitRow }) {
+  const { price, blueprintPrice } = unit.info
+  const [said, amount] =
+    unit.getting === "buy"
+      ? [t.price, price]
+      : unit.getting === "blueprint"
+        ? [t.blueprintPrice, blueprintPrice]
+        : []
+  if (amount === undefined) return null
+  return (
+    <span className="mt-0.5 flex items-center text-[12px] text-muted">
+      {said}
+      <Coins amount={amount} />
+    </span>
   )
 }
 

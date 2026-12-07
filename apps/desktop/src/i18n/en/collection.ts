@@ -94,6 +94,15 @@ export const furnishingPage: Text["furnishingPage"] = {
   materialsWhole: "Crafting materials (whole set)",
   materialShort: (count: number) => `${n(count)} short`,
   noMaterials: "No missing furnishings to craft",
+  price: "Sold by Tubby: ",
+  blueprintPrice: "Blueprint sold by Tubby: ",
+  coins: "Realm Currency to buy",
+  coinsWhole: "Realm Currency to buy (whole set)",
+  coinsHave: (have: number) => `${n(have)} held`,
+  coinsNote:
+    "Counts the blueprints not learned (set blueprints included) and the furnishings to buy that Tubby sells.",
+  coinsOther: (kinds: number) =>
+    `${n(kinds)} more ${kinds === 1 ? "is" : "are"} not sold by Tubby and must be obtained elsewhere.`,
   materialsEnough: "The inventory has enough materials",
   copyName: "Click to copy the name",
   copied: "Copied",

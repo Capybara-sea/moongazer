@@ -19,7 +19,7 @@ import { lookup } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { type SetFilter, useRealmListStore } from "@/stores/realmListStore"
-import { SetDetail } from "./FurnishingDetail"
+import { Coins, SetDetail } from "./FurnishingDetail"
 import { listedCharacters, listedSets, shownCompanions } from "./furnishingLists"
 
 const t = text.furnishingPage
@@ -92,7 +92,7 @@ export function SetList({ view }: { view: FurnishingView }) {
               />
             </button>
             <Fold open={opened} id={`set-${row.info.id}`}>
-              <SetDetail row={row} bag={view.bag} />
+              <SetDetail row={row} bag={view.bag} coins={view.coins} />
             </Fold>
           </div>
         )
@@ -106,10 +106,22 @@ function SetName({ row }: { row: SetRow }) {
   return (
     <span className="flex min-w-0 flex-col">
       <span className="truncate font-semibold text-[14px]">{row.info.name}</span>
-      <span className={cn("text-[12px] tabular", row.learned ? "text-muted" : "text-(--warn)")}>
-        {row.learned
-          ? `${row.info.outdoor ? t.outdoor : t.indoor} · ${t.kinds(row.units.length, pieces)}`
-          : t.notLearned}
+      <span
+        className={cn("truncate text-[12px] tabular", row.learned ? "text-muted" : "text-(--warn)")}
+      >
+        {row.learned ? (
+          `${row.info.outdoor ? t.outdoor : t.indoor} · ${t.kinds(row.units.length, pieces)}`
+        ) : (
+          <>
+            {t.notLearned}
+            {row.info.price !== undefined && (
+              <>
+                {" · "}
+                <Coins amount={row.info.price} />
+              </>
+            )}
+          </>
+        )}
       </span>
     </span>
   )

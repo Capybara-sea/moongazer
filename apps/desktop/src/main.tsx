@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client"
 import { App } from "@/app/App"
 import { lang, text } from "@/i18n"
 import { setLanguage, setWindowTitle } from "@/lib/backend"
+import { watchDialogExits } from "@/lib/dialogExit"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useUpdateStore } from "@/stores/updateStore"
@@ -27,6 +28,8 @@ document.addEventListener("contextmenu", event => {
   const field = target instanceof Element && target.closest("input, textarea, [contenteditable]")
   if (!field) event.preventDefault()
 })
+
+watchDialogExits()
 
 document.documentElement.lang = lang === "en" ? "en" : "zh-CN"
 // tauri.conf.json keeps ASCII names; the window shows the name in the UI's language.

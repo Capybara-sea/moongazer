@@ -879,11 +879,12 @@ button#decorum-tb-close:hover {
     .alert-dialog__backdrop[style*="inset(50%)"] .alert-dialog__dialog {
       animation-play-state: paused;
     }
-    .alert-dialog__container[data-exiting="true"] > .alert-dialog__dialog {
-      pointer-events: none;
-      animation: dialog-flip-out 200ms var(--mg-ease-soft) forwards;
-    }
   }
+}
+/* The dialog's exit starts from where its entry has got to, so it runs in
+   lib/dialogExit.ts. */
+.alert-dialog__container[data-exiting="true"] > .alert-dialog__dialog {
+  pointer-events: none;
 }
 @keyframes dialog-scrim-in {
   from {
@@ -901,16 +902,6 @@ button#decorum-tb-close:hover {
   }
   to {
     transform: perspective(500px) rotateX(0deg) scale(1);
-  }
-}
-@keyframes dialog-flip-out {
-  from {
-    transform: perspective(500px) rotateX(0deg) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: perspective(500px) rotateX(-10deg) scale(0.8);
-    filter: blur(4px);
   }
 }
 

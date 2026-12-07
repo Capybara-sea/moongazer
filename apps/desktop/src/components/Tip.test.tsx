@@ -9,8 +9,8 @@ type Mount = { slots: unknown[]; at: number; render: () => void }
 
 /**
  * Just enough of React's hooks to run useTip with no DOM: each mount keeps
- * its own state, and setting it renders the mount again at once. Effects do
- * not run.
+ * its own state, and setting it to a new value renders the mount again at
+ * once (the same value does not, as in React). Effects do not run.
  */
 const hooks = vi.hoisted(() => ({ current: undefined as Mount | undefined }))
 
@@ -27,6 +27,7 @@ vi.mock("react", async original => {
     useState(initial: unknown) {
       const { mount, at } = slot(() => initial)
       const set = (value: unknown) => {
+        if (Object.is(mount.slots[at], value)) return
         mount.slots[at] = value
         mount.render()
       }
@@ -58,19 +59,24 @@ type Probe = Mount & { content: ReactNode; tip: ReturnType<typeof useTip> }
 
 type Handlers = {
   ref: { current: unknown }
-  onPointerEnter: (event: { pointerType: string }) => void
+  onPointerEnter: (event: { pointerType: string; clientX: number; clientY: number }) => void
   onPointerLeave: () => void
   onPointerDown: () => void
   onFocus: (event: { target: { matches: (selector: string) => boolean } }) => void
 }
 
-const MOUSE = { pointerType: "mouse" }
+const MOUSE = { pointerType: "mouse", clientX: 40, clientY: 60 }
 const KEYBOARD = { target: { matches: (selector: string) => selector === ":focus-visible" } }
 
 /** What the probe shows: nothing, the bubble, or the bubble on its way out. */
 function bubbleOf(probe: Probe) {
   const bubble = probe.tip.bubble as { props: { leaving: boolean } } | null
   return bubble === null ? "none" : bubble.props.leaving ? "leaving" : "open"
+}
+
+/** Whether the shown bubble sits by the pointer, as against by the element. */
+function follows(probe: Probe) {
+  return (probe.tip.bubble as { props: { follow: boolean } }).props.follow
 }
 
 /** Stands in for a component: runs useTip and keeps what it returns. */
@@ -206,6 +212,32 @@ describe("useTip", () => {
     const on = spread(probe, new Box(null, false))
     on.onFocus(KEYBOARD)
     expect(bubbleOf(probe)).toBe("open")
+    on.onPointerDown()
+  })
+
+  it("sits by the pointer when the pointer opens it, and by the element on focus", () => {
+    const probe = mount("Name")
+    const on = spread(probe, new Box(null, false))
+    on.onPointerEnter(MOUSE)
+    vi.advanceTimersByTime(400)
+    expect(follows(probe)).toBe(true)
+    on.onPointerLeave()
+    vi.advanceTimersByTime(1000)
+    on.onFocus(KEYBOARD)
+    expect(follows(probe)).toBe(false)
+    on.onPointerDown()
+  })
+
+  it("moves to the pointer, or back to the element, when the other opens it again while open", () => {
+    const probe = mount("Name")
+    const on = spread(probe, new Box(null, false))
+    on.onFocus(KEYBOARD)
+    expect(follows(probe)).toBe(false)
+    on.onPointerEnter(MOUSE)
+    expect(bubbleOf(probe)).toBe("open")
+    expect(follows(probe)).toBe(true)
+    on.onFocus(KEYBOARD)
+    expect(follows(probe)).toBe(false)
     on.onPointerDown()
   })
 

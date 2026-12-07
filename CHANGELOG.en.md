@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Buttons and small tags (such as "Lost") are now uniform rounded rectangles, and a press gently shrinks the fill while the text stays still; focus rings and secondary button text are easier to see in dark mode.
 - Switches, checkboxes, segmented choices and view toggles move: knobs and selections slide into place and ticks are drawn; filter chips and page buttons press in gently.
 - In the Chinese interface, cooking types are shortened (dropping the word for "dish").
-- Popovers, menus, select lists and tooltips now grow and fade from where they open; menu rows come in one after another, the hover highlight slides along, and a select's new value rises into place.
+- Popovers, menus, select lists and tooltips now grow and fade from where they open; menu rows come in one after another, the hover highlight slides along, and a select's new value rises into place; hover tips appear by the pointer and follow it.
 - Numbers on the overview, the collection pages, wish pity and the planner's totals roll digit by digit to a new value; they show at once when first shown, on returning to a page, or for another account or snapshot.
 - Dialogs now tip up into place from slightly tilted back, smaller and blurred, and close as quickly as they open, from wherever they had got to; dialog buttons all sit on the right, and the two Snap Hutao import dialogs now match the others.
 - Notices at the bottom right spring up from below and shrink and fade where they are when closed; they sit in a column and slide up to make room for a new one. Success notices (such as a copied wish link or a finished wish read) are green, and errors are red and stay until closed.

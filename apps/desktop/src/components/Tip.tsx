@@ -6,6 +6,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -23,12 +24,20 @@ const WARM_MS = 300
 /** Between the trigger and the bubble, and between the bubble and the window's edges. */
 const GAP = 8
 const MARGIN = 8
+/** From the pointer down to a bubble under it, clear of the arrow cursor. */
+const CURSOR = 20
 /** A plain text tip's bubble. */
 const TEXT_BUBBLE = "max-w-[300px] gap-1 whitespace-pre-line"
 
 /** Tips open now, and when one last started to close: the next opens at once while one is warm. */
 const tips = { open: 0, closedAt: Number.NEGATIVE_INFINITY }
 const warm = () => tips.open > 0 || Date.now() - tips.closedAt < WARM_MS
+/** Where the pointer last was over a tip's element, in window coordinates. */
+const pointer = { x: 0, y: 0 }
+const track = (event: { clientX: number; clientY: number }) => {
+  pointer.x = event.clientX
+  pointer.y = event.clientY
+}
 
 /**
  * A bubble shown after the pointer rests on an element, or when it gets
@@ -41,7 +50,8 @@ const warm = () => tips.open > 0 || Date.now() - tips.closedAt < WARM_MS
  * Only the outermost tip under the pointer opens, so a block with a tip shows
  * that one tip all over, even on an icon that has its own. Keyboard focus
  * opens it at once, and so does the pointer while another tip is open or has
- * just closed.
+ * just closed. Opened by the pointer, the bubble sits by the pointer and
+ * follows it over the element; opened by focus, it sits by the element.
  */
 export function useTip<E extends HTMLElement = HTMLElement>(
   content: ReactNode,
@@ -53,6 +63,8 @@ export function useTip<E extends HTMLElement = HTMLElement>(
   const opening = useRef<number | undefined>(undefined)
   const leaving = useRef<number | undefined>(undefined)
   const shown = useRef(false)
+  // State, not a ref: a source change while open must re-render the bubble.
+  const [byPointer, setByPointer] = useState(true)
   // <Activity> runs this on hiding a page and again on showing it, keeping state and refs.
   useEffect(() => {
     setPhase("closed")
@@ -101,12 +113,18 @@ export function useTip<E extends HTMLElement = HTMLElement>(
     ref: anchor,
     "data-tip": "",
     onPointerEnter: (event: React.PointerEvent) => {
-      if (event.pointerType !== "touch") show(false)
+      if (event.pointerType === "touch") return
+      setByPointer(true)
+      track(event)
+      show(false)
     },
+    onPointerMove: track,
     onPointerLeave: hide,
     onPointerDown: hide,
     onFocus: (event: React.FocusEvent) => {
-      if (event.target.matches(":focus-visible")) show(true)
+      if (!event.target.matches(":focus-visible")) return
+      setByPointer(false)
+      show(true)
     },
     onBlur: hide,
   }
@@ -115,6 +133,7 @@ export function useTip<E extends HTMLElement = HTMLElement>(
       <Bubble
         anchor={anchor}
         className={bubbleClassName}
+        follow={byPointer}
         leaving={phase === "leaving"}
         onClose={hide}
       >
@@ -145,33 +164,65 @@ export function Tip({ content, as = "span", bubbleClassName, children, ...rest }
 type BubbleProps = {
   anchor: RefObject<HTMLElement | null>
   className: string
+  /** By the pointer, following it; else by the anchor. */
+  follow: boolean
   /** Closing: it shrinks and fades out, then goes. */
   leaving: boolean
   onClose: () => void
   children: ReactNode
 }
 
-function Bubble({ anchor, className, leaving, onClose, children }: BubbleProps) {
+function Bubble({ anchor, className, follow, leaving, onClose, children }: BubbleProps) {
   const box = useRef<HTMLDivElement>(null)
-  // Below the trigger, or above it when only that fits, or as low as the window lets it when
-  // neither does, over the trigger; placed before paint.
-  useLayoutEffect(() => {
-    // A `contents` wrapper has no box of its own; its first child stands for it.
-    const node = anchor.current
-    const target =
-      node && getComputedStyle(node).display === "contents" ? node.firstElementChild : node
-    const at = target?.getBoundingClientRect()
+  // Below the pointer or the trigger, or above it when only that fits, or as low as the window
+  // lets it when neither does, over it; placed before paint.
+  const place = useCallback(() => {
     const element = box.current
-    if (!at || !element) return
+    if (!element) return
+    let at: { left: number; top: number; bottom: number } | undefined
+    if (follow) {
+      at = { left: pointer.x, top: pointer.y, bottom: pointer.y + CURSOR - GAP }
+    } else {
+      // A `contents` wrapper has no box of its own; its first child stands for it.
+      const node = anchor.current
+      const target =
+        node && getComputedStyle(node).display === "contents" ? node.firstElementChild : node
+      const rect = target?.getBoundingClientRect()
+      if (rect) at = { left: rect.left - 4, top: rect.top, bottom: rect.bottom }
+    }
+    if (!at) return
     const below = at.bottom + GAP
     const above = at.top - GAP - element.offsetHeight
     const lowest = Math.max(MARGIN, innerHeight - MARGIN - element.offsetHeight)
     const fitsBelow = below <= lowest
-    element.style.top = `${fitsBelow ? below : above >= MARGIN ? above : lowest}px`
-    // It grows from its corner by the trigger.
-    element.style.transformOrigin = !fitsBelow && above >= MARGIN ? "left bottom" : "left top"
-    element.style.left = `${Math.max(MARGIN, Math.min(at.left - 4, innerWidth - element.offsetWidth - MARGIN))}px`
-  }, [anchor])
+    const top = fitsBelow ? below : above >= MARGIN ? above : lowest
+    const left = Math.max(MARGIN, Math.min(at.left, innerWidth - element.offsetWidth - MARGIN))
+    element.style.top = `${top}px`
+    element.style.left = `${left}px`
+    // It grows from where it points: the pointer, or the trigger's corner.
+    const x = follow ? `${at.left - left}px` : "left"
+    element.style.transformOrigin = `${x} ${!fitsBelow && above >= MARGIN ? "bottom" : "top"}`
+  }, [anchor, follow])
+  useLayoutEffect(place, [place])
+  // Moved without opening again, once a frame; still on the way out.
+  useEffect(() => {
+    if (!follow || leaving) return
+    let frame = 0
+    const move = (event: PointerEvent) => {
+      track(event)
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          place()
+        })
+      }
+    }
+    addEventListener("pointermove", move, { passive: true })
+    return () => {
+      removeEventListener("pointermove", move)
+      cancelAnimationFrame(frame)
+    }
+  }, [follow, leaving, place])
   // The bubble stays where it was placed, so it goes when anything scrolls.
   useEffect(() => {
     addEventListener("scroll", onClose, { capture: true, passive: true })

@@ -21,6 +21,8 @@ export const tasks: Text["tasks"] = {
   tabs: { all: "All", standing: "Regular", events: "Events", custom: "Custom" },
   hideDone: "Hide completed",
   shown: "Shown tasks",
+  shownHint:
+    "Choose which tasks the To-do card shows. Custom tasks are always shown and can be edited here.",
   newTask: "New task",
   noUid:
     "This snapshot has no UID, so tasks cannot be checked manually and custom tasks cannot be added.",

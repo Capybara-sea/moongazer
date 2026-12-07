@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Challenge history follows the current account; accounts only imported from Snap Hutao, with no snapshot, no longer show past seasons.
 - Some cooking type and furnishing set names were adjusted.
 - WebView2 113 or later is now required; older versions get an update prompt at startup.
+- The To-do card's "Shown tasks" popover now has a title and a short explanation.
 
 ### Fixed
 

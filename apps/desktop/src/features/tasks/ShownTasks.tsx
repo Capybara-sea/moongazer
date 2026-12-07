@@ -47,8 +47,10 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
         offset={6}
         className="pop w-[440px] max-w-[calc(100vw-32px)] overflow-y-auto"
       >
-        <Popover.Dialog aria-label={t.shown} className="pop-pad gap-4 p-4 text-[13px] outline-none">
-          <Section title={t.shownSections.standing}>
+        <Popover.Dialog aria-label={t.shown} className="pop-pad gap-0 p-4 text-[13px] outline-none">
+          <h3 className="font-semibold">{t.shown}</h3>
+          <p className="mt-0.5 mb-3 text-[12px] text-muted">{t.shownHint}</p>
+          <Section className="mb-4" title={t.shownSections.standing}>
             {STANDING_TASKS.map(task => (
               <SwitchRow
                 key={task}
@@ -60,7 +62,7 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
               />
             ))}
           </Section>
-          <Section title={t.shownSections.events} className="border-border border-t pt-3">
+          <Section title={t.shownSections.events} className="mb-4 border-border border-t pt-3">
             {ACTIVITY_GROUPS.map(group => (
               <SwitchRow
                 key={group}
@@ -73,7 +75,7 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
             ))}
           </Section>
           <section className="flex flex-col gap-1.5 border-border border-t pt-3">
-            <h3 className="font-semibold">{t.shownSections.custom}</h3>
+            <h4 className={HEADING}>{t.shownSections.custom}</h4>
             {custom.length === 0 ? (
               <p className="text-[12px] text-muted">{t.noCustom}</p>
             ) : (
@@ -105,12 +107,14 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
   )
 }
 
+const HEADING = "font-medium text-[12px] text-muted"
+
 type SectionProps = { title: string; className?: string; children: ReactNode }
 
 function Section({ title, className, children }: SectionProps) {
   return (
     <section className={cn("flex flex-col gap-1.5", className)}>
-      <h3 className="font-semibold">{title}</h3>
+      <h4 className={HEADING}>{title}</h4>
       <div className="grid grid-cols-2 gap-x-6 gap-y-1">{children}</div>
     </section>
   )

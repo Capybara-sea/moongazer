@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The achievements tick is now "Hidden achievements": unfinished hidden ones show only when ticked, and it starts unticked (they used to show); a search still finds them. The state and inventory chips no longer carry counts; a "Showing N / total" count sits at the right instead, and cooking, spincrystals and furnishing sets get one too.
 - Challenge history drops the account picker and follows the current account at the bottom left; "Only banners wished on" under past banners is a checkbox, and the filters of past banners, banner history and the full records stay as they were when you come back.
 
+### Fixed
+
+- The installer no longer asks for a language and follows the system's instead; installs made silently no longer stop at that question when updating.
+
 ## [0.5.7] - 2026-12-05
 
 ### Changed

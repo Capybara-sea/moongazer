@@ -67,6 +67,8 @@ export function PlannerPage() {
   )
   const [adding, setAdding] = useState<Adding | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
+  /** The goals just added, the one being edited first, which cancelling takes out again. */
+  const [added, setAdded] = useState<readonly string[]>([])
   const when = snapshot && (snapshot.live ? t.live : formatDateTime(snapshot.takenAt))
   return (
     <div className="flex flex-col gap-4 p-6">
@@ -125,7 +127,10 @@ export function PlannerPage() {
                         }
                       : undefined
                   }
-                  onEdit={() => setEditing(card.goal.id)}
+                  onEdit={() => {
+                    setAdded([])
+                    setEditing(card.goal.id)
+                  }}
                   onReplace={() =>
                     setAdding({
                       kind: card.goal.kind === "customWeapon" ? "weapon" : "character",
@@ -156,8 +161,9 @@ export function PlannerPage() {
               return
             }
             const id = crypto.randomUUID()
-            const added = weapon ? [{ ...weapon, id: crypto.randomUUID() }] : []
-            change(p => ({ ...p, goals: [...p.goals, { ...goal, id }, ...added] }))
+            const withIt = weapon ? [{ ...weapon, id: crypto.randomUUID() }] : []
+            change(p => ({ ...p, goals: [...p.goals, { ...goal, id }, ...withIt] }))
+            setAdded([id, ...withIt.map(g => g.id)])
             setEditing(id)
           }}
         />
@@ -165,6 +171,17 @@ export function PlannerPage() {
       <GoalEditor
         card={cards.find(card => card.goal.id === editing)}
         onClose={() => setEditing(null)}
+        onCancel={
+          editing !== null && added[0] === editing
+            ? () => {
+                const out = new Set(added)
+                usePlannerStore
+                  .getState()
+                  .change(p => ({ ...p, goals: p.goals.filter(g => !out.has(g.id)) }))
+                setEditing(null)
+              }
+            : undefined
+        }
       />
     </div>
   )

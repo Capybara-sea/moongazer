@@ -372,6 +372,7 @@ impl Passport {
         let encrypted_device_id = encrypt(&device_id)?;
         let _ = rustls::crypto::ring::default_provider().install_default();
         let client = Client::builder()
+            .user_agent(crate::user_agent::moongazer())
             .https_only(true)
             .redirect(Policy::none())
             .connect_timeout(Duration::from_secs(10))

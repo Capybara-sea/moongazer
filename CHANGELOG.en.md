@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Planner: with Mora short, goals further down count what can be combined too; the Mora
+  combining costs is counted in the Mora still needed.
+
 ## [0.6.0] - 2026-12-07
 
 ### Added

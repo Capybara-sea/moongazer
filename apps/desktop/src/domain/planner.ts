@@ -246,7 +246,7 @@ export type Line = {
   have: number
   /** Of `have`, how many come from combining three of the tier below. */
   made: number
-  /** What combining took: the tiers below, the ones made on the way included, and Mora. */
+  /** What combining took of the tiers below, the ones made on the way included; its Mora is on the Mora line. */
   used: Need
   /** What the bag held for this card, after the cards before it. */
   bag: number
@@ -273,8 +273,11 @@ function makeable(key: string, left: Map<string, number>): number {
   return Math.floor(((left.get(lower) ?? 0) + makeable(lower, left)) / 3)
 }
 
-/** What making `count` of `key` takes, from the tier below first; `makeable` must allow it. */
-function combining(key: string, count: number, left: ReadonlyMap<string, number>): Need {
+/**
+ * What making `count` of `key` takes, from the tier below first, and the Mora it costs;
+ * `makeable` must allow it.
+ */
+function combining(key: string, count: number, left: ReadonlyMap<string, number>) {
   const used: Need = new Map()
   let mora = 0
   for (let item = key, n = count; n > 0; ) {
@@ -286,8 +289,7 @@ function combining(key: string, count: number, left: ReadonlyMap<string, number>
     n = n * 3 - taken
     item = lower
   }
-  if (mora > 0) used.set("Mora", mora)
-  return used
+  return { used, mora }
 }
 
 /** A step of combining: `count` of `from` make `made` of `to`. */
@@ -312,8 +314,9 @@ export function combineSteps(line: Pick<Line, "key" | "made" | "used">): Combine
 /**
  * Shares the bag among the cards in order: each card takes what it needs of
  * each material, then makes up what is short by combining what is left of
- * the tiers below, as far as the Mora left pays for it, before the next card
- * gets the rest.
+ * the tiers below, before the next card gets the rest. Combining's Mora is
+ * the card's Mora need too, paid as far as the Mora left goes: Mora short
+ * never stops combining.
  */
 export function allocate(needs: readonly Need[], bag: ReadonlyMap<string, number>): Line[][] {
   const left = new Map(bag)
@@ -325,17 +328,29 @@ export function allocate(needs: readonly Need[], bag: ReadonlyMap<string, number
       return { key, need: count, have, made: 0, bag: held, used: new Map() }
     })
     for (const line of lines.toSorted((a, b) => depth(a.key) - depth(b.key))) {
-      let made = Math.min(line.need - line.have, makeable(line.key, left))
-      let used = combining(line.key, made, left)
-      while (made > 0 && (used.get("Mora") ?? 0) > (left.get("Mora") ?? 0)) {
-        made--
-        used = combining(line.key, made, left)
-      }
+      const made = Math.min(line.need - line.have, makeable(line.key, left))
       if (made <= 0) continue
+      const { used, mora } = combining(line.key, made, left)
       for (const [key, count] of used) left.set(key, (left.get(key) ?? 0) - count)
       line.have += made
       line.made = made
       line.used = used
+      let moraLine = lines.find(l => l.key === "Mora")
+      if (!moraLine) {
+        moraLine = {
+          key: "Mora",
+          need: 0,
+          have: 0,
+          made: 0,
+          bag: left.get("Mora") ?? 0,
+          used: new Map(),
+        }
+        lines.push(moraLine)
+      }
+      const paid = Math.min(mora, left.get("Mora") ?? 0)
+      left.set("Mora", (left.get("Mora") ?? 0) - paid)
+      moraLine.need += mora
+      moraLine.have += paid
     }
     return lines
   })

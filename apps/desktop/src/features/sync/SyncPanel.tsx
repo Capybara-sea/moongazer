@@ -3,8 +3,9 @@
 
 import { Button } from "@heroui/react"
 import { Check, ChevronRight, TriangleAlert, X } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { LabeledList } from "@/components/Delta"
+import { Fold } from "@/components/Fold"
 import { ProfileAvatar } from "@/components/ProfileAvatar"
 import { StatusDot, TONE_SOFT } from "@/components/StatusDot"
 import { UidLine } from "@/components/UidLine"
@@ -65,10 +66,10 @@ export function SyncPanel({ now }: { now: number }) {
           {t.phases[status.phase]}
         </StatusDot>
       </div>
-      {withAccount && status.account && <AccountBlock status={status} now={now} />}
-      <p key={summaryText(status)} data-rise className="text-[13px] text-muted">
-        {summaryText(status)}
-      </p>
+      <GapFold value={withAccount && status.account ? status : null}>
+        {shown => <AccountBlock status={shown} now={now} />}
+      </GapFold>
+      <Summary line={summaryText(status)} />
       <Steps status={status} />
       {note && (
         <div
@@ -80,13 +81,47 @@ export function SyncPanel({ now }: { now: number }) {
           <span className="select-text">{note}</span>
         </div>
       )}
-      {status.phase === "connected" && <Changes savedAt={status.savedAt} />}
+      <GapFold value={status.phase === "connected" ? status : null}>
+        {shown => <Changes savedAt={shown.savedAt} />}
+      </GapFold>
       <Actions status={status} />
       {error && (
         <p className="select-text text-[12px] text-(--err)">
           {t.failed}: {error}
         </p>
       )}
+    </div>
+  )
+}
+
+/** The state in a sentence; a new one rises in as the line slides to its height. */
+function Summary({ line }: { line: string }) {
+  const frame = useRef<HTMLDivElement>(null)
+  useHeightGlide(frame, line)
+  return (
+    <div ref={frame}>
+      <p key={line} data-rise className="text-[13px] text-muted">
+        {line}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * A block of the panel that comes and goes with the state (the account, the
+ * changes): it folds in while `value` is set and out when it is null, still
+ * drawn from the last value while it closes. Closed, it takes back the
+ * panel's gap, so it leaves no space.
+ */
+function GapFold<T>({ value, children }: { value: T | null; children: (shown: T) => ReactNode }) {
+  const [last, setLast] = useState(value)
+  if (value !== null && value !== last) setLast(value)
+  const shown = value ?? last
+  return (
+    <div className="-mb-3.5">
+      <Fold open={value !== null}>
+        {shown !== null && <div className="pb-3.5">{children(shown)}</div>}
+      </Fold>
     </div>
   )
 }

@@ -10,20 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Weapons, cooking, spincrystals and banner history get a search box; a list left empty by its filters offers "Clear filters".
+- Weapons, cooking, spincrystals and banner history can now be searched.
 
 ### Changed
 
-- A more consistent look: buttons, tags, notice bars, empty states, fields, search boxes and dialogs now share one style.
-- Smoother motion: dialogs, menus, tabs, folds, notices and switches now animate, numbers roll to new values, and hover tips follow the pointer.
-- "Hidden achievements" starts unticked, so unfinished hidden achievements show only when ticked; challenge history follows the current account (accounts only imported from Snap Hutao, with no snapshot, no longer show past seasons).
-- In the Chinese interface, cooking types are shortened; furnishing sets show all by default, and "Not obtained" is now "Blueprint not learned".
-- The minimum WebView2 runtime is now 113 instead of 111; older versions get an update prompt at startup.
+- A more consistent look and smoother motion across the app.
+- Unfinished hidden achievements are hidden by default; tick "Hidden achievements" to show them.
+- Challenge history follows the current account; accounts only imported from Snap Hutao, with no snapshot, no longer show past seasons.
+- Some cooking type and furnishing set names were adjusted.
+- WebView2 113 or later is now required; older versions get an update prompt at startup.
 
 ### Fixed
 
-- The installer no longer asks for a language and follows the system's instead; installs made silently no longer stop at that question when updating.
-- The notice for a failed update download is now red, matching the About page.
+- The installer no longer asks for a language.
+- The notice for a failed update download is now red.
 
 ## [0.5.7] - 2026-12-05
 

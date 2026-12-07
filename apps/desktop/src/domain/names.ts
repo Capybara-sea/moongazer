@@ -203,9 +203,15 @@ export type MaterialData = {
   typeOrder?: number
   /** Other for materials without a type. */
   tab: MaterialTab
+  /** The monsters that drop it, for those raising characters and weapons spends. */
+  drops?: readonly Drop[]
 }
 
+/** A monster that drops a material, with its icon when the codex has it. */
+export type Drop = { name: string; icon?: string }
+
 const materials: Record<string, { rarity: number; type?: number }> = names.materials
+const drops: Record<string, Drop[]> = names.drops
 /** In the materials page's order, each with its tab. */
 const materialTypes: readonly { id: string; name: string; tab: string }[] = names.materialTypes
 const typeNames = new Map(materialTypes.map(type => [type.id, type.name]))
@@ -226,5 +232,6 @@ export function materialData(key: string): MaterialData {
     typeId: type?.id,
     typeOrder: type ? entry?.type : undefined,
     tab: isMaterialTab(type?.tab) ? type.tab : "other",
+    drops: Object.hasOwn(drops, key) ? drops[key] : undefined,
   }
 }

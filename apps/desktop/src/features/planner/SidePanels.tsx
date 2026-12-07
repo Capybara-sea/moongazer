@@ -121,7 +121,9 @@ export function TotalCell({ total }: { total: MaterialTotal }) {
       ? total.need
       : total.need - total.have
   const { amount, lines, recipe } = totalTip(total, useBagHolds(total.key))
-  const tip = useTip<HTMLLIElement>(materialTip(view.name, amount, lines, total.goals, recipe))
+  const tip = useTip<HTMLLIElement>(
+    materialTip(view.name, amount, lines, total.goals, recipe, view.drops),
+  )
   return (
     <li {...tip.props} className="flex w-[48px] flex-col items-center gap-0.5">
       <span className={cn("relative", met && "opacity-40")}>

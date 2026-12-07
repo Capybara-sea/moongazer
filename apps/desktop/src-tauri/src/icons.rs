@@ -371,7 +371,7 @@ impl Host {
 /// `/meta.json` lists them, or `None` for the kinds it does not have:
 /// furnishings, element and profile frame icons among them.
 fn snap_dir(name: &str) -> Option<&'static str> {
-    const DIRS: [(&str, &str); 9] = [
+    const DIRS: [(&str, &str); 10] = [
         ("UI_AvatarIcon_", "AvatarIcon"),
         ("UI_ItemIcon_", "ItemIcon"),
         ("UI_Talent_", "Talent"),
@@ -381,6 +381,7 @@ fn snap_dir(name: &str) -> Option<&'static str> {
         ("UI_AchievementIcon_", "AchievementIcon"),
         ("UI_NameCardPic_", "NameCardPic"),
         ("Skill_", "Skill"),
+        ("UI_MonsterIcon_", "MonsterIcon"),
     ];
     DIRS.iter()
         .find(|(prefix, _)| name.starts_with(prefix))

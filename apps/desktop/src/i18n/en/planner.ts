@@ -121,8 +121,9 @@ export const planner: Text["planner"] = {
   },
   besideName: (amount: string) => ` (${amount})`,
   short: (count: string) => `−${count}`,
-  neededBy: (names: readonly string[], total: number) =>
-    `Needed by: ${names.join(LIST)}${total > names.length ? ` and ${n(total - names.length)} more` : ""}`,
+  neededBy: "Needed by",
+  droppedBy: "Dropped by",
+  moreFaces: (count: number) => `+${n(count)}`,
   moraExp: "Mora & EXP",
   specialties: "Local Specialties",
   worldBoss: "World boss materials",

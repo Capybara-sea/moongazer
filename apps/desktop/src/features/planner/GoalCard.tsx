@@ -3,12 +3,11 @@
 
 import type { ReactNode } from "react"
 import { GameIcon } from "@/components/GameIcon"
-import { iconTone } from "@/components/RarityChip"
 import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { familyOptions, isUnknown, unknownSlot } from "@/domain/customCharacter"
 import { weaponFamilyOptions } from "@/domain/customWeapon"
-import { characterData, materialData, weaponData } from "@/domain/names"
+import { characterData, materialData } from "@/domain/names"
 import {
   type Card,
   type CharacterGoal,
@@ -33,6 +32,7 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatMonthDay, formatTime } from "@/lib/format"
+import { goalFace } from "./FaceGroup"
 import { type CardDrag, dimmed, GoalHeader, goalTitleId } from "./GoalHeader"
 import { MaterialCell } from "./MaterialCell"
 import { RankBadge } from "./RankBadge"
@@ -233,19 +233,13 @@ export function rankedOrder(goal: CharacterGoal | CustomGoal) {
 }
 
 function Avatar({ card }: { card: Card }) {
-  const { goal } = card
-  const data =
-    goal.kind === "custom" || goal.kind === "customWeapon"
-      ? { icon: undefined, name: goal.name, rarity: goal.rarity }
-      : goal.kind === "weapon"
-        ? weaponData(goal.key)
-        : characterData(goal.key)
+  const face = goalFace(card.goal)
   return (
     <GameIcon
-      icon={data.icon}
-      label={data.name}
-      placeholder={goal.kind === "custom" || goal.kind === "customWeapon" ? "?" : undefined}
-      className={cn("size-14 rounded-[14px] text-[20px]", iconTone(data.rarity))}
+      icon={face.icon}
+      label={face.label}
+      placeholder={face.placeholder}
+      className={cn("size-14 rounded-[14px] text-[20px]", face.tone)}
     />
   )
 }

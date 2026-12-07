@@ -29,6 +29,7 @@ import { type Builds, buildBuilds } from "./builds.ts"
 import { buildCollection } from "./collection.ts"
 import { buildCooking } from "./cooking.ts"
 import { latestCommit } from "./download.ts"
+import { buildDrops } from "./drops.ts"
 import { buildFurnishings } from "./furnishing.ts"
 import { cities, offerings, standardFiveStars, theaterLevels, travelerNames } from "./manual.ts"
 import { crossCheck } from "./optimizer.ts"
@@ -134,6 +135,8 @@ const materialKeys = new Set(Object.keys(zhItems.tables.materials))
 // Neither has text, so one file serves every language.
 const builds = await buildBuilds(zh, zhItems.ids)
 const planner = await buildPlanner(zh, zhItems.ids, materialKeys)
+/** What raising characters and weapons spends, whose drops the planner names. */
+const spent = new Set(planner.costs.flat().flatMap(cost => Object.keys(cost)))
 // By the Chinese names the hand-written list uses.
 const standard = standardIds(zhItems.tables, zhItems.ids, standardFiveStars)
 
@@ -158,6 +161,7 @@ const localized = async (
   }
   const overview = await buildOverview(snap, g, ids.characters)
   const activities = await buildActivities(g)
+  const drops = await buildDrops(snap, g, language, spent)
   const wishes = await buildWishes(snap, language, ids, standard)
   const manual = (texts: Record<string, string>) =>
     Object.fromEntries(Object.entries(texts).map(([id, text]) => [id, g.manual(text)]))
@@ -172,6 +176,7 @@ const localized = async (
           animeGameData: sources.animeGameData.commit,
         },
         ...tables,
+        drops,
       },
     ],
     [

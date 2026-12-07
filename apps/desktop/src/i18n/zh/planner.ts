@@ -96,8 +96,9 @@ export const planner = {
     left === undefined ? `${by}后已足够` : `${by}后还需 ${left} 个`,
   besideName: (amount: string) => `（${amount}）`,
   short: (count: string) => `缺${count}`,
-  neededBy: (names: readonly string[], total: number) =>
-    `用于：${names.join("、")}${total > names.length ? ` 等 ${n(total)} 个` : ""}`,
+  neededBy: "用于",
+  droppedBy: "掉落",
+  moreFaces: (count: number) => `+${n(count)}`,
   moraExp: "摩拉与经验",
   specialties: "区域特产",
   worldBoss: "世界 Boss 素材",

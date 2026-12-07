@@ -144,7 +144,7 @@ export function PlannerPage() {
           account={account}
           plan={plan}
           onClose={() => setAdding(null)}
-          onAdd={goal => {
+          onAdd={(goal, weapon) => {
             setAdding(null)
             const { change } = usePlannerStore.getState()
             const replacing = adding?.replacing
@@ -156,7 +156,8 @@ export function PlannerPage() {
               return
             }
             const id = crypto.randomUUID()
-            change(p => ({ ...p, goals: [...p.goals, { ...goal, id }] }))
+            const added = weapon ? [{ ...weapon, id: crypto.randomUUID() }] : []
+            change(p => ({ ...p, goals: [...p.goals, { ...goal, id }, ...added] }))
             setEditing(id)
           }}
         />

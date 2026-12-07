@@ -22,6 +22,7 @@ import {
   type Option,
   shownOptions,
   weaponOptions,
+  wieldedWeapon,
   withExpBoost,
 } from "./addOptions"
 import { GoalCard } from "./GoalCard"
@@ -93,15 +94,65 @@ describe("the picker", () => {
   const characters = characterOptions(EMPTY, EMPTY_PLAN)
 
   it("finds names whatever their case", () => {
-    const filters = { element: null, rarity: null, weapon: null }
+    const filters = { element: null, rarity: null, weapon: null, unmaxed: false, equipped: false }
     const name = characterData("HuTao").name
     const found = (query: string) => shownOptions(characters, query, filters).map(o => o.name)
     expect(found(name.toUpperCase())).toContain(name)
     expect(found(name.toLowerCase())).toContain(name)
   })
 
+  it("leaves out the maxed ones when asked, keeping those not owned", () => {
+    const options = characters.slice(0, 2).map((o, i) => ({ ...o, maxed: i === 0 }))
+    const filters = { element: null, rarity: null, weapon: null, unmaxed: true, equipped: false }
+    expect(shownOptions(options, "", filters)).toEqual(options.slice(1))
+  })
+
+  it("keeps only worn weapons when asked", () => {
+    const arm = (location: string) => ({
+      key: "StaffOfHoma",
+      level: 1,
+      ascension: 0,
+      refinement: 1,
+      location,
+      lock: false,
+    })
+    const account = { ...EMPTY, weapons: [arm("HuTao"), arm("")] }
+    const filters = { ...NO_FILTERS, equipped: true }
+    const shown = shownOptions(weaponOptions(account, EMPTY_PLAN), "", filters)
+    expect(shown.map(o => o.wielder)).toEqual(["HuTao"])
+  })
+
+  it("brings the weapon a character wields, the Traveler's too, unless planned", () => {
+    const arm = (location: string) => ({
+      key: "StaffOfHoma",
+      level: 1,
+      ascension: 0,
+      refinement: 1,
+      location,
+      lock: false,
+    })
+    const account = { ...EMPTY, weapons: [arm(""), arm("HuTao"), arm("Traveler")] }
+    expect(wieldedWeapon(account, EMPTY_PLAN, "HuTao")).toMatchObject({
+      kind: "weapon",
+      wielder: "HuTao",
+    })
+    expect(wieldedWeapon(account, EMPTY_PLAN, "TravelerAnemo")).toMatchObject({
+      wielder: "Traveler",
+    })
+    expect(wieldedWeapon(account, EMPTY_PLAN, "Ganyu")).toBeUndefined()
+    const weapon = wieldedWeapon(account, EMPTY_PLAN, "HuTao")
+    const planned: Plan = weapon ? { ...EMPTY_PLAN, goals: [{ ...weapon, id: "w" }] } : EMPTY_PLAN
+    expect(wieldedWeapon(account, planned, "HuTao")).toBeUndefined()
+  })
+
   it("filters by element, rarity and weapon type, the custom tile first", () => {
-    const filters = { element: "pyro" as const, rarity: 5, weapon: null }
+    const filters = {
+      element: "pyro" as const,
+      rarity: 5,
+      weapon: null,
+      unmaxed: false,
+      equipped: false,
+    }
     const shown = shownOptions(characters, "", filters)
     expect(shown.length).toBeGreaterThan(0)
     expect(shown.every(o => o.element === "pyro" && o.rarity === 5)).toBe(true)

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { Account } from "@/domain/account"
+import { wielderKey } from "@/domain/builds"
 import type { Element, WeaponType } from "@/domain/elements"
 import { characterData, lookup, weaponData } from "@/domain/names"
 import {
@@ -43,6 +44,8 @@ export type Option = {
   weapon?: WeaponType
   /** The level now, which owned ones are sorted by. */
   level?: number
+  /** Owned and at the highest level. */
+  maxed?: boolean
   note: string
   /** The whole note, for hover, where `note` leaves some out. */
   detail?: string
@@ -53,9 +56,21 @@ export type Option = {
   goal: () => NewGoal
 }
 
-/** One pick per filter, none for all. */
-export type Filters = { element: Element | null; rarity: number | null; weapon: WeaponType | null }
-export const NO_FILTERS: Filters = { element: null, rarity: null, weapon: null }
+/** One pick per filter, none for all; `unmaxed` leaves out the maxed ones, `equipped` the unworn. */
+export type Filters = {
+  element: Element | null
+  rarity: number | null
+  weapon: WeaponType | null
+  unmaxed: boolean
+  equipped: boolean
+}
+export const NO_FILTERS: Filters = {
+  element: null,
+  rarity: null,
+  weapon: null,
+  unmaxed: false,
+  equipped: false,
+}
 
 /** The rarities each list can be filtered by. */
 export const RARITIES = { character: [5, 4], weapon: [5, 4, 3, 2, 1] } as const
@@ -98,6 +113,7 @@ export function characterOptions(account: Account, plan: Plan): Option[] {
         element: data.element,
         weapon: data.weapon,
         level: from.stage.level,
+        maxed: standing !== "unowned" && from.stage.level >= (characterCaps().at(-1) ?? 90),
         note:
           standing === "owned"
             ? `Lv.${from.stage.level}`
@@ -136,6 +152,7 @@ export function weaponOptions(account: Account, plan: Plan): Option[] {
         rarity: data.rarity,
         weapon: data.type,
         level: w.level,
+        maxed: w.level >= (weaponCaps(data.rarity ?? 5).at(-1) ?? 90),
         note,
         detail: `${note} · ${holder}`,
         wielder: w.location,
@@ -174,6 +191,14 @@ export function weaponOptions(account: Account, plan: Plan): Option[] {
   return [...owned, ...rest]
 }
 
+/** The goal for the weapon a character wields, unless it is planned already or there is none. */
+export function wieldedWeapon(account: Account, plan: Plan, characterKey: string) {
+  const wielder = wielderKey(characterKey)
+  return weaponOptions(account, plan)
+    .find(o => o.owned && o.wielder === wielder && !o.planned)
+    ?.goal()
+}
+
 /** The options not planned yet that the search and the filters leave. */
 export function shownOptions(options: readonly Option[], query: string, filters: Filters) {
   const words = query.trim().toLowerCase()
@@ -183,6 +208,8 @@ export function shownOptions(options: readonly Option[], query: string, filters:
       (words === "" || o.name.toLowerCase().includes(words)) &&
       (filters.element === null || o.element === filters.element) &&
       (filters.rarity === null || o.rarity === filters.rarity) &&
-      (filters.weapon === null || o.weapon === filters.weapon),
+      (filters.weapon === null || o.weapon === filters.weapon) &&
+      !(filters.unmaxed && o.maxed) &&
+      !(filters.equipped && !o.wielder),
   )
 }

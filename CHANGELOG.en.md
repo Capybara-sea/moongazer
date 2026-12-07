@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The Characters page gets a rarity filter (5★, 4★) that works together with the element filter.
+- Adding a character or weapon to the planner offers "Below max level only"; adding a weapon offers "Equipped only", and adding a character adds the weapon they wield too unless unticked.
 - Furnishing sets: shows what Tubby sells blueprints, set blueprints and furnishings for in Realm
   Currency, and the total Realm Currency buying what is lacking costs.
 

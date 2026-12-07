@@ -280,6 +280,7 @@ export const wishes = {
     up4: (name: string) => `${name}（UP 四星）`,
     more: (from: string, to: string) => `显示更早的版本（${from} … ${to}）`,
     empty: "无符合条件的卡池",
+    emptyRecent: "最近几个版本无符合条件的卡池",
     version: (version: string) => `${version} 版本`,
   },
   history: {

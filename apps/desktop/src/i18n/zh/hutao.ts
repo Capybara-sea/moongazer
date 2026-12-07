@@ -114,6 +114,7 @@ export const hutao = {
   uidsFailed: "无法读取已导入的账号列表",
   challengeHistory: "挑战历史",
   noChallenges: "此账号暂无这项挑战的往期记录。",
+  noAccount: "暂无当前账号。",
   season: (n: number) => `第 ${n} 期`,
   unnamed: "未命名档案",
   yes: "是",

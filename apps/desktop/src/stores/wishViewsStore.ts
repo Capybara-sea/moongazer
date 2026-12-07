@@ -13,8 +13,6 @@ type WishViewsState = {
   bannerFilter: BannerFilter
   /** Only the banners the account pulled on. */
   onlyPulled: boolean
-  /** The versions before the latest three are listed too. */
-  earlier: boolean
   historyKind: HistoryKind
   historyStar: HistoryStar
   historySort: HistorySort
@@ -25,14 +23,13 @@ type WishViewsState = {
   query: string
   setBannerFilter: (filter: BannerFilter) => void
   setOnlyPulled: (onlyPulled: boolean) => void
-  setEarlier: (earlier: boolean) => void
   setHistoryKind: (kind: HistoryKind) => void
   setHistoryStar: (star: HistoryStar) => void
   setHistorySort: (sort: HistorySort) => void
   setRanks: (ranks: ReadonlySet<number>) => void
   setQuery: (query: string) => void
   setHistoryQuery: (historyQuery: string) => void
-  /** Each view's filters and search back to how they start; sorts and the earlier versions stay. */
+  /** Each view's filters and search back to how they start; the sorts stay. */
   resetBanners: () => void
   resetHistory: () => void
   resetRecords: () => void
@@ -41,7 +38,6 @@ type WishViewsState = {
 export const useWishViewsStore = create<WishViewsState>(set => ({
   bannerFilter: "all",
   onlyPulled: false,
-  earlier: false,
   historyKind: "characters",
   historyStar: "5",
   historySort: "gap",
@@ -50,7 +46,6 @@ export const useWishViewsStore = create<WishViewsState>(set => ({
   query: "",
   setBannerFilter: bannerFilter => set({ bannerFilter }),
   setOnlyPulled: onlyPulled => set({ onlyPulled }),
-  setEarlier: earlier => set({ earlier }),
   setHistoryKind: historyKind => set({ historyKind }),
   setHistoryStar: historyStar => set({ historyStar }),
   setHistorySort: historySort => set({ historySort }),

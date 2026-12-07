@@ -117,12 +117,11 @@ describe("clearing a list's filters", () => {
     expect(realm.getState()).toMatchObject({ area: null, filter: "all", crystalQuery: "" })
   })
 
-  it("clears each wish view on its own, the sorts and earlier versions kept", () => {
+  it("clears each wish view on its own, the sorts kept", () => {
     const wishes = useWishViewsStore
     wishes.setState({
       bannerFilter: "weapon",
       onlyPulled: true,
-      earlier: true,
       historyKind: "weapons",
       historyStar: "4",
       historySort: "count",
@@ -134,7 +133,6 @@ describe("clearing a list's filters", () => {
     expect(wishes.getState()).toMatchObject({
       bannerFilter: "all",
       onlyPulled: false,
-      earlier: true,
       historyQuery: "a",
     })
     wishes.getState().resetHistory()

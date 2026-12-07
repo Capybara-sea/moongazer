@@ -308,6 +308,7 @@ export const wishes: Text["wishes"] = {
     up4: (name: string) => `${name} (featured 4-star)`,
     more: (from: string, to: string) => `Show earlier versions (${from} … ${to})`,
     empty: "No matching banners",
+    emptyRecent: "No matching banners in recent versions",
     version: (version: string) => `Version ${version}`,
   },
   history: {

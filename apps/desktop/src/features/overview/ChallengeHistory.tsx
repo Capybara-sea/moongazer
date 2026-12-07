@@ -57,7 +57,7 @@ export function ChallengeHistory({ uid }: { uid: number | null }) {
 function HistoryContents({ currentUid }: { currentUid: number | null }) {
   const [kind, setKind] = useState<ChallengeKind>("abyss")
   const tabs = useId()
-  if (currentUid === null) return <p>{t.noChallenges}</p>
+  if (currentUid === null) return <p>{t.noAccount}</p>
   return (
     <>
       <Segmented

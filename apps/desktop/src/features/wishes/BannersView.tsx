@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
@@ -30,8 +30,9 @@ type Version = { version: string; banners: BannerPulls[] }
 export function BannersView({ records }: { records: readonly WishRecord[] }) {
   const filter = useWishViewsStore(s => s.bannerFilter)
   const only = useWishViewsStore(s => s.onlyPulled)
-  const all = useWishViewsStore(s => s.earlier)
-  const { setBannerFilter, setOnlyPulled, setEarlier } = useWishViewsStore.getState()
+  // Collapses again when the view is left, unlike the filters.
+  const [all, setAll] = useState(false)
+  const { setBannerFilter, setOnlyPulled } = useWishViewsStore.getState()
   const versions = useMemo(() => {
     const list: Version[] = []
     for (const banner of bannerPulls(records)) {
@@ -62,13 +63,13 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
       ))}
       {visible.length === 0 && (
         <EmptyState action={<ClearFilters onPress={useWishViewsStore.getState().resetBanners} />}>
-          {t.empty}
+          {!all && earlier.length > 0 ? t.emptyRecent : t.empty}
         </EmptyState>
       )}
       {!all && earlier.length > 0 && (
         <button
           type="button"
-          onClick={() => setEarlier(true)}
+          onClick={() => setAll(true)}
           className="h-9 cursor-pointer self-center rounded-[9px] border border-border px-[18px] text-[13px] hover:bg-default/60"
         >
           {t.more(earlier[0]?.version ?? "", earlier.at(-1)?.version ?? "")}

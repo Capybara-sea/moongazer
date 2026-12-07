@@ -109,6 +109,7 @@ export const hutao: Text["hutao"] = {
   uidsFailed: "Could not read the list of imported accounts",
   challengeHistory: "Challenge history",
   noChallenges: "This account has no past records for this challenge.",
+  noAccount: "No current account.",
   season: n => `Season ${n}`,
   unnamed: "Unnamed archive",
   yes: "Yes",

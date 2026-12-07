@@ -6,6 +6,7 @@ import { ChevronDown, ExternalLink, Upload } from "lucide-react"
 import { useMemo, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { MenuHighlight } from "@/components/MenuHighlight"
+import { ugcRanks } from "@/domain/ugcWishes"
 import { ITEM_IDS, itemOf, misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
@@ -221,6 +222,7 @@ export function ExportMenu({ uid, name, records, className, outline = false, siz
       const exported = await exportWishFile(
         uid,
         items,
+        ugcRanks(),
         t.uigfLang,
         t.exportName(name, formatDate(Date.now()).replaceAll("-", "")),
       )

@@ -22,6 +22,10 @@ describe("allIcons", () => {
     expect([...icons].some(icon => icon.startsWith("UI_NameCardPic_"))).toBe(false)
   })
 
+  it("leaves out Miliastra Wonderland's items, which show only once wished for", () => {
+    expect([...icons].some(icon => icon.startsWith("UI_Beyd_"))).toBe(false)
+  })
+
   it("has only icon names", () => {
     for (const icon of icons) expect(icon).toMatch(/^UI_[A-Za-z0-9_]+$/)
   })

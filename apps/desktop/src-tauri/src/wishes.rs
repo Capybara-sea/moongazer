@@ -2,14 +2,15 @@
 // Copyright (c) 2026 Capybara_sea
 
 //! The wish history page's commands: the stored records, UIGF files in
-//! (<https://uigf.org>, versions 2 to 4) and out (version 4), and auto sync's
-//! reading of the game's history (`capture::wishes`).
+//! (<https://uigf.org>, versions 2 to 4) and out (version 4, with Miliastra
+//! Wonderland's records under `hk4e_ugc`), and auto sync's reading of the
+//! game's history (`capture::wishes`).
 
 use std::collections::HashMap;
 
 use serde::Serialize;
 use serde_json::{Value, json};
-use storage::Wish;
+use storage::{UgcWish, Wish};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -51,7 +52,7 @@ impl From<SnapshotError> for WishFileError {
 #[serde(rename_all = "camelCase")]
 pub struct FileAccount {
     pub uid: u64,
-    /// Records of the banners kept.
+    /// Records of the banners kept, Miliastra Wonderland's included.
     pub records: usize,
 }
 
@@ -65,7 +66,10 @@ pub struct Imported {
     pub known: usize,
     /// Records the file names no item id for.
     pub unknown_items: usize,
-    /// Records of other banners (such as Miliastra Wonderland's), left out.
+    /// Miliastra Wonderland's records new to the account, and those it had.
+    pub ugc_added: usize,
+    pub ugc_known: usize,
+    /// Records of other banners, left out.
     pub other_banners: usize,
     /// Records without a readable banner, record id or time, left out.
     pub unreadable: usize,
@@ -99,8 +103,10 @@ fn stored_wishes(storage: &Storage, uid: u64) -> Result<Vec<Wish>, SnapshotError
 
 /// The account's wishes, oldest first, each `[id, gacha_type, item_id,
 /// time, name]` with the id as text (it does not fit a JS number) and the
-/// name only of those without an item id; the page looks the rest up,
-/// and when the history was last read from the game (Unix ms).
+/// name only of those without an item id; the page looks the rest up;
+/// Miliastra Wonderland's, oldest first, each `[id, op_gacha_type, item_id,
+/// time, rank, item_name]` (rank 0 when not known); and when the history
+/// was last read from the game (Unix ms).
 #[tauri::command]
 pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<String, SnapshotError> {
     let wishes = stored_wishes(&storage, uid)?;
@@ -111,7 +117,22 @@ pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<Strin
         .iter()
         .map(|w| json!([w.id.to_string(), w.gacha_type, w.item_id, w.time, w.name]))
         .collect();
-    Ok(json!({ "records": rows, "readAt": read_at }).to_string())
+    let ugc: Vec<Value> = storage
+        .with_db(|db| db.ugc_wishes(uid))?
+        .iter()
+        .map(|w| {
+            let item_id = w.item_id.parse::<u32>().unwrap_or(0);
+            json!([
+                w.id.to_string(),
+                w.op_gacha_type,
+                item_id,
+                w.time,
+                w.rank,
+                w.item_name
+            ])
+        })
+        .collect();
+    Ok(json!({ "records": rows, "ugc": ugc, "readAt": read_at }).to_string())
 }
 
 /// Moves the account's wishes `ids` (as text) from the character event's
@@ -189,7 +210,7 @@ pub async fn read_wish_file(app: AppHandle) -> Result<Option<PickedFile>, WishFi
                 .into_iter()
                 .map(|account| FileAccount {
                     uid: account.uid,
-                    records: account.wishes.len(),
+                    records: account.wishes.len() + account.ugc.len(),
                 })
                 .collect();
             Ok(PickedFile { text, accounts })
@@ -217,15 +238,18 @@ pub async fn import_wish_file(
             ids.fill(&mut account.wishes);
         }
         let uid = account.uid;
-        let (before, added) = storage.with_db(|db| {
+        let (before, added, ugc_added) = storage.with_db(|db| {
             let before = db.wish_count(uid)?;
-            Ok((before, db.add_wishes(uid, &account.wishes)?))
+            let added = db.add_wishes(uid, &account.wishes)?;
+            Ok((before, added, db.add_ugc_wishes(uid, &account.ugc)?))
         })?;
         let known = account.wishes.len() - added;
         results.push(Imported {
             uid,
             added,
             known,
+            ugc_added,
+            ugc_known: account.ugc.len() - ugc_added,
             unknown_items: account.wishes.iter().filter(|w| w.item_id == 0).count(),
             other_banners: account.other_banners,
             unreadable: account.unreadable,
@@ -233,11 +257,13 @@ pub async fn import_wish_file(
         });
     }
     let added: usize = results.iter().map(|r| r.added).sum();
+    let ugc_added: usize = results.iter().map(|r| r.ugc_added).sum();
     let other_banners: usize = results.iter().map(|r| r.other_banners).sum();
     let unreadable: usize = results.iter().map(|r| r.unreadable).sum();
     tracing::info!(
         accounts = results.len(),
         added,
+        ugc_added,
         other_banners,
         unreadable,
         "wish file imported"
@@ -255,19 +281,23 @@ pub struct Exported {
 /// Writes the account's wishes as a UIGF v4.2 file where the user picks;
 /// `None` when they cancel. `items` are the items' name and item type in
 /// `lang`, and rank, by item id, which the file is written in; an item
-/// without one keeps what it came with, with no rank.
+/// without one keeps what it came with, with no rank. `ugc_ranks` are
+/// Miliastra Wonderland's items' ranks, for the records stored without one.
 #[tauri::command]
 pub async fn export_wish_file(
     app: AppHandle,
     storage: State<'_, Storage>,
     uid: u64,
     items: HashMap<u32, (String, String, u8)>,
+    ugc_ranks: HashMap<u32, u8>,
     lang: String,
     file_name: String,
 ) -> Result<Option<Exported>, WishFileError> {
     let wishes = stored_wishes(&storage, uid)?;
+    let ugc = storage.with_db(|db| db.ugc_wishes(uid))?;
     let version = app.package_info().version.to_string();
-    let json = to_uigf(uid, &wishes, &items, &lang, now_ms() / 1000, &version);
+    let ugc = with_ranks(ugc, &ugc_ranks);
+    let json = to_uigf(uid, &wishes, &ugc, &items, &lang, now_ms() / 1000, &version);
     let mut dialog = app
         .dialog()
         .file()
@@ -283,10 +313,14 @@ pub async fn export_wish_file(
         .into_path()
         .map_err(|err| WishFileError::Save(err.to_string()))?;
     std::fs::write(&path, json).map_err(|err| WishFileError::Save(err.to_string()))?;
-    tracing::info!(records = wishes.len(), "wish file exported");
+    tracing::info!(
+        records = wishes.len(),
+        ugc = ugc.len(),
+        "wish file exported"
+    );
     Ok(Some(Exported {
         path: path.display().to_string(),
-        count: wishes.len(),
+        count: wishes.len() + ugc.len(),
     }))
 }
 
@@ -301,6 +335,7 @@ pub fn reveal_file(path: String) -> Result<(), SnapshotError> {
 struct FileWishes {
     uid: u64,
     wishes: Vec<Wish>,
+    ugc: Vec<UgcWish>,
     other_banners: usize,
     unreadable: usize,
 }
@@ -340,25 +375,86 @@ fn parse(text: &str) -> Result<Vec<FileWishes>, WishFileError> {
             WishFileError::OldVersion(version)
         });
     }
-    let Some(accounts) = root.get("hk4e") else {
-        // A v4 file of other games only.
-        return Ok(Vec::new());
+    let mut accounts = Vec::new();
+    for entry in entries(&root, "hk4e")? {
+        let (uid, zone) = uid_and_zone(entry)?;
+        accounts.push(account(uid, zone, entry.get("list"))?);
+    }
+    // Miliastra Wonderland's records, in accounts of their own.
+    for entry in entries(&root, "hk4e_ugc")? {
+        let (uid, zone) = uid_and_zone(entry)?;
+        let list = entry
+            .get("list")
+            .and_then(Value::as_array)
+            .ok_or(WishFileError::NotUigf)?;
+        let index = match accounts.iter().position(|a| a.uid == uid) {
+            Some(index) => index,
+            None => {
+                accounts.push(account(uid, zone, Some(&json!([])))?);
+                accounts.len() - 1
+            }
+        };
+        let account = &mut accounts[index];
+        for value in list {
+            match ugc_record(value, zone) {
+                Some(wish) => account.ugc.push(wish),
+                None => account.unreadable += 1,
+            }
+        }
+    }
+    Ok(accounts)
+}
+
+/// A game's accounts in a v4 file; none when the file leaves the game out.
+fn entries<'a>(root: &'a Value, game: &str) -> Result<&'a [Value], WishFileError> {
+    root.get(game).map_or(Ok(&[]), |accounts| {
+        accounts
+            .as_array()
+            .map(Vec::as_slice)
+            .ok_or(WishFileError::NotUigf)
+    })
+}
+
+/// A v4 account's UID, and its times' UTC offset in hours.
+fn uid_and_zone(entry: &Value) -> Result<(u64, i64), WishFileError> {
+    let uid = entry
+        .get("uid")
+        .and_then(number_of)
+        .ok_or(WishFileError::NotUigf)?;
+    let zone = entry
+        .get("timezone")
+        .and_then(Value::as_i64)
+        .unwrap_or_else(|| timezone(uid));
+    Ok((uid, zone))
+}
+
+/// A Miliastra Wonderland record, or `None` without a field UIGF requires.
+/// The game's history leaves `item_type` and `rank_type` empty: the rank is
+/// then 0, not known.
+pub(crate) fn ugc_record(value: &Value, timezone: i64) -> Option<UgcWish> {
+    let field = |name: &str| value.get(name).and_then(text_of);
+    let digits = |name: &str| {
+        field(name).filter(|text| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()))
     };
-    let accounts = accounts.as_array().ok_or(WishFileError::NotUigf)?;
-    accounts
-        .iter()
-        .map(|entry| {
-            let uid = entry
-                .get("uid")
-                .and_then(number_of)
-                .ok_or(WishFileError::NotUigf)?;
-            let zone = entry
-                .get("timezone")
-                .and_then(Value::as_i64)
-                .unwrap_or_else(|| timezone(uid));
-            account(uid, zone, entry.get("list"))
-        })
-        .collect()
+    Some(UgcWish {
+        id: field("id")?.parse().ok()?,
+        schedule_id: digits("schedule_id")?,
+        op_gacha_type: field("op_gacha_type")?.parse().ok()?,
+        item_id: digits("item_id")?,
+        item_name: field("item_name")?,
+        item_type: field("item_type")?,
+        rank: match field("rank_type")?.as_str() {
+            "" => 0,
+            rank => rank.parse().ok()?,
+        },
+        time: parse_time(&field("time")?, timezone)?,
+        // Not in UIGF; Starward writes it, as the game's history gives it.
+        is_up: field("is_up").and_then(|text| match text.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        }),
+    })
 }
 
 /// An account's records, their times at UTC+`zone` hours.
@@ -369,6 +465,7 @@ fn account(uid: u64, zone: i64, list: Option<&Value>) -> Result<FileWishes, Wish
     let mut account = FileWishes {
         uid,
         wishes: Vec::new(),
+        ugc: Vec::new(),
         other_banners: 0,
         unreadable: 0,
     };
@@ -477,10 +574,23 @@ pub fn timezone(uid: u64) -> i64 {
     }
 }
 
-/// The account's wishes as UIGF v4.2 JSON, named as `items` has them, in `lang`.
+/// `wishes` with the ranks the game's history left out filled in from
+/// `ranks`, by item id; those it does not know keep none.
+fn with_ranks(mut wishes: Vec<UgcWish>, ranks: &HashMap<u32, u8>) -> Vec<UgcWish> {
+    for wish in wishes.iter_mut().filter(|wish| wish.rank == 0) {
+        if let Some(&rank) = wish.item_id.parse().ok().and_then(|id| ranks.get(&id)) {
+            wish.rank = rank;
+        }
+    }
+    wishes
+}
+
+/// The account's wishes as UIGF v4.2 JSON, named as `items` has them, in
+/// `lang`; Miliastra Wonderland's as they came.
 fn to_uigf(
     uid: u64,
     wishes: &[Wish],
+    ugc: &[UgcWish],
     items: &HashMap<u32, (String, String, u8)>,
     lang: &str,
     exported_at: i64,
@@ -515,7 +625,7 @@ fn to_uigf(
             record
         })
         .collect();
-    json!({
+    let mut file = json!({
         "info": {
             "export_timestamp": exported_at,
             "export_app": "Moongazer",
@@ -528,8 +638,33 @@ fn to_uigf(
             "lang": lang,
             "list": list,
         }],
-    })
-    .to_string()
+    });
+    if !ugc.is_empty() {
+        // No `lang`: the names are in whichever language each source wrote.
+        let list: Vec<Value> = ugc
+            .iter()
+            .map(|w| {
+                let mut record = json!({
+                    "id": w.id.to_string(),
+                    "schedule_id": w.schedule_id,
+                    "item_type": w.item_type,
+                    "item_id": w.item_id,
+                    "item_name": w.item_name,
+                    // Empty, as the game's history gives it, when not known.
+                    "rank_type": if w.rank == 0 { String::new() } else { w.rank.to_string() },
+                    "time": format_time(w.time, timezone),
+                    "op_gacha_type": w.op_gacha_type.to_string(),
+                });
+                // Beyond UIGF, written as the game's history and Starward write it.
+                if let Some(up) = w.is_up {
+                    record["is_up"] = json!(if up { "1" } else { "0" });
+                }
+                record
+            })
+            .collect();
+        file["hk4e_ugc"] = json!([{ "uid": uid.to_string(), "timezone": timezone, "list": list }]);
+    }
+    file.to_string()
 }
 
 pub fn now_ms() -> i64 {
@@ -684,7 +819,7 @@ mod tests {
     fn an_export_reads_back_as_the_same_wishes_with_the_names_given() {
         let wishes = &parse(FILE).unwrap()[0].wishes;
         let items = HashMap::from([(10_000_002, ("Renamed".to_owned(), "Kind".to_owned(), 5))]);
-        let json = to_uigf(100_000_001, wishes, &items, "zh-cn", 1, "0.0.0");
+        let json = to_uigf(100_000_001, wishes, &[], &items, "zh-cn", 1, "0.0.0");
         let back = parse(&json).unwrap();
         assert_eq!(back.len(), 1);
         let mut expected = wishes.clone();
@@ -699,5 +834,109 @@ mod tests {
         assert_eq!(second["item_id"], "");
         assert_eq!(second["name"], "Test Weapon");
         assert!(second.get("rank_type").is_none());
+        assert!(value.get("hk4e_ugc").is_none());
+    }
+
+    const UGC_FILE: &str = r#"{
+        "info": { "version": "v4.2" },
+        "hk4e": [ { "uid": "100000001", "timezone": 8, "list": [
+            { "uigf_gacha_type": "200", "gacha_type": "200", "item_id": "11301",
+              "time": "2026-01-02 03:04:05", "id": "1700000000000000001" }
+        ] } ],
+        "hk4e_ugc": [
+            { "uid": "100000001", "timezone": 8, "list": [
+                { "id": "1700000000000000009", "schedule_id": "1001", "item_type": "Test Kind",
+                  "item_id": "260001", "item_name": "Test Outfit", "rank_type": "4",
+                  "time": "2026-01-02 03:04:06", "op_gacha_type": "1000", "is_up": "0" },
+                { "id": "1700000000000000010", "schedule_id": "1001", "item_type": "Test Kind",
+                  "item_name": "Test Outfit", "rank_type": "4",
+                  "time": "2026-01-02 03:04:07", "op_gacha_type": "1000" }
+            ] },
+            { "uid": 200000002, "timezone": 8, "list": [
+                { "id": "1700000000000000011", "schedule_id": "1002", "item_type": "Test Kind",
+                  "item_id": "260002", "item_name": "Test Hat", "rank_type": "5",
+                  "time": "2026-01-02 03:04:08", "op_gacha_type": "20011" }
+            ] }
+        ]
+    }"#;
+
+    #[test]
+    fn miliastra_records_are_read_into_their_accounts() {
+        let accounts = parse(UGC_FILE).unwrap();
+        assert_eq!(accounts.len(), 2);
+        let first = &accounts[0];
+        assert_eq!(
+            (first.wishes.len(), first.ugc.len(), first.unreadable),
+            (1, 1, 1)
+        );
+        let wish = &first.ugc[0];
+        assert_eq!(wish.id, 1_700_000_000_000_000_009);
+        assert_eq!((wish.op_gacha_type, wish.rank), (1000, 4));
+        assert_eq!(wish.item_id, "260001");
+        assert_eq!(wish.time, parse_time("2026-01-02 03:04:06", 8).unwrap());
+        assert_eq!(wish.is_up, Some(false));
+        assert_eq!(accounts[1].ugc[0].is_up, None);
+        let second = &accounts[1];
+        assert_eq!(
+            (second.uid, second.wishes.len(), second.ugc.len()),
+            (200_000_002, 0, 1)
+        );
+    }
+
+    #[test]
+    fn a_miliastra_record_from_the_game_has_no_rank_yet() {
+        let record = serde_json::json!({
+            "id": "1700000000000000012", "schedule_id": "61", "item_type": "",
+            "item_id": "270011", "item_name": "Test Item", "rank_type": "",
+            "time": "2026-01-02 03:04:09", "op_gacha_type": "1000", "is_up": "0",
+            "region": "cn_gf01", "uid": "100000001",
+        });
+        let wish = ugc_record(&record, 8).unwrap();
+        assert_eq!((wish.rank, wish.item_type.as_str()), (0, ""));
+        let mut unranked = record;
+        unranked["rank_type"] = "four".into();
+        assert!(ugc_record(&unranked, 8).is_none());
+    }
+
+    #[test]
+    fn miliastra_records_export_under_their_own_key_and_read_back() {
+        let first = parse(UGC_FILE).unwrap().remove(0);
+        let json = to_uigf(
+            1,
+            &first.wishes,
+            &first.ugc,
+            &HashMap::new(),
+            "zh-cn",
+            1,
+            "0.0.0",
+        );
+        let value: Value = serde_json::from_str(&json).unwrap();
+        let record = &value["hk4e_ugc"][0]["list"][0];
+        assert_eq!(record["schedule_id"], "1001");
+        assert_eq!(record["op_gacha_type"], "1000");
+        assert_eq!(record["rank_type"], "4");
+        assert_eq!(record["time"], "2026-01-02 03:04:06");
+        assert_eq!(record["is_up"], "0");
+        let back = parse(&json).unwrap();
+        assert_eq!(back[0].ugc, first.ugc);
+        assert_eq!(back[0].wishes, first.wishes);
+    }
+
+    #[test]
+    fn an_export_fills_in_the_ranks_the_game_left_out() {
+        let mut unranked = parse(UGC_FILE).unwrap().remove(0).ugc;
+        unranked[0].rank = 0;
+        unranked.push(UgcWish {
+            id: 1,
+            item_id: "279999".to_owned(),
+            rank: 0,
+            ..unranked[0].clone()
+        });
+        let ranked = with_ranks(unranked, &HashMap::from([(260_001, 3)]));
+        assert_eq!((ranked[0].rank, ranked[1].rank), (3, 0));
+        let json = to_uigf(1, &[], &ranked, &HashMap::new(), "zh-cn", 1, "0.0.0");
+        let value: Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(value["hk4e_ugc"][0]["list"][0]["rank_type"], "3");
+        assert_eq!(value["hk4e_ugc"][0]["list"][1]["rank_type"], "");
     }
 }

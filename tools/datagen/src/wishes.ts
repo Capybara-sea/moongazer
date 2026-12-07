@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import type { Game } from "./agdItems.ts"
 import { download } from "./download.ts"
 import type { Ids, Tables } from "./tables.ts"
 import { list, num, str } from "./tables.ts"
@@ -26,6 +27,46 @@ export type Wishes = {
   banners: Banner[]
   /** The standard wish's five-stars, by item id. */
   standard: number[]
+  /** Miliastra Wonderland's items by id: name, rank, and icon when Snap Hutao's host has one. */
+  ugcItems: Record<string, UgcItem>
+}
+
+export type UgcItem = { name: string; rank: number; icon?: string }
+
+/** The icons of Wonderland items Snap Hutao's host has: costumes, items and hall themes. */
+const UGC_ICONS = ["UI_Beyd_Avatar_", "UI_ItemIcon_", "UI_Beyd_HallThemeIcon_"]
+/** What a costume drawing gives: the game has no icon for it, only for the costume. */
+const DRAWING = "BYD_MATERIAL_USE_GAIN_COSTUME_DRAWING"
+/** A drawing's id less its costume's, the same gender and colour as it: 270092 gives 260092. */
+const DRAWN = 10000
+
+/**
+ * Miliastra Wonderland's items as its wish history gives them: every item of the game's
+ * BydMaterialExcelConfigData with a rank and a Chinese name. The history leaves names in English
+ * and the rank empty.
+ */
+export async function buildUgcItems(g: Game): Promise<Record<string, UgcItem>> {
+  const table = await g.table("BydMaterialExcelConfigData.json")
+  const byId = new Map(table.map(row => [num(row, "id"), row]))
+  const iconOf = (row: (typeof table)[number] | undefined) => {
+    const icon = row?.icon
+    return typeof icon === "string" && UGC_ICONS.some(prefix => icon.startsWith(prefix))
+      ? icon
+      : undefined
+  }
+  const items: Record<string, UgcItem> = {}
+  let drawings = 0
+  for (const row of table) {
+    const rank = num(row, "rankLevel")
+    if (rank < 1 || rank > 5 || !g.chs(row.nameTextMapHash)) continue
+    const id = num(row, "id")
+    const drawing = Array.isArray(row.itemUse) && row.itemUse[0]?.useOp === DRAWING
+    const icon = drawing ? iconOf(byId.get(id - DRAWN)) : iconOf(row)
+    if (drawing && icon) drawings++
+    items[id] = { name: g.text(row.nameTextMapHash), rank, ...(icon && { icon }) }
+  }
+  if (drawings < 400) throw new Error(`only ${drawings} costume drawings have their costume's icon`)
+  return items
 }
 
 const TYPES = new Set([301, 302, 400, 500])
@@ -39,7 +80,7 @@ export async function buildWishes(
   language: string,
   ids: Ids,
   standard: number[],
-): Promise<Wishes> {
+): Promise<Omit<Wishes, "ugcItems">> {
   const items: Record<string, string> = {}
   for (const [key, id] of ids.characters) items[id] = `c:${key}`
   for (const [key, id] of ids.weapons) items[id] = `w:${key}`

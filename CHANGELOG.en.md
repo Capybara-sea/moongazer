@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   monsters show as rows of icons.
 - Planner: in a custom character's or weapon's material lists, local specialties and talent books
   are grouped by region, and hovering an option shows a larger icon and its name.
+- Wish history: importing a UIGF file keeps its Miliastra Wonderland records too, and exporting
+  writes them back; "Update records" reads Miliastra Wonderland's ode history too, and the reading
+  notice shows which page it is on; the wish history page shows both odes' wishes and pity.
 
 ### Fixed
 

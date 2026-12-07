@@ -37,7 +37,7 @@ import { buildOverview, type Overview } from "./overview.ts"
 import { buildPlanner, type Planner } from "./planner.ts"
 import { visionNames } from "./snap.ts"
 import { buildTables, type Tables } from "./tables.ts"
-import { buildWishes, standardIds } from "./wishes.ts"
+import { buildUgcItems, buildWishes, standardIds } from "./wishes.ts"
 
 type Source = { repo: string; branch: string; commit: string }
 type Sources = { snapMetadata: Source; genshinOptimizer: Source; animeGameData: Source }
@@ -70,7 +70,12 @@ const COLLECTION_MINIMUM: Record<string, number> = {
   recipes: 280,
 }
 const ACTIVITIES_MINIMUM = 300
-const WISHES_MINIMUM: Record<string, number> = { items: 300, banners: 250, standard: 10 }
+const WISHES_MINIMUM: Record<string, number> = {
+  items: 300,
+  banners: 250,
+  standard: 10,
+  ugcItems: 1500,
+}
 const PLANNER_MINIMUM: Partial<Record<keyof Planner, number>> = {
   costs: 300,
   characters: 100,
@@ -162,7 +167,10 @@ const localized = async (
   const overview = await buildOverview(snap, g, ids.characters)
   const activities = await buildActivities(g)
   const drops = await buildDrops(snap, g, language, spent)
-  const wishes = await buildWishes(snap, language, ids, standard)
+  const wishes = {
+    ...(await buildWishes(snap, language, ids, standard)),
+    ugcItems: await buildUgcItems(g),
+  }
   const manual = (texts: Record<string, string>) =>
     Object.fromEntries(Object.entries(texts).map(([id, text]) => [id, g.manual(text)]))
   return [

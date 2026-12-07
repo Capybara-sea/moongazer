@@ -24,6 +24,15 @@ export const wishes = {
     standard: "常驻",
     novice: "新手",
   },
+  /** Miliastra Wonderland's two kinds of wish history. */
+  ugcPools: { standard: "常驻颂愿", event: "活动颂愿" },
+  ugc: {
+    heading: "千星奇域",
+    pityGuess: "保底为推算",
+    pityTip: (top: number) =>
+      `官方未公布保底抽数。按网上的说法和已有记录推算：${top === 5 ? "70 抽内必出五星" : "70 抽内必出四星"}`,
+    rank: (rank: number) => (rank === 5 ? "五星" : rank === 4 ? "四星" : "三星"),
+  },
   importButton: "导入",
   importFile: "导入 UIGF 文件",
   exportButton: "导出",
@@ -77,6 +86,7 @@ export const wishes = {
       added > 0 ? `读取完成：新增 ${n(added)} 条（${parts}）` : "读取完成，暂无新记录",
     readSaved: (added: number, parts: string) => `已保存新增 ${n(added)} 条（${parts}）`,
     readPart: (pool: string, count: number) => `${pool} ${n(count)}`,
+    readingPage: (pool: string, page: number) => `${pool} · 第 ${n(page)} 页`,
     readErrors: {
       expired: "抽卡链接已失效，请在游戏中重新打开历史记录，或重新输入链接",
       busy: "官方接口繁忙，请稍后点“更新记录”重试",
@@ -86,8 +96,10 @@ export const wishes = {
     },
     imported: (added: number, known: number) => `已导入：新增 ${n(added)} 条，已有 ${n(known)} 条`,
     importedOther: (uid: string, added: number) => `UID ${uid}：新增 ${n(added)} 条`,
+    importedUgc: (added: number, known: number) =>
+      `千星奇域：新增 ${n(added)} 条，已有 ${n(known)} 条`,
     unknownItems: (count: number) => `${n(count)} 条记录的物品暂无数据，按原名显示`,
-    otherBanners: (count: number) => `已跳过 ${n(count)} 条其他卡池（如千星奇域）的记录`,
+    otherBanners: (count: number) => `已跳过 ${n(count)} 条其他卡池的记录`,
     unreadable: (count: number) =>
       `已跳过 ${n(count)} 条无法读取的记录（缺少卡池、记录编号或时间，或格式不正确）`,
     gap: "导入的记录与已有记录没有重叠，中间可能缺少一段",

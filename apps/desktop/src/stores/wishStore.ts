@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
+import { type UgcRecord, ugcItem } from "@/domain/ugcWishes"
 import { misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
@@ -40,6 +41,8 @@ type WishState = {
   /** Accounts with local wish records, including those without a snapshot. */
   wishUids: number[]
   records: WishRecord[]
+  /** Miliastra Wonderland's records, oldest first. */
+  ugc: UgcRecord[]
   readAt: number | null
   status: "idle" | "loading" | "ready" | "failed"
   error: string | null
@@ -74,6 +77,7 @@ export const useWishStore = create<WishState>((set, get) => ({
   uid: null,
   wishUids: [],
   records: [],
+  ugc: [],
   readAt: null,
   status: "idle",
   error: null,
@@ -88,13 +92,14 @@ export const useWishStore = create<WishState>((set, get) => ({
     if (!again && get().uid === uid && get().status !== "failed") return
     const request = ++wishRequest
     if (get().uid !== uid) {
-      set({ uid, records: [], readAt: null, status: "loading", error: null, notice: null })
+      set({ uid, records: [], ugc: [], readAt: null, status: "loading", error: null, notice: null })
     }
     try {
       const stored = await getWishes(uid)
       if (request !== wishRequest) return
       const records = stored.records.map(r => ({ ...r, rank: rankOf(r.itemId) }))
-      set({ records, readAt: stored.readAt, status: "ready", error: null })
+      const ugc = stored.ugc.map(r => ({ ...r, rank: r.rank || (ugcItem(r.itemId)?.rank ?? 0) }))
+      set({ records, ugc, readAt: stored.readAt, status: "ready", error: null })
     } catch (error) {
       if (request !== wishRequest) return
       set({ status: "failed", error: toBackendError(error).message })

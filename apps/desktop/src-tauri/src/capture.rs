@@ -38,6 +38,7 @@ mod replay;
 pub mod service;
 pub mod settings;
 mod settle;
+mod ugc_wishes;
 mod wishes;
 mod worker;
 

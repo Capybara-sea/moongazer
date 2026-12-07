@@ -34,6 +34,14 @@ export const wishes: Text["wishes"] = {
     standard: "Standard",
     novice: "Beginners'",
   },
+  ugcPools: { standard: "Standard Ode", event: "Event Ode" },
+  ugc: {
+    heading: "Miliastra Wonderland",
+    pityGuess: "Pity estimated",
+    pityTip: (top: number) =>
+      `Not published officially. Estimated from a guide and the records seen: a ${top === 5 ? "5-star" : "4-star"} within 70 wishes`,
+    rank: (rank: number) => (rank === 5 ? "5-star" : rank === 4 ? "4-star" : "3-star"),
+  },
   importButton: "Import",
   importFile: "Import UIGF file",
   exportButton: "Export",
@@ -88,6 +96,7 @@ export const wishes: Text["wishes"] = {
       added > 0 ? `Read: ${counted(added, "new record")} (${parts})` : "Read: no new records",
     readSaved: (added: number, parts: string) => `Saved ${counted(added, "new record")} (${parts})`,
     readPart: (pool: string, count: number) => `${pool} ${n(count)}`,
+    readingPage: (pool: string, page: number) => `${pool} · page ${n(page)}`,
     readErrors: {
       expired:
         "The wish history link has expired. Open the history in the game again, or enter the link again.",
@@ -100,10 +109,11 @@ export const wishes: Text["wishes"] = {
     imported: (added: number, known: number) =>
       `Imported: ${counted(added, "new record")}, ${n(known)} already kept`,
     importedOther: (uid: string, added: number) => `UID ${uid}: ${counted(added, "new record")}`,
+    importedUgc: (added: number, known: number) =>
+      `Miliastra Wonderland: ${counted(added, "new record")}, ${n(known)} already kept`,
     unknownItems: (count: number) =>
       `${counted(count, "record")} name an item the bundled data lacks; shown by the name in the file`,
-    otherBanners: (count: number) =>
-      `Skipped ${counted(count, "record")} of other banners (such as Miliastra Wonderland)`,
+    otherBanners: (count: number) => `Skipped ${counted(count, "record")} of other banners`,
     unreadable: (count: number) =>
       `Skipped ${counted(count, "record")} that could not be read (no banner, record ID or time, or not in the expected format)`,
     gap: "The imported records do not overlap the ones kept; some in between may be missing",

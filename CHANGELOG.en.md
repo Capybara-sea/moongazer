@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The installer no longer asks for a language and follows the system's instead; installs made silently no longer stop at that question when updating.
+- The notice for a failed update download is now red, matching the About page.
 
 ## [0.5.7] - 2026-12-05
 

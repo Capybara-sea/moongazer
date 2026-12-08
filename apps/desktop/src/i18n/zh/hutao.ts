@@ -15,7 +15,12 @@ const errors: Record<string, string> = {
 }
 
 const cloudErrors: Record<string, string> = {
-  invalidCredentials: "邮箱或密码不正确。",
+  canceled: "本次登录已结束，可重新发起授权。",
+  accessDenied: "已取消授权。你可以重新登录。",
+  insufficientScope: "未获得读取祈愿备份的权限，请重新登录并授权。",
+  rateLimited: "请求过于频繁，请稍后再试。",
+  protocolConflict: "此副本无法接收登录回调。请通过已注册的 Moongazer 副本发起登录，或重新安装。",
+  credentialStore: "无法访问系统凭据存储，请检查 Windows 登录状态后重试。",
   sessionExpired: "通行证登录已失效，请重新登录。",
   serviceUnavailable: "暂时无法连接胡桃备份恢复服务，请稍后重试。",
   invalidSelection: "部分所选备份已无法恢复，请重新登录以刷新列表。",
@@ -124,12 +129,12 @@ export const hutao = {
   cloud: {
     start: "从胡桃通行证恢复",
     title: "从胡桃通行证恢复祈愿数据",
-    email: "胡桃通行证邮箱",
-    password: "密码",
-    login: "登录并查看备份",
-    loggingIn: "正在登录并读取备份列表…",
+    browserHelp: "登录和授权将在系统浏览器中完成。如果账号已经授权，可以直接查看备份。",
+    login: "使用胡桃通行证继续",
+    loggingIn: "正在检查登录状态。如果浏览器已打开，请确认授权并返回 Moongazer。",
     choose: "选择要恢复的原神 UID",
     empty: "此胡桃通行证账号暂无可恢复的祈愿备份。",
+    reauthorize: "在浏览器中重新授权",
     switchAccount: "切换账号",
     restore: "恢复所选备份",
     restoring: "正在下载并恢复祈愿记录…",

@@ -61,3 +61,54 @@ LangString ^Name 2052 "望月"
     ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "--unauthorize ${BUNDLEID}" SW_HIDE
   ${EndIf}
 !macroend
+
+; Register the callback per user, not as an administrator. The fixed argument
+; and the independently quoted executable/URL keep protocol launches separate
+; from other CLI modes. Do not displace an unrelated handler.
+!define MOONGAZER_PROTOCOL_KEY "Software\Classes\moongazer"
+!define MOONGAZER_PROTOCOL_COMMAND '"$INSTDIR\${MAINBINARYNAME}.exe" --oauth-callback "%1"'
+
+!macro NSIS_HOOK_POSTINSTALL
+  ; RegOpenKeyEx distinguishes a missing class from an unreadable key. ReadRegStr
+  ; alone also reports missing/overlong commands as errors: neither is ownership.
+  System::Call 'advapi32::RegOpenKeyExW(p 0x80000000, w "moongazer", i 0, i 0x20019, *p .R9) i .R7'
+  ${If} $R7 = 0
+    System::Call 'advapi32::RegCloseKey(p R9)'
+    StrCpy $R7 0
+    ClearErrors
+    ReadRegStr $R8 HKCR "moongazer\shell\open\command" ""
+    ${IfNot} ${Errors}
+    ${AndIf} $R8 == '${MOONGAZER_PROTOCOL_COMMAND}'
+      StrCpy $R7 1
+    ${EndIf}
+  ${ElseIf} $R7 = 2
+    ; Recheck ownership if another per-user registration appeared after the lookup.
+    System::Call 'advapi32::RegCreateKeyExW(p 0x80000001, w "${MOONGAZER_PROTOCOL_KEY}", i 0, p 0, i 0, i 0x20006, p 0, *p .R9, *i .R8) i .R7'
+    ${If} $R7 = 0
+      System::Call 'advapi32::RegCloseKey(p R9)'
+      StrCpy $R7 $R8
+    ${Else}
+      StrCpy $R7 0
+    ${EndIf}
+  ${Else}
+    StrCpy $R7 0
+  ${EndIf}
+  ${If} $R7 = 1
+    WriteRegStr HKCU "${MOONGAZER_PROTOCOL_KEY}" "MoongazerManagedProtocol" "moongazer-v1"
+    WriteRegStr HKCU "${MOONGAZER_PROTOCOL_KEY}" "" "URL:Moongazer Protocol"
+    WriteRegStr HKCU "${MOONGAZER_PROTOCOL_KEY}\shell\open\command" "" '${MOONGAZER_PROTOCOL_COMMAND}'
+    WriteRegStr HKCU "${MOONGAZER_PROTOCOL_KEY}" "URL Protocol" ""
+  ${EndIf}
+  ClearErrors
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ${If} $UpdateMode <> 1
+    ClearErrors
+    ReadRegStr $R8 HKCU "${MOONGAZER_PROTOCOL_KEY}\shell\open\command" ""
+    ${IfNot} ${Errors}
+    ${AndIf} $R8 == '${MOONGAZER_PROTOCOL_COMMAND}'
+      DeleteRegKey HKCU "${MOONGAZER_PROTOCOL_KEY}"
+    ${EndIf}
+  ${EndIf}
+!macroend

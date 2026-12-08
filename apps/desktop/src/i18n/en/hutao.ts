@@ -120,19 +120,28 @@ export const hutao: Text["hutao"] = {
   cloud: {
     start: "Restore from Hutao Passport",
     title: "Restore wish history from Hutao Passport",
-    email: "Hutao Passport email",
-    password: "Password",
-    login: "Sign in and view backups",
-    loggingIn: "Signing in and checking for backups…",
+    browserHelp:
+      "Sign in and grant access in your system browser. If your account is already authorized, you can view your backups directly.",
+    login: "Continue with Hutao Passport",
+    loggingIn: "Checking your account. If a browser opens, approve access and return to Moongazer.",
     choose: "Select the Genshin Impact UIDs to restore",
     empty: "This Hutao Passport account has no wish backups to restore.",
+    reauthorize: "Authorize again in browser",
     switchAccount: "Switch account",
     restore: "Restore selected backups",
     restoring: "Downloading and restoring wish history…",
     result: "Wish restore results",
     resultLine: (added, known) => `${added} added · ${known} already present`,
     errors: {
-      invalidCredentials: "The email address or password is incorrect.",
+      canceled: "The sign-in request ended. Start again when you are ready.",
+      accessDenied: "Authorization was canceled. You can try again.",
+      insufficientScope:
+        "Access to read wish backups was not granted. Sign in again to grant access.",
+      rateLimited: "Too many requests. Wait before trying again.",
+      protocolConflict:
+        "This copy cannot receive sign-in callbacks. Start sign-in from the registered Moongazer copy, or reinstall it.",
+      credentialStore:
+        "Could not access the system credential store. Check your Windows sign-in and try again.",
       sessionExpired: "The Hutao Passport session expired. Sign in again.",
       serviceUnavailable: "The Hutao backup service is unavailable. Try again later.",
       invalidSelection: "Some selected backups are unavailable. Sign in again to refresh the list.",

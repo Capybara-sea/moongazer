@@ -3,7 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core"
 import { expect, it, vi } from "vitest"
-import { beginHutaoRestore } from "./hutao"
+import { beginHutaoRestore, loginHutaoRestore } from "./hutao"
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }))
 
@@ -24,4 +24,24 @@ it("reserves restore attempts in submission order even when a prior request fail
   await failed
   await second
   expect(mockInvoke).toHaveBeenNthCalledWith(2, "begin_hutao_restore", { attempt: "second" })
+})
+
+it.each([false, true])(
+  "passes only the attempt and account-switch flag (%s) through IPC",
+  async forceLogin => {
+    const backups = [{ uid: 100000003, itemCount: 53 }]
+    const mockInvoke = vi.mocked(invoke).mockResolvedValueOnce(backups)
+    await expect(loginHutaoRestore("attempt-a", forceLogin)).resolves.toEqual(backups)
+    expect(mockInvoke).toHaveBeenLastCalledWith("login_hutao_restore", {
+      attempt: "attempt-a",
+      forceLogin,
+    })
+  },
+)
+
+it("propagates OAuth denial and rejects a malformed backup list", async () => {
+  vi.mocked(invoke).mockRejectedValueOnce({ kind: "accessDenied" })
+  await expect(loginHutaoRestore("denied", true)).rejects.toMatchObject({ kind: "accessDenied" })
+  vi.mocked(invoke).mockResolvedValueOnce({ items: [] })
+  await expect(loginHutaoRestore("bad-response", false)).rejects.toMatchObject({ kind: "protocol" })
 })

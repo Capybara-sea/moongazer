@@ -95,7 +95,7 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging, onOpen
 
 /**
  * What a task is, on hover over its name: a standing task's own line, an
- * event's group's, and what its notice says of its time and rank.
+ * event's group's, or for one with a notice what that says of its time and rank.
  */
 function rowTip(row: TaskRow) {
   if (row.kind === "standing") return t.standingTips[row.task]
@@ -104,7 +104,6 @@ function rowTip(row: TaskRow) {
   if (!notice) return t.groupTips[row.group]
   const rank = arGate(notice)
   return [
-    t.groupTips[row.group],
     n.period(formatDateTime(notice.start), formatDateTime(notice.end)),
     rank === undefined ? undefined : n.arTip(rank),
     n.open,

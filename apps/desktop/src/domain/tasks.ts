@@ -18,7 +18,7 @@ import {
 } from "@/domain/activities"
 import { gameDay, gameDayStart } from "@/domain/gameTime"
 import { num, record, str } from "@/domain/json"
-import { noticeFor, type ShownNotice, shownNotices } from "@/domain/notices"
+import { LONGEST, noticeFor, type ShownNotice, shownNotices } from "@/domain/notices"
 import {
   type Auto,
   type Period,
@@ -155,7 +155,8 @@ export function taskRows(
     return { ...row, judged, done: check?.done ?? false }
   }
   const events = (account.events ?? [])
-    .filter(event => event.start <= now && now < event.end)
+    // Those open far longer than a version are standing offers, as on the home page's timeline.
+    .filter(event => event.start <= now && now < event.end && event.end - event.start <= LONGEST)
     .map(({ id, start, end, counters }) => {
       const { name, group, tag } = activity(id)
       const progress = counters?.length

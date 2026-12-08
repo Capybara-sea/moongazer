@@ -162,6 +162,13 @@ describe("events and the game's notices", () => {
     image: null,
     sections: [],
   })
+  it("leaves out events open far longer than a version", () => {
+    const source = account({
+      events: [{ id: 5148, start: cst(11, 1, 4), end: cst(11, 1, 4) + 200 * 86_400_000 }],
+    })
+    expect(taskRows(source, EMPTY_TASKS, NOW).filter(r => r.kind === "event")).toEqual([])
+  })
+
   it("gives an event its notice, and lists events only a notice has, ticked by hand till they end", () => {
     const forge = activity(5148).name ?? ""
     const source = account({ events: [{ id: 5148, start: cst(11, 1, 4), end: cst(12, 1, 4) }] })

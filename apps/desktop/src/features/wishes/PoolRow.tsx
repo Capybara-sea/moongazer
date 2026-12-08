@@ -1,217 +1,263 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useState } from "react"
+import { ChevronDown } from "lucide-react"
+import { useId, useMemo, useState } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { RollingNumber } from "@/components/RollingNumber"
-import { Tag, type TagStyle, tagClass } from "@/components/Tag"
+import { Segmented } from "@/components/Segmented"
+import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { HARD_PITY, luckOf, type PoolSummary, type Pull } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDate, formatDateTime, formatNumber, formatTimeWithSeconds } from "@/lib/format"
+import { ArchiveViewPicker } from "./ArchiveViewPicker"
+import {
+  ARCHIVE_LAYOUTS,
+  type ArchiveLayout,
+  ongoingInterval,
+  presentPool,
+  presentRadiance,
+  readLayout,
+  saveLayout,
+} from "./archivePresentation"
 import { itemView, LUCK_TONES, TAG_TONES } from "./items"
+import { RadianceBadge } from "./RadianceBadge"
+import { WishBars, wishBarItem } from "./WishBars"
+import { WishSequence } from "./WishSequence"
 
 const t = text.wishes
-
-type Chip = { label: string; tip: string; tone: TagStyle }
-
-const ACCENT: TagStyle = { tone: "accent" }
-const PLAIN: TagStyle = { outline: true }
-const GOLD: TagStyle = { tone: "gold" }
+const a = t.archive
 
 type Props = {
   pool: PoolSummary
-  /** The Epitomized Path's points as the snapshot has them, and when it was read. */
+  pulls: readonly Pull[]
   fate: { points: number; at?: number }
   onOpen: () => void
 }
 
-/**
- * One pool on one line of even height: its name, pity and state on the left;
- * on the right the five-stars or four-stars, newest first, each with the
- * wish it came on, the pity first.
- */
-export function PoolRow({ pool, fate, onOpen }: Props) {
-  const [rank, setRank] = useState<4 | 5>(5)
+/** The web archive's card layout, driven by the same local summary as the wish forecast. */
+export function PoolRow({ pool, pulls, fate, onOpen }: Props) {
+  const [layout, setLayout] = useState<ArchiveLayout>(() => readLayout(pool.key))
+  const [measure, setMeasure] = useState<"statistics" | "proportion">("statistics")
+  const [expanded, setExpanded] = useState(true)
+  const [rank, setRank] = useState<"5" | "4">("5")
+  const group = useId()
+  const summary = useMemo(() => presentPool(pulls), [pulls])
+  const radiance = useMemo(
+    () => (pool.key === "character" ? presentRadiance(pool) : undefined),
+    [pool],
+  )
   const name = t.pools[pool.key]
   const of = HARD_PITY[pool.key]
   const novice = pool.key === "novice"
-  const fives = pool.fives.length
-  const fours = pool.fours.length
-  const range =
-    pool.first !== undefined && pool.last !== undefined
-      ? t.row.range(formatDate(pool.first), formatDate(pool.last))
-      : t.row.empty
+  const itemRank = rank === "5" ? 5 : 4
+  const items = itemRank === 5 ? pool.fives : pool.fours
+  const ranks = [
+    [5, pool.fives.length],
+    [4, pool.fours.length],
+    [3, summary.threes],
+    ...(summary.unknown ? [[0, summary.unknown]] : []),
+  ]
+  const selectLayout = (value: ArchiveLayout) => {
+    setLayout(value)
+    saveLayout(pool.key, value)
+  }
   return (
-    <section
-      aria-label={name}
-      className="glass grid h-[152px] grid-cols-[256px_minmax(0,1fr)] overflow-hidden rounded-[14px] border border-border bg-surface max-[720px]:h-auto max-[720px]:grid-cols-1"
-    >
-      <div className="flex flex-col gap-1.5 border-(--separator) border-r px-4 py-3">
-        <div className="flex items-baseline gap-2">
-          <b className="font-semibold text-[15px]">{name}</b>
-          <span className="ml-auto font-semibold text-[18px] tabular">
-            {formatNumber(pool.total)}
-            <span className="font-normal text-[12px] text-muted"> {t.row.pulls}</span>
-          </span>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-[12px] text-muted">{novice ? t.row.made : t.row.pity}</span>
-          <span className="font-semibold text-[28px] leading-[1.05] tabular">
-            <RollingNumber value={pool.pity} />
-          </span>
-          <span className="text-[12px] text-muted tabular">/ {of}</span>
-        </div>
-        <span aria-hidden className="block h-1 rounded-full bg-(--separator)">
-          <span
-            className="block h-1 rounded-full bg-(--gold-fg)"
-            style={{ width: `${Math.min(100, (pool.pity / of) * 100)}%` }}
-          />
-        </span>
-        <div className="flex min-h-[18px] flex-wrap gap-1">
-          {chips(pool, fate).map(chip => (
-            <Tip key={chip.label} content={chip.tip} className={tagClass(chip.tone)}>
-              {chip.label}
-            </Tip>
-          ))}
-        </div>
-        <div className="mt-auto flex items-center gap-2">
-          <span className="min-w-0 truncate text-[11px] text-muted tabular">{range}</span>
+    <section className="glass wish-archive-card" aria-label={name}>
+      <header className="wish-archive-header">
+        <h2>{name}</h2>
+        <ArchiveViewPicker layouts={ARCHIVE_LAYOUTS} selected={layout} onSelect={selectLayout}>
           <button
             type="button"
-            onClick={onOpen}
-            className="ml-auto h-6 flex-none cursor-pointer rounded-[7px] border border-border px-2 text-[12px] hover:bg-default/60"
+            aria-label={expanded ? a.collapse : a.expand}
+            aria-controls={group}
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
           >
+            <ChevronDown aria-hidden size={16} className={expanded ? "rotate-180" : ""} />
+          </button>
+        </ArchiveViewPicker>
+      </header>
+      <div className="wish-archive-summary">
+        <div className="wish-total">
+          <div className="wish-total-count">
+            <strong>
+              <RollingNumber value={pool.total} />
+            </strong>
+            <span>{t.row.pulls}</span>
+          </div>
+          {radiance && <RadianceBadge value={radiance} />}
+          {pool.key === "weapon" && (
+            <div className="wish-pool-tags">
+              <Tip content={pool.guaranteed ? t.row.guaranteedWeaponTip : t.row.smallWeaponTip}>
+                <Tag small tone="accent">
+                  {pool.guaranteed ? t.row.guaranteed : t.row.small}
+                </Tag>
+              </Tip>
+              <Tip
+                content={
+                  fate.at === undefined ? t.row.fateGuess : t.row.fateRead(formatDateTime(fate.at))
+                }
+              >
+                <Tag small outline>
+                  {t.row.fate(fate.points)}
+                </Tag>
+              </Tip>
+            </div>
+          )}
+          {novice && pool.total >= of && (
+            <Tag small outline>
+              {t.row.noviceDone}
+            </Tag>
+          )}
+          {pool.key === "chronicled" && pool.total > 0 && !pool.fives.length && (
+            <Tag small outline>
+              {t.row.noFive}
+            </Tag>
+          )}
+        </div>
+        <PityBar
+          label={novice ? t.row.made : a.pity5}
+          count={pool.pity}
+          max={of}
+          gold
+          empty={!pool.total}
+        />
+        <PityBar label={a.pity4} count={pool.pity4} max={10} empty={!pool.total} />
+        <div className="wish-card-footer">
+          <span>
+            {pool.first !== undefined && pool.last !== undefined
+              ? t.row.range(formatDate(pool.first), formatDate(pool.last))
+              : t.row.empty}
+          </span>
+          <button type="button" onClick={onOpen}>
             {t.row.all}
           </button>
         </div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 px-3 py-3">
-        <div
-          role="tablist"
-          aria-label={t.row.rarityLabel(name)}
-          aria-orientation="vertical"
-          className="flex w-[164px] flex-none flex-col gap-1 tabular"
-        >
-          {(
-            [
-              [5, fives, "bg-(--gold-fg)", "text-(--gold-fg)", t.row.five],
-              [4, fours, "bg-(--purple-fg)", "text-(--purple-fg)", t.row.four],
-            ] as const
-          ).map(([r, count, dot, tone, label]) => (
-            <button
-              key={r}
-              type="button"
-              role="tab"
-              aria-selected={rank === r}
-              onClick={() => setRank(r)}
-              className={cn(
-                "flex h-8 cursor-pointer items-center gap-2 rounded-[8px] px-2.5 text-left text-[12px] transition-colors",
-                rank === r
-                  ? "bg-surface-secondary shadow-[inset_0_0_0_1px_var(--border)]"
-                  : "hover:bg-default/60",
-              )}
-            >
-              <span aria-hidden className={cn("size-1.5 rounded-full", dot)} />
-              <span className={tone}>{label}</span>
-              <b className="ml-auto font-semibold text-[14px]">{count}</b>
-              <span className="w-[54px] text-right text-[11px] text-muted">
-                {pool.total > 0 ? t.row.rate(count / pool.total) : ""}
-              </span>
-            </button>
-          ))}
-          <div className="flex h-7 items-center gap-2 px-2.5 text-[12px]">
-            <span aria-hidden className="size-1.5 rounded-full bg-muted" />
-            <span className="text-muted">{t.row.average}</span>
-            <b className="ml-auto font-semibold text-[14px]">
-              {pool.average === undefined ? text.number.missing : pool.average.toFixed(1)}
-            </b>
-            <span className="w-[54px] text-right text-[11px] text-muted">
-              {pool.averageUp === undefined ? "" : t.row.averageUp(pool.averageUp.toFixed(1))}
-            </span>
-          </div>
-        </div>
-        <span aria-hidden className="w-px flex-none self-stretch bg-(--separator)" />
-        <Strip pool={pool} rank={rank} label={t.row.strip(name)} />
+      <div id={group} hidden={!expanded}>
+        {expanded && (
+          <>
+            <div className="wish-card-measure">
+              <Segmented
+                label={a.measure}
+                value={measure}
+                onPick={setMeasure}
+                options={
+                  [
+                    { value: "statistics", label: a.statistics },
+                    { value: "proportion", label: a.proportion },
+                  ] as const
+                }
+              />
+            </div>
+            {measure === "statistics" ? (
+              <dl className="wish-card-metrics">
+                <Metric label={a.fiveAverage} value={pool.average?.toFixed(2)} />
+                {(pool.key === "character" || pool.key === "weapon") && (
+                  <Metric label={a.upAverage} value={pool.averageUp?.toFixed(2)} />
+                )}
+                <div className="wish-extremes">
+                  <div>
+                    <dt>{a.best}</dt>
+                    <dd>{summary.min ?? text.number.missing}</dd>
+                  </div>
+                  <div>
+                    <dt>{a.worst}</dt>
+                    <dd>{summary.max ?? text.number.missing}</dd>
+                  </div>
+                </div>
+              </dl>
+            ) : (
+              <dl className="wish-card-metrics">
+                {ranks.map(([r = 0, count = 0]) => (
+                  <Metric
+                    key={r}
+                    label={r ? t.full.star(r) : a.unknown}
+                    value={formatNumber(count)}
+                    sub={pool.total ? t.row.rate(count / pool.total) : text.number.missing}
+                  />
+                ))}
+              </dl>
+            )}
+            {layout === "sequence" ? (
+              <WishSequence data={summary} pulls={pulls} />
+            ) : (
+              <div className="wish-grid-wrap">
+                <Segmented
+                  label={t.row.rarityLabel(name)}
+                  value={rank}
+                  onPick={setRank}
+                  options={[
+                    { value: "5", label: t.row.five },
+                    { value: "4", label: t.row.four },
+                  ]}
+                />
+                {layout === "bars" ? (
+                  <WishBars
+                    key={rank}
+                    rank={itemRank}
+                    rows={items}
+                    current={ongoingInterval(pulls, itemRank)}
+                    total={pool.total}
+                    nominal={itemRank === 5 ? of : 10}
+                    itemOf={wishBarItem}
+                  />
+                ) : items.length ? (
+                  <ul className="wish-pull-grid" aria-label={t.row.strip(name)}>
+                    {items.map(pull => (
+                      <PullItem
+                        key={pull.id}
+                        pull={pull}
+                        of={itemRank === 5 ? of : 10}
+                        rank={itemRank}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="wish-archive-empty">{itemRank === 5 ? t.row.none5 : t.row.none4}</p>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
     </section>
   )
 }
 
-function chips(pool: PoolSummary, fate: Props["fate"]): Chip[] {
-  const list: Chip[] = []
-  if (pool.key === "character" || pool.key === "weapon") {
-    const weapon = pool.key === "weapon"
-    list.push(
-      pool.guaranteed
-        ? {
-            label: t.row.guaranteed,
-            tip: weapon ? t.row.guaranteedWeaponTip : t.row.guaranteedTip,
-            tone: ACCENT,
-          }
-        : { label: t.row.small, tip: weapon ? t.row.smallWeaponTip : t.row.smallTip, tone: PLAIN },
-    )
-    if (weapon) {
-      list.push({
-        label: t.row.fate(fate.points),
-        tip: fate.at === undefined ? t.row.fateGuess : t.row.fateRead(formatDateTime(fate.at)),
-        tone: PLAIN,
-      })
-    } else {
-      list.push({
-        label: t.row.radiance(pool.radiance),
-        tip: t.row.radianceTip(pool.radiance),
-        tone: GOLD,
-      })
-    }
-  }
-  if (pool.key === "chronicled" && pool.total > 0 && pool.fives.length === 0) {
-    list.push({ label: t.row.noFive, tip: t.row.noFive, tone: PLAIN })
-  }
-  if (pool.key === "novice" && pool.pity >= HARD_PITY.novice) {
-    list.push({ label: t.row.noviceDone, tip: t.row.noviceDone, tone: PLAIN })
-  }
-  return list
+function Metric({ label, value, sub }: { label: string; value?: string; sub?: string }) {
+  return (
+    <div className="wish-metric">
+      <dt>{label}</dt>
+      <dd>{value ?? text.number.missing}</dd>
+      {sub && <dd className="text-xs text-muted">{sub}</dd>}
+    </div>
+  )
 }
 
-function Strip({ pool, rank, label }: { pool: PoolSummary; rank: 4 | 5; label: string }) {
-  const list = rank === 5 ? pool.fives : pool.fours
-  const of = HARD_PITY[pool.key]
-  const current = rank === 5 && pool.key !== "novice"
+function PityBar({
+  label,
+  count,
+  max,
+  gold = false,
+  empty,
+}: {
+  label: string
+  count: number
+  max: number
+  gold?: boolean
+  empty: boolean
+}) {
   return (
-    <ol
-      aria-label={label}
-      className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto overflow-y-hidden pb-0.5 [scrollbar-width:thin]"
-    >
-      {current && (
-        <Tip
-          as="li"
-          content={t.row.currentTip(pool.pity)}
-          className="flex w-[50px] flex-none flex-col items-center gap-1"
-        >
-          <span
-            aria-hidden
-            className="flex size-[46px] items-center justify-center rounded-[12px] border-[1.5px] border-border border-dashed text-muted"
-          >
-            ?
-          </span>
-          <span className="min-w-8 rounded-[6px] px-1.5 text-center font-semibold text-(--gold-fg) text-[13px] leading-5 shadow-[inset_0_0_0_1px_var(--gold-fg)] tabular">
-            {pool.pity}
-          </span>
-          <span className="h-[15px] text-[10px] text-muted leading-[15px]">{t.row.current}</span>
-        </Tip>
-      )}
-      {list.map(pull => (
-        <PullItem key={pull.id} pull={pull} of={rank === 5 ? of : 10} rank={rank} />
-      ))}
-      {list.length === 0 && (
-        <li className="self-center px-3 text-[12px] text-muted">
-          {rank === 5 ? t.row.none5 : t.row.none4}
-        </li>
-      )}
-    </ol>
+    <div className="wish-pity-line" data-gold={gold || undefined}>
+      <i aria-hidden style={{ width: `${empty ? 0 : Math.min(1, count / max) * 100}%` }} />
+      <span>{label}</span>
+      <b>{empty ? text.number.missing : count}</b>
+    </div>
   )
 }
 
@@ -233,14 +279,18 @@ function PullItem({ pull, of, rank }: { pull: Pull; of: number; rank: 4 | 5 }) {
   return (
     <Tip
       as="li"
+      tabIndex={0}
       content={<PullTip name={name} time={pull.time} />}
-      className="flex w-[50px] flex-none flex-col items-center gap-1"
+      className="wish-grid-item"
     >
       <GameIcon
         icon={icon}
         label={name}
-        className={cn("size-[46px] rounded-[12px] text-[13px]", iconTone(rank))}
+        className={cn("aspect-square w-full rounded-[8px] text-[13px]", iconTone(rank))}
       />
+      <span className="wish-grid-name" title={name}>
+        {name}
+      </span>
       <span
         className={cn(
           "min-w-8 rounded-[6px] px-1.5 text-center font-semibold text-[13px] leading-5 tabular",

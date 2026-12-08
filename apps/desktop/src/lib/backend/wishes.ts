@@ -159,6 +159,19 @@ export async function getWishUids(): Promise<number[]> {
   throw protocolError("wish account list")
 }
 
+export type ArchiveDeleteResult = "deleted" | "changed" | "reading"
+
+/** A compare-and-delete of the exact local records the user reviewed, never cloud data. */
+export async function deleteWishArchive(
+  uid: number,
+  ordinary: string[],
+  ugc: string[],
+): Promise<ArchiveDeleteResult> {
+  const result = await call("delete_wish_archive", { uid, ordinary, ugc })
+  if (result === "deleted" || result === "changed" || result === "reading") return result
+  throw protocolError("deleted wish archive")
+}
+
 /** Moves the account's records `ids` from the character event's first banner (301) to its second (400). */
 export async function refileWishes(uid: number, ids: string[]) {
   const moved = await call("refile_wishes", { uid, ids })

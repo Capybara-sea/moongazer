@@ -37,6 +37,7 @@ use super::settings::{self, Method};
 use super::wishes::{Reader, Refresh};
 use super::worker::{self, Clocks, Input, Output};
 use crate::snapshots;
+use crate::wishes::{ArchiveSelection, DeleteArchiveResult};
 
 /// The status, sent to the page whenever it changes.
 pub const STATUS_EVENT: &str = "capture-status";
@@ -205,6 +206,11 @@ enum Event {
     WishLink(String, Sender<bool>),
     /// The link of the key held, to copy.
     WishCopyLink(Sender<Option<String>>),
+    /// Serialized with scheduled reads, including links whose UID isn't known yet.
+    DeleteWishArchive(
+        ArchiveSelection,
+        tokio::sync::oneshot::Sender<Result<DeleteArchiveResult, snapshots::SnapshotError>>,
+    ),
     /// Another way of capturing was picked in the settings.
     Method(Method),
     /// Npcap was just installed: a failed capture retries now.
@@ -337,6 +343,19 @@ impl AutoSync {
     pub fn read_wish_link(&self, url: String) -> bool {
         self.ask(|reply| Event::WishLink(url, reply))
             .unwrap_or(false)
+    }
+
+    pub async fn delete_wish_archive(
+        &self,
+        selection: ArchiveSelection,
+    ) -> Result<DeleteArchiveResult, snapshots::SnapshotError> {
+        let (reply, answer) = tokio::sync::oneshot::channel();
+        let stopped = || snapshots::SnapshotError::Storage("wish reader unavailable".into());
+        self.events
+            .send(Event::DeleteWishArchive(selection, reply))
+            .map_err(|_| stopped())?;
+        // A timeout after dispatch would incorrectly report failure for a committed delete.
+        answer.await.map_err(|_| stopped())?
     }
 
     pub fn wish_link(&self) -> Option<String> {
@@ -549,6 +568,23 @@ impl Supervisor {
             }
             Event::WishLink(url, reply) => {
                 let _ = reply.send(self.wishes.read_link(&url));
+            }
+            Event::DeleteWishArchive(selection, reply) => {
+                if !reply.is_closed() {
+                    let result = if self.wishes.has_pending_read() {
+                        Ok(DeleteArchiveResult::Reading)
+                    } else {
+                        self.app
+                            .state::<snapshots::Storage>()
+                            .delete_wish_archive(selection.uid, &selection.ordinary, &selection.ugc)
+                            .map(|deleted| match deleted {
+                                Some(true) => DeleteArchiveResult::Deleted,
+                                Some(false) => DeleteArchiveResult::Changed,
+                                None => DeleteArchiveResult::Reading,
+                            })
+                    };
+                    let _ = reply.send(result);
+                }
             }
             Event::WishCopyLink(reply) => {
                 let _ = reply.send(self.wishes.link());

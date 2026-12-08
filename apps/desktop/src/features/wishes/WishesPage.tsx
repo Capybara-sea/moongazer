@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
 import { Segmented } from "@/components/Segmented"
 import { TabFrame } from "@/components/TabFrame"
-import { summarizeAll } from "@/domain/wishes"
+import { POOLS, pullsByPool, summarize } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDate, formatDateTime } from "@/lib/format"
@@ -44,6 +44,7 @@ export function WishesPage() {
   const current = useCurrentAccount()
   const { uid, name, snapshot, account } = useWishAccount()
   const records = useWishStore(s => s.records)
+  const ugcCount = useWishStore(s => s.ugc.length)
   const status = useWishStore(s => s.status)
   const storeUid = useWishStore(s => s.uid)
   const error = useWishStore(s => s.error)
@@ -54,7 +55,8 @@ export function WishesPage() {
     if (uid !== null) void useWishStore.getState().load(uid)
   }, [uid])
   const ready = status === "ready" && storeUid === uid && uid !== null
-  const pools = useMemo(() => summarizeAll(ready ? records : []), [ready, records])
+  const pulls = useMemo(() => pullsByPool(ready ? records : []), [ready, records])
+  const pools = useMemo(() => POOLS.map(key => summarize(key, pulls[key])), [pulls])
   const first = records[0]
   const last = records.at(-1)
   const subtitle =
@@ -69,32 +71,34 @@ export function WishesPage() {
           ? t.calc.sub(formatDateTime(snapshot.takenAt))
           : t.calc.noBag
         : t[view].subtitle
-  const hasRecords = ready && records.length > 0
+  const hasRecords = ready && (records.length > 0 || ugcCount > 0)
   const hasUnknownRanks = ready && records.some(record => record.rank === 0)
 
   return (
     // The history's table takes the height left in the window and scrolls on its own.
     <div
       className={cn(
-        "mx-auto flex max-w-[1240px] flex-col gap-4 p-6",
+        "mx-auto flex max-w-[1240px] flex-col gap-4 p-6 max-[720px]:p-3",
         view === "history" && "h-full",
       )}
     >
       {/* The same header in every view, with the title giving way, so the views never move;
           a view's own buttons are in the view. */}
-      <header className="flex items-center gap-5">
-        <div className="flex min-w-0 flex-1 flex-col">
+      <header className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex min-w-[120px] flex-1 flex-col">
           <h1 className="truncate font-semibold text-[20px] leading-[1.3]">{t.views[view]}</h1>
           {subtitle && <span className="truncate text-[12px] text-muted tabular">{line}</span>}
         </div>
-        <Segmented
-          mode="tab"
-          idBase={ID_BASE}
-          label={t.viewLabel}
-          value={view}
-          options={VIEWS.map(v => ({ value: v, label: t.views[v] }))}
-          onPick={v => navigate("wishes", v === "records" ? undefined : v)}
-        />
+        <div className="max-w-full overflow-x-auto [scrollbar-width:thin]">
+          <Segmented
+            mode="tab"
+            idBase={ID_BASE}
+            label={t.viewLabel}
+            value={view}
+            options={VIEWS.map(v => ({ value: v, label: t.views[v] }))}
+            onPick={v => navigate("wishes", v === "records" ? undefined : v)}
+          />
+        </div>
       </header>
       {uid === null && <Notice title={current.snapshot ? t.noUid : t.noAccount} />}
       {status === "failed" && storeUid === uid && (
@@ -125,6 +129,7 @@ export function WishesPage() {
                 uid={uid}
                 name={name ?? String(uid)}
                 records={records}
+                pulls={pulls}
                 pools={pools}
                 snapshot={snapshot}
                 account={account}

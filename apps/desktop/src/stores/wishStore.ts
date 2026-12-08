@@ -8,6 +8,8 @@ import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { getSyncSettings, setWishAutoRead } from "@/lib/backend/sync"
 import {
+  type ArchiveDeleteResult,
+  deleteWishArchive,
   getWishes,
   getWishUids,
   refileWishes,
@@ -54,6 +56,9 @@ type WishState = {
   autoReadError: string | null
   hideEmpty: boolean
   hideNovice: boolean
+  /** Non-null between a confirmed delete and its definitive backend result. */
+  deletingUid: number | null
+  deleteArchive: (target: WishArchiveTarget) => Promise<ArchiveDeleteResult>
   /** The pool display popover is open. */
   displayOpen: boolean
   load: (uid: number, again?: boolean) => Promise<void>
@@ -68,6 +73,30 @@ type WishState = {
   setDisplayOpen: (open: boolean) => void
   onProgress: (progress: WishProgress) => void
   onRead: (end: WishReadEnd) => void
+}
+
+export type WishArchiveTarget = Pick<WishState, "records" | "ugc"> & { uid: number }
+
+/** Capture the exact two arrays from one successful load; never infer the UID later. */
+export function wishArchiveTarget(state: WishState, uid: number): WishArchiveTarget | null {
+  if (
+    uid !== state.uid ||
+    state.status !== "ready" ||
+    state.progress !== null ||
+    state.deletingUid !== null ||
+    state.records.length + state.ugc.length === 0
+  )
+    return null
+  return { uid, records: state.records, ugc: state.ugc }
+}
+
+export function sameWishArchive(state: WishState, target: WishArchiveTarget) {
+  return (
+    state.status === "ready" &&
+    state.uid === target.uid &&
+    state.records === target.records &&
+    state.ugc === target.ugc
+  )
 }
 
 let wishRequest = 0
@@ -88,6 +117,48 @@ export const useWishStore = create<WishState>((set, get) => ({
   hideEmpty: readStored(HIDE_EMPTY_KEY) !== "false",
   hideNovice: readStored(HIDE_NOVICE_KEY) !== "false",
   displayOpen: false,
+  deletingUid: null,
+  async deleteArchive(target) {
+    if (get().deletingUid !== null || get().progress !== null) return "reading"
+    if (!sameWishArchive(get(), target) || target.records.length + target.ugc.length === 0) {
+      return "changed"
+    }
+    set({ deletingUid: target.uid })
+    try {
+      const outcome = await deleteWishArchive(
+        target.uid,
+        target.records.map(r => r.id),
+        target.ugc.map(r => r.id),
+      )
+      if (outcome === "deleted") {
+        // Older reads of the selection/list may still resolve after the transaction.
+        ++uidRequest
+        const wishUids = get().wishUids.filter(uid => uid !== target.uid)
+        if (get().uid === target.uid) {
+          ++wishRequest
+          set({
+            wishUids,
+            records: [],
+            ugc: [],
+            readAt: null,
+            status: "ready",
+            error: null,
+            notice: null,
+            displayOpen: false,
+          })
+        } else {
+          set({ wishUids })
+        }
+        void get().refreshUids()
+      } else if (outcome === "changed") {
+        if (get().uid === target.uid) void get().load(target.uid, true)
+        void get().refreshUids()
+      }
+      return outcome
+    } finally {
+      set({ deletingUid: null })
+    }
+  },
   async load(uid, again = false) {
     if (!again && get().uid === uid && get().status !== "failed") return
     const request = ++wishRequest

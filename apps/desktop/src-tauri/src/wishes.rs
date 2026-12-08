@@ -10,6 +10,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 use serde_json::{Value, json};
+pub use storage::wish_read_at_key as read_at_key;
 use storage::{UgcWish, Wish};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -81,9 +82,47 @@ pub struct Imported {
 /// UIGF's page, fixed here like the homepage.
 const UIGF_PAGE: &str = "https://uigf.org";
 
-/// When the wish history was last read from the game, by UID.
-pub fn read_at_key(uid: u64) -> String {
-    format!("wishes.readAt:{uid}")
+/// What the player saw before confirming. JS sends game IDs as decimal strings;
+/// a malformed list is rejected in full, never silently shortened.
+pub struct ArchiveSelection {
+    pub uid: u64,
+    pub ordinary: Vec<u64>,
+    pub ugc: Vec<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DeleteArchiveResult {
+    Deleted,
+    Changed,
+    Reading,
+}
+
+fn archive_ids(ids: Vec<String>) -> Result<Vec<u64>, SnapshotError> {
+    ids.into_iter()
+        .map(|id| {
+            id.parse()
+                .map_err(|_| SnapshotError::Invalid("wish record ID".into()))
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn delete_wish_archive(
+    sync: State<'_, AutoSync>,
+    uid: u64,
+    ordinary: Vec<String>,
+    ugc: Vec<String>,
+) -> Result<DeleteArchiveResult, SnapshotError> {
+    if uid == 0 || (ordinary.is_empty() && ugc.is_empty()) {
+        return Ok(DeleteArchiveResult::Changed);
+    }
+    let selection = ArchiveSelection {
+        uid,
+        ordinary: archive_ids(ordinary)?,
+        ugc: archive_ids(ugc)?,
+    };
+    sync.delete_wish_archive(selection).await
 }
 
 /// The account's wishes, oldest first. Those stored without an item id get
@@ -229,6 +268,7 @@ pub async fn import_wish_file(
     text: String,
     uids: Vec<u64>,
 ) -> Result<Vec<Imported>, WishFileError> {
+    let _import = storage.begin_wish_import().await;
     let mut results = Vec::new();
     for mut account in parse(&text)? {
         if !uids.contains(&account.uid) {

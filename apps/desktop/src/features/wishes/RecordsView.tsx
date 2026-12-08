@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import "./wishArchive.css"
 import { Check, CircleHelp, LoaderCircle, X } from "lucide-react"
 import { useMemo, useState } from "react"
+import { Segmented } from "@/components/Segmented"
 import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { summarizeUgc } from "@/domain/ugcWishes"
-import type { PoolKey, PoolSummary, Tag, WishRecord } from "@/domain/wishes"
+import type { PoolKey, PoolSummary, Pull, Tag, WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { type Snapshot, toBackendError } from "@/lib/backend"
 import { revealFile } from "@/lib/backend/wishes"
@@ -15,6 +17,8 @@ import { cn } from "@/lib/cn"
 import { formatDateTime, maskUid } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useWishStore, type WishNotice } from "@/stores/wishStore"
+import { ArchiveInventory } from "./ArchiveInventory"
+import type { ArchiveKind } from "./archivePresentation"
 import { FullRecords } from "./FullRecords"
 import { fateOf, LUCK_TONES, poolHidden, TAG_TONES } from "./items"
 import { PoolDisplay } from "./PoolDisplay"
@@ -29,6 +33,7 @@ const TAGS: Tag[] = ["won", "guaranteed", "lost", "radiance"]
 type Props = {
   uid: number
   name: string
+  pulls: Record<PoolKey, Pull[]>
   records: readonly WishRecord[]
   pools: readonly PoolSummary[]
   snapshot: Snapshot | undefined
@@ -36,16 +41,17 @@ type Props = {
 }
 
 /** The records: how auto reading stands with the view's buttons, and each pool's row. */
-export function RecordsView({ uid, name, records, pools, snapshot, account }: Props) {
+export function RecordsView({ uid, name, records, pulls, pools, snapshot, account }: Props) {
   const hideEmpty = useWishStore(s => s.hideEmpty)
   const hideNovice = useWishStore(s => s.hideNovice)
+  const [section, setSection] = useState<"overview" | ArchiveKind>("overview")
   const [full, setFull] = useState<PoolKey | "all" | null>(null)
   const shown = pools.filter(pool => !poolHidden(pool, hideEmpty, hideNovice))
   const hidden = pools.filter(pool => poolHidden(pool, hideEmpty, hideNovice))
   const fate = fateOf(pools, account, snapshot)
   return (
     <>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2.5">
         <div className="min-w-0 flex-1">{snapshot && <AutoReadLine uid={uid} />}</div>
         <div className="flex flex-none items-center gap-2">
           <PoolDisplay pools={pools} uid={uid} name={name} records={records} />
@@ -53,29 +59,53 @@ export function RecordsView({ uid, name, records, pools, snapshot, account }: Pr
         </div>
       </div>
       <NoticeBar uid={uid} />
-      <div className="flex flex-col gap-2.5">
-        {shown.map(pool => (
-          <PoolRow key={pool.key} pool={pool} fate={fate} onOpen={() => setFull(pool.key)} />
-        ))}
-        {hidden.length > 0 && (
-          <button
-            type="button"
-            onClick={() => useWishStore.getState().setDisplayOpen(true)}
-            className="mg-press h-7 cursor-pointer self-start rounded-[8px] px-2.5 font-medium text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
-          >
-            {t.display.hidden(
-              hidden.length,
-              t.list(
-                hidden.map(
-                  pool => t.pools[pool.key] + (pool.total === 0 ? t.display.emptyMark : ""),
-                ),
-              ),
-            )}
-          </button>
-        )}
+      <div className="max-w-full overflow-x-auto [scrollbar-width:thin]">
+        <Segmented
+          label={t.archive.sections}
+          value={section}
+          onPick={setSection}
+          className="w-fit"
+          options={(["overview", "characters", "weapons"] as const).map(value => ({
+            value,
+            label: t.archive[value],
+          }))}
+        />
       </div>
-      <UgcPools />
-      <Legend />
+      {section === "overview" ? (
+        <>
+          <div className="wish-archive-grid">
+            {shown.map(pool => (
+              <PoolRow
+                key={pool.key}
+                pool={pool}
+                pulls={pulls[pool.key]}
+                fate={fate}
+                onOpen={() => setFull(pool.key)}
+              />
+            ))}
+          </div>
+          {hidden.length > 0 && (
+            <button
+              type="button"
+              onClick={() => useWishStore.getState().setDisplayOpen(true)}
+              className="mg-press h-7 cursor-pointer self-start rounded-[8px] px-2.5 font-medium text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
+            >
+              {t.display.hidden(
+                hidden.length,
+                t.list(
+                  hidden.map(
+                    pool => t.pools[pool.key] + (pool.total === 0 ? t.display.emptyMark : ""),
+                  ),
+                ),
+              )}
+            </button>
+          )}
+          <UgcPools />
+          <Legend />
+        </>
+      ) : (
+        <ArchiveInventory records={records} kind={section} />
+      )}
       <FullRecords
         pool={full}
         name={name}

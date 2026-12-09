@@ -8,8 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A Wish summary page lists every character and weapon the wishes brought and how many times.
+
 ### Changed
 
+- The wish records page's "Banner display settings" button is now just "Settings".
 - Artifact piece and weapon type filters show the game's icons.
 - Restoring wish backups from Hutao Passport now signs in through the browser; Moongazer no longer handles the password.
 

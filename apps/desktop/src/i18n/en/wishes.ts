@@ -18,11 +18,22 @@ export const wishes: Text["wishes"] = {
     `${name} · ${counted(count, "record")} · ${from} to ${to}`,
   views: {
     records: "Wish records",
+    summary: "Wish summary",
     predict: "Wish forecast",
     banners: "Past banners",
     history: "Banner history",
   },
   viewLabel: "Wishes",
+  summary: {
+    kindLabel: "Type",
+    kinds: {
+      characters: (count: number) => `Characters ${n(count)}`,
+      weapons: (count: number) => `Weapons ${n(count)}`,
+    },
+    group: (kind: "characters" | "weapons", kinds: number, total: number) =>
+      `${n(kinds)} ${kind === "characters" ? "characters" : "weapons"} · ${n(total)} in all`,
+    empty: "The wish records hold no items of this type.",
+  },
   noAccount:
     "Import or sync account data first. Wish history is kept per account, so Moongazer needs to know the account.",
   noUid: "This snapshot has no UID, so its wish history cannot be kept.",
@@ -136,7 +147,7 @@ export const wishes: Text["wishes"] = {
     cancel: "Cancel",
   },
   display: {
-    button: "Banner display settings",
+    button: "Settings",
     title: "Banners shown",
     hideEmpty: "Hide banners without records",
     hideEmptyNote: (names: string) =>

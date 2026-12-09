@@ -17,19 +17,20 @@ import { EmptyWishes } from "./EmptyWishes"
 import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
 import { AutoReadLine, NoticeBar, RecordsView } from "./RecordsView"
+import { SummaryView } from "./SummaryView"
 import { WishCalc } from "./WishCalc"
 import { useWishAccount } from "./wishAccount"
 
 const t = text.wishes
 const ID_BASE = "wishes-view"
-const VIEWS = ["records", "predict", "banners", "history"] as const
+const VIEWS = ["records", "summary", "predict", "banners", "history"] as const
 type View = (typeof VIEWS)[number]
 
 const isView = (value: string | undefined): value is View => VIEWS.some(v => v === value)
 
 /**
  * The shown account's wish history at #/wishes/<view>: its records by pool,
- * what the bag's wishes likely bring, the past event banners, and every
+ * the characters and weapons they hold, what the bag's wishes likely bring, the past event banners, and every
  * banner's featured items. The page stays mounted while others are shown, so
  * it keeps its own view rather than reading the route of whatever page is in
  * front.
@@ -62,7 +63,7 @@ export function WishesPage() {
       ? t.subtitle(name, records.length, formatDate(first.time), formatDate(last.time))
       : name
   const line =
-    view === "records"
+    view === "records" || view === "summary"
       ? subtitle
       : view === "predict"
         ? snapshot && account
@@ -138,6 +139,7 @@ export function WishesPage() {
                 pools={pools}
               />
             )}
+            {shown === "summary" && ready && <SummaryView records={records} />}
             {/* A new account starts it over. */}
             {shown === "predict" && ready && uid !== null && (
               <WishCalc key={uid} pools={pools} account={account} fate={fateOf(pools, account)} />

@@ -382,3 +382,18 @@ export function featuredHistory(): Featured[] {
   }
   return [...byItem.values()]
 }
+
+/** How many of each character or weapon the records hold, rarest and most first. */
+export function wishInventory(records: readonly WishRecord[], kind: "characters" | "weapons") {
+  const counts = new Map<number, { record: WishRecord; count: number }>()
+  for (const record of records) {
+    if (itemOf(record.itemId)?.kind !== kind) continue
+    const item = counts.get(record.itemId)
+    if (item) item.count++
+    else counts.set(record.itemId, { record, count: 1 })
+  }
+  return [...counts.values()].sort(
+    (a, b) =>
+      b.record.rank - a.record.rank || b.count - a.count || a.record.itemId - b.record.itemId,
+  )
+}

@@ -12,7 +12,25 @@ export const wishes = {
   list: (items: readonly string[]) => items.join("、"),
   subtitle: (name: string, count: number, from: string, to: string) =>
     `${name} · ${n(count)} 条 · ${from} 至 ${to}`,
-  views: { records: "祈愿记录", predict: "祈愿预测", banners: "往期卡池", history: "卡池历史" },
+  views: {
+    records: "祈愿记录",
+    summary: "祈愿总结",
+    predict: "祈愿预测",
+    banners: "往期卡池",
+    history: "卡池历史",
+  },
+  summary: {
+    kindLabel: "类别",
+    kinds: {
+      characters: (count: number) => `角色 ${n(count)}`,
+      weapons: (count: number) => `武器 ${n(count)}`,
+    },
+    group: (kind: "characters" | "weapons", kinds: number, total: number) =>
+      kind === "characters"
+        ? `${n(kinds)} 位 · 共 ${n(total)} 个`
+        : `${n(kinds)} 把 · 共 ${n(total)} 个`,
+    empty: "祈愿记录中暂无此类物品。",
+  },
   viewLabel: "祈愿",
   noAccount: "请先导入或同步账号数据。祈愿记录按账号保存，望月需要先识别此账号。",
   noUid: "此快照中没有 UID，无法保存祈愿记录。",
@@ -121,7 +139,7 @@ export const wishes = {
     cancel: "取消",
   },
   display: {
-    button: "卡池显示设置",
+    button: "设置",
     title: "卡池显示",
     hideEmpty: "隐藏没有记录的卡池",
     hideEmptyNote: (names: string) => (names ? `当前没有记录的：${names}` : "所有卡池均有记录"),

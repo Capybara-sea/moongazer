@@ -16,15 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Wish records: the banners are now a stack of cards to flip through, each shown as a list, a grid or bars, with its numbers or the share of each rarity.
+- Wish records have a new layout.
 
 ### Fixed
 
 - The Stygian Onslaught hint now says to open Battle Records Review; opening the menu alone sends no records.
-- Auto sync now links Teyvat.me Capture v1.18.9: weekly bosses and pot comfort are read on
-  accounts that have not done everything, and outfits and teams no longer go missing mid-session.
-- Capturing Radiance is now worked out with the community's counter model (+1 for a lost 50/50, −1 for a won one, the next is won at 3), and the wish predictions are corrected with it.
-- Miliastra Wonderland's pity is now stated in game, so the "Pity estimated" tag is gone.
+- Auto sync is upgraded.
+- Wish predictions model Capturing Radiance better.
+- Miliastra Wonderland no longer has the "Pity estimated" tag.
 
 ## [0.6.1] - 2026-12-08
 

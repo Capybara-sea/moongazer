@@ -15,6 +15,7 @@ pub struct Text {
     pub sync: Sync,
     pub pick_data_dir: &'static str,
     pub pick_hutao_dir: &'static str,
+    pub hutao_restart_login: &'static str,
     pub move_data_failed: &'static str,
     pub fatal_error: &'static str,
     pub webview2_ask: &'static str,
@@ -38,6 +39,7 @@ pub struct Sync {
 }
 
 const ZH: Text = Text {
+    hutao_restart_login: "胡桃通行证登录已结束。请回到设置，重新开始恢复祈愿备份。",
     app_name: "望月",
     test_build: "测试版",
     tray_open: "打开望月",
@@ -75,6 +77,7 @@ const ZH: Text = Text {
 };
 
 const EN: Text = Text {
+    hutao_restart_login: "The Hutao Passport sign-in has ended. Return to Settings and start wish restoration again.",
     app_name: "Moongazer",
     test_build: "Test build",
     tray_open: "Open Moongazer",

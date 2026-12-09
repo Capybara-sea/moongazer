@@ -14,6 +14,7 @@ mod logging;
 mod notices;
 mod planner;
 mod portable;
+mod protocol;
 mod reminders;
 mod snapshots;
 mod tasks;
@@ -33,6 +34,7 @@ use anyhow::Context;
 use tauri::window::Color;
 use tauri::{Manager, Theme};
 use tauri_plugin_decorum::WebviewWindowExt;
+use tauri_plugin_dialog::DialogExt;
 
 /// `--background` of the dark theme in index.css.
 const DARK_BACKGROUND: Color = Color(0x14, 0x1c, 0x30, 0xff);
@@ -100,8 +102,9 @@ fn main() {
     };
 
     let result = tauri::Builder::default()
-        // First, so a second launch only shows the running app and goes away.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        // First, so subsequent launches deliver their callback to the existing app.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            protocol::dispatch(app, args);
             background::show_main(app);
         }))
         .plugin(tauri_plugin_decorum::init())
@@ -109,6 +112,7 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(protocol::restart_env(tauri::Env::default()))
         .manage(mode)
         .manage(hutao::ImportState::default())
         .manage(hutao::cloud::RestoreState::default())
@@ -138,6 +142,15 @@ fn main() {
                 window.set_background_color(Some(DARK_BACKGROUND))?;
             }
             window.show()?;
+            if protocol::dispatch(app.handle(), std::env::args_os()) {
+                // An authorization in a process that already exited has no verifier.
+                // Show only static text; never persist or forward the callback.
+                let labels = text::text();
+                app.dialog()
+                    .message(labels.hutao_restart_login)
+                    .title(labels.app_name)
+                    .show(|_| {});
+            }
             background::tray(app.handle())?;
             background::on_notification_click(app.handle())?;
             app.manage(capture::service::AutoSync::spawn(

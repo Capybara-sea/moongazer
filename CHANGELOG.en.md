@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Artifact piece and weapon type filters show the game's icons.
+- Restoring wish backups from Hutao Passport now signs in through the browser; Moongazer no longer handles the password.
 
 ## [0.6.2] - 2026-12-10
 

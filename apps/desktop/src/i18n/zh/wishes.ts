@@ -143,8 +143,8 @@ export const wishes = {
     smallTip: "下一个五星有 50% 的概率为 UP",
     smallWeaponTip: "下一个五星有 75% 的概率为 UP 武器",
     radiance: (count: number) => `捕获明光 ${count} / 3`,
-    radianceTip: (count: number) =>
-      `按记录推算：已连续歪 ${count} 次（5.0 起的记录）。连续歪 3 次后，下次小保底必定触发捕获明光`,
+    radianceTip: (_count: number) =>
+      `按记录推算的计数（5.0 起为 1，小保底歪了加 1、没歪减 1）。计数为 3 时，下次小保底必定触发捕获明光`,
     fate: (points: number) => `定轨 ${points} / 1`,
     fateRead: (when: string) => `按 ${when} 打开祈愿界面时读取到的`,
     fateGuess: "未读取到定轨，按记录推算",
@@ -175,7 +175,7 @@ export const wishes = {
     won: "小保底未歪",
     guaranteed: "歪了之后必出的 UP",
     lost: "出了常驻",
-    radiance: "连续歪 3 次后必中（推算）",
+    radiance: "计数为 3 时必中（推算）",
   },
   legendNumber: "数字 = 第几抽出",
   luck: { good: "≤ 60", fair: "61–75", bad: "> 75" },
@@ -266,7 +266,7 @@ export const wishes = {
     noTargets: "暂无目标，请在下方添加",
     stepLabel: (label: string) => `目标 ${label}`,
     model:
-      "按公开的概率模型估计：角色 74 抽、武器 63 抽起出金概率逐抽上升，90 / 80 抽必出；角色小保底 50%，连续歪 3 次后下次必中（捕获明光），武器按定轨；抽卡返还的星辉按平均值折成抽数。",
+      "按公开的概率模型估计：角色 74 抽、武器 63 抽起出金概率逐抽上升，90 / 80 抽必出；角色小保底 50%，捕获明光按计数器模型（歪了加 1、没歪减 1，到 3 时下次必中），武器按定轨；抽卡返还的星辉按平均值折成抽数。",
     percent: (share: number) =>
       share >= 0.9995 ? "100%" : share < 0.001 ? "< 0.1%" : `${(share * 100).toFixed(1)}%`,
   },

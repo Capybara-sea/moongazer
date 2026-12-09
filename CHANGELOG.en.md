@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Capturing Radiance is now worked out with the community's counter model (+1 for a lost 50/50, −1 for a won one, the next is won at 3), and the wish predictions are corrected with it.
 - Miliastra Wonderland's pity is now stated in game, so the "Pity estimated" tag is gone.
 
 ## [0.6.1] - 2026-12-08

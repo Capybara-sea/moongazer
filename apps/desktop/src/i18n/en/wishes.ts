@@ -160,8 +160,8 @@ export const wishes: Text["wishes"] = {
     smallTip: "The next 5-star is featured with a 50% chance",
     smallWeaponTip: "The next 5-star is a featured weapon with a 75% chance",
     radiance: (count: number) => `Radiance ${count} / 3`,
-    radianceTip: (count: number) =>
-      `From the records: ${counted(count, "50/50")} lost in a row (since 5.0). After 3 lost in a row, the next 50/50 is won by Capturing Radiance`,
+    radianceTip: (_count: number) =>
+      `Counter worked out from the records (1 at 5.0, +1 for a lost 50/50, −1 for a won one). At 3, the next 50/50 is won by Capturing Radiance`,
     fate: (points: number) => `Fate ${points} / 1`,
     fateRead: (when: string) => `As the wish screen showed it on ${when}`,
     fateGuess: "Epitomized Path not read; worked out from the records",
@@ -192,7 +192,7 @@ export const wishes: Text["wishes"] = {
     won: "won the 50/50",
     guaranteed: "the featured one after a lost 50/50",
     lost: "a standard 5-star",
-    radiance: "won after 3 lost in a row (worked out)",
+    radiance: "won with the counter at 3 (worked out)",
   },
   legendNumber: "Number = the wish it came on",
   luck: { good: "≤ 60", fair: "61–75", bad: "> 75" },
@@ -287,7 +287,7 @@ export const wishes: Text["wishes"] = {
     noTargets: "No targets yet; add one below",
     stepLabel: (label: string) => `Target ${label}`,
     model:
-      "Estimated with the public model of the rates: the 5-star chance rises with each wish from the 74th (characters) and 63rd (weapons), certain at 90 and 80; a character 50/50 is 50%, won for sure after 3 lost in a row (Capturing Radiance); weapons by the Epitomized Path; Starglitter given back is counted as an average.",
+      "Estimated with the public model of the rates: the 5-star chance rises with each wish from the 74th (characters) and 63rd (weapons), certain at 90 and 80; a character 50/50 is 50%, Capturing Radiance by the counter model (+1 lost, −1 won, the next is won at 3); weapons by the Epitomized Path; Starglitter given back is counted as an average.",
     percent: (share: number) =>
       share >= 0.9995 ? "100%" : share < 0.001 ? "< 0.1%" : `${(share * 100).toFixed(1)}%`,
   },

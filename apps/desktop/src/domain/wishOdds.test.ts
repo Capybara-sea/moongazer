@@ -25,6 +25,26 @@ describe("wish odds", () => {
     expect(two.mean[0]).toBeCloseTo((sure.mean[0] ?? 0) * 1.5, 4)
   })
 
+  it("matches the counter model's published averages (BV13XBiYZErT)", () => {
+    const means = [0, 1, 2, 3].map(radiance =>
+      characterArrivals({ pity: 0, guaranteed: false, radiance }, 2).mean.map(m => m.toFixed(2)),
+    )
+    expect(means).toEqual([
+      ["93.45", "186.89"],
+      ["93.45", "186.89"],
+      ["93.45", "171.32"],
+      ["62.30", "155.74"],
+    ])
+    const weapon = weaponArrivals({ pity: 0, guaranteed: false, fate: 0 }, 5)
+    expect(weapon.mean.map(m => m.toFixed(2))).toEqual([
+      "86.53",
+      "173.06",
+      "259.60",
+      "346.13",
+      "432.66",
+    ])
+  })
+
   it("adds up to one and takes the known average for a five-star", () => {
     const sure = characterArrivals({ pity: 0, guaranteed: true, radiance: 0 }, 1)
     const total = sure.pmf[0]?.reduce((sum, p) => sum + p, 0) ?? 0

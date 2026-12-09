@@ -341,7 +341,7 @@ export const en: Text = {
     stygianNote: (done: number, total: number) =>
       done === total ? `All ${total} cleared` : `${done} / ${total} cleared`,
     stygianDifficulty: (n: number) => `Difficulty ${n}`,
-    stygianMissing: "Open the Stygian Onslaught menu in the game first",
+    stygianMissing: "Open Battle Records Review in Stygian Onslaught in the game first",
     notStarted: "Not attempted",
     done: "Done",
     blessing: "Abyssal Moon",

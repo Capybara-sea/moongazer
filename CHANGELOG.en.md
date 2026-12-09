@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Stygian Onslaught hint now says to open Battle Records Review; opening the menu alone sends no records.
 - Auto sync now links Teyvat.me Capture v1.18.9: weekly bosses and pot comfort are read on
   accounts that have not done everything, and outfits and teams no longer go missing mid-session.
 - Capturing Radiance is now worked out with the community's counter model (+1 for a lost 50/50, −1 for a won one, the next is won at 3), and the wish predictions are corrected with it.

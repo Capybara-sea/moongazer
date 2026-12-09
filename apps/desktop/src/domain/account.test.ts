@@ -69,6 +69,8 @@ describe("parseAccount on a Leyline export", () => {
       [5, { current: 0, total: 1 }],
     ])
     expect(leyline({ gi_achievements: [] }).achievements?.progress).toBeNull()
+    const kept = leyline({ gi_achievements: [1], gi_achievement_counts: { 1: 213, x: 2, 2: "3" } })
+    expect([...(kept.achievements?.counts ?? [])]).toEqual([[1, 213]])
   })
 
   it("reads each anecdote's state, the unlocked areas, the seals and the last wish", () => {

@@ -102,13 +102,16 @@ export function achievementView(state: Achievements | undefined): AchievementVie
     if (!first) continue
     const rows = listed.map((info, i) => {
       const isDone = done.has(info.id)
-      // Tiers of a series share one count. A finished tier has none of its own
-      // in the export, but the next tier's, when that is not finished yet, is it.
+      // Tiers of a series share one count. A finished tier has its own where
+      // the game sent one, else the next tier's while that is not finished yet.
       const next = listed[i + 1]
+      const kept = state?.counts?.get(info.id)
       const count = isDone
-        ? next && !done.has(next.id)
-          ? progress?.get(next.id)
-          : undefined
+        ? kept !== undefined
+          ? { current: kept }
+          : next && !done.has(next.id)
+            ? progress?.get(next.id)
+            : undefined
         : progress?.get(info.id)
       const shows = info.count !== "none" && info.target > 1
       return {
@@ -119,6 +122,10 @@ export function achievementView(state: Achievements | undefined): AchievementVie
         shownTarget: shows ? scale(info, info.target) : undefined,
       }
     })
+    // One count a series: on the tier being worked on, or the last once all are done.
+    const shown = rows.findIndex(row => !row.done)
+    const counted = shown === -1 ? rows.length - 1 : shown
+    for (const [i, row] of rows.entries()) if (i !== counted) row.current = undefined
     series.push({ goal: first.goal, rows })
     const goal = goals.get(first.goal) ?? { done: 0, total: 0 }
     for (const row of rows) {

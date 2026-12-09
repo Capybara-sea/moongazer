@@ -52,6 +52,8 @@ export type Achievements = {
   done: Map<number, number | undefined>
   /** Every unfinished one with its count; null when the export has no such list. */
   progress: Map<number, { current: number; total: number }> | null
+  /** The count the game keeps running for finished ones, where it sent one. */
+  counts?: Map<number, number>
 }
 
 export type Exploration = {
@@ -201,18 +203,24 @@ function achievements(raw: Json): Achievements | undefined {
   for (const id of ids) {
     if (typeof id === "number") done.set(id, ms(times?.[String(id)]))
   }
-  const counts = record(raw.gi_achievement_progress)
+  const unfinished = record(raw.gi_achievement_progress)
   let progress: Achievements["progress"] = null
-  if (counts) {
+  if (unfinished) {
     progress = new Map()
-    for (const [key, entry] of Object.entries(counts)) {
+    for (const [key, entry] of Object.entries(unfinished)) {
       const id = Number(key)
       const fields = record(entry)
       if (!Number.isInteger(id) || !fields) continue
       progress.set(id, { current: count(fields.progress), total: count(fields.total) })
     }
   }
-  return { done, progress }
+  const kept = record(raw.gi_achievement_counts)
+  const counts = new Map<number, number>()
+  for (const [key, value] of Object.entries(kept ?? {})) {
+    const id = Number(key)
+    if (Number.isInteger(id) && typeof value === "number") counts.set(id, value)
+  }
+  return { done, progress, counts }
 }
 
 function exploration(value: unknown): Exploration | undefined {

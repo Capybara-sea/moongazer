@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Finished achievements show the count the game keeps on the achievements page (such as 213 / 60).
 - Wish records: the current account's local wish archive can be deleted.
 - A Lunar Arcana collection page.
 

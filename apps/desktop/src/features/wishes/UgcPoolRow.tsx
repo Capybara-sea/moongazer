@@ -4,7 +4,6 @@
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { RollingNumber } from "@/components/RollingNumber"
-import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { UGC_PITY, type UgcPull, type UgcSummary, ugcItem } from "@/domain/ugcWishes"
 import { luckOf } from "@/domain/wishes"
@@ -59,11 +58,6 @@ export function UgcPoolRow({ pool }: { pool: UgcSummary }) {
             style={{ width: `${Math.min(100, (pool.pity / UGC_PITY) * 100)}%` }}
           />
         </span>
-        <div className="flex min-h-[18px] flex-wrap gap-1">
-          <Tip content={t.ugc.pityTip(pool.top)} className={tagClass({ outline: true })}>
-            {t.ugc.pityGuess}
-          </Tip>
-        </div>
         <span className="mt-auto min-w-0 truncate text-[11px] text-muted tabular">{range}</span>
       </div>
       <div className="flex min-w-0 items-center gap-3 px-3 py-3">

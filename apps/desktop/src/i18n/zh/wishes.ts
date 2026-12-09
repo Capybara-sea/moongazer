@@ -28,9 +28,6 @@ export const wishes = {
   ugcPools: { standard: "常驻颂愿", event: "活动颂愿" },
   ugc: {
     heading: "千星奇域",
-    pityGuess: "保底为推算",
-    pityTip: (top: number) =>
-      `官方未公布保底抽数。按网上的说法和已有记录推算：${top === 5 ? "70 抽内必出五星" : "70 抽内必出四星"}`,
     rank: (rank: number) => (rank === 5 ? "五星" : rank === 4 ? "四星" : "三星"),
   },
   importButton: "导入",

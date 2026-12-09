@@ -43,10 +43,9 @@ export type UgcPoolKey = (typeof UGC_POOLS)[number]
 export const ugcPoolOf = (op: number): UgcPoolKey => (op === 1000 ? "standard" : "event")
 
 /**
- * Wishes to the pool's top rank, as worked out: no official source says, one
- * guide says 70, and the records seen keep within it (event five-stars after
- * 56–61, standard four-stars after up to 59). The standard ode has no
- * five-star.
+ * Wishes to the pool's top rank, as the odes' details in game say: a
+ * five-star in the event odes, a four-star in the standard ode (which has no
+ * five-star).
  */
 export const UGC_PITY = 70
 /** The event odes' four-star (or better) comes within 10. */

@@ -37,9 +37,6 @@ export const wishes: Text["wishes"] = {
   ugcPools: { standard: "Standard Ode", event: "Event Ode" },
   ugc: {
     heading: "Miliastra Wonderland",
-    pityGuess: "Pity estimated",
-    pityTip: (top: number) =>
-      `Not published officially. Estimated from a guide and the records seen: a ${top === 5 ? "5-star" : "4-star"} within 70 wishes`,
     rank: (rank: number) => (rank === 5 ? "5-star" : rank === 4 ? "4-star" : "3-star"),
   },
   importButton: "Import",

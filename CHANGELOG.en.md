@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Miliastra Wonderland's pity is now stated in game, so the "Pity estimated" tag is gone.
+
 ## [0.6.1] - 2026-12-08
 
 ### Added

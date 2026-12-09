@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Wish records: the current account's local wish archive can be deleted.
+
 ### Changed
 
 - Wish records: the banners are now a stack of cards to flip through, each shown as a list, a grid or bars, with its numbers or the share of each rarity.

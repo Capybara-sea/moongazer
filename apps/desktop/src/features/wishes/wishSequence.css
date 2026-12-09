@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Capybara_sea */
+
+/* The pool cards' sequence, grid and Radiance badge, from Masterain98's pull request #15. */
+/* The state tags beside a card's total, all the size of the Radiance badge. */
+.pool-head-tag {
+  --ink: var(--muted);
+  min-width: 0;
+  min-height: 0;
+  height: 25px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding: 2px 8px;
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.pool-head-tag[data-tone="gold"] {
+  --ink: var(--gold-fg);
+  background: var(--gold-bg);
+}
+.pool-head-tag[data-tone="accent"] {
+  --ink: var(--accent-text);
+}
+.pool-head-tag[data-tone="plain"] {
+  border-color: var(--border);
+  background: none;
+}
+.wish-grid-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.wish-grid-name {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.wish-archive-empty {
+  padding: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.wish-seq-axis {
+  position: relative;
+  height: 14px;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.wish-seq-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.wish-seq-axis span.is-first,
+.wish-seq-axis span.is-last {
+  transform: none;
+}
+.wish-seq-track {
+  display: block;
+  width: 100%;
+  position: relative;
+  height: 22px;
+  border-radius: 4px;
+}
+button.wish-seq-track {
+  cursor: crosshair;
+  touch-action: pan-x pan-y;
+}
+.wish-seq-track svg {
+  display: block;
+}
+.wish-seq-track i {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 1px;
+  background: var(--foreground);
+  pointer-events: none;
+}
+.wish-track-base {
+  stroke: var(--separator);
+  stroke-width: 1;
+}
+.wish-track-run {
+  stroke: var(--muted);
+  opacity: 0.55;
+  stroke-width: 1;
+}
+.wish-mark-three,
+.wish-mark-four,
+.wish-mark-unknown {
+  fill: none;
+  stroke-linecap: round;
+}
+.wish-mark-three {
+  stroke: var(--accent-text);
+  stroke-width: 1.8;
+}
+.wish-mark-four {
+  stroke: var(--purple-fg);
+  stroke-width: 2.3;
+}
+.wish-mark-unknown {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 2;
+}
+.wish-mark-five {
+  color: var(--gold-fg);
+}
+.wish-mark-tick3 {
+  fill: none;
+  stroke-linecap: round;
+  stroke: var(--accent-text);
+  stroke-width: 2.3;
+}
+.wish-mark-star4 {
+  color: var(--purple-fg);
+}
+/* The item glows; one lost to a standard character or weapon is hollow, as in our earlier list. */
+.wish-mark-five,
+.wish-mark-star4 {
+  fill: currentColor;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 75%, transparent));
+}
+.wish-mark-five.is-lost,
+.wish-mark-star4.is-lost {
+  opacity: 0.85;
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  filter: none;
+}

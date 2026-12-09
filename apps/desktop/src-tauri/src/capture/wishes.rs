@@ -280,6 +280,12 @@ impl Reader {
         self.hub.new_login();
     }
 
+    /// Called on the supervisor thread: don't delete while a worker may write
+    /// another banner, or a read requested earlier is still waiting to start.
+    pub fn has_pending_read(&self) -> bool {
+        self.busy.load(Ordering::Acquire) || self.schedule.next_due().is_some()
+    }
+
     /// Takes the hub's triggers and starts a read when one is due.
     pub fn tick(&mut self, app: &AppHandle) {
         let now = Instant::now();
@@ -709,6 +715,19 @@ mod tests {
                 (12_301, "Test Hero"),
             ],
         )
+    }
+
+    #[test]
+    fn delete_wish_archive_waits_for_scheduled_and_running_reads() {
+        let mut reader = Reader::new(false);
+        assert!(!reader.has_pending_read());
+        reader.schedule.on_new_key(Instant::now());
+        assert!(reader.has_pending_read());
+        reader.schedule.clear();
+        reader.busy.store(true, Ordering::Release);
+        assert!(reader.has_pending_read());
+        reader.busy.store(false, Ordering::Release);
+        assert!(!reader.has_pending_read());
     }
 
     #[test]

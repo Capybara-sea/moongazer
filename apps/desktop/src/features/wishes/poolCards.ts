@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import type { TagStyle } from "@/components/Tag"
 import {
   UGC_PITY,
   UGC_PITY4,
   type UgcPoolKey,
-  type UgcPull,
+  type UgcRecord,
   type UgcSummary,
   ugcItem,
 } from "@/domain/ugcWishes"
 import {
-  compareIds,
+  bannerOf,
   HARD_PITY,
   type PoolKey,
   type PoolSummary,
@@ -19,31 +18,30 @@ import {
   type Tag,
 } from "@/domain/wishes"
 import { text } from "@/i18n"
-import { formatDateTime } from "@/lib/format"
+import { presentRadiance, type Radiance } from "./archivePresentation"
 import { itemView } from "./items"
 
 const t = text.wishes
 
 export type CardKey = PoolKey | `ugc-${UgcPoolKey}`
 
-export type Chip = { label: string; tip: string; tone: TagStyle }
+export type Chip = { label: string; tip: string; tone: "accent" | "plain" }
 
-/** A four-star (or the event odes' four-star) inside a run to the top rank. */
-export type CardTick = { id: string; name: string; time: number; at: number; gap: number }
-
-/** One of the pool's top rank, with the four-stars that came on the way to it. */
-export type CardRow = {
+/** One wish as the card shows it. */
+export type CardPull = {
   id: string
+  rank: number
+  time: number
   name: string
   icon?: string
-  rank: number
+  /** For a pull of the card's two ranks listed: the wishes since the previous one of its rank. */
   pity: number
-  time: number
   tag?: Tag
-  ticks: CardTick[]
+  /** The version of the banner it came on; Genshin Impact's only. */
+  version?: string
 }
 
-/** What one pool's card shows: the pity, its state, the numbers and the top-rank pulls. */
+/** What one pool's card shows: the pity, its state, the numbers and the pulls. */
 export type PoolCardModel = {
   key: CardKey
   group: "genshin" | "ugc"
@@ -59,105 +57,85 @@ export type PoolCardModel = {
   /** The rank below the top: the wishes since the last of it or better, and the wishes it comes within when known. */
   second: { rank: number; pity: number; of?: number }
   chips: Chip[]
+  /** The character banner's only. */
+  radiance?: Radiance
   first?: number
   last?: number
   average?: number
   averageUp?: number
   /** Of each rank shown, best first. */
   counts: { rank: number; count: number }[]
-  /** The four-stars since the last of the top rank. */
-  current: CardTick[]
-  /** Newest first. */
-  rows: CardRow[]
+  /** Every wish, oldest first. */
+  pulls: CardPull[]
+  /** The top rank and the one below, newest first; the second empty when the pool doesn't list it. */
+  tops: CardPull[]
+  seconds: CardPull[]
 }
 
-const ACCENT: TagStyle = { tone: "accent" }
-const PLAIN: TagStyle = { outline: true }
-const GOLD: TagStyle = { tone: "gold" }
-
-/** The state chips under a pool's pity. */
-export function chips(pool: PoolSummary, fate: { points: number; at?: number }): Chip[] {
+/**
+ * The state tags beside a pool's total: the guarantee only while it holds;
+ * the character banner's Radiance is a badge after them.
+ */
+export function chips(pool: PoolSummary): Chip[] {
   const list: Chip[] = []
-  if (pool.key === "character" || pool.key === "weapon") {
-    const weapon = pool.key === "weapon"
-    list.push(
-      pool.guaranteed
-        ? {
-            label: t.row.guaranteed,
-            tip: weapon ? t.row.guaranteedWeaponTip : t.row.guaranteedTip,
-            tone: ACCENT,
-          }
-        : { label: t.row.small, tip: weapon ? t.row.smallWeaponTip : t.row.smallTip, tone: PLAIN },
-    )
-    if (weapon) {
-      list.push({
-        label: t.row.fate(fate.points),
-        tip: fate.at === undefined ? t.row.fateGuess : t.row.fateRead(formatDateTime(fate.at)),
-        tone: PLAIN,
-      })
-    } else {
-      list.push({
-        label: t.row.radiance(pool.radiance),
-        tip: t.row.radianceTip(pool.radiance),
-        tone: GOLD,
-      })
-    }
+  const weapon = pool.key === "weapon"
+  if ((pool.key === "character" || weapon) && pool.guaranteed) {
+    list.push({
+      label: t.row.guaranteed,
+      tip: weapon ? t.row.guaranteedWeaponTip : t.row.guaranteedTip,
+      tone: "accent",
+    })
   }
   if (pool.key === "chronicled" && pool.total > 0 && pool.fives.length === 0) {
-    list.push({ label: t.row.noFive, tip: t.row.noFive, tone: PLAIN })
+    list.push({ label: t.row.noFive, tip: t.row.noFive, tone: "plain" })
   }
   if (pool.key === "novice" && pool.pity >= HARD_PITY.novice) {
-    list.push({ label: t.row.noviceDone, tip: t.row.noviceDone, tone: PLAIN })
+    list.push({ label: t.row.noviceDone, tip: t.row.noviceDone, tone: "plain" })
   }
   return list
 }
 
-type Seconds = { id: string; time: number; pity: number; run?: number; name: string }
-
-/**
- * Splits the four-stars among the runs that ended in each top-rank pull;
- * `tops` and `seconds` newest first. The last list is the current run's.
- */
-function runs(tops: readonly { id: string }[], seconds: readonly Seconds[]): CardTick[][] {
-  const up = tops.toReversed()
-  const out: CardTick[][] = up.map(() => [])
-  out.push([])
-  let index = 0
-  for (const four of seconds.toReversed()) {
-    while (index < up.length && compareIds(up[index]?.id ?? "", four.id) < 0) index++
-    out[index]?.push({
-      id: four.id,
-      name: four.name,
-      time: four.time,
-      at: four.run ?? four.pity,
-      gap: four.pity,
-    })
+function genshinPull(pull: Pull): CardPull {
+  const { name, icon } = itemView(pull.itemId, pull.name)
+  return {
+    id: pull.id,
+    rank: pull.rank,
+    time: pull.time,
+    name,
+    icon,
+    pity: pull.pity,
+    tag: pull.tag,
+    version: pull.rank >= 4 ? bannerOf(pull)?.version : undefined,
   }
-  return [...out.slice(0, -1).toReversed(), out.at(-1) ?? []]
 }
 
-const named = (pull: Pull) => ({ ...pull, name: itemView(pull.itemId, pull.name).name })
-
-function ugcNamed(pull: UgcPull) {
-  const item = ugcItem(pull.itemId)
-  return { ...pull, name: item?.name ?? pull.name, icon: item?.icon }
+function ugcPull(record: UgcRecord, pity = 0): CardPull {
+  const item = ugcItem(record.itemId)
+  return {
+    id: record.id,
+    rank: record.rank,
+    time: record.time,
+    name: item?.name || record.name || String(record.itemId),
+    icon: item?.icon,
+    pity,
+  }
 }
 
-export function poolCard(pool: PoolSummary, fate: { points: number; at?: number }): PoolCardModel {
-  const novice = pool.key === "novice"
-  const ticks = runs(pool.fives, pool.fours.map(named))
+/** A Genshin Impact pool's card, from its summary and all its pulls, oldest first. */
+export function poolCard(pool: PoolSummary, pulls: readonly Pull[]): PoolCardModel {
   return {
     key: pool.key,
     group: "genshin",
     name: t.pools[pool.key],
     top: 5,
     of: HARD_PITY[pool.key],
-    novice,
+    novice: pool.key === "novice",
     event: pool.key === "character" || pool.key === "weapon",
     total: pool.total,
     pity: pool.pity,
     second: { rank: 4, pity: pool.pity4, of: 10 },
-    chips: chips(pool, fate),
+    chips: chips(pool),
+    radiance: pool.key === "character" ? presentRadiance(pool) : undefined,
     first: pool.first,
     last: pool.last,
     average: pool.average,
@@ -167,26 +145,15 @@ export function poolCard(pool: PoolSummary, fate: { points: number; at?: number 
       { rank: 4, count: pool.fours.length },
       { rank: 3, count: pool.total - pool.fives.length - pool.fours.length },
     ],
-    current: ticks.at(-1) ?? [],
-    rows: pool.fives.map((pull, index) => {
-      const { name, icon } = itemView(pull.itemId, pull.name)
-      return {
-        id: pull.id,
-        name,
-        icon,
-        rank: 5,
-        pity: pull.pity,
-        time: pull.time,
-        tag: pull.tag,
-        ticks: ticks[index] ?? [],
-      }
-    }),
+    pulls: pulls.map(genshinPull),
+    tops: pool.fives.map(genshinPull),
+    seconds: pool.fours.map(genshinPull),
   }
 }
 
-export function ugcCard(pool: UgcSummary): PoolCardModel {
+/** A Miliastra Wonderland ode's card, from its summary and its records, oldest first. */
+export function ugcCard(pool: UgcSummary, records: readonly UgcRecord[]): PoolCardModel {
   const top = pool.top === 4 ? 4 : 5
-  const ticks = runs(pool.tops, pool.seconds.map(ugcNamed))
   return {
     key: `ugc-${pool.key}`,
     group: "ugc",
@@ -208,18 +175,8 @@ export function ugcCard(pool: UgcSummary): PoolCardModel {
     counts: [5, 4, 3, 2]
       .filter(rank => rank <= top)
       .map(rank => ({ rank, count: pool.counts[rank] ?? 0 })),
-    current: ticks.at(-1) ?? [],
-    rows: pool.tops.map((pull, index) => {
-      const { name, icon } = ugcNamed(pull)
-      return {
-        id: pull.id,
-        name,
-        icon,
-        rank: pull.rank,
-        pity: pull.pity,
-        time: pull.time,
-        ticks: ticks[index] ?? [],
-      }
-    }),
+    pulls: records.map(record => ugcPull(record)),
+    tops: pool.tops.map(pull => ugcPull(pull, pull.pity)),
+    seconds: pool.seconds.map(pull => ugcPull(pull, pull.pity)),
   }
 }

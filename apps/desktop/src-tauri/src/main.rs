@@ -191,6 +191,7 @@ fn main() {
             wishes::wish_records,
             wishes::wish_uids,
             wishes::refile_wishes,
+            wishes::delete_wish_archive,
             wishes::read_wish_file,
             wishes::import_wish_file,
             wishes::export_wish_file,

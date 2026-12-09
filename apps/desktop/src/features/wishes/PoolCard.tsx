@@ -1,54 +1,30 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import {
-  AlignLeft,
-  ChartColumn,
-  ChartPie,
-  Clock,
-  LayoutGrid,
-  List,
-  TableProperties,
-} from "lucide-react"
+import { AlignLeft, ChartColumn, ChartPie, LayoutGrid, List, TableProperties } from "lucide-react"
+import { useMemo, useState } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { RollingNumber } from "@/components/RollingNumber"
 import { Segmented } from "@/components/Segmented"
-import { Tag, tagClass } from "@/components/Tag"
+import { Tag } from "@/components/Tag"
 import { Tip, useTip } from "@/components/Tip"
 import { ViewToggle } from "@/components/ViewToggle"
-import { type Luck, luckOf } from "@/domain/wishes"
+import { luckOf } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDate, formatDateTime, formatNumber } from "@/lib/format"
+import { formatDate, formatNumber } from "@/lib/format"
 import type { CardStat, CardView } from "@/stores/poolCardStore"
-import { TAG_TONES } from "./items"
+import { ongoingInterval, presentPool } from "./archivePresentation"
+import { LUCK_TEXT, LUCK_TONES, TAG_TONES } from "./items"
 import { PullTip } from "./PullTip"
-import type { CardRow, CardTick, PoolCardModel } from "./poolCards"
+import type { CardPull, PoolCardModel } from "./poolCards"
+import { RadianceBadge } from "./RadianceBadge"
+import { WishBars } from "./WishBars"
+import { WishSequence } from "./WishSequence"
 
 const t = text.wishes
 const c = t.card
-
-const LUCK_TEXT: Record<Luck, string> = {
-  good: "text-(--ok)",
-  fair: "text-(--warn)",
-  bad: "text-(--err)",
-}
-const fade = (color: string) =>
-  `linear-gradient(90deg, color-mix(in srgb, var(${color}) 14%, transparent), color-mix(in srgb, var(${color}) 68%, transparent))`
-const LUCK_FADE: Record<Luck, string> = {
-  good: fade("--ok"),
-  fair: fade("--warn"),
-  bad: fade("--err"),
-}
-
-/** The rule's marks along the wishes to the top rank. */
-const SCALES: Record<number, number[]> = {
-  20: [1, 5, 10, 15, 20],
-  70: [1, 10, 20, 30, 40, 50, 60, 70],
-  80: [1, 15, 30, 45, 60, 80],
-  90: [1, 15, 30, 45, 60, 75, 90],
-}
 
 const RANK_FILL: Record<number, string> = {
   5: "var(--gold-fg)",
@@ -89,15 +65,33 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
       className="glass flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-surface"
     >
       <div className="flex h-12 flex-none items-center gap-1.5 border-(--separator) border-b pr-1.5 pl-4">
-        <h2 className="min-w-0 flex-1 truncate font-semibold text-[15px]">{card.name}</h2>
+        <h2 className="min-w-0 flex-none truncate font-semibold text-[15px]">{card.name}</h2>
+        <span className="min-w-0 flex-1 truncate text-[11px] text-muted tabular">{range}</span>
         {onFull && <FullButton onPress={onFull} />}
         <ViewToggle label={c.viewLabel(card.name)} value={view} options={views} onChange={onView} />
       </div>
 
       <div className="flex flex-none flex-col gap-2.5 border-(--separator) border-b px-4 py-3.5">
-        <div className="flex items-baseline gap-1.5 font-semibold text-[44px] leading-none tabular">
-          <RollingNumber value={card.total} />
-          <small className="font-medium text-[14px] text-muted">{t.row.pulls}</small>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <div className="flex items-baseline gap-1.5 font-semibold text-[44px] leading-none tabular">
+            <RollingNumber value={card.total} />
+            <small className="font-medium text-[14px] text-muted">{t.row.pulls}</small>
+          </div>
+          {(card.chips.length > 0 || card.radiance) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {card.chips.map(chip => (
+                <Tip
+                  key={chip.label}
+                  content={chip.tip}
+                  className="pool-head-tag"
+                  data-tone={chip.tone}
+                >
+                  {chip.label}
+                </Tip>
+              ))}
+              {card.radiance && <RadianceBadge value={card.radiance} />}
+            </div>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-2 tabular">
           <PityBar
@@ -117,14 +111,6 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
             tone={card.second.rank === 4 ? "text-(--purple-fg)" : "text-(--accent-text)"}
           />
         </div>
-        <div className="flex min-h-5 flex-wrap items-center gap-1.5">
-          {card.chips.map(chip => (
-            <Tip key={chip.label} content={chip.tip} className={tagClass(chip.tone)}>
-              {chip.label}
-            </Tip>
-          ))}
-          <span className="ml-auto text-[11px] text-muted tabular">{range}</span>
-        </div>
       </div>
 
       <div className="flex flex-none flex-col gap-2.5 border-(--separator) border-b px-4 py-3.5">
@@ -141,17 +127,13 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
         {stat === "stats" ? <Stats card={card} top={top} /> : <Ratio card={card} />}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
-        {card.rows.length === 0 && card.current.length === 0 ? (
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
+        {card.total === 0 ? (
           <p className="px-4 py-5 text-center text-[12px] text-muted">{c.none(top)}</p>
         ) : view === "list" ? (
-          <ListView card={card} top={top} />
-        ) : card.rows.length === 0 ? (
-          <p className="px-4 py-5 text-center text-[12px] text-muted">{c.none(top)}</p>
-        ) : view === "grid" ? (
-          <GridView card={card} top={top} />
+          <SequenceView card={card} top={top} />
         ) : (
-          <BarView card={card} top={top} />
+          <RankedView card={card} view={view} />
         )}
       </div>
     </section>
@@ -215,7 +197,7 @@ function PityBar({ label, value, of, fill, on, tone }: PityProps) {
 }
 
 function Stats({ card, top }: { card: PoolCardModel; top: string }) {
-  const pities = card.rows.map(row => row.pity)
+  const pities = card.tops.map(pull => pull.pity)
   const worst = pities.length > 0 ? Math.max(...pities) : undefined
   const best = pities.length > 0 ? Math.min(...pities) : undefined
   const items: { label: string; value: string; tone?: string }[] = [
@@ -289,204 +271,119 @@ function Ratio({ card }: { card: PoolCardModel }) {
   )
 }
 
-function Ticks({ ticks, of, fill }: { ticks: readonly CardTick[]; of: number; fill?: string }) {
-  return ticks.map(tick => (
-    <Tip
-      key={tick.id}
-      className="pool-deck__tick"
-      style={{ left: `${pct(tick.at, of)}%`, background: fill }}
-      content={
-        <span className="flex flex-col tabular">
-          <b className="font-semibold text-(--purple-fg)">{tick.name}</b>
-          <span className="text-muted">{c.tick(tick.at, tick.gap)}</span>
-          <span className="text-muted">{formatDateTime(tick.time)}</span>
-        </span>
-      }
+function SequenceView({ card, top }: { card: PoolCardModel; top: string }) {
+  const data = useMemo(() => presentPool(card.pulls, card.top), [card.pulls, card.top])
+  return (
+    <WishSequence
+      data={data}
+      pulls={card.pulls}
+      top={card.top}
+      of={card.of}
+      label={c.listLabel(card.name, top)}
+      currentLabel={card.novice ? t.row.made : c.afterLast(top)}
     />
-  ))
-}
-
-function ListView({ card, top }: { card: PoolCardModel; top: string }) {
-  const scale = SCALES[card.of] ?? [1, card.of]
-  return (
-    <>
-      <div
-        aria-hidden
-        className="flex justify-between px-[18px] pt-2 text-[10px] text-muted tabular"
-      >
-        {scale.map(mark => (
-          <span key={mark}>{mark}</span>
-        ))}
-      </div>
-      <ol aria-label={c.listLabel(card.name, top)} className="flex flex-col py-1.5">
-        <li className="flex flex-col gap-1.5 border-(--separator) border-b px-4 py-2">
-          <div className="flex items-center gap-2 text-[13px]">
-            <Clock aria-hidden size={16} className="text-muted" />
-            <span className="text-muted">{card.novice ? t.row.made : c.afterLast(top)}</span>
-            <span className="ml-auto font-semibold text-[14px] tabular">
-              {card.pity}
-              <small className="ml-0.5 font-normal text-[11px] text-muted">{t.row.pulls}</small>
-            </span>
-          </div>
-          <div className="pool-deck__rule">
-            <i style={{ width: `${pct(card.pity, card.of)}%`, ["--n" as string]: card.pity }} />
-            <Ticks ticks={card.current} of={card.of} />
-          </div>
-        </li>
-        {card.rows.map(row => (
-          <ListRow key={row.id} row={row} card={card} />
-        ))}
-      </ol>
-    </>
   )
 }
 
-function ListRow({ row, card }: { row: CardRow; card: PoolCardModel }) {
-  const width = pct(row.pity, card.of)
-  const lost = card.event && row.tag === "lost"
-  const four = row.rank === 4
-  const color = four ? "var(--purple-fg)" : "var(--gold-fg)"
-  const tail = Math.min(width, 8)
+/** The grid or the bars, of the top rank or the one below. */
+function RankedView({ card, view }: { card: PoolCardModel; view: "grid" | "bar" }) {
+  const [second, setSecond] = useState(false)
+  const both = card.seconds.length > 0 || card.top === 5
+  const showSecond = both && second
+  const rank = showSecond ? card.second.rank : card.top
+  const rows = showSecond ? card.seconds : card.tops
+  const of = showSecond ? (card.second.of ?? 10) : card.of
+  const current =
+    rank === card.top
+      ? card.pity
+      : card.group === "ugc"
+        ? card.second.pity
+        : ongoingInterval(card.pulls, rank)
   return (
-    <li className="flex flex-col gap-1.5 border-(--separator) border-b px-4 py-2 last:border-b-0">
-      <div className="flex min-w-0 items-center gap-2 text-[13px]">
-        <Tip
-          content={<PullTip name={row.name} time={row.time} />}
-          className="flex min-w-0 items-center gap-2"
-        >
-          <GameIcon
-            icon={row.icon}
-            label={row.name}
-            className={cn("size-[26px] rounded-[7px] text-[10px]", iconTone(row.rank))}
-          />
-          <span className="truncate">{row.name}</span>
-        </Tip>
-        <span className="ml-auto flex items-center gap-1">
-          <PullTag row={row} card={card} />
-          <span
-            className={cn(
-              "w-10 text-right font-semibold text-[14px] tabular",
-              LUCK_TEXT[luckOf(row.pity, card.of)],
-            )}
-          >
-            {row.pity}
-            <small className="ml-0.5 font-normal text-[11px] text-muted">{t.row.pulls}</small>
-          </span>
-        </span>
-      </div>
-      <div className="pool-deck__rule">
-        <i style={{ width: `${width}%`, ["--n" as string]: row.pity }} />
-        <Ticks
-          ticks={row.ticks}
-          of={card.of}
-          fill={card.group === "ugc" ? "var(--purple-fg)" : undefined}
+    <div className="flex flex-col items-start gap-2 px-4 py-3">
+      {both && (
+        <Segmented
+          label={t.row.rarityLabel(card.name)}
+          value={showSecond ? "second" : "top"}
+          onPick={value => setSecond(value === "second")}
+          options={[
+            { value: "top", label: c.rank(card.top) },
+            { value: "second", label: c.rank(card.second.rank) },
+          ]}
         />
-        <b
-          className="pool-deck__tail"
-          style={{
-            left: `${width - tail}%`,
-            width: `${tail}%`,
-            background: `linear-gradient(90deg, transparent, color-mix(in srgb, ${color} ${lost ? 30 : 55}%, transparent))`,
-          }}
+      )}
+      {view === "bar" ? (
+        <WishBars
+          key={rank}
+          rank={rank}
+          rows={rows}
+          current={current}
+          total={card.total}
+          nominal={of}
+          versions={card.group === "genshin"}
         />
-        <svg
-          aria-hidden
-          viewBox="0 0 24 24"
-          className={cn("pool-deck__star", four ? "is-four" : lost ? "is-lost" : "is-up")}
-          style={{ left: `${width}%` }}
+      ) : rows.length > 0 ? (
+        <ul
+          aria-label={c.listLabel(card.name, c.rank(rank))}
+          className="grid w-full grid-cols-6 gap-x-1.5 gap-y-2.5"
         >
-          <path d="M12 2.5c.6 5 4 8.4 9 9.5-5 1.1-8.4 4.5-9 9.5-.6-5-4-8.4-9-9.5 5-1.1 8.4-4.5 9-9.5z" />
-        </svg>
-      </div>
-    </li>
+          {rows.map(pull => (
+            <GridItem
+              key={pull.id}
+              pull={pull}
+              of={of}
+              top={rank === card.top}
+              tagged={card.event}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="wish-archive-empty">{rank === 5 ? t.row.none5 : t.row.none4}</p>
+      )}
+    </div>
   )
 }
 
-/** An event banner's five-star's tag, with what it means on hover. */
-function PullTag({ row, card }: { row: CardRow; card: PoolCardModel }) {
-  if (!card.event || !row.tag) return null
-  // As in the prototype: a won pull, captured by Radiance or not, is a gold "UP"; the note still tells which.
-  const won = row.tag === "won" || row.tag === "radiance"
+/** A pull in the grid: its icon, name and wishes, and an event banner's tag. From Masterain98's pull request #15. */
+function GridItem({
+  pull,
+  of,
+  top,
+  tagged,
+}: {
+  pull: CardPull
+  of: number
+  top: boolean
+  tagged: boolean
+}) {
   return (
     <Tip
-      content={t.tagNotes[row.tag]}
-      className={tagClass({ ...(won ? { tone: "gold" } : TAG_TONES[row.tag]), small: true })}
+      as="li"
+      tabIndex={0}
+      content={<PullTip name={pull.name} time={pull.time} />}
+      className="wish-grid-item"
     >
-      {won ? c.up : t.tags[row.tag]}
+      <GameIcon
+        icon={pull.icon}
+        label={pull.name}
+        className={cn("aspect-square w-full rounded-[8px] text-[13px]", iconTone(pull.rank))}
+      />
+      <span className="wish-grid-name">{pull.name}</span>
+      <span
+        className={cn(
+          "min-w-8 rounded-[6px] px-1.5 text-center font-semibold text-[13px] leading-5 tabular",
+          top ? LUCK_TONES[luckOf(pull.pity, of)] : "bg-(--purple-bg)",
+        )}
+      >
+        {pull.pity}
+      </span>
+      {tagged && top && pull.tag ? (
+        <Tag small {...TAG_TONES[pull.tag]}>
+          {t.tags[pull.tag]}
+        </Tag>
+      ) : (
+        tagged && top && <span className="h-[15px]" />
+      )}
     </Tip>
-  )
-}
-
-function GridView({ card, top }: { card: PoolCardModel; top: string }) {
-  return (
-    <ol
-      aria-label={c.listLabel(card.name, top)}
-      className="grid grid-cols-6 gap-1.5 px-4 py-3 tabular"
-    >
-      {card.rows.map(row => (
-        <Tip
-          key={row.id}
-          as="li"
-          content={<PullTip name={row.name} time={row.time} />}
-          className="relative flex flex-col gap-0.5"
-        >
-          <GameIcon
-            icon={row.icon}
-            label={row.name}
-            className={cn("aspect-square w-full rounded-[10px] text-[13px]", iconTone(row.rank))}
-          />
-          {card.event && row.tag === "lost" && (
-            <Tag small outline className="absolute top-[3px] right-[3px] bg-surface">
-              {t.tags.lost}
-            </Tag>
-          )}
-          <b
-            className={cn(
-              "text-center font-semibold text-[12px] leading-5",
-              LUCK_TEXT[luckOf(row.pity, card.of)],
-            )}
-          >
-            {row.pity}
-          </b>
-        </Tip>
-      ))}
-    </ol>
-  )
-}
-
-function BarView({ card, top }: { card: PoolCardModel; top: string }) {
-  return (
-    <ol aria-label={c.listLabel(card.name, top)} className="flex flex-col gap-1 px-4 py-3 tabular">
-      {card.rows.map(row => (
-        <li
-          key={row.id}
-          className="relative flex h-[34px] items-center gap-2 overflow-hidden rounded-[8px] bg-(--deck-track) pr-2.5 pl-1 text-[12px]"
-        >
-          <i
-            aria-hidden
-            className="absolute inset-y-0 left-0"
-            style={{
-              width: `${pct(row.pity, card.of)}%`,
-              background: LUCK_FADE[luckOf(row.pity, card.of)],
-            }}
-          />
-          <Tip
-            content={<PullTip name={row.name} time={row.time} />}
-            className="relative flex min-w-0 items-center gap-2"
-          >
-            <GameIcon
-              icon={row.icon}
-              label={row.name}
-              className={cn("size-[26px] rounded-[7px] text-[10px]", iconTone(row.rank))}
-            />
-            <span className="truncate">{row.name}</span>
-          </Tip>
-          <span className="relative ml-auto flex items-center gap-1">
-            <PullTag row={row} card={card} />
-            <b className="w-7 text-right font-semibold text-[14px]">{row.pity}</b>
-          </span>
-        </li>
-      ))}
-    </ol>
   )
 }

@@ -136,18 +136,11 @@ export function WishesPage() {
                 name={name ?? String(uid)}
                 records={records}
                 pools={pools}
-                snapshot={snapshot}
-                account={account}
               />
             )}
             {/* A new account starts it over. */}
             {shown === "predict" && ready && uid !== null && (
-              <WishCalc
-                key={uid}
-                pools={pools}
-                account={account}
-                fate={fateOf(pools, account, snapshot).points}
-              />
+              <WishCalc key={uid} pools={pools} account={account} fate={fateOf(pools, account)} />
             )}
             {shown === "banners" && <BannersView records={ready ? records : []} />}
             {shown === "history" && <HistoryView account={account} />}

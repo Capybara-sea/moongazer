@@ -4,18 +4,23 @@
 import { Check, CircleHelp, LoaderCircle, X } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 import { Tip } from "@/components/Tip"
-import type { Account } from "@/domain/account"
-import { summarizeUgc } from "@/domain/ugcWishes"
-import { POOLS, type PoolKey, type PoolSummary, type WishRecord } from "@/domain/wishes"
+import { summarizeUgc, ugcPoolOf } from "@/domain/ugcWishes"
+import {
+  POOLS,
+  type PoolKey,
+  type PoolSummary,
+  pullsByPool,
+  type WishRecord,
+} from "@/domain/wishes"
 import { text } from "@/i18n"
-import { type Snapshot, toBackendError } from "@/lib/backend"
+import { toBackendError } from "@/lib/backend"
 import { revealFile } from "@/lib/backend/wishes"
 import { cn } from "@/lib/cn"
 import { formatDateTime, maskUid } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useWishStore, type WishNotice } from "@/stores/wishStore"
 import { FullRecords } from "./FullRecords"
-import { fateOf, poolHidden } from "./items"
+import { poolHidden } from "./items"
 import { PoolDeck } from "./PoolDeck"
 import { PoolDisplay } from "./PoolDisplay"
 import { type CardKey, poolCard, ugcCard } from "./poolCards"
@@ -29,26 +34,29 @@ type Props = {
   name: string
   records: readonly WishRecord[]
   pools: readonly PoolSummary[]
-  snapshot: Snapshot | undefined
-  account: Account | undefined
 }
 
 /** The records: each pool's card in a stack, with the view's buttons above them. */
-export function RecordsView({ uid, name, records, pools, snapshot, account }: Props) {
+export function RecordsView({ uid, name, records, pools }: Props) {
   const hideEmpty = useWishStore(s => s.hideEmpty)
   const hideNovice = useWishStore(s => s.hideNovice)
   const ugc = useWishStore(s => s.ugc)
   const [full, setFull] = useState<PoolKey | "all" | null>(null)
   const shown = pools.filter(pool => !poolHidden(pool, hideEmpty, hideNovice))
-  const fate = fateOf(pools, account, snapshot)
-  const points = fate.points
-  const at = fate.at
   const cards = useMemo(() => {
+    const pulls = pullsByPool(records)
     const genshin = pools
       .filter(pool => !poolHidden(pool, hideEmpty, hideNovice))
-      .map(pool => poolCard(pool, { points, at }))
-    return ugc.length > 0 ? [...genshin, ...summarizeUgc(ugc).map(ugcCard)] : genshin
-  }, [pools, hideEmpty, hideNovice, points, at, ugc])
+      .map(pool => poolCard(pool, pulls[pool.key]))
+    if (ugc.length === 0) return genshin
+    const odes = summarizeUgc(ugc).map(pool =>
+      ugcCard(
+        pool,
+        ugc.filter(record => ugcPoolOf(record.op) === pool.key),
+      ),
+    )
+    return [...genshin, ...odes]
+  }, [records, pools, hideEmpty, hideNovice, ugc])
   const onFull = useCallback((key: CardKey) => {
     const pool = POOLS.find(p => p === key)
     if (pool) setFull(pool)

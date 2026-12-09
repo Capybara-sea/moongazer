@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Capybara_sea
+ */
+.wish-bars {
+  --interval-ink: var(--purple-fg);
+  width: 100%;
+  min-width: 0;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.wish-bars[data-rank="5"] {
+  --interval-ink: var(--gold-fg);
+}
+.wish-bars-heading,
+.wish-bars-version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.wish-bars-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 0 2px 5px;
+}
+.wish-bars-heading span:last-child {
+  white-space: nowrap;
+}
+.wish-bars-version {
+  padding: 7px 2px 1px;
+  line-height: 15px;
+}
+.wish-bars-version::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--separator);
+}
+.wish-bars-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) var(--wish-count-width);
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  padding: 5px 0;
+}
+.wish-bars-row[data-current] {
+  margin: 0 -8px 3px;
+  /* The fill reaches past the rows; what is on it lines up with them. */
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-secondary);
+}
+.wish-bars-icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+}
+.wish-bars-row[data-current] .wish-bars-icon {
+  color: var(--muted);
+}
+.wish-bars-detail {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+/* The tag at the name line's end, so every bar is as long as the others. */
+.wish-bars-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.wish-bars-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 18px;
+}
+.wish-bars-row[data-current] .wish-bars-name strong {
+  color: var(--muted);
+  font-weight: 400;
+}
+.wish-bars-track {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--separator);
+}
+.wish-bars-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--interval-ink);
+}
+.wish-bars-row[data-current] .wish-bars-track i {
+  background: var(--accent-text);
+}
+.wish-bars-count {
+  align-self: center;
+  text-align: end;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wish-bars-empty,
+.wish-bars-edge {
+  margin: 0;
+  padding: 6px 2px 1px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.wish-ode-heading .wish-layout-tools {
+  gap: 1px;
+}
+.wish-ode-heading .wish-layout-tools button {
+  width: 25px;
+  height: 25px;
+}
+.wish-ode-heading .wish-layout-tools button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

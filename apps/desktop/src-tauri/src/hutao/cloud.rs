@@ -171,6 +171,9 @@ pub async fn restore_hutao_wishes(
         return Err(RestoreError::InvalidSelection);
     }
     let passport = state.passport(&attempt)?;
+    // The selected backup may still write after its network requests complete.
+    // Keep local deletion out until the restore is committed or stops.
+    let _import = storage.begin_wish_import().await;
     let mut batches = Vec::with_capacity(uids.len());
     let mut remaining = MAX_RESTORE_RECORDS;
     for uid in uids {

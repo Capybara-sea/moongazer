@@ -1087,3 +1087,129 @@ button#decorum-tb-close:hover {
 ):hover {
   scrollbar-color: var(--scrollbar-thumb-hover) transparent;
 }
+
+/*
+ * The Lunar Arcana page: hovering a held card's compact face (or focusing its
+ * card) shows its full art over it, larger than the face and over the cards
+ * next to it, while the other faces dim. The art grows with a registered
+ * property, drawn on the main thread: a compositor scale ends a pixel off.
+ * Both images draw the same frame at the same pixel size, so the art starts
+ * with its frame on the face's frame, then grows a little.
+ * Its card stays above the others until the art has faded.
+ */
+@property --arcana-scale {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+/* The tilt toward the pointer, set from the page while it moves over the face. */
+@property --arcana-rx {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --arcana-ry {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer components {
+  .arcana-card {
+    position: relative;
+    z-index: 1;
+  }
+  .arcana-card:has(.arcana-face[data-held]:hover),
+  .arcana-card:focus-visible {
+    z-index: 10;
+  }
+  .arcana-face {
+    position: relative;
+    display: block;
+    width: 120px;
+    height: 310px;
+  }
+  .arcana-grid:is(:has(.arcana-face[data-held]:hover), :has(.arcana-card:focus-visible [data-held]))
+    .arcana-face:not(:hover, .arcana-card:focus-visible > *) {
+    opacity: 0.45;
+  }
+  .arcana-face > img {
+    position: absolute;
+    display: block;
+    max-width: none;
+    pointer-events: none;
+  }
+  .arcana-compact {
+    inset: 0;
+    width: 120px;
+    height: 310px;
+  }
+  .arcana-art {
+    z-index: 1;
+    top: 0;
+    left: -44px;
+    width: 208px;
+    height: 311px;
+    opacity: 0;
+    scale: var(--arcana-scale);
+  }
+  .arcana-face:hover > .arcana-art,
+  .arcana-card:focus-visible .arcana-art {
+    opacity: 1;
+    --arcana-scale: 1.06;
+  }
+  .arcana-face:hover > .arcana-art ~ .arcana-compact,
+  .arcana-card:focus-visible .arcana-art ~ .arcana-compact {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) {
+      .arcana-card {
+        transition: z-index 300ms linear;
+      }
+      .arcana-card:has(.arcana-face[data-held]:hover),
+      .arcana-card:focus-visible {
+        transition: z-index 0s;
+      }
+      /* Others dim at once and light up again a moment after. */
+      .arcana-face {
+        transition: opacity 220ms var(--mg-ease-soft) 120ms;
+      }
+      .arcana-grid:is(
+          :has(.arcana-face[data-held]:hover),
+          :has(.arcana-card:focus-visible [data-held])
+        )
+        .arcana-face:not(:hover, .arcana-card:focus-visible > *) {
+        transition-delay: 0s;
+      }
+      .arcana-face:hover {
+        transition: opacity 120ms var(--mg-ease-out) 0s;
+      }
+      .arcana-compact {
+        transition: opacity 140ms var(--mg-ease-soft);
+      }
+      .arcana-art {
+        transform: perspective(700px) rotateX(var(--arcana-rx)) rotateY(var(--arcana-ry));
+        transition:
+          opacity 200ms var(--mg-ease-soft),
+          --arcana-scale 260ms var(--mg-ease-soft),
+          --arcana-rx var(--mg-spring-pop),
+          --arcana-ry var(--mg-spring-pop);
+      }
+      .arcana-face:hover > .arcana-art,
+      .arcana-card:focus-visible .arcana-art {
+        transition:
+          opacity 220ms var(--mg-ease-out),
+          --arcana-scale var(--mg-spring-pop),
+          --arcana-rx 150ms var(--mg-ease-out),
+          --arcana-ry 150ms var(--mg-ease-out);
+      }
+      /* The face goes 80 ms after the art starts, so no gap shows between them. */
+      .arcana-face:hover > .arcana-art ~ .arcana-compact,
+      .arcana-card:focus-visible .arcana-art ~ .arcana-compact {
+        transition: opacity 140ms var(--mg-ease-soft) 80ms;
+      }
+    }
+  }
+}

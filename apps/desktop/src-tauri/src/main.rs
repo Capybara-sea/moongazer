@@ -182,6 +182,7 @@ fn main() {
             snapshots::open_group_chat,
             snapshots::open_video_search,
             snapshots::open_travelers_tales,
+            snapshots::open_arcana_exchange,
             planner::planner_data,
             planner::save_planner_data,
             tasks::tasks_data,

@@ -541,6 +541,16 @@ pub fn open_travelers_tales() -> Result<(), SnapshotError> {
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
+/// The Lunar Arcana exchange site (BetterGI's), which imports the Box code the
+/// collection page copies; fixed here like the homepage.
+const ARCANA_EXCHANGE: &str = "https://las.bettergi.com/";
+
+#[tauri::command]
+pub fn open_arcana_exchange() -> Result<(), SnapshotError> {
+    tauri_plugin_opener::open_url(ARCANA_EXCHANGE, None::<&str>)
+        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+}
+
 /// Video search, with its query parameter: Bilibili's for the Chinese UI,
 /// YouTube's for the English one. The page passes only what to look for, such
 /// as an achievement's name, so the addresses stay fixed here.

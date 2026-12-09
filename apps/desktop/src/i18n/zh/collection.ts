@@ -18,6 +18,7 @@ export const collection = {
   spincrystalLine: (placed: string, bag: number) => `已拥有 ${placed} · 在背包 ${n(bag)}`,
   cookingLine: (mastered: number, specials: string) =>
     `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
+  arcanaLine: (copies: number, spare: number) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`,
 }
 
 export const furnishingPage = {
@@ -362,4 +363,53 @@ export const anecdotePage = {
   none: "已全部完成",
   noMatch: "无符合条件的旅闻",
   notRead: "此快照未读取到游逸旅闻。",
+}
+
+export const arcanaPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
+  title: "月谕圣牌",
+  summary: (kinds: number, total: number, copies: number) =>
+    `已收集 ${n(kinds)} / ${n(total)} 种 · 共 ${n(copies)} 张`,
+  notRead: "此快照未读取到月谕圣牌",
+  notReadDetail: "返回标题界面并重新进入即可读取。",
+  stats: "统计",
+  kinds: "已收集",
+  kindsOf: (total: number) => `/ ${n(total)} 种`,
+  copies: "共持有",
+  copiesUnit: "张",
+  spare: "可交换",
+  spareLine: "每种保留 1 张后多出的数量",
+  achievement: "成就「伟业的遂成」",
+  tiersOf: (total: number) => `/ ${n(total)} 档`,
+  tierLeft: (kinds: number) => `下一档还差 ${n(kinds)} 种`,
+  tiersDone: "已全部完成",
+  tier: (kinds: number) => `${n(kinds)} 种`,
+  filterLabel: "持有情况",
+  filters: { all: "全部", held: "已持有", missing: "未持有", duplicate: "有重复" },
+  list: "月谕圣牌列表",
+  copyBox: "复制 Box 码",
+  boxCopied: "已复制 Box 码",
+  openSite: "打开交换站",
+  noMatch: "无符合条件的月谕圣牌",
+  count: (count: number) => `×${n(count)}`,
+  cardLabel: (full: string, count: number) =>
+    `${full}，${count > 0 ? `持有 ${n(count)} 张` : "未持有"}`,
+  fullName: (full: string) => `「${full}」`,
+  held: (count: number) =>
+    count > 1 ? `持有 ${n(count)} 张（可交换 ${n(count - 1)} 张）` : `持有 ${n(count)} 张`,
+  notHeld: "未持有",
+  obtain: "获取",
+  obtainBody: "在幻想真境剧诗的月谕模式中完成全部圣牌挑战事件并通过第 10 幕后，每期可抽取 1 张。",
+  trade: "交换",
+  tradeBody: "与好友联机时（尘歌壶以外），可通过「月谕之匣」交换。",
+  close: "关闭",
+  siteTitle: "打开月谕圣牌交换站？",
+  siteBody:
+    "交换站（las.bettergi.com）是 BetterGI 项目的第三方网站，与望月无关，将在浏览器中打开。",
+  siteCopied: (kinds: number, copies: number) =>
+    `Box 码已复制到剪贴板（${n(kinds)} 种 ${n(copies)} 张，不含 UID）。打开后在“我的 → 导入圣牌 Box”中粘贴即可。`,
+  siteCapped: (kinds: number) => `有 ${n(kinds)} 种持有超过 9 张，Box 码中按 9 张记录。`,
+  siteUid: "在交换站中需要填写 UID，UID 会上传到该网站的服务器。",
+  cancel: "取消",
+  openFailed: "无法打开浏览器",
 }

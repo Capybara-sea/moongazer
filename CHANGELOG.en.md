@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Wish records: the current account's local wish archive can be deleted.
+- A Lunar Arcana collection page.
 
 ### Changed
 

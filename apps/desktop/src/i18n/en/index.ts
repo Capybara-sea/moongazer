@@ -5,6 +5,7 @@ import type { Text } from "@/i18n"
 import {
   achievementPage,
   anecdotePage,
+  arcanaPage,
   collection,
   cookingPage,
   furnishingPage,
@@ -387,6 +388,7 @@ export const en: Text = {
   },
   collection,
   achievementPage,
+  arcanaPage,
   anecdotePage,
   furnishingPage,
   spincrystalPage,

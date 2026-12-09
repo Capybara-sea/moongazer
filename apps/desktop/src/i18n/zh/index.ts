@@ -11,6 +11,7 @@
 import {
   achievementPage,
   anecdotePage,
+  arcanaPage,
   collection,
   cookingPage,
   furnishingPage,
@@ -364,6 +365,7 @@ export const zh = {
   },
   collection,
   achievementPage,
+  arcanaPage,
   anecdotePage,
   furnishingPage,
   spincrystalPage,

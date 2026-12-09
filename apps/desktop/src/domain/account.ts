@@ -71,6 +71,8 @@ export type Theater = {
   maxStars: number
   /** The acts that won a star, counted from 1; missing when Capture could not tell. */
   starredActs?: number[]
+  /** Lunar Arcana held, by number (1-22) to copies; empty when none is held, missing when not read. */
+  arcana?: ReadonlyMap<number, number>
 }
 export type StygianRecord = {
   season: number
@@ -248,6 +250,7 @@ function endgame(value: unknown): Endgame | undefined {
             stars: count(theater.stars),
             maxStars: count(theater.maxStars),
             starredActs: list(theater.starredActs)?.flatMap(act => num(act) ?? []),
+            arcana: record(theater.arcana) ? idMap(theater.arcana) : undefined,
           }
         : undefined,
     stygian: list(record(raw.stygian)?.records)?.flatMap(item => {

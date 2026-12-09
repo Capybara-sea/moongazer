@@ -18,6 +18,14 @@ describe("allIcons", () => {
     }
   })
 
+  it("has each Lunar Arcanum's face and art, the back and the background", () => {
+    for (const icon of ["UI_RoleCombat_Tarot_01", "UI_RoleCombat_Tarot_22_1"]) {
+      expect(icons).toContain(icon)
+    }
+    expect(icons).toContain("UI_RoleCombat_Tarot_Back")
+    expect(icons).toContain("UI_Bg_RoleCombat_Tarot_01")
+  })
+
   it("leaves out name cards, which only show for the account's own", () => {
     expect([...icons].some(icon => icon.startsWith("UI_NameCardPic_"))).toBe(false)
   })

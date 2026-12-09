@@ -5,6 +5,7 @@ import { useState } from "react"
 import { useRoute } from "@/lib/route"
 import { AchievementsPage } from "./AchievementsPage"
 import { AnecdotesPage } from "./AnecdotesPage"
+import { ArcanaPage } from "./ArcanaPage"
 import { CollectionHome } from "./CollectionHome"
 import { CookingPage } from "./CookingPage"
 import { FurnishingPage } from "./FurnishingPage"
@@ -25,5 +26,6 @@ export function CollectionPage() {
   if (part === PARTS.furnishings) return <FurnishingPage />
   if (part === PARTS.spincrystals) return <SpincrystalsPage />
   if (part === PARTS.cooking) return <CookingPage />
+  if (part === PARTS.arcana) return <ArcanaPage />
   return <CollectionHome />
 }

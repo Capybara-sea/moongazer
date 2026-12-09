@@ -5,10 +5,10 @@
 // material types, constellations and weapon passives of game items by GOOD key; overview.json, the
 // game data the overview page needs; builds.json, constellation talent boosts, artifact main stat
 // values and what character stats are computed from; collection.json, the achievements,
-// anecdotes, furnishing sets, spincrystals and recipes; planner.json, what raising characters and
-// weapons costs; activities.json, the names and types of the game's events; and wishes.json, the
-// event wish banners and wish item ids; from the commits pinned in sources.json. Those with text
-// are written in English too, under en/, with the same entries.
+// anecdotes, furnishing sets, spincrystals, recipes and Lunar Arcana; planner.json, what raising
+// characters and weapons costs; activities.json, the names and types of the game's events; and
+// wishes.json, the event wish banners and wish item ids; from the commits pinned in sources.json.
+// Those with text are written in English too, under en/, with the same entries.
 // `--update` first moves the pins to the latest commits.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises"
@@ -25,6 +25,7 @@ import {
   weapons,
 } from "./agdItems.ts"
 import { buildProfiles, textMap } from "./animeGameData.ts"
+import { buildArcana } from "./arcana.ts"
 import { type Builds, buildBuilds } from "./builds.ts"
 import { buildCollection } from "./collection.ts"
 import { buildCooking } from "./cooking.ts"
@@ -68,6 +69,7 @@ const COLLECTION_MINIMUM: Record<string, number> = {
   furnishings: 500,
   spincrystalAreas: 9,
   recipes: 280,
+  arcana: 22,
 }
 const ACTIVITIES_MINIMUM = 300
 const WISHES_MINIMUM: Record<string, number> = {
@@ -159,6 +161,7 @@ const localized = async (
     ...(await buildCollection(snap, g, keys)),
     ...(await buildFurnishings(pin, g, ids.characters, materialKeys)),
     ...(await buildCooking(g, ids.characters, materialKeys)),
+    ...(await buildArcana(g)),
   }
   for (const [key, entry] of Object.entries(await manualCharacters(g, profiles, travelerNames))) {
     if (key in tables.characters) throw new Error(`manual character ${key} is also in the game's`)

@@ -249,6 +249,19 @@ describe("parseAccount on a Leyline export", () => {
     expect(period?.picked).toEqual(["FakeOne", "FakeTwo"])
   })
 
+  it("tells the Lunar Arcana not read from none held", () => {
+    const read = (arcana?: unknown) =>
+      leyline({ gi_endgame: { theater: { season: 30, arcana } } }).endgame?.theater?.arcana
+    expect(read({ 1: 2, 22: 1 })).toEqual(
+      new Map([
+        [1, 2],
+        [22, 1],
+      ]),
+    )
+    expect(read({})?.size).toBe(0)
+    expect(read()).toBeUndefined()
+  })
+
   it("skips a theater, record or period without its season or time", () => {
     const { endgame } = leyline({
       gi_endgame: {

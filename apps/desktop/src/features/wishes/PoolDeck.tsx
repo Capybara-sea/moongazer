@@ -191,7 +191,10 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className={cn("pool-deck__stage min-h-0 flex-1", dragX !== null && "is-dragging")}
+        className={cn(
+          "pool-deck__stage min-h-0 flex-1 select-none",
+          dragX !== null && "is-dragging",
+        )}
       >
         {at > 0 && (
           <Arrow

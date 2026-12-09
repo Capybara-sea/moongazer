@@ -5,9 +5,10 @@ import type { ReactNode } from "react"
 import { ClearFilters } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
+import { GlyphIcon } from "@/components/GlyphIcon"
 import { iconTone } from "@/components/RarityChip"
 import { useTip } from "@/components/Tip"
-import { ELEMENT_ICONS, ELEMENTS, WEAPON_TYPES } from "@/domain/elements"
+import { ELEMENT_ICONS, ELEMENTS, WEAPON_TYPE_ICONS, WEAPON_TYPES } from "@/domain/elements"
 import { characterData, lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -58,7 +59,11 @@ export function GoalPicker(props: Props) {
         <ChipGroup
           label={t.filters.weapon}
           value={filters.weapon}
-          options={WEAPON_TYPES.map(type => ({ value: type, label: text.game.weaponTypes[type] }))}
+          options={WEAPON_TYPES.map(type => ({
+            value: type,
+            label: text.game.weaponTypes[type],
+            glyph: WEAPON_TYPE_ICONS[type],
+          }))}
           onChange={weapon => set({ weapon })}
         />
       </div>
@@ -90,7 +95,7 @@ export function GoalPicker(props: Props) {
 type ChipGroupProps<T> = {
   label: string
   value: T | null
-  options: readonly { value: T; label: string; icon?: string }[]
+  options: readonly { value: T; label: string; icon?: string; glyph?: string }[]
   onChange: (value: T | null) => void
 }
 
@@ -131,6 +136,7 @@ function ChipGroup<T extends string | number>({
             onPress={() => onChange(option.value)}
             className="h-7 px-2.5"
           >
+            {option.glyph && <GlyphIcon icon={option.glyph} className="size-4" />}
             {option.label}
           </FilterChip>
         ),

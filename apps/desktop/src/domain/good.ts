@@ -35,6 +35,15 @@ export type Weapon = {
 export const SLOTS = ["flower", "plume", "sands", "goblet", "circlet"] as const
 export type SlotKey = (typeof SLOTS)[number]
 
+/** The game's white glyph for each piece, as on its bag filter. */
+export const SLOT_ICONS: Record<SlotKey, string> = {
+  flower: "UI_BtnIcon_RelicType1",
+  plume: "UI_BtnIcon_RelicType2",
+  sands: "UI_BtnIcon_RelicType3",
+  goblet: "UI_BtnIcon_RelicType4",
+  circlet: "UI_BtnIcon_RelicType5",
+}
+
 export type Substat = { key: string; value: number }
 
 export type Artifact = {

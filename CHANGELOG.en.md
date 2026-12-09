@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Artifact piece and weapon type filters show the game's icons.
+
 ## [0.6.2] - 2026-12-10
 
 ### Added

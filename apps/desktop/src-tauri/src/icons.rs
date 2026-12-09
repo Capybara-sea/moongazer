@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Result, bail};
 use reqwest::Client;
 use serde::Serialize;
-use tauri::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use tauri::http::header::{ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_TYPE};
 use tauri::http::{HeaderValue, Request, Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
@@ -313,6 +313,8 @@ fn png(bytes: Vec<u8>) -> Response<Vec<u8>> {
         CACHE_CONTROL,
         HeaderValue::from_static("max-age=31536000, immutable"),
     );
+    // Lets a CSS mask, which loads across origins, read the white glyphs.
+    headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
     response
 }
 
@@ -371,7 +373,7 @@ impl Host {
 /// `/meta.json` lists them, or `None` for the kinds it does not have:
 /// furnishings, element and profile frame icons among them.
 fn snap_dir(name: &str) -> Option<&'static str> {
-    const DIRS: [(&str, &str); 12] = [
+    const DIRS: [(&str, &str); 14] = [
         ("UI_AvatarIcon_", "AvatarIcon"),
         ("UI_ItemIcon_", "ItemIcon"),
         ("UI_Talent_", "Talent"),
@@ -384,6 +386,8 @@ fn snap_dir(name: &str) -> Option<&'static str> {
         ("UI_Beyd_Avatar_", "BeydAvatar"),
         ("UI_Beyd_HallThemeIcon_", "BeydHallThemeIcon"),
         ("UI_MonsterIcon_", "MonsterIcon"),
+        ("UI_GachaTypeIcon_", "GachaTypeIcon"),
+        ("UI_BtnIcon_RelicType", "RelicTypeIcon"),
     ];
     // The Lunar Arcana: a compact face (_01), its full art (_01_1), the back and the background.
     if let Some(card) = name.strip_prefix("UI_RoleCombat_Tarot_") {

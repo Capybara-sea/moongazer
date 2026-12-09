@@ -139,7 +139,7 @@ export const hutao: Text["hutao"] = {
         "Access to read wish backups was not granted. Sign in again to grant access.",
       rateLimited: "Too many requests. Wait before trying again.",
       protocolConflict:
-        "This copy cannot receive sign-in callbacks. Start sign-in from the registered Moongazer copy, or reinstall it.",
+        "This copy cannot receive sign-in callbacks. Check the moongazer:// protocol under Settings → Data, or sign in from the registered copy.",
       credentialStore:
         "Could not access the system credential store. Check your Windows sign-in and try again.",
       sessionExpired: "The Hutao Passport session expired. Sign in again.",

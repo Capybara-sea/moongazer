@@ -957,6 +957,30 @@ export const en: Text = {
       ["notEmpty", "This folder is not empty and has no Moongazer data. Choose an empty folder."],
       ["unwritable", "Cannot write to this folder. Choose another folder."],
     ]),
+    protocol: {
+      title: "moongazer:// protocol",
+      hint: "Your browser uses this protocol to return Hutao Passport sign-ins to Moongazer.",
+      states: {
+        current: "Registered to this copy",
+        missing: "Not registered",
+        repair: "Registration needs repair",
+        otherCopy: "Registered to another copy of Moongazer",
+        conflict:
+          "Another or unrecognized handler is registered. Its association will be preserved.",
+      },
+      portable:
+        "If you move the portable folder or its drive letter changes, register again from the new location. Deleting the folder can leave the old registration behind.",
+      checking: "Checking…",
+      unavailable: "Could not check registration",
+      register: "Register again",
+      retry: "Check again",
+      failed: "Registration failed",
+      switchTitle: "Switch the protocol to this copy?",
+      switchHint: "Future moongazer:// links opened by this Windows user will go to this copy.",
+      previous: "Currently registered",
+      next: "Switch to",
+      switchButton: "Switch to this copy",
+    },
     snapshots: "Snapshots",
     snapshotsHint:
       "Every import and auto sync saves a snapshot. The latest 100 of each account keep full data; older ones keep only the time, counts, Mora and Primogems, and are never deleted automatically.",

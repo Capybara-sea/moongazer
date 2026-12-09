@@ -21,6 +21,7 @@ import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
 import { CaptureMethodRows } from "./CaptureMethod"
 import { HutaoImportRow } from "./HutaoImport"
+import { ProtocolRow } from "./ProtocolRow"
 import { ROW_BUTTON, Row, Section, Segments } from "./parts"
 import {
   AutoStartRow,
@@ -193,6 +194,7 @@ function DataPanel() {
       </div>
       <Row title={text.settings.snapshots} hint={text.settings.snapshotsHint} />
       <HutaoImportRow />
+      <ProtocolRow />
       <IconPrefetchRow />
     </Section>
   )

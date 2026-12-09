@@ -134,6 +134,8 @@ If an automatic update fails, update manually. Installer: run the new setup.exe 
 - Installer: first right-click the tray icon and choose **Quit Moongazer** (退出望月), then find **Moongazer** under Apps in Windows Settings and uninstall it. The uninstaller offers a "Delete the application data" option, unticked by default; if it stays unticked, your account data is kept. If auto sync was allowed to start without asking, Windows asks once more during uninstalling, to delete the scheduled task and the copy in Program Files.
 - Portable: if auto sync was allowed to start without asking, first turn off "Do not ask for administrator permission again" in Settings (this deletes the scheduled task and the copy in Program Files); then quit Moongazer and delete the whole folder; the data is deleted with it.
 
+If the portable copy handled Hutao Passport sign-ins, Windows may retain its old path after you delete the folder. After moving the folder or changing its drive letter, start Moongazer from the new location and select **Settings → Data → moongazer:// protocol → Register again**. If another copy still exists, check both paths before confirming the switch.
+
 ## FAQ
 
 Moongazer's About (关于) page also has a FAQ inside the app.

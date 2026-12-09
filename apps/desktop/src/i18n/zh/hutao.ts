@@ -19,7 +19,8 @@ const cloudErrors: Record<string, string> = {
   accessDenied: "已取消授权。你可以重新登录。",
   insufficientScope: "未获得读取祈愿备份的权限，请重新登录并授权。",
   rateLimited: "请求过于频繁，请稍后再试。",
-  protocolConflict: "此副本无法接收登录回调。请通过已注册的 Moongazer 副本发起登录，或重新安装。",
+  protocolConflict:
+    "此副本无法接收登录回调。请在设置的「数据」中检查 moongazer:// 协议，或从已注册的望月副本登录。",
   credentialStore: "无法访问系统凭据存储，请检查 Windows 登录状态后重试。",
   sessionExpired: "通行证登录已失效，请重新登录。",
   serviceUnavailable: "暂时无法连接胡桃备份恢复服务，请稍后重试。",

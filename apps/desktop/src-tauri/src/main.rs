@@ -166,6 +166,8 @@ fn main() {
         })
         .on_window_event(background::on_window_event)
         .invoke_handler(tauri::generate_handler![
+            protocol::registration::protocol_status,
+            protocol::registration::register_protocol,
             background::notify,
             background::set_language,
             background::set_close_quits,

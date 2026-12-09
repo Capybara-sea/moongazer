@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Wish records: the banners are now a stack of cards to flip through, each shown as a list, a grid or bars, with its numbers or the share of each rarity.
+
 ### Fixed
 
 - Capturing Radiance is now worked out with the community's counter model (+1 for a lost 50/50, −1 for a won one, the next is won at 3), and the wish predictions are corrected with it.

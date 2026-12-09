@@ -4,7 +4,7 @@
 import type { TagStyle } from "@/components/Tag"
 import type { Account } from "@/domain/account"
 import { lookup } from "@/domain/names"
-import { itemOf, type Luck, type PoolKey, type PoolSummary, type Tag } from "@/domain/wishes"
+import { itemOf, type Luck, type PoolSummary, type Tag } from "@/domain/wishes"
 import type { Snapshot } from "@/lib/backend"
 
 /** An item of a wish record by id: its name and icon, or the record's own name. */
@@ -23,22 +23,12 @@ export const TAG_TONES: Record<Tag, TagStyle> = {
   radiance: { tone: "gold" },
 }
 
-/** A pity number's backing by luck, low in saturation. */
-export const LUCK_TONES: Record<Luck, string> = {
-  good: "bg-[color-mix(in_srgb,var(--ok)_26%,transparent)]",
-  fair: "bg-[color-mix(in_srgb,var(--warn)_24%,transparent)]",
-  bad: "bg-[color-mix(in_srgb,var(--err)_24%,transparent)]",
-}
-
 /** A bar's fill by luck: the same colors, solid. */
 export const LUCK_BARS: Record<Luck, string> = {
   good: "bg-[color-mix(in_srgb,var(--ok)_70%,var(--surface))]",
   fair: "bg-[color-mix(in_srgb,var(--warn)_70%,var(--surface))]",
   bad: "bg-[color-mix(in_srgb,var(--err)_70%,var(--surface))]",
 }
-
-/** Event banners tag their five-stars; the others do not. */
-export const TAGGED: ReadonlySet<PoolKey> = new Set(["character", "weapon"])
 
 /**
  * The weapon banner's Epitomized Path points: the snapshot's, as of when it

@@ -149,6 +149,8 @@ export type Pull = WishRecord & {
   pool: PoolKey
   /** For a four- or five-star: the wishes since the pool's previous one of its rank, itself included. */
   pity: number
+  /** For a four-star: the wishes since the pool's previous five-star, itself included. */
+  run?: number
   tag?: Tag
 }
 
@@ -205,6 +207,7 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
     const pull: Pull = { ...record, pool, pity: 0 }
     if (record.rank === 4) {
       pull.pity = count[4]
+      pull.run = count[5]
       count[4] = 0
     } else if (record.rank === 5) {
       pull.pity = count[5]

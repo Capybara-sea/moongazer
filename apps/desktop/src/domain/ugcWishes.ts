@@ -53,8 +53,10 @@ export const UGC_PITY4 = 10
 const TOP: Record<UgcPoolKey, number> = { event: 5, standard: 4 }
 
 export type UgcPull = UgcRecord & {
-  /** For one of the pool's top rank: the wishes since the previous one, itself included. */
+  /** The wishes since the previous one of its rank or better, itself included. */
   pity: number
+  /** For a four-star in the event odes: the wishes since the previous five-star, itself included. */
+  run?: number
 }
 
 export type UgcSummary = {
@@ -66,8 +68,12 @@ export type UgcSummary = {
   last?: number
   /** Wishes since the last of the top rank. */
   pity: number
+  /** Wishes since the last of the rank below the top, or better. */
+  pity2: number
   /** Newest first. */
   tops: UgcPull[]
+  /** The event odes' four-stars, newest first; none for the standard ode. */
+  seconds: UgcPull[]
   /** Of each rank, 5 to 2. */
   counts: Record<number, number>
 }
@@ -78,14 +84,21 @@ export function summarizeUgc(records: readonly UgcRecord[]): UgcSummary[] {
     const top = TOP[key]
     const own = records.filter(record => ugcPoolOf(record.op) === key)
     const tops: UgcPull[] = []
+    const seconds: UgcPull[] = []
     const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0 }
     let pity = 0
+    let pity2 = 0
     for (const record of own) {
       pity++
+      pity2++
       counts[record.rank] = (counts[record.rank] ?? 0) + 1
       if (record.rank >= top) {
         tops.push({ ...record, pity })
         pity = 0
+        pity2 = 0
+      } else if (record.rank === top - 1) {
+        if (top === 5) seconds.push({ ...record, pity: pity2, run: pity })
+        pity2 = 0
       }
     }
     return {
@@ -95,7 +108,9 @@ export function summarizeUgc(records: readonly UgcRecord[]): UgcSummary[] {
       first: own[0]?.time,
       last: own.at(-1)?.time,
       pity,
+      pity2,
       tops: tops.toReversed(),
+      seconds: seconds.toReversed(),
       counts,
     }
   })

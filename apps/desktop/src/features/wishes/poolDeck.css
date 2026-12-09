@@ -1,0 +1,249 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Capybara_sea */
+
+/*
+ * The wish pools as a stack of cards (PoolDeck): the cards in view side by
+ * side, the rest stacked behind at both ends, smaller and dimmed. A card's
+ * place, size, dimming, opacity and stacking come from PoolDeck as it moves.
+ */
+.pool-deck {
+  --deck-base: #f4f7fd;
+  --deck-track: #eaeffc;
+  --deck-gold: #f2c867;
+  --deck-purple: #7d6bd0;
+  --deck-blue: #5b78d6;
+  --deck-dim: rgb(232 238 249);
+  --deck-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dark .pool-deck {
+  --deck-base: #1c2846;
+  --deck-track: #212e57;
+  --deck-gold: #c99a3c;
+  --deck-purple: #5a4aa8;
+  --deck-blue: #3a52a8;
+  --deck-dim: rgb(6 10 22);
+}
+
+.pool-deck__stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: 100%;
+  justify-items: start;
+  overflow: hidden;
+  outline: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.pool-deck__stage.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.pool-deck__slot {
+  position: relative;
+  grid-area: 1 / 1;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  transition:
+    transform 0.55s var(--deck-ease),
+    opacity 0.55s var(--deck-ease),
+    z-index 0.55s var(--deck-ease),
+    visibility 0.55s;
+}
+.pool-deck__slot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--deck-dim);
+  opacity: calc(var(--dim, 0) * 1.15);
+  pointer-events: none;
+  transition: opacity 0.55s var(--deck-ease);
+}
+.dark .pool-deck__slot::after {
+  opacity: var(--dim, 0);
+}
+.pool-deck__slot.is-side {
+  cursor: pointer;
+}
+.pool-deck__slot.is-side > * {
+  pointer-events: none;
+}
+/* Behind the front ones the cards are solid: only the front ones blur what is under them. */
+.pool-deck .pool-deck__slot.is-side > .glass {
+  backdrop-filter: none;
+  background: var(--deck-base);
+}
+.pool-deck__slot.is-side:hover::after {
+  opacity: calc(var(--dim, 0) * 0.75);
+  transition-duration: 0.25s;
+}
+.dark .pool-deck__slot.is-side:hover::after {
+  opacity: calc(var(--dim, 0) * 0.64);
+}
+.pool-deck__stage.is-dragging .pool-deck__slot,
+.pool-deck__stage.is-dragging .pool-deck__slot::after {
+  transition: none;
+  cursor: grabbing;
+}
+
+.pool-deck__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  opacity: 0.85;
+  transition:
+    background-color 0.2s,
+    scale 0.2s,
+    opacity 0.2s;
+}
+.pool-deck__arrow:hover {
+  opacity: 1;
+  background: var(--default);
+}
+.pool-deck__arrow:active {
+  scale: 0.94;
+}
+.pool-deck__stage.is-dragging .pool-deck__arrow {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A pity bar: the label and number drawn twice, over the track and over the fill. */
+.pool-deck__pbox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--deck-track);
+  font-size: 12px;
+}
+.pool-deck__pbox > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 8px 0 0 8px;
+}
+.pool-deck__pbox > i > em {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 10px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.pool-deck__pbox b {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pool-deck__pbox > span {
+  position: relative;
+  color: var(--muted);
+}
+
+/* A run's line in the list: the wishes as a dashed track, four-stars as ticks, the item as a star. */
+.pool-deck__rule {
+  position: relative;
+  height: 14px;
+  margin: 0 6px 0 2px;
+}
+.pool-deck__rule::before {
+  content: "";
+  position: absolute;
+  inset: 6.5px 0 auto;
+  height: 1px;
+  background: color-mix(in srgb, var(--muted) 22%, transparent);
+}
+.pool-deck__rule > i {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  height: 2px;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--muted) 45%, transparent) 0 calc(100% - 1px),
+    transparent 0
+  );
+  background-size: calc(100% / var(--n)) 100%;
+  background-repeat: repeat-x;
+}
+.pool-deck__tick {
+  position: absolute;
+  top: 2px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--purple-fg);
+  z-index: 1;
+}
+.pool-deck__tick::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.pool-deck__tick:hover {
+  background: var(--foreground);
+}
+/* The tail and the star let the pointer through, so a four-star right before the item still shows its tip. */
+.pool-deck__tail {
+  pointer-events: none;
+  position: absolute;
+  top: 6px;
+  height: 2px;
+}
+.pool-deck__star {
+  pointer-events: none;
+  position: absolute;
+  top: -2px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  overflow: visible;
+  color: var(--gold-fg);
+  fill: currentColor;
+}
+.pool-deck__star.is-up,
+.pool-deck__star.is-four {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 75%, transparent));
+}
+.pool-deck__star.is-four {
+  color: var(--purple-fg);
+}
+.pool-deck__star.is-lost {
+  opacity: 0.85;
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pool-deck__slot,
+  .pool-deck__slot::after {
+    transition: none;
+  }
+}
+:root[data-reduce-motion="true"] .pool-deck__slot,
+:root[data-reduce-motion="true"] .pool-deck__slot::after {
+  transition: none;
+}

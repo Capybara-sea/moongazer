@@ -32,3 +32,25 @@ describe("summarizeUgc", () => {
     expect(standard?.counts).toEqual({ 5: 0, 4: 1, 3: 2, 2: 0 })
   })
 })
+
+describe("summarizeUgc's four-stars", () => {
+  it("keeps the event odes' four-stars with where they fell in their run", () => {
+    const [event, standard] = summarizeUgc([
+      record(1, 20011, 3),
+      record(2, 20011, 4),
+      record(3, 20011, 5),
+      record(4, 20011, 3),
+      record(5, 20011, 4),
+      record(6, 20011, 3),
+      record(7, 1000, 3),
+      record(8, 1000, 2),
+    ])
+    expect(event?.seconds.map(pull => [pull.id, pull.pity, pull.run])).toEqual([
+      ["5", 2, 2],
+      ["2", 2, 2],
+    ])
+    expect(event?.pity2).toBe(1)
+    expect(standard?.seconds).toEqual([])
+    expect(standard?.pity2).toBe(1)
+  })
+})

@@ -824,7 +824,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2292,7 +2292,7 @@ dependencies = [
 [[package]]
 name = "kcp"
 version = "0.6.0"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.8#e63ab9158d36d796a61b19ae0836a3ad99dbafef"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.9#5dcaf773cfbb08ad1e406e3002c0f4f9a4780c3f"
 dependencies = [
  "bytes",
  "log",
@@ -3303,7 +3303,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "pktmon"
 version = "0.6.2"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.8#e63ab9158d36d796a61b19ae0836a3ad99dbafef"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.9#5dcaf773cfbb08ad1e406e3002c0f4f9a4780c3f"
 dependencies = [
  "async-stream",
  "cidr",
@@ -5077,7 +5077,7 @@ dependencies = [
 [[package]]
 name = "teyvatme-core"
 version = "0.0.0"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.8#e63ab9158d36d796a61b19ae0836a3ad99dbafef"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.9#5dcaf773cfbb08ad1e406e3002c0f4f9a4780c3f"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5098,7 +5098,7 @@ dependencies = [
 [[package]]
 name = "teyvatme-game-data"
 version = "0.1.0"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.8#e63ab9158d36d796a61b19ae0836a3ad99dbafef"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.9#5dcaf773cfbb08ad1e406e3002c0f4f9a4780c3f"
 dependencies = [
  "anyhow",
  "flate2",
@@ -5110,7 +5110,7 @@ dependencies = [
 [[package]]
 name = "teyvatme-protocol"
 version = "1.4.0"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.8#e63ab9158d36d796a61b19ae0836a3ad99dbafef"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.9#5dcaf773cfbb08ad1e406e3002c0f4f9a4780c3f"
 dependencies = [
  "base64 0.22.1",
  "etherparse",

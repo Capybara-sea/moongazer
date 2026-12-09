@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-10
+
 ### 新增
 
 - 成就页里已完成的成就也显示游戏记录的计数（例如 213 / 60）。
@@ -418,7 +420,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0
 [0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7

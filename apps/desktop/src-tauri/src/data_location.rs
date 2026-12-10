@@ -370,8 +370,15 @@ mod tests {
         let current = root.join("Current");
         fs::create_dir_all(&current).expect("dir");
         fs::write(root.join("stray.txt"), b"x").expect("file");
+        // Windows ignores case and a trailing separator in paths; Unix does not.
+        #[cfg(windows)]
         assert!(matches!(
             check(&current, &root.join("current\\")),
+            Err(LocationError::Same)
+        ));
+        #[cfg(not(windows))]
+        assert!(matches!(
+            check(&current, &current),
             Err(LocationError::Same)
         ));
         assert!(matches!(

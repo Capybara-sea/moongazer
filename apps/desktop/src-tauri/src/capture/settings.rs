@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager, State};
 use super::grant::{self, Grant};
 use super::service::{AutoSync, Phase};
 use crate::snapshots::{SnapshotError, Storage};
-use crate::win::capture::ElevateError;
+use crate::win::ElevateError;
 
 /// Starts auto sync with the app. Off by default: it asks for elevation.
 const AUTO_START: &str = "sync.autoStart";

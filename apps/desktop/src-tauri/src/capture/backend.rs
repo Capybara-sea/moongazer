@@ -15,19 +15,31 @@ mod npcap_backend;
 mod pktmon_backend;
 #[cfg(windows)]
 mod raw_backend;
+#[cfg(target_os = "linux")]
+#[path = "backend_unix.rs"]
+mod unix_backend;
 
 use std::fmt::{Debug, Display};
+#[cfg(windows)]
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::time::Duration;
 
 use anyhow::Error;
 
+#[cfg(windows)]
 pub use npcap_backend::installed as npcap_installed;
+
+/// Npcap is a Windows capture driver; the Linux capture needs no install.
+#[cfg(target_os = "linux")]
+pub fn npcap_installed() -> bool {
+    false
+}
 
 pub const PORT_RANGE: (u16, u16) = (22101, 22102);
 
 /// Duplicate copies of a datagram a capture backend dropped, for the stats
 /// line. Only pktmon reports copies; see `dedupe`.
+#[cfg(windows)]
 pub static DUPLICATES_DROPPED: AtomicU64 = AtomicU64::new(0);
 
 /// Set when pktmon's real-time stream delivered a merged game datagram (see
@@ -35,16 +47,19 @@ pub static DUPLICATES_DROPPED: AtomicU64 = AtomicU64::new(0);
 /// ETW path: the stream drops every packet over 9000 bytes, and on a PC that
 /// merges incoming UDP that was a third of the game's traffic, the login's key
 /// included.
+#[cfg(windows)]
 pub static MERGED_DATAGRAMS_SEEN: AtomicBool = AtomicBool::new(false);
 
 /// Set when pktmon delivered a Wi-Fi adapter's 802.11 frames. Not upstream:
 /// on such an adapter a capture on the network interfaces only gets nothing
 /// outbound (upstream's crates/pktmon/VENDORED.md), so the app does not
 /// narrow it.
+#[cfg(windows)]
 pub static WIFI_FRAMES_SEEN: AtomicBool = AtomicBool::new(false);
 
 /// Events and buffers pktmon's ETW session has lost so far (compatible
 /// capture), for the stats line; `None` when that session isn't running.
+#[cfg(windows)]
 pub fn etw_losses() -> Option<(u32, u32)> {
     pktmon::etw_session_losses()
 }
@@ -156,6 +171,7 @@ pub trait CaptureBackend: Send {
 /// compatible capture take the ETW path at once: on some PCs the raw sockets
 /// get almost none of the game's packets. `npcap` captures through Npcap,
 /// which the player installed, with no fallback: they picked it.
+#[cfg(windows)]
 pub fn create_capture(
     compatible: bool,
     narrow: bool,
@@ -191,6 +207,25 @@ pub fn create_capture(
             }
         }
     }
+}
+
+/// On Linux there is one way to capture; the Windows choices have no
+/// counterpart, so they are accepted and ignored.
+#[cfg(target_os = "linux")]
+pub fn create_capture(
+    compatible: bool,
+    narrow: bool,
+    etw: bool,
+    npcap: bool,
+) -> Result<Box<dyn CaptureBackend>> {
+    tracing::info!(
+        compatible,
+        narrow,
+        etw,
+        npcap,
+        "capturing through AF_PACKET"
+    );
+    Ok(Box::new(unix_backend::UnixBackend::new()?))
 }
 
 #[cfg(test)]

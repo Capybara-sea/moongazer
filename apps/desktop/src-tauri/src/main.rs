@@ -5,6 +5,9 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(all(unix, not(target_os = "linux")))]
+compile_error!("Moongazer's Unix support is Linux-only; macOS is not supported yet");
+
 mod background;
 mod capture;
 mod data_location;
@@ -23,11 +26,20 @@ mod text;
 mod update;
 mod update_route;
 mod user_agent;
+#[cfg(windows)]
 mod webview2;
+#[cfg(windows)]
 #[expect(
     unsafe_code,
     reason = "the app's one Windows FFI module: dialogs, and auto sync's elevation and pipes"
 )]
+mod win;
+#[cfg(target_os = "linux")]
+#[expect(
+    unsafe_code,
+    reason = "the app's Unix FFI module: process scanning and peer credentials"
+)]
+#[path = "win_unix.rs"]
 mod win;
 mod wishes;
 
@@ -67,6 +79,7 @@ fn main() {
         fatal(info.payload_as_str().unwrap_or("unknown error"));
     }));
 
+    #[cfg(windows)]
     if !webview2::check() {
         return;
     }
@@ -162,10 +175,11 @@ fn main() {
             }
             background::tray(app.handle())?;
             background::on_notification_click(app.handle())?;
-            app.manage(capture::service::AutoSync::spawn(
-                app.handle(),
-                window.hwnd().ok().map(|hwnd| hwnd.0 as isize),
-            ));
+            #[cfg(windows)]
+            let owner = window.hwnd().ok().map(|hwnd| hwnd.0 as isize);
+            #[cfg(target_os = "linux")]
+            let owner = None;
+            app.manage(capture::service::AutoSync::spawn(app.handle(), owner));
             tracing::info!(
                 version = %app.package_info().version,
                 portable = is_portable,

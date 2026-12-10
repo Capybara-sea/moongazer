@@ -13,6 +13,11 @@ publish.workspace = true
 [build-dependencies]
 tauri-build.workspace = true
 
+[features]
+# Tauri's CLI enables this for release builds; plain `cargo build --release`
+# needs it explicitly or the app keeps loading `devUrl`.
+custom-protocol = ["tauri/custom-protocol"]
+
 [dependencies]
 account.workspace = true
 anyhow.workspace = true
@@ -46,6 +51,9 @@ tracing-subscriber.workspace = true
 url = "2"
 # Unpacks the portable zip on update; reading Deflated entries is enough.
 zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 pktmon.workspace = true

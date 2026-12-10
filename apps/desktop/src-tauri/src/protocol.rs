@@ -6,21 +6,30 @@
 
 use std::ffi::OsStr;
 use std::io;
+#[cfg(windows)]
 use std::path::{Component, Path, Prefix};
 
+#[cfg(windows)]
 use winreg::RegKey;
+#[cfg(windows)]
 use winreg::enums::{
     HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_CREATED_NEW_KEY,
 };
 
 const CALLBACK: &str = "moongazer://oauth/hutao/callback";
 const FLAG: &str = "--oauth-callback";
+#[cfg(windows)]
 const CLASSES: &str = r"Software\Classes\moongazer";
+#[cfg(windows)]
 const OPEN_COMMAND: &str = r"shell\open\command";
+#[cfg(windows)]
 const OWNER: &str = "MoongazerManagedProtocol";
+#[cfg(windows)]
 const OWNER_VALUE: &str = "moongazer-v1";
+#[cfg(windows)]
 const COMMAND_SUFFIX: &str = r#"" --oauth-callback "%1""#;
 
+#[cfg(windows)]
 fn absent<T>(result: io::Result<T>) -> io::Result<Option<T>> {
     match result {
         Ok(value) => Ok(Some(value)),
@@ -29,6 +38,7 @@ fn absent<T>(result: io::Result<T>) -> io::Result<Option<T>> {
     }
 }
 
+#[cfg(windows)]
 fn read_command(key: &RegKey) -> io::Result<Option<String>> {
     absent(
         key.open_subkey(OPEN_COMMAND)
@@ -36,6 +46,7 @@ fn read_command(key: &RegKey) -> io::Result<Option<String>> {
     )
 }
 
+#[cfg(windows)]
 fn may_repair(
     current: Option<&str>,
     expected: &str,
@@ -68,6 +79,7 @@ fn may_repair(
         && is_missing(path)
 }
 
+#[cfg(windows)]
 fn write_registration(key: &RegKey, command: &str) -> io::Result<()> {
     // Mark our key before writing optional values, so a partial write can be repaired.
     key.set_value(OWNER, &OWNER_VALUE)?;
@@ -78,6 +90,7 @@ fn write_registration(key: &RegKey, command: &str) -> io::Result<()> {
 
 /// Claim the scheme only when starting browser login. Repair only a verified
 /// current copy or a marked incomplete/stale per-user Moongazer registration.
+#[cfg(windows)]
 pub(crate) fn ensure_registered() -> io::Result<()> {
     let exe = std::env::current_exe()?;
     let exe = exe.to_str().ok_or(io::ErrorKind::InvalidData)?;
@@ -118,6 +131,53 @@ pub(crate) fn ensure_registered() -> io::Result<()> {
         return Err(io::ErrorKind::AlreadyExists.into());
     }
     write_registration(&key, &command)
+}
+
+/// Register the scheme with the desktop's MIME handler list. The Windows side
+/// uses the registry; freedesktop needs a desktop entry and xdg-mime. A
+/// different existing handler is a conflict, never quietly overridden.
+#[cfg(target_os = "linux")]
+pub(crate) fn ensure_registered() -> io::Result<()> {
+    use std::fs;
+    use std::path::PathBuf;
+    use std::process::Command;
+
+    const SCHEME: &str = "x-scheme-handler/moongazer";
+    const FILE: &str = "moongazer-oauth.desktop";
+
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no XDG data directory"))?;
+    let applications = data.join("applications");
+    let entry = applications.join(FILE);
+    let query = Command::new("xdg-mime")
+        .args(["query", "default", SCHEME])
+        .output()?;
+    if query.status.success() {
+        let current = String::from_utf8_lossy(&query.stdout);
+        let current = current.trim();
+        if !current.is_empty() && current != FILE {
+            return Err(io::Error::from(io::ErrorKind::AlreadyExists));
+        }
+    }
+    fs::create_dir_all(&applications)?;
+    let exe = std::env::current_exe()?;
+    let exe = exe.to_str().ok_or(io::ErrorKind::InvalidData)?;
+    let body = format!(
+        "[Desktop Entry]\nType=Application\nName=Moongazer\nComment=Moongazer browser login callback\nExec=\"{exe}\" --oauth-callback %u\nTerminal=false\nNoDisplay=true\nMimeType={SCHEME};\n"
+    );
+    if fs::read_to_string(&entry).ok().as_deref() != Some(body.as_str()) {
+        fs::write(&entry, body)?;
+    }
+    let status = Command::new("xdg-mime")
+        .args(["default", FILE, SCHEME])
+        .status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::other("xdg-mime could not set the handler"))
+    }
 }
 
 /// Tauri's updater reuses its managed startup arguments when it relaunches the
@@ -187,6 +247,7 @@ mod tests {
         assert_eq!(delivered, [url, denied]);
     }
 
+    #[cfg(windows)]
     #[test]
     fn only_recognized_registrations_can_be_repaired() {
         let matching = format!(r#""C:\New\Moongazer.exe{COMMAND_SUFFIX}"#);

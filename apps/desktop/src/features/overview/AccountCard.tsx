@@ -10,13 +10,11 @@ import type { Account, Player } from "@/domain/account"
 import { nameCardPicture } from "@/domain/overviewData"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { iconUrl } from "@/lib/iconUrl"
 import { accountStats } from "./accountRows"
 
 const CARD = "flex-row flex-wrap items-stretch gap-4 rounded-[18px] p-4"
 const FADE = "transition-colors duration-300 ease-out motion-reduce:transition-none"
-
-/** The backend's icon:// protocol, the same path GameIcon loads from. */
-const iconUrl = (icon: string) => `http://icon.localhost/${icon}`
 
 type Row = { icon: LucideIcon; label: string; value: string }
 

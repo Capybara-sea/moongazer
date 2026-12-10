@@ -12,8 +12,8 @@ export const planner = {
   subtitle: (time: string, goals: number, off: number) =>
     `背包 ${time} · ${n(goals)} 个目标${off > 0 ? `（${n(off)} 个已停用）` : ""} · 规划按账号分别保存`,
   live: "实时",
-  settings: "设定",
-  settingsLabel: "规划设定",
+  settings: "设置",
+  settingsLabel: "规划设置",
   focusLabel: "优先顺序",
   focus: { important: "按重要度", ready: "按材料够" },
   focusDetail: [

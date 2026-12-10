@@ -30,6 +30,9 @@ export const wishes = {
         ? `${n(kinds)} 位 · 共 ${n(total)} 个`
         : `${n(kinds)} 把 · 共 ${n(total)} 个`,
     empty: "祈愿记录中暂无此类物品。",
+    pity: (pity: number) => `第 ${n(pity)} 抽`,
+    more: (count: number) => `另有更早的 ${n(count)} 次，点击查看全部`,
+    total: (count: number) => `共抽到 ${n(count)} 次`,
   },
   viewLabel: "祈愿",
   noAccount: "请先导入或同步账号数据。祈愿记录按账号保存，望月需要先识别此账号。",

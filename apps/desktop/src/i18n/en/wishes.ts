@@ -33,6 +33,9 @@ export const wishes: Text["wishes"] = {
     group: (kind: "characters" | "weapons", kinds: number, total: number) =>
       `${n(kinds)} ${kind === "characters" ? "characters" : "weapons"} · ${n(total)} in all`,
     empty: "The wish records hold no items of this type.",
+    pity: (pity: number) => `Pull ${n(pity)}`,
+    more: (count: number) => `${n(count)} more before these; click to see all`,
+    total: (count: number) => (count === 1 ? "Pulled once" : `Pulled ${n(count)} times`),
   },
   noAccount:
     "Import or sync account data first. Wish history is kept per account, so Moongazer needs to know the account.",

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A Wish summary page lists every character and weapon the wishes brought and how many times; hover or open one to see when each came.
+- While you view an older snapshot, a notice tells you when the account has newer data and can switch to it.
 
 ### Changed
 

@@ -230,6 +230,8 @@ export const en: Text = {
     notRead: "Not read",
     live: "Live",
     lastSync: (at: string) => `Last synced ${at}`,
+    newerTitle: "Newer account data is available",
+    newerBody: "You are viewing an older snapshot.",
   },
   account: {
     label: "Account info",

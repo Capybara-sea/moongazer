@@ -6,6 +6,7 @@ import { LogoWarmUp } from "@/components/brand/AnimatedLogo"
 import { AboutPage } from "@/features/about/AboutPage"
 import { UpdateToasts } from "@/features/about/UpdateToasts"
 import { WhatsNewDialog } from "@/features/about/WhatsNewDialog"
+import { NewerStateToast } from "@/features/accounts/NewerStateToast"
 import { ArtifactsPage } from "@/features/artifacts/ArtifactsPage"
 import { CharactersPage } from "@/features/characters/CharactersPage"
 import { CollectionPage } from "@/features/collection/CollectionPage"
@@ -49,6 +50,7 @@ export function App() {
       />
       <ToastProvider placement="bottom end" width={360} gap={8} maxVisibleToasts={3} isExpanded />
       <UpdateToasts />
+      <NewerStateToast />
       <RestartDialog />
       <AutoStartDialog />
       <WhatsNewDialog />

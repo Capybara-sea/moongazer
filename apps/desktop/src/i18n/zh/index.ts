@@ -208,6 +208,8 @@ export const zh = {
     notRead: "未读取到",
     live: "实时",
     lastSync: (at: string) => `最后同步 ${at}`,
+    newerTitle: "账号有新的状态",
+    newerBody: "当前正在查看旧状态。",
   },
   account: {
     label: "账号信息",

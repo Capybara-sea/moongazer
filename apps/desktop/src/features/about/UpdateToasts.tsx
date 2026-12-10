@@ -1,50 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Button, toast } from "@heroui/react"
-import { CircleAlert, Download, type LucideIcon, RefreshCw } from "lucide-react"
-import { type ReactNode, useEffect, useRef } from "react"
+import { CircleAlert, Download, RefreshCw } from "lucide-react"
+import { useEffect, useRef } from "react"
+import { notice } from "@/components/noticeToast"
 import { text } from "@/i18n"
-import { cn } from "@/lib/cn"
 import { useMessageStore } from "@/stores/messageStore"
 import { useUpdateStore } from "@/stores/updateStore"
-
-type Action = { label: string; primary?: boolean; onPress?: () => void }
-
-/** A toast that stays until closed, with its buttons under the text as in the design. */
-function notice(
-  Icon: LucideIcon,
-  tone: "info" | "danger",
-  title: string,
-  body: ReactNode,
-  actions: Action[],
-) {
-  const id: string = toast(title, {
-    variant: tone === "danger" ? "danger" : "default",
-    indicator: <Icon aria-hidden className="size-[18px]" />,
-    description: (
-      <>
-        {body}
-        <span className="mt-2 flex gap-2">
-          {actions.map(action => (
-            <Button
-              key={action.label}
-              variant={action.primary ? "primary" : "outline"}
-              onPress={() => {
-                toast.close(id)
-                action.onPress?.()
-              }}
-              className={cn("btn-s text-[12px]", action.primary && "font-semibold")}
-            >
-              {action.label}
-            </Button>
-          ))}
-        </span>
-      </>
-    ),
-    timeout: 0,
-  })
-}
 
 /**
  * Bottom-right toasts for updates: a download is ready or failed, or a

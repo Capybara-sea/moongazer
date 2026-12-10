@@ -45,6 +45,19 @@ pub struct Link {
 }
 
 impl Link {
+    /// Unattended callers must never fall back to a UAC prompt.
+    #[allow(dead_code)]
+    pub fn open_granted(
+        grant: &Grant,
+        deliver: impl FnMut(Option<Report>) + Send + 'static,
+    ) -> Result<Self, LinkError> {
+        if !matches!(grant.state(), Ok(State::Ready)) {
+            return Err(LinkError::Declined);
+        }
+        let (process, up, down) = open_task(grant)?;
+        Self::connected(process, up, down, deliver)
+    }
+
     /// Starts the capture mode and connects to it. With `grant`, through its
     /// task when that is ready; else (or when the task fails) elevated, which
     /// also authorizes the task. Blocks while the user answers the elevation

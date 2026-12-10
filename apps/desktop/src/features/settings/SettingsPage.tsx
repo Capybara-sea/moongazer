@@ -16,16 +16,13 @@ import {
 } from "@/lib/backend"
 import type { NumberStyle } from "@/lib/format"
 import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
-import { useCaptureStore } from "@/stores/captureStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
-import { CaptureMethodRows } from "./CaptureMethod"
+import { CoreSection } from "./CoreSection"
 import { HutaoImportRow } from "./HutaoImport"
 import { ROW_BUTTON, Row, Section, Segments } from "./parts"
 import {
-  AutoStartRow,
   CloseWindowRow,
-  GrantRow,
   IconPrefetchRow,
   LanguageRow,
   NotifyRow,
@@ -48,7 +45,7 @@ export function SettingsPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4.5 p-6">
       <h1 className="font-semibold text-[20px] leading-[1.3]">{text.settings.title}</h1>
-      <SyncSection />
+      <CoreSection />
       <WishSection />
       <NotificationsPanel />
       <DataPanel />
@@ -77,38 +74,6 @@ function WishSection() {
           onChange={store().setHideNovice}
         />
       </Row>
-    </Section>
-  )
-}
-
-/** Auto sync's settings. */
-function SyncSection() {
-  const loaded = useCaptureStore(s => s.status !== null)
-  const loadError = useCaptureStore(s => s.loadError)
-  const store = useCaptureStore.getState
-  return (
-    <Section title={text.settings.sync}>
-      <AutoStartRow />
-      <GrantRow />
-      <CaptureMethodRows />
-      <Row
-        title={text.settings.status}
-        hint={text.settings.statusHint}
-        error={loadError && text.withReason(text.settings.syncLoadFailed, loadError)}
-      >
-        <Button
-          variant="outline"
-          aria-label={text.settings.viewStatus}
-          isDisabled={!loaded}
-          onPress={() => store().setPanelOpen(true)}
-          className="flex-none px-3.5 font-normal text-[13px]"
-        >
-          {text.settings.view}
-        </Button>
-      </Row>
-      <p className="border-(--separator) border-t pt-3 pb-2.5 text-[12px] text-muted">
-        {text.settings.syncNote}
-      </p>
     </Section>
   )
 }

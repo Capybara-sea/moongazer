@@ -44,9 +44,11 @@ const MIN_NAMES = { characters: 100, weapons: 200 }
  * Traditional Chinese, Japanese, Korean. */
 const NAME_LANGUAGES = ["CHS", "CHT", "JP", "KR"]
 
-const [upstreamManifest, out] = process.argv.slice(2)
-if (!upstreamManifest || !out || process.argv.length !== 4) {
-  throw new Error("usage: node src/captureTables.ts <upstream's game-data/manifest.json> <out>")
+const [upstreamManifest, out, mode, ...extra] = process.argv.slice(2)
+if (!upstreamManifest || !out || (mode !== undefined && mode !== "--headless") || extra.length) {
+  throw new Error(
+    "usage: node src/captureTables.ts <upstream's game-data/manifest.json> <out> [--headless]",
+  )
 }
 
 const sources = JSON.parse(
@@ -104,7 +106,7 @@ const items = {
   weapons: list(JSON.parse(await download(repo, commit, WEAPONS)), WEAPONS),
 }
 const names: Names[] = []
-for (const language of NAME_LANGUAGES) {
+for (const language of mode === "--headless" ? [] : NAME_LANGUAGES) {
   const text = await textMap({ repo, commit }, language)
   const named: Names = { characters: {}, weapons: {} }
   for (const kind of ["characters", "weapons"] as const) {

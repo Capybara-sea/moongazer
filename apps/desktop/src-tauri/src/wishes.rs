@@ -8,6 +8,8 @@
 
 use std::collections::HashMap;
 
+use crate::core_service;
+use moongazer_headless::api::{Command, DeleteArchiveResult};
 use serde::Serialize;
 use serde_json::{Value, json};
 pub use storage::wish_read_at_key as read_at_key;
@@ -15,9 +17,9 @@ use storage::{UgcWish, Wish};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::capture::service::AutoSync;
-use crate::capture::{ItemIds, Refresh};
+use crate::capture::item_ids;
 use crate::snapshots::{SnapshotError, Storage};
+pub(crate) use moongazer_headless::wish_time::{parse_time, timezone, ugc_record};
 
 /// The banners whose wishes are kept: novice, standard, the character
 /// events (301 and 400), the weapon event and the chronicled wish.
@@ -82,22 +84,6 @@ pub struct Imported {
 /// UIGF's page, fixed here like the homepage.
 const UIGF_PAGE: &str = "https://uigf.org";
 
-/// What the player saw before confirming. JS sends game IDs as decimal strings;
-/// a malformed list is rejected in full, never silently shortened.
-pub struct ArchiveSelection {
-    pub uid: u64,
-    pub ordinary: Vec<u64>,
-    pub ugc: Vec<u64>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum DeleteArchiveResult {
-    Deleted,
-    Changed,
-    Reading,
-}
-
 fn archive_ids(ids: Vec<String>) -> Result<Vec<u64>, SnapshotError> {
     ids.into_iter()
         .map(|id| {
@@ -107,9 +93,14 @@ fn archive_ids(ids: Vec<String>) -> Result<Vec<u64>, SnapshotError> {
         .collect()
 }
 
+fn is_subset(subset: &[u64], superset: &[u64]) -> bool {
+    let superset: std::collections::BTreeSet<u64> = superset.iter().copied().collect();
+    subset.iter().all(|id| superset.contains(id))
+}
+
 #[tauri::command]
 pub async fn delete_wish_archive(
-    sync: State<'_, AutoSync>,
+    storage: State<'_, Storage>,
     uid: u64,
     ordinary: Vec<String>,
     ugc: Vec<String>,
@@ -117,27 +108,144 @@ pub async fn delete_wish_archive(
     if uid == 0 || (ordinary.is_empty() && ugc.is_empty()) {
         return Ok(DeleteArchiveResult::Changed);
     }
-    let selection = ArchiveSelection {
+    let ordinary = archive_ids(ordinary)?;
+    let ugc = archive_ids(ugc)?;
+    let (local_ordinary, local_ugc) = storage.with_db(|db| {
+        let local_ordinary: Vec<u64> = db.wishes(uid)?.into_iter().map(|w| w.id).collect();
+        let local_ugc: Vec<u64> = db.ugc_wishes(uid)?.into_iter().map(|w| w.id).collect();
+        Ok((local_ordinary, local_ugc))
+    })?;
+    if !is_subset(&local_ordinary, &ordinary) || !is_subset(&local_ugc, &ugc) {
+        return Ok(DeleteArchiveResult::Changed);
+    }
+    match core_service::request(Command::DesktopWishDeleteArchive {
         uid,
-        ordinary: archive_ids(ordinary)?,
-        ugc: archive_ids(ugc)?,
-    };
-    sync.delete_wish_archive(selection).await
+        ordinary: ordinary.clone(),
+        ugc: ugc.clone(),
+        local_ordinary: local_ordinary.clone(),
+        local_ugc: local_ugc.clone(),
+    })
+    .await
+    {
+        Ok(reply) => {
+            let result: DeleteArchiveResult = serde_json::from_value(reply)
+                .map_err(|err| SnapshotError::Storage(err.to_string()))?;
+            if result != DeleteArchiveResult::Deleted {
+                return Ok(result);
+            }
+            if local_ordinary.is_empty() && local_ugc.is_empty() {
+                return Ok(DeleteArchiveResult::Deleted);
+            }
+            match storage.delete_wish_archive(uid, &local_ordinary, &local_ugc)? {
+                Some(true) => Ok(DeleteArchiveResult::Deleted),
+                Some(false) => Ok(DeleteArchiveResult::Changed),
+                None => Ok(DeleteArchiveResult::Reading),
+            }
+        }
+        Err(error) if core_service::offline(&error) => {
+            match storage.delete_wish_archive(uid, &ordinary, &ugc)? {
+                Some(true) => Ok(DeleteArchiveResult::Deleted),
+                Some(false) => Ok(DeleteArchiveResult::Changed),
+                None => Ok(DeleteArchiveResult::Reading),
+            }
+        }
+        Err(error) => Err(error),
+    }
 }
 
 /// The account's wishes, oldest first. Those stored without an item id get
 /// one first where the game data knows the name: records read before the
 /// reader filled them in, or from a file without them.
-fn stored_wishes(storage: &Storage, uid: u64) -> Result<Vec<Wish>, SnapshotError> {
-    storage.with_db(|db| {
-        if let Some(ids) = ItemIds::built_in() {
+async fn stored_wishes(
+    storage: &Storage,
+    uid: u64,
+) -> Result<(Vec<Wish>, Vec<UgcWish>, Option<i64>), SnapshotError> {
+    let (local, local_ugc) = storage.with_db(|db| {
+        if let Some(ids) = item_ids() {
             let filled = db.fill_item_ids(uid, |item_type, name| ids.id(item_type, name))?;
             if filled > 0 {
                 tracing::info!(filled, "wish item ids filled in");
             }
         }
-        db.wishes(uid)
-    })
+        Ok((db.wishes(uid)?, db.ugc_wishes(uid)?))
+    })?;
+    let mut rows: std::collections::BTreeMap<_, _> =
+        local.into_iter().map(|wish| (wish.id, wish)).collect();
+    let mut ugc_rows: std::collections::BTreeMap<_, _> =
+        local_ugc.into_iter().map(|wish| (wish.id, wish)).collect();
+    let mut read_at = storage
+        .read_setting(&read_at_key(uid))?
+        .and_then(|at| at.parse::<i64>().ok());
+    match core_service::request(Command::DesktopWishRecords { uid }).await {
+        Ok(mut remote) => {
+            read_at = read_at.max(remote["readAt"].as_i64());
+            type CoreWish = (String, u32, u32, u8, i64, String, String);
+            let saved: Vec<CoreWish> = serde_json::from_value(remote["records"].take())
+                .map_err(|err| SnapshotError::Storage(err.to_string()))?;
+            for (id, gacha_type, item_id, _legacy_rank, time, name, item_type) in saved {
+                let id = id
+                    .parse()
+                    .map_err(|_| SnapshotError::Storage("invalid Core wish id".into()))?;
+                rows.entry(id).or_insert(Wish {
+                    id,
+                    gacha_type,
+                    item_id,
+                    name,
+                    item_type,
+                    time,
+                });
+            }
+            type CoreUgcWish = (
+                String,
+                String,
+                u32,
+                String,
+                String,
+                String,
+                u8,
+                i64,
+                Option<bool>,
+            );
+            if !remote["ugc"].is_null() {
+                let saved_ugc: Vec<CoreUgcWish> = serde_json::from_value(remote["ugc"].take())
+                    .map_err(|err| SnapshotError::Storage(err.to_string()))?;
+                for (
+                    id,
+                    schedule_id,
+                    op_gacha_type,
+                    item_id,
+                    item_name,
+                    item_type,
+                    rank,
+                    time,
+                    is_up,
+                ) in saved_ugc
+                {
+                    let id = id
+                        .parse()
+                        .map_err(|_| SnapshotError::Storage("invalid Core ugc wish id".into()))?;
+                    ugc_rows.entry(id).or_insert(UgcWish {
+                        id,
+                        schedule_id,
+                        op_gacha_type,
+                        item_id,
+                        item_name,
+                        item_type,
+                        rank,
+                        time,
+                        is_up,
+                    });
+                }
+            }
+        }
+        Err(error) if core_service::offline(&error) => {}
+        Err(error) => return Err(error),
+    }
+    Ok((
+        rows.into_values().collect(),
+        ugc_rows.into_values().collect(),
+        read_at,
+    ))
 }
 
 /// The account's wishes, oldest first, each `[id, gacha_type, item_id,
@@ -148,16 +256,12 @@ fn stored_wishes(storage: &Storage, uid: u64) -> Result<Vec<Wish>, SnapshotError
 /// was last read from the game (Unix ms).
 #[tauri::command]
 pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<String, SnapshotError> {
-    let wishes = stored_wishes(&storage, uid)?;
-    let read_at = storage
-        .read_setting(&read_at_key(uid))?
-        .and_then(|at| at.parse::<i64>().ok());
+    let (wishes, ugc, read_at) = stored_wishes(&storage, uid).await?;
     let rows: Vec<Value> = wishes
         .iter()
         .map(|w| json!([w.id.to_string(), w.gacha_type, w.item_id, w.time, w.name]))
         .collect();
-    let ugc: Vec<Value> = storage
-        .with_db(|db| db.ugc_wishes(uid))?
+    let ugc: Vec<Value> = ugc
         .iter()
         .map(|w| {
             let item_id = w.item_id.parse::<u32>().unwrap_or(0);
@@ -193,24 +297,25 @@ pub async fn refile_wishes(
 
 /// Reads the game's wish history with the key held, every page with `all`.
 #[tauri::command]
-pub async fn refresh_wishes(
-    sync: State<'_, AutoSync>,
-    all: bool,
-) -> Result<Refresh, SnapshotError> {
-    Ok(sync.refresh_wishes(all))
+pub async fn refresh_wishes(all: bool) -> Result<Value, SnapshotError> {
+    core_service::request(Command::DesktopWishRefresh { all }).await
 }
 
 /// Reads the wish history with the key of a link from elsewhere; false when
 /// it has none.
 #[tauri::command]
-pub async fn read_wish_link(sync: State<'_, AutoSync>, url: String) -> Result<bool, SnapshotError> {
-    Ok(sync.read_wish_link(url))
+pub async fn read_wish_link(url: String) -> Result<bool, SnapshotError> {
+    core_service::request(Command::DesktopWishLink { url })
+        .await
+        .and_then(wish_reply)
 }
 
 /// The wish history link of the key held, to copy; `None` without one.
 #[tauri::command]
-pub async fn wish_link(sync: State<'_, AutoSync>) -> Result<Option<String>, SnapshotError> {
-    Ok(sync.wish_link())
+pub async fn wish_link() -> Result<Option<String>, SnapshotError> {
+    core_service::request(Command::DesktopWishCopyLink)
+        .await
+        .and_then(wish_reply)
 }
 
 #[tauri::command]
@@ -224,6 +329,10 @@ pub fn open_uigf() -> Result<(), SnapshotError> {
 pub struct PickedFile {
     pub text: String,
     pub accounts: Vec<FileAccount>,
+}
+
+fn wish_reply<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, SnapshotError> {
+    serde_json::from_value(value).map_err(|error| SnapshotError::Storage(error.to_string()))
 }
 
 /// Asks for a UIGF file and reads it; `None` when the user cancels. Read
@@ -274,7 +383,7 @@ pub async fn import_wish_file(
         if !uids.contains(&account.uid) {
             continue;
         }
-        if let Some(ids) = ItemIds::built_in() {
+        if let Some(ids) = item_ids() {
             ids.fill(&mut account.wishes);
         }
         let uid = account.uid;
@@ -333,8 +442,7 @@ pub async fn export_wish_file(
     lang: String,
     file_name: String,
 ) -> Result<Option<Exported>, WishFileError> {
-    let wishes = stored_wishes(&storage, uid)?;
-    let ugc = storage.with_db(|db| db.ugc_wishes(uid))?;
+    let (wishes, ugc, _) = stored_wishes(&storage, uid).await?;
     let version = app.package_info().version.to_string();
     let ugc = with_ranks(ugc, &ugc_ranks);
     let json = to_uigf(uid, &wishes, &ugc, &items, &lang, now_ms() / 1000, &version);
@@ -468,35 +576,6 @@ fn uid_and_zone(entry: &Value) -> Result<(u64, i64), WishFileError> {
     Ok((uid, zone))
 }
 
-/// A Miliastra Wonderland record, or `None` without a field UIGF requires.
-/// The game's history leaves `item_type` and `rank_type` empty: the rank is
-/// then 0, not known.
-pub(crate) fn ugc_record(value: &Value, timezone: i64) -> Option<UgcWish> {
-    let field = |name: &str| value.get(name).and_then(text_of);
-    let digits = |name: &str| {
-        field(name).filter(|text| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()))
-    };
-    Some(UgcWish {
-        id: field("id")?.parse().ok()?,
-        schedule_id: digits("schedule_id")?,
-        op_gacha_type: field("op_gacha_type")?.parse().ok()?,
-        item_id: digits("item_id")?,
-        item_name: field("item_name")?,
-        item_type: field("item_type")?,
-        rank: match field("rank_type")?.as_str() {
-            "" => 0,
-            rank => rank.parse().ok()?,
-        },
-        time: parse_time(&field("time")?, timezone)?,
-        // Not in UIGF; Starward writes it, as the game's history gives it.
-        is_up: field("is_up").and_then(|text| match text.as_str() {
-            "0" => Some(false),
-            "1" => Some(true),
-            _ => None,
-        }),
-    })
-}
-
 /// An account's records, their times at UTC+`zone` hours.
 fn account(uid: u64, zone: i64, list: Option<&Value>) -> Result<FileWishes, WishFileError> {
     let list = list
@@ -554,20 +633,6 @@ fn number_of(value: &Value) -> Option<u64> {
     text_of(value)?.parse().ok()
 }
 
-/// `yyyy-MM-dd HH:mm:ss` at UTC+`timezone` hours, as Unix milliseconds.
-pub fn parse_time(text: &str, timezone: i64) -> Option<i64> {
-    let (date, time) = text.trim().split_once(' ')?;
-    let mut date = date.split('-').map(str::parse::<i64>);
-    let mut time = time.split(':').map(str::parse::<i64>);
-    let (y, m, d) = (date.next()?.ok()?, date.next()?.ok()?, date.next()?.ok()?);
-    let (h, min, s) = (time.next()?.ok()?, time.next()?.ok()?, time.next()?.ok()?);
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || h > 23 || min > 59 || s > 60 {
-        return None;
-    }
-    let seconds = days_from_civil(y, m, d) * 86_400 + h * 3_600 + min * 60 + s - timezone * 3_600;
-    Some(seconds * 1000)
-}
-
 /// Unix milliseconds as `yyyy-MM-dd HH:mm:ss` at UTC+`timezone` hours.
 pub fn format_time(ms: i64, timezone: i64) -> String {
     let seconds = ms.div_euclid(1000) + timezone * 3_600;
@@ -582,15 +647,6 @@ pub fn format_time(ms: i64, timezone: i64) -> String {
 }
 
 // Howard Hinnant's days_from_civil and civil_from_days.
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
 fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
@@ -601,17 +657,6 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     (yoe + era * 400 + i64::from(m <= 2), m, d)
-}
-
-/// The UTC offset of an account's server, by its UID: America UTC-5, Europe
-/// UTC+1, the rest UTC+8 (UIGF's table).
-pub fn timezone(uid: u64) -> i64 {
-    // The leading digit of a nine-digit UID, or the two of a ten-digit one.
-    match uid / 100_000_000 {
-        6 => -5,
-        7 => 1,
-        _ => 8,
-    }
 }
 
 /// `wishes` with the ranks the game's history left out filled in from

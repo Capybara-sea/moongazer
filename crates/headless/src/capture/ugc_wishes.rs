@@ -12,12 +12,11 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::Value;
 use storage::UgcWish;
-use tauri::{AppHandle, Manager};
 use teyvatme_core::wish::link::{CN_LOG_URL, WishKey};
 
 use super::wishes::{Http, MAX_PAGES};
-use crate::snapshots::Storage;
-use crate::wishes::{timezone, ugc_record};
+use crate::desktop::Host;
+use crate::wish_time::{timezone, ugc_record};
 
 /// The two kinds asked for: the standard ode, and every event ode.
 pub const KINDS: [u32; 2] = [1000, 2000];
@@ -53,7 +52,7 @@ struct Data {
 /// with `all`, and stores what is new; `on_page` hears the account, the
 /// page just read and the new records so far.
 pub(super) async fn read_kind(
-    app: &AppHandle,
+    host: &Host,
     key: &WishKey,
     kind: u32,
     uid: &mut Option<u32>,
@@ -61,7 +60,6 @@ pub(super) async fn read_kind(
     stopped: impl Fn() -> bool,
     mut on_page: impl FnMut(u32, u32, usize),
 ) -> Result<usize, &'static str> {
-    let storage = app.state::<Storage>();
     let http = Http::new().map_err(|_| "failed")?;
     let endpoint = if key.endpoint() == CN_LOG_URL {
         CN_URL
@@ -111,14 +109,14 @@ pub(super) async fn read_kind(
             .map(|record| ugc_record(record, zone))
             .collect::<Option<_>>()
             .ok_or("failed")?;
-        let known = storage
-            .with_db(|db| {
-                wishes
-                    .iter()
-                    .map(|wish| db.has_ugc_wish(u64::from(owner), wish.id))
-                    .collect::<anyhow::Result<Vec<bool>>>()
-            })
-            .map_err(|_| "failed")?;
+        let known = {
+            let db = host.db();
+            wishes
+                .iter()
+                .map(|wish| db.has_ugc_wish(u64::from(owner), wish.id))
+                .collect::<anyhow::Result<Vec<bool>>>()
+                .map_err(|_| "failed")?
+        };
         let met = known.iter().any(|&known| known);
         for (wish, known) in wishes.into_iter().zip(known) {
             end_id = wish.id;
@@ -137,8 +135,8 @@ pub(super) async fn read_kind(
     let Some(owner) = *uid else {
         return Ok(0);
     };
-    storage
-        .with_db(|db| db.add_ugc_wishes(u64::from(owner), &new))
+    host.db()
+        .add_ugc_wishes(u64::from(owner), &new)
         .map_err(|_| "failed")
 }
 

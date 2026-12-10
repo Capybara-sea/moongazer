@@ -76,6 +76,10 @@ export function anecdoteInfo(id: number) {
   return byId.get(id)
 }
 
+export function anecdoteMainId(id: number) {
+  return table.anecdoteVariants[String(id)] ?? id
+}
+
 /** "Character·title", as the game writes it. */
 export function anecdoteName(id: number) {
   const info = byId.get(id)
@@ -144,7 +148,7 @@ function entriesByMain(entries: ReadonlyMap<number, AnecdoteEntry>) {
   const byMain = new Map<number, AnecdoteEntry>()
   let newer = 0
   for (const [id, entry] of entries) {
-    const main = table.anecdoteVariants[String(id)] ?? id
+    const main = anecdoteMainId(id)
     if (!byId.has(main)) newer++
     else if (!byMain.has(main) || main === id) byMain.set(main, entry)
   }

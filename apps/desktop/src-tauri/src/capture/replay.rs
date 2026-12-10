@@ -34,7 +34,6 @@ use tracing_subscriber::fmt::MakeWriter;
 
 use super::decoder::{Decoder, FURNISHINGS_KEY, TRAVELER_KEY};
 use super::pack::Pack;
-use super::service::LOGIN_BURST_FRAMES;
 use super::worker::Burst;
 use crate::logging;
 
@@ -82,6 +81,7 @@ fn a_recorded_login_decodes_to_the_export_capture_makes_of_it() {
 #[test]
 #[ignore = "needs a recorded login in $MOONGAZER_REGRESSION"]
 fn a_recorded_login_is_a_burst_and_the_title_screen_is_not() {
+    const LOGIN_BURST_FRAMES: u64 = 300;
     for dir in recordings() {
         let pack = Pack::built_in().unwrap();
         let mut decoder = Decoder::new(pack);

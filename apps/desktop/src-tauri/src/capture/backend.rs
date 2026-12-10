@@ -8,12 +8,16 @@
 
 // Only pktmon reports copies, so off Windows only the tests build this.
 #[cfg(any(windows, test))]
+#[path = "backend/dedupe.rs"]
 mod dedupe;
 #[cfg(windows)]
+#[path = "backend/npcap_backend.rs"]
 mod npcap_backend;
 #[cfg(windows)]
+#[path = "backend/pktmon_backend.rs"]
 mod pktmon_backend;
 #[cfg(windows)]
+#[path = "backend/raw_backend.rs"]
 mod raw_backend;
 
 use std::fmt::{Debug, Display};

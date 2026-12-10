@@ -48,6 +48,7 @@ url = "2"
 zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
 
 [target.'cfg(windows)'.dependencies]
+moongazer-headless = { path = "../../../crates/headless" }
 pktmon.workspace = true
 socket2.workspace = true
 webview2-com.workspace = true

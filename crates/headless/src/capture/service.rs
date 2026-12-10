@@ -12,7 +12,7 @@
 //! the last 10 s.
 
 use std::panic::AssertUnwindSafe;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -22,22 +22,21 @@ use account::delta::{self, Change};
 use serde::Serialize;
 use serde_json::Value;
 use storage::Session;
-use tauri::{AppHandle, Emitter, Manager};
 use teyvatme_core::decode::KeyReport;
 use teyvatme_protocol::KeyState;
 
+use super::GRANT_ID;
 use super::carry::{self, Carry};
 use super::causes::Cause;
 use super::decoder::{Account, Decoder, Exported};
+use super::grant::Grant;
 use super::ipc::{Command, Report};
 use super::link::{Link, LinkError};
 use super::now_ms;
-use super::pack::Pack;
-use super::settings::{self, Method};
 use super::wishes::{Reader, Refresh};
 use super::worker::{self, Clocks, Input, Output};
-use crate::snapshots;
-use crate::wishes::{ArchiveSelection, DeleteArchiveResult};
+use crate::api::{CaptureMethod as Method, DeleteArchiveResult};
+use crate::desktop::{Captured, Host};
 
 /// The status, sent to the page whenever it changes.
 pub const STATUS_EVENT: &str = "capture-status";
@@ -56,6 +55,8 @@ const CHINESE_CLIENT: &str = "YuanShen.exe";
 
 const TICK: Duration = Duration::from_secs(1);
 const GAME_SCAN: Duration = Duration::from_secs(2);
+/// Retry the final snapshot after a transient storage failure.
+const PARK_RETRY: Duration = Duration::from_secs(5);
 const RETRY_BASE: Duration = Duration::from_secs(3);
 const RETRY_MAX: Duration = Duration::from_secs(30);
 const SILENCE_LIMIT: Duration = Duration::from_secs(60);
@@ -97,7 +98,7 @@ const RAW_WORKS_FRAMES: u64 = 100;
 const RAW_GRACE_AFTER_SWITCH: Duration = Duration::from_secs(60);
 const RAW_GRACE: Duration = Duration::from_secs(180);
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Phase {
     #[default]
@@ -189,14 +190,12 @@ pub struct Status {
 }
 
 enum Event {
-    Start,
+    Start(StartOptions),
     Stop,
     SaveNow,
     /// Stops sync before the app exits or updates; answers whether the
     /// capture mode exited.
     Shutdown(Sender<bool>),
-    /// The update sync was stopped for did not install.
-    UpdateFailed,
     /// Reading the wish history was turned on or off.
     WishAutoRead(bool),
     /// The user asked for the wish history to be read, every page with `true`.
@@ -207,10 +206,7 @@ enum Event {
     /// The link of the key held, to copy.
     WishCopyLink(Sender<Option<String>>),
     /// Serialized with scheduled reads, including links whose UID isn't known yet.
-    DeleteWishArchive(
-        ArchiveSelection,
-        tokio::sync::oneshot::Sender<Result<DeleteArchiveResult, snapshots::SnapshotError>>,
-    ),
+    DeleteWishArchive(ArchiveSelection, Sender<Result<DeleteArchiveResult, String>>),
     /// Another way of capturing was picked in the settings.
     Method(Method),
     /// Npcap was just installed: a failed capture retries now.
@@ -269,52 +265,91 @@ enum Appended {
 }
 
 /// The managed state the commands reach the supervisor through.
+pub struct StartOptions {
+    pub authorize: bool,
+    pub remember: bool,
+    pub wish_auto_read: bool,
+}
+
 pub struct AutoSync {
     events: Sender<Event>,
     status: Arc<Mutex<Status>>,
     batches: Arc<Mutex<Vec<Batch>>>,
-    /// The main window, which elevation prompts belong to.
-    pub owner: Option<isize>,
+    active: Arc<AtomicBool>,
 }
 
 impl AutoSync {
-    /// `owner` is the main window, which the elevation prompt belongs to.
-    /// Taken on the main thread: the supervisor asking for it later could
-    /// wait on a main thread that is waiting for the supervisor.
-    pub fn spawn(app: &AppHandle, owner: Option<isize>) -> Self {
+    pub fn spawn(host: Arc<Host>) -> std::io::Result<Self> {
         let (events, rx) = mpsc::channel();
         let status = Arc::new(Mutex::new(Status::default()));
         let batches = Arc::new(Mutex::new(Vec::new()));
+        let active = Arc::new(AtomicBool::new(false));
         let mut supervisor = Supervisor::new(
-            app.clone(),
-            owner,
+            host,
             events.clone(),
             rx,
             status.clone(),
             batches.clone(),
+            active.clone(),
         );
         std::thread::Builder::new()
             .name("moongazer-sync".to_owned())
-            .spawn(move || supervisor.run())
-            .expect("a thread can be started");
-        Self {
+            .spawn(move || supervisor.run())?;
+        Ok(Self {
             events,
             status,
             batches,
-            owner,
-        }
+            active,
+        })
+    }
+
+    pub fn active(&self) -> bool {
+        self.active.load(Ordering::Acquire)
     }
 
     pub fn status(&self) -> Status {
-        self.status
+        let mut status = self
+            .status
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .unwrap_or_else(|err| err.into_inner())
+            .clone();
+        if self.active() && status.phase == Phase::Off {
+            status.phase = Phase::Starting;
+            status.helper = Helper::Starting;
+        }
+        status
+    }
+
+    pub fn batches(&self) -> Vec<Batch> {
+        self.batches
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
             .clone()
     }
 
-    /// Stops sync and waits for the capture mode to exit; true when it did
-    /// (or was not running).
+    pub fn start(&self, options: StartOptions) -> bool {
+        if self.active.swap(true, Ordering::AcqRel) {
+            return true;
+        }
+        if self.events.send(Event::Start(options)).is_err() {
+            self.active.store(false, Ordering::Release);
+            return false;
+        }
+        true
+    }
+
+    pub fn stop(&self) {
+        let _ = self.events.send(Event::Stop);
+    }
+
+    pub fn save(&self) {
+        let _ = self.events.send(Event::SaveNow);
+    }
+
     pub fn shutdown(&self) -> bool {
+        if !self.active() {
+            return true;
+        }
         let (reply, answer) = mpsc::channel();
         if self.events.send(Event::Shutdown(reply)).is_err() {
             return true;
@@ -324,15 +359,8 @@ impl AutoSync {
             .unwrap_or(false)
     }
 
-    /// Says the update sync was stopped for did not install, so the panel
-    /// tells why sync is off. Sync is not started again by itself: that
-    /// would raise the elevation prompt out of nowhere.
-    pub fn update_failed(&self) {
-        self.send(Event::UpdateFailed);
-    }
-
     pub fn set_wish_auto_read(&self, on: bool) {
-        self.send(Event::WishAutoRead(on));
+        let _ = self.events.send(Event::WishAutoRead(on));
     }
 
     pub fn refresh_wishes(&self, all: bool) -> Refresh {
@@ -345,17 +373,17 @@ impl AutoSync {
             .unwrap_or(false)
     }
 
-    pub async fn delete_wish_archive(
+    pub fn delete_wish_archive(
         &self,
         selection: ArchiveSelection,
-    ) -> Result<DeleteArchiveResult, snapshots::SnapshotError> {
-        let (reply, answer) = tokio::sync::oneshot::channel();
-        let stopped = || snapshots::SnapshotError::Storage("wish reader unavailable".into());
+    ) -> Result<DeleteArchiveResult, String> {
+        let (reply, answer) = mpsc::channel();
+        let stopped = || "wish reader unavailable".to_string();
         self.events
             .send(Event::DeleteWishArchive(selection, reply))
             .map_err(|_| stopped())?;
         // A timeout after dispatch would incorrectly report failure for a committed delete.
-        answer.await.map_err(|_| stopped())?
+        answer.recv().map_err(|_| stopped())?
     }
 
     pub fn wish_link(&self) -> Option<String> {
@@ -382,36 +410,6 @@ impl AutoSync {
     }
 }
 
-#[tauri::command]
-pub fn capture_status(sync: tauri::State<'_, AutoSync>) -> Status {
-    sync.status()
-}
-
-/// Every batch of changes since the login, oldest first (for a page that
-/// loads after they came).
-#[tauri::command]
-pub fn capture_changes(sync: tauri::State<'_, AutoSync>) -> Vec<Batch> {
-    sync.batches
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
-}
-
-#[tauri::command]
-pub fn capture_start(sync: tauri::State<'_, AutoSync>) {
-    sync.send(Event::Start);
-}
-
-#[tauri::command]
-pub fn capture_stop(sync: tauri::State<'_, AutoSync>) {
-    sync.send(Event::Stop);
-}
-
-#[tauri::command]
-pub fn capture_save_now(sync: tauri::State<'_, AutoSync>) {
-    sync.send(Event::SaveNow);
-}
-
 /// The capture backend inside the capture mode.
 enum Capture {
     Starting,
@@ -429,6 +427,8 @@ struct Run {
     link: Link,
     decoder: Option<Sender<Input>>,
     clocks: Arc<Clocks>,
+    /// A game exited. Wait one more scan to confirm and retry if saving fails.
+    park_at: Option<Instant>,
     last_frame: Arc<AtomicU64>,
     capture: Capture,
     failures: u32,
@@ -453,8 +453,8 @@ struct Run {
 }
 
 struct Supervisor {
-    app: AppHandle,
-    owner: Option<isize>,
+    host: Arc<Host>,
+    active: Arc<AtomicBool>,
     events: Sender<Event>,
     rx: Receiver<Event>,
     shared: Arc<Mutex<Status>>,
@@ -493,23 +493,26 @@ struct Supervisor {
 
 impl Supervisor {
     fn new(
-        app: AppHandle,
-        owner: Option<isize>,
+        host: Arc<Host>,
         events: Sender<Event>,
         rx: Receiver<Event>,
         shared: Arc<Mutex<Status>>,
         batches: Arc<Mutex<Vec<Batch>>>,
+        active: Arc<AtomicBool>,
     ) -> Self {
         let status = shared.lock().unwrap_or_else(|e| e.into_inner()).clone();
         Self {
-            method: settings::capture_method(&app),
-            compatible: settings::compatible_capture(&app),
-            narrow: settings::narrow_capture(&app),
-            etw: settings::etw_capture(&app),
+            method: host
+                .option("sync.captureMethod")
+                .and_then(|value| serde_json::from_str(&value).ok())
+                .unwrap_or_default(),
+            compatible: host.option("sync.compatibleCapture").as_deref() == Some("true"),
+            narrow: host.option("sync.narrowCapture").as_deref() == Some("true"),
+            etw: host.option("sync.etwCapture").as_deref() == Some("true"),
             raw_grace: RAW_GRACE,
-            wishes: Reader::new(settings::wish_auto_read(&app)),
-            app,
-            owner,
+            wishes: Reader::new(false),
+            host,
+            active,
             events,
             rx,
             shared,
@@ -532,9 +535,6 @@ impl Supervisor {
     }
 
     fn run(&mut self) {
-        if settings::auto_start(&self.app) {
-            self.start();
-        }
         loop {
             match self.rx.recv_timeout(TICK) {
                 Ok(event) => self.handle(event),
@@ -548,7 +548,12 @@ impl Supervisor {
 
     fn handle(&mut self, event: Event) {
         match event {
-            Event::Start => self.start(),
+            Event::Start(options) => {
+                self.start(options);
+                if self.run.is_none() {
+                    self.active.store(false, Ordering::Release);
+                }
+            }
             Event::Stop => {
                 self.stop();
             }
@@ -556,11 +561,6 @@ impl Supervisor {
             Event::Shutdown(reply) => {
                 let exited = self.stop();
                 let _ = reply.send(exited);
-            }
-            Event::UpdateFailed => {
-                if self.run.is_none() {
-                    self.status.problem = Some(Problem::UpdateFailed);
-                }
             }
             Event::WishAutoRead(on) => self.wishes.set_on(on),
             Event::WishRefresh(all, reply) => {
@@ -570,21 +570,12 @@ impl Supervisor {
                 let _ = reply.send(self.wishes.read_link(&url));
             }
             Event::DeleteWishArchive(selection, reply) => {
-                if !reply.is_closed() {
-                    let result = if self.wishes.has_pending_read() {
-                        Ok(DeleteArchiveResult::Reading)
-                    } else {
-                        self.app
-                            .state::<snapshots::Storage>()
-                            .delete_wish_archive(selection.uid, &selection.ordinary, &selection.ugc)
-                            .map(|deleted| match deleted {
-                                Some(true) => DeleteArchiveResult::Deleted,
-                                Some(false) => DeleteArchiveResult::Changed,
-                                None => DeleteArchiveResult::Reading,
-                            })
-                    };
-                    let _ = reply.send(result);
-                }
+                let result = if self.wishes.has_pending_read() {
+                    Ok(DeleteArchiveResult::Reading)
+                } else {
+                    delete_wish_archive_in_host(&self.host, &selection)
+                };
+                let _ = reply.send(result);
             }
             Event::WishCopyLink(reply) => {
                 let _ = reply.send(self.wishes.link());
@@ -626,7 +617,7 @@ impl Supervisor {
         self.run.as_ref().is_some_and(|current| current.id == run)
     }
 
-    fn start(&mut self) {
+    fn start(&mut self, options: StartOptions) {
         if self.run.is_some() {
             return;
         }
@@ -636,7 +627,7 @@ impl Supervisor {
         self.starting = true;
         self.publish();
 
-        let pack = match Pack::built_in() {
+        let pack = match self.host.read_pack() {
             Ok(pack) => pack,
             Err(err) => {
                 tracing::error!(error = %format!("{err:#}"), "the capture pack is unusable");
@@ -645,10 +636,13 @@ impl Supervisor {
                 return;
             }
         };
+        self.wishes.set_on(options.wish_auto_read);
+        self.wishes.set_pack(&pack);
+        drop(pack);
         let id = self.next_run;
         self.next_run += 1;
         let clocks = Arc::new(Clocks::default());
-        let decoder = self.spawn_decoder(id, Decoder::new(pack), clocks.clone());
+        let decoder = self.spawn_decoder(id, clocks.clone());
         let last_frame = Arc::new(AtomicU64::new(0));
         let frame_count = Arc::new(AtomicU64::new(0));
         let deliver = {
@@ -674,8 +668,18 @@ impl Supervisor {
                 }
             }
         };
-        let grant = settings::grant(&self.app);
-        let mut link = match Link::open(self.owner, grant.as_ref(), deliver) {
+        let grant = options
+            .remember
+            .then(|| Grant::for_user(GRANT_ID))
+            .flatten();
+        let connected = if options.authorize {
+            Link::open(None, grant.as_ref(), deliver)
+        } else if let Some(grant) = &grant {
+            Link::open_granted(grant, deliver)
+        } else {
+            Err(LinkError::Declined)
+        };
+        let mut link = match connected {
             Ok(link) => link,
             Err(err) => {
                 self.starting = false;
@@ -699,6 +703,7 @@ impl Supervisor {
             link,
             decoder: Some(decoder),
             clocks,
+            park_at: None,
             last_frame,
             capture: Capture::Starting,
             failures: 0,
@@ -722,9 +727,10 @@ impl Supervisor {
         self.next_scan = Instant::now();
     }
 
-    fn spawn_decoder(&self, run: u64, decoder: Decoder, clocks: Arc<Clocks>) -> Sender<Input> {
+    fn spawn_decoder(&self, run: u64, clocks: Arc<Clocks>) -> Sender<Input> {
         let (input, rx) = mpsc::channel();
         let events = self.events.clone();
+        let host = self.host.clone();
         let spawned = std::thread::Builder::new()
             .name(worker::THREAD_NAME.to_owned())
             .spawn(move || {
@@ -732,7 +738,19 @@ impl Supervisor {
                     let _ = events.send(Event::Decoded(run, output));
                 };
                 let result = std::panic::catch_unwind(AssertUnwindSafe(|| {
-                    worker::run(decoder, &rx, &clocks, out);
+                    // An actual game frame can arrive before the next process
+                    // scan. Check immediately, so its login can still be read.
+                    let create = || {
+                        let found =
+                            crate::win::capture::find_process(&GAME_PROCESSES, &mut Vec::new());
+                        let Some(found) = found else {
+                            return Ok(None);
+                        };
+                        let mut decoder = Decoder::new(host.read_pack()?);
+                        decoder.set_game_started(found.started_ms);
+                        Ok(Some(decoder))
+                    };
+                    worker::run(create, &rx, &clocks, out);
                 }));
                 let _ = events.send(Event::DecoderGone {
                     run,
@@ -785,6 +803,7 @@ impl Supervisor {
         }
         self.key = None;
         self.game = None;
+        self.active.store(false, Ordering::Release);
         exited
     }
 
@@ -795,11 +814,8 @@ impl Supervisor {
         self.status.login_at = None;
         self.status.lost_at = None;
         self.status.settled = false;
-        self.batches
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clear();
-        let _ = self.app.emit(CHANGES_CLEARED_EVENT, ());
+        *self.batches.lock().unwrap_or_else(|e| e.into_inner()) = Vec::new();
+        self.host.emit(CHANGES_CLEARED_EVENT, ());
     }
 
     fn on_link_closed(&mut self) {
@@ -889,9 +905,22 @@ impl Supervisor {
                 self.status.settled = true;
                 self.on_settled(exported);
             }
-            Output::Ended(exported) => self.store(exported, true),
+            Output::Ended(exported) => {
+                self.store(exported, true);
+            }
             Output::Batch(exported) => self.on_batch(exported),
             Output::ExportFailed => tracing::error!("an export failed"),
+            Output::PackUnavailable => {
+                self.status.problem = Some(Problem::PackUnavailable);
+                self.end_run(true);
+            }
+            Output::Idle => {
+                self.clear_login();
+                self.key = None;
+                self.connection_at = None;
+                self.wishes.new_login();
+                self.host.release_idle_memory();
+            }
             Output::Wish(events, uid) => self.wishes.forward(events, uid),
         }
     }
@@ -904,7 +933,7 @@ impl Supervisor {
         }
         self.compatible = true;
         self.raw_grace = RAW_GRACE_AFTER_SWITCH;
-        settings::set_compatible_capture(&self.app, true);
+        self.host.set_option("sync.compatibleCapture", true);
         self.status.problem = Some(Problem::SwitchedToCompatible);
         self.restart_capture();
     }
@@ -917,7 +946,7 @@ impl Supervisor {
             "the login lost packets pktmon could not write; capturing on interfaces only"
         );
         self.narrow = true;
-        settings::set_narrow_capture(&self.app, true);
+        self.host.set_option("sync.narrowCapture", true);
         self.forget_login();
     }
 
@@ -926,7 +955,7 @@ impl Supervisor {
     fn widen(&mut self) {
         tracing::warn!("Wi-Fi frames on a narrowed capture; capturing on every data source again");
         self.narrow = false;
-        settings::set_narrow_capture(&self.app, false);
+        self.host.set_option("sync.narrowCapture", false);
         self.forget_login();
     }
 
@@ -939,7 +968,7 @@ impl Supervisor {
             "the raw sockets got almost none of the game's frames; capturing through pktmon's ETW path"
         );
         self.etw = true;
-        settings::set_etw_capture(&self.app, true);
+        self.host.set_option("sync.etwCapture", true);
         self.forget_login();
     }
 
@@ -1037,10 +1066,41 @@ impl Supervisor {
             return;
         }
         match answer.recv_timeout(EXPORT_WAIT) {
-            Ok(Some(exported)) => self.store(exported, only_if_changed),
+            Ok(Some(exported)) => {
+                self.store(exported, only_if_changed);
+            }
             Ok(None) => {}
             Err(_) => tracing::warn!("no export came in time"),
         }
+    }
+
+    /// Confirms to the worker that it can drop the account only after the
+    /// final snapshot is in SQLite. Dropping the sender cancels the park.
+    fn park_decoder(&mut self) -> bool {
+        let Some(input) = self.run.as_ref().and_then(|run| run.decoder.as_ref()) else {
+            return false;
+        };
+        let (reply, answer) = mpsc::channel();
+        let (acknowledge, release) = mpsc::channel();
+        if input.send(Input::Park { reply, release }).is_err() {
+            return false;
+        }
+        let saved = match answer.recv_timeout(EXPORT_WAIT) {
+            Ok(Ok(Some(snapshot))) => self.store(snapshot, true),
+            Ok(Ok(None)) => self.chain.as_ref().is_none_or(|chain| !chain.unsaved),
+            Ok(Err(error)) => {
+                tracing::warn!(%error, "could not export the final snapshot");
+                false
+            }
+            Err(_) => {
+                tracing::warn!("no final snapshot came in time");
+                false
+            }
+        };
+        if saved {
+            let _ = acknowledge.send(());
+        }
+        saved
     }
 
     /// A settled login's first export: saved as its login snapshot, it starts
@@ -1062,7 +1122,7 @@ impl Supervisor {
             carry,
             causes: Vec::new(),
         });
-        self.app.state::<snapshots::Storage>().forget_old_causes();
+        self.host.forget_old_causes();
     }
 
     /// The account's last challenge records and shop, from its newest kept exports.
@@ -1074,7 +1134,7 @@ impl Supervisor {
         let Some(uid) = uid else {
             return carry;
         };
-        let storage = self.app.state::<snapshots::Storage>();
+        let storage = &self.host;
         for raw in storage.kept_exports(u64::from(uid)).take(LOOKBACK) {
             let Ok(export) = serde_json::from_slice::<Value>(&raw) else {
                 continue;
@@ -1101,6 +1161,10 @@ impl Supervisor {
         if at <= chain.last_at {
             return;
         }
+        if storage::game_day_start(at) != storage::game_day_start(chain.last_at) {
+            self.store_export(export, json, exported.causes, false);
+            return;
+        }
         let changes = delta::diff(&chain.last, &export.value);
         if changes.is_empty() {
             return;
@@ -1111,15 +1175,15 @@ impl Supervisor {
         chain.causes.append(&mut exported.causes);
         let unsaved = match self.append(at, &export, &changes) {
             Appended::Stored(batch) => {
-                let storage = self.app.state::<snapshots::Storage>();
+                let storage = &self.host;
                 if let Some(head) = storage.set_live(batch, json) {
-                    let _ = self.app.emit(HEAD_EVENT, head);
+                    self.host.emit(HEAD_EVENT, head);
                 }
                 true
             }
             Appended::Gone => {
                 // This export starts a new session in its place.
-                self.app.state::<snapshots::Storage>().clear_live();
+                self.host.clear_live();
                 let saved = self.save_snapshot(&export, &json, Some(Session::New));
                 if let Some(chain) = &mut self.chain {
                     chain.session = saved.as_ref().and_then(|saved| saved.session);
@@ -1145,41 +1209,55 @@ impl Supervisor {
     /// as a batch at the snapshot's time, and the snapshot joins the session.
     /// With `only_if_changed`, nothing is saved when nothing changed since
     /// the last snapshot.
-    fn store(&mut self, mut exported: Exported, only_if_changed: bool) {
-        let mut causes = std::mem::take(&mut exported.causes);
+    fn store(&mut self, mut exported: Exported, only_if_changed: bool) -> bool {
+        let causes = std::mem::take(&mut exported.causes);
         let json = self.take(exported);
         let none = Carry::new();
         let carry = self.chain.as_ref().map_or(&none, |chain| &chain.carry);
         let Some((export, json)) = parse(json, carry) else {
-            return;
+            return false;
         };
         if let Some(chain) = &mut self.chain {
             chain.carry.extend(carry::held(&export.value));
         }
+        self.store_export(export, json, causes, only_if_changed)
+    }
+
+    fn store_export(
+        &mut self,
+        export: Export,
+        json: String,
+        mut causes: Vec<Cause>,
+        only_if_changed: bool,
+    ) -> bool {
         let at = taken_at(&export);
         let mut session = None;
         // The changes since the last batch, and whether storing them failed.
         let mut pending = None;
         if let Some(chain) = &mut self.chain {
             // One queued while a snapshot took a later export holds nothing new.
-            if only_if_changed && at <= chain.last_at {
-                return;
+            if only_if_changed && at < chain.last_at {
+                return !chain.unsaved;
             }
             let changes = delta::diff(&chain.last, &export.value);
-            if only_if_changed && changes.is_empty() && !chain.unsaved {
-                return;
+            if only_if_changed
+                && changes.is_empty()
+                && !chain.unsaved
+                && storage::game_day_start(at) == storage::game_day_start(chain.last_at)
+            {
+                return true;
             }
             session = chain.session.map(Session::Of);
             if !changes.is_empty() {
                 chain.causes.append(&mut causes);
-                let failed = self.append(at, &export, &changes) == Appended::Failed;
-                pending = Some((changes, failed));
+                let appended = self.append(at, &export, &changes);
+                pending = Some((changes, appended));
             }
         }
         let saved = self.save_snapshot(&export, &json, session);
-        if saved.is_none() && pending.as_ref().is_some_and(|(_, failed)| *failed) {
-            // Stored nowhere: the next batch counts these changes again.
-            return;
+        if saved.is_none() && !matches!(pending, Some((_, Appended::Stored(_)))) {
+            // Stored nowhere: the next save counts these changes again.
+            return false;
         }
         if let Some((changes, _)) = pending {
             self.show(at, changes);
@@ -1195,15 +1273,19 @@ impl Supervisor {
                 // The snapshot holds the changes a failed batch left.
                 chain.causes.clear();
             }
+            chain.unsaved = saved.is_none();
             chain.last = export.value;
             chain.last_at = at;
         }
         // The snapshot holds what the live point did. Without one saved, the
         // page reads the history again to stop showing the head as live.
-        let cleared = self.app.state::<snapshots::Storage>().clear_live();
-        if cleared && !saved.is_some_and(|saved| saved.saved) {
-            let _ = self.app.emit(SAVED_EVENT, ());
+        if let Some(saved) = &saved
+            && self.host.clear_live()
+            && !saved.saved
+        {
+            self.host.emit(SAVED_EVENT, ());
         }
+        saved.is_some()
     }
 
     /// A whole export's account and what it left out go to the panel; its text.
@@ -1236,12 +1318,17 @@ impl Supervisor {
         export: &Export,
         json: &str,
         session: Option<Session>,
-    ) -> Option<snapshots::Captured> {
-        let storage = self.app.state::<snapshots::Storage>();
-        let captured = snapshots::import_capture(&storage, export, json, session)?;
+    ) -> Option<Captured> {
+        let storage = &self.host;
+        let captured = storage
+            .capture(export, json, session)
+            .map_err(|err| {
+                tracing::error!(%err, "saving the snapshot failed");
+            })
+            .ok()?;
         if captured.saved {
             self.status.saved_at = Some(now_ms());
-            let _ = self.app.emit(SAVED_EVENT, ());
+            self.host.emit(SAVED_EVENT, ());
         }
         Some(captured)
     }
@@ -1258,7 +1345,7 @@ impl Supervisor {
         let causes = (!chain.causes.is_empty())
             .then(|| serde_json::to_vec(&chain.causes).ok())
             .flatten();
-        let storage = self.app.state::<snapshots::Storage>();
+        let storage = &self.host;
         let appended = match storage.append_batch(session, at, export, changes, causes.as_deref()) {
             Ok(Some(batch)) => Appended::Stored(batch),
             Ok(None) => {
@@ -1282,7 +1369,7 @@ impl Supervisor {
     /// Lists a batch in the panel.
     fn show(&mut self, at: i64, changes: Vec<Change>) {
         let batch = Batch { at, changes };
-        let _ = self.app.emit(CHANGE_EVENT, &batch);
+        self.host.emit(CHANGE_EVENT, &batch);
         self.batches
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -1293,13 +1380,13 @@ impl Supervisor {
     fn end_chain(&mut self) {
         self.chain = None;
         // The page still shows the head row as live.
-        if self.app.state::<snapshots::Storage>().clear_live() {
-            let _ = self.app.emit(SAVED_EVENT, ());
+        if self.host.clear_live() {
+            self.host.emit(SAVED_EVENT, ());
         }
     }
 
     fn tick(&mut self) {
-        self.wishes.tick(&self.app);
+        self.wishes.tick(&self.host);
         let now = Instant::now();
         if self.run.is_some() && now >= self.next_scan {
             self.next_scan = now + GAME_SCAN;
@@ -1358,13 +1445,14 @@ impl Supervisor {
                 // Also for a game started long before sync: the client seeds
                 // its key generator once per process, after this, and the key
                 // search starts here.
-                if let Some(input) = self.run.as_ref().and_then(|run| run.decoder.as_ref()) {
-                    let _ = input.send(Input::GameStarted(found.started_ms));
+                if let Some(run) = &mut self.run {
+                    run.park_at = None;
+                    if let Some(input) = &run.decoder {
+                        let _ = input.send(Input::GameStarted(found.started_ms));
+                    }
                 }
             }
             (Some(_), None) => {
-                // The game closed: keep what changed in this session.
-                self.save(true);
                 self.game = None;
                 // The next game starts at the title screen, not mid-login.
                 self.raw_grace = RAW_GRACE;
@@ -1373,8 +1461,21 @@ impl Supervisor {
                 self.chinese_client = None;
                 self.status.login_at = None;
                 if let Some(run) = &mut self.run {
+                    run.park_at = Some(self.next_scan);
                     run.frames_from_ms = now_ms();
                     run.first_frame_ms = None;
+                }
+            }
+            (None, None)
+                if self
+                    .run
+                    .as_ref()
+                    .and_then(|run| run.park_at)
+                    .is_some_and(|due| Instant::now() >= due) =>
+            {
+                let parked = self.park_decoder();
+                if let Some(run) = &mut self.run {
+                    run.park_at = (!parked).then(|| Instant::now() + PARK_RETRY);
                 }
             }
             _ => {}
@@ -1401,8 +1502,7 @@ impl Supervisor {
             );
         }
         *self.shared.lock().unwrap_or_else(|e| e.into_inner()) = status.clone();
-        crate::background::sync_status(&self.app, &status);
-        let _ = self.app.emit(STATUS_EVENT, status);
+        self.host.emit(STATUS_EVENT, status);
     }
 
     /// The running game's server, by its version once it said, else by its
@@ -1560,6 +1660,58 @@ fn taken_at(export: &Export) -> i64 {
     export
         .taken_at()
         .unwrap_or_else(|| i64::try_from(now_ms()).unwrap_or(i64::MAX))
+}
+
+/// Selection of ordinary and Miliastra Wonderland wish IDs to delete from Core.
+pub struct ArchiveSelection {
+    pub uid: u64,
+    pub ordinary: Vec<u64>,
+    pub ugc: Vec<u64>,
+    pub local_ordinary: Vec<u64>,
+    pub local_ugc: Vec<u64>,
+}
+
+fn delete_wish_archive_in_host(
+    host: &Host,
+    selection: &ArchiveSelection,
+) -> Result<DeleteArchiveResult, String> {
+    if selection.uid == 0 || (selection.ordinary.is_empty() && selection.ugc.is_empty()) {
+        return Ok(DeleteArchiveResult::Changed);
+    }
+    let mut db = host.db();
+    let core_ordinary: Vec<u64> = db
+        .wishes(selection.uid)
+        .map_err(|err| err.to_string())?
+        .into_iter()
+        .map(|wish| wish.id)
+        .collect();
+    let core_ugc: Vec<u64> = db
+        .ugc_wishes(selection.uid)
+        .map_err(|err| err.to_string())?
+        .into_iter()
+        .map(|wish| wish.id)
+        .collect();
+    if !archive_covers(&selection.ordinary, &core_ordinary, &selection.local_ordinary)
+        || !archive_covers(&selection.ugc, &core_ugc, &selection.local_ugc)
+    {
+        return Ok(DeleteArchiveResult::Changed);
+    }
+    if core_ordinary.is_empty() && core_ugc.is_empty() {
+        return Ok(DeleteArchiveResult::Deleted);
+    }
+    match db.delete_wish_archive(selection.uid, &core_ordinary, &core_ugc) {
+        Ok(true) => Ok(DeleteArchiveResult::Deleted),
+        Ok(false) => Ok(DeleteArchiveResult::Changed),
+        Err(err) => Err(err.to_string()),
+    }
+}
+
+fn archive_covers(expected: &[u64], core_ids: &[u64], local_ids: &[u64]) -> bool {
+    use std::collections::BTreeSet;
+    let expected_set: BTreeSet<u64> = expected.iter().copied().collect();
+    let mut actual_set: BTreeSet<u64> = core_ids.iter().copied().collect();
+    actual_set.extend(local_ids.iter().copied());
+    expected_set == actual_set
 }
 
 #[cfg(test)]

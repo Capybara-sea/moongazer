@@ -7,7 +7,7 @@ import { iconTone } from "@/components/RarityChip"
 import { SetEffectTooltip } from "@/components/SetEffectTooltip"
 import { Tip } from "@/components/Tip"
 import { artifactIcon, formatStat, mainStatValue, statName } from "@/domain/builds"
-import type { Substat } from "@/domain/good"
+import type { Artifact, Substat } from "@/domain/good"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import type { ArtifactRow } from "./order"
@@ -20,8 +20,7 @@ const t = text.artifacts
  */
 export function ArtifactCard({ row }: { row: ArtifactRow }) {
   const { artifact, setName, wielder } = row
-  const { slotKey, mainStatKey, level, rarity, totalRolls } = artifact
-  const main = mainStatValue(rarity, mainStatKey, level)
+  const { slotKey, level, rarity, totalRolls } = artifact
   return (
     // Cards out of view skip layout and paint: with every card loaded, showing
     // the page again took close to a second without it.
@@ -62,20 +61,7 @@ export function ArtifactCard({ row }: { row: ArtifactRow }) {
           </span>
         </div>
       </div>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] text-muted">{statName(mainStatKey)}</span>
-        <span className="tabular font-semibold text-[20px]">
-          {main === undefined ? text.number.missing : formatStat(mainStatKey, main)}
-        </span>
-      </div>
-      <ul className="grid gap-1 text-[13px]">
-        {artifact.substats.map(substat => (
-          <SubstatRow key={substat.key} substat={substat} />
-        ))}
-        {artifact.unactivatedSubstats.map(substat => (
-          <SubstatRow key={`pending-${substat.key}`} substat={substat} pending />
-        ))}
-      </ul>
+      <ArtifactStats artifact={artifact} />
       <div className="flex items-center justify-between gap-2 border-(--separator) border-t pt-2.5 text-[12px] text-muted">
         <span className={cn("min-w-0 truncate", wielder && "text-foreground")}>
           {wielder ? t.wielder(wielder) : t.unequipped}
@@ -93,12 +79,73 @@ export function ArtifactCard({ row }: { row: ArtifactRow }) {
   )
 }
 
-function SubstatRow({ substat, pending }: { substat: Substat; pending?: boolean }) {
+export function ArtifactStats({ artifact, previous }: { artifact: Artifact; previous?: Artifact }) {
+  const { mainStatKey, rarity, level } = artifact
+  const main = mainStatValue(rarity, mainStatKey, level)
+  const oldMain =
+    previous?.mainStatKey === mainStatKey
+      ? mainStatValue(previous.rarity, mainStatKey, previous.level)
+      : undefined
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] text-muted">
+          {main !== undefined && oldMain !== undefined && (
+            <StatGain name={mainStatKey} gain={main - oldMain} />
+          )}
+          {statName(mainStatKey)}
+        </span>
+        <span className="tabular font-semibold text-[20px]">
+          {main === undefined ? text.number.missing : formatStat(mainStatKey, main)}
+        </span>
+      </div>
+      <ul className="grid gap-1 text-[13px]">
+        {artifact.substats.map(substat => (
+          <SubstatRow
+            key={substat.key}
+            substat={substat}
+            gain={
+              previous &&
+              substat.value -
+                (previous.substats.find(stat => stat.key === substat.key)?.value ??
+                  previous.unactivatedSubstats.find(stat => stat.key === substat.key)?.value ??
+                  0)
+            }
+          />
+        ))}
+        {artifact.unactivatedSubstats.map(substat => (
+          <SubstatRow key={`pending-${substat.key}`} substat={substat} pending />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function StatGain({ name, gain }: { name: string; gain: number }) {
+  return gain > 0.0001 ? (
+    <span className="mr-1.5 whitespace-nowrap text-[11px] tabular-nums text-(--ok)">
+      +{formatStat(name, gain)}
+    </span>
+  ) : null
+}
+
+function SubstatRow({
+  substat,
+  pending,
+  gain,
+}: {
+  substat: Substat
+  pending?: boolean
+  gain?: number
+}) {
   const name = statName(substat.key)
   return (
     <li className={cn("flex justify-between gap-2", pending && "text-muted")}>
       <span>{pending ? `${name}${t.pending}` : name}</span>
-      <span className="tabular">{formatStat(substat.key, substat.value)}</span>
+      <span className="flex shrink-0 items-baseline whitespace-nowrap tabular-nums">
+        {gain !== undefined && <StatGain name={substat.key} gain={gain} />}
+        {formatStat(substat.key, substat.value)}
+      </span>
     </li>
   )
 }

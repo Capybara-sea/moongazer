@@ -82,19 +82,37 @@ const MINIMUM: [(&str, usize); 11] = [
 ];
 
 pub fn run(root: &Path) -> Result<()> {
+    build(root, false)
+}
+
+pub fn headless(root: &Path) -> Result<()> {
+    build(root, true)
+}
+
+fn build(root: &Path, headless: bool) -> Result<()> {
     let (upstream, checkout) = upstream(root)?;
     let keys = fs::read(checkout.join("apps/desktop/keys/gi.json"))
         .context("reading upstream's dispatch keys")?;
     // Upstream's own pinned tables only say which files to fetch.
-    let tables = root.join(TABLES);
+    let tables = root.join(if headless { "tools/datagen/.cache/headless-tables" } else { TABLES });
     // `dist` runs this with the signing key in its environment; the
     // download script must not see it.
-    util::run(
-        util::without_key(&mut util::node_tool("node", root))
-            .arg("tools/datagen/src/captureTables.ts")
-            .arg(checkout.join("game-data/manifest.json"))
-            .arg(&tables),
-    )?;
+    let mut node = util::node_tool("node", root);
+    let command = util::without_key(&mut node)
+        .arg("tools/datagen/src/captureTables.ts")
+        .arg(checkout.join("game-data/manifest.json"))
+        .arg(&tables);
+    if headless {
+        command.arg("--headless");
+    }
+    util::run(command)?;
+    let inventory_catalog = tables.join("inventory-catalog.json");
+    if headless {
+        let mut node = util::node_tool("node", root);
+        util::run(util::without_key(&mut node)
+            .arg("tools/datagen/src/headlessCatalog.ts")
+            .arg(&inventory_catalog))?;
+    }
 
     let pinned = Pinned::open(&tables)?;
     let mut database = AnimeGameData::new();
@@ -116,7 +134,7 @@ pub fn run(root: &Path) -> Result<()> {
         bail!("the game database is missing {}", missing.join(", "));
     }
 
-    let out = root.join(OUT);
+    let out = root.join(if headless { "target/headless/capture-pack" } else { OUT });
     fs::create_dir_all(&out).with_context(|| format!("creating {}", out.display()))?;
     let mut gz = GzEncoder::new(File::create(out.join("game_data.gz"))?, Compression::best());
     std::io::Write::write_all(&mut gz, &json)?;
@@ -128,6 +146,9 @@ pub fn run(root: &Path) -> Result<()> {
         "item-names.json",
     ] {
         fs::copy(tables.join(file), out.join(file))?;
+    }
+    if headless {
+        fs::copy(inventory_catalog, out.join("inventory-catalog.json"))?;
     }
     let pack = json!({
         "upstream": upstream,

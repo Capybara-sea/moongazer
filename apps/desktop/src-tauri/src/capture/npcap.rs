@@ -12,9 +12,9 @@ use anyhow::Context;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::backend::npcap_installed;
-use super::service::AutoSync;
+use crate::core_service;
 use crate::win;
+use moongazer_headless::{api::Command, npcap_installed};
 
 const INSTALLER: &str = "https://npcap.com/dist/npcap-1.90.exe";
 /// Where the player downloads it themselves when ours is too slow.
@@ -44,7 +44,10 @@ pub async fn install_npcap(app: AppHandle) -> Result<(), NpcapError> {
         tracing::warn!(error = %format!("{err:#}"), "the Npcap installer did not download");
         NpcapError::Download(format!("{err:#}"))
     })?;
-    let owner = app.state::<AutoSync>().owner;
+    let owner = app
+        .get_webview_window("main")
+        .and_then(|window| window.hwnd().ok())
+        .map(|handle| handle.0 as isize);
     let shown = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let result = install(&file, owner, &shown);
@@ -56,7 +59,7 @@ pub async fn install_npcap(app: AppHandle) -> Result<(), NpcapError> {
     match &result {
         Ok(()) => {
             tracing::info!("npcap installed");
-            app.state::<AutoSync>().npcap_installed();
+            let _ = core_service::request(Command::DesktopNpcapInstalled).await;
         }
         Err(err) => tracing::warn!(error = ?err, "npcap not installed"),
     }
@@ -115,10 +118,10 @@ pub fn open_npcap_page() -> Result<(), NpcapError> {
 
 /// Whether Npcap is installed now; when it is, a failed capture retries.
 #[tauri::command]
-pub fn check_npcap(sync: tauri::State<'_, AutoSync>) -> bool {
+pub async fn check_npcap() -> bool {
     let installed = npcap_installed();
     if installed {
-        sync.npcap_installed();
+        let _ = core_service::request(Command::DesktopNpcapInstalled).await;
     }
     installed
 }

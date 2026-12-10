@@ -12,9 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A Wish summary page lists every character and weapon the wishes brought and how many times; hover or open one to see when each came.
 - While you view an older snapshot, a notice tells you when the account has newer data and can switch to it.
+- Settings and the welcome guide have a new "Start with Windows" option, off by default, with a choice of starting minimized to the tray.
 
 ### Changed
 
+- The update source, connection test and automatic update check settings moved from the About page to Settings.
+- Settings are regrouped, with shorter descriptions.
 - Some wording on the wish and planner pages is clearer.
 - Artifact piece and weapon type filters show the game's icons.
 - Restoring wish backups from Hutao Passport now signs in through the browser; Moongazer no longer handles the password.

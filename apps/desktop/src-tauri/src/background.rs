@@ -42,7 +42,7 @@ static PAGE_SHOWN: AtomicBool = AtomicBool::new(true);
 
 /// Tells the page whether the main window shows, once per change: minimized
 /// or in the tray it stops drawing, and `document.hidden` turns true.
-fn set_page_shown(app: &AppHandle, shown: bool) {
+pub fn set_page_shown(app: &AppHandle, shown: bool) {
     if PAGE_SHOWN.swap(shown, Ordering::Relaxed) == shown {
         return;
     }

@@ -371,7 +371,7 @@ function Actions({ status }: { status: CaptureStatus }) {
         <div className="ml-auto flex">
           {/* For a sync that will not connect; an accelerator is the first question. */}
           <PanelLink label={text.faq.title} to={() => navigate("about", "faq")} />
-          <PanelLink label={t.settings} to={() => navigate("settings")} />
+          <PanelLink label={t.settings} to={() => navigate("settings", "sync")} />
         </div>
       </div>
       {note && <span className="text-[11px] text-muted">{note}</span>}

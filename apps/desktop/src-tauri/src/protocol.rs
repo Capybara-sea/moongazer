@@ -121,9 +121,10 @@ pub(crate) fn ensure_registered() -> io::Result<()> {
 }
 
 /// Tauri's updater reuses its managed startup arguments when it relaunches the
-/// app. An OAuth activation is a one-shot secret, not a restart argument.
+/// app. An OAuth activation is a one-shot secret, not a restart argument, and
+/// an app the user restarts shows its window even if Windows started it.
 pub(crate) fn restart_env(mut env: tauri::Env) -> tauri::Env {
-    if env.args_os.get(1).is_some_and(|arg| arg == FLAG) {
+    if env.args_os.get(1).is_some_and(|arg| arg == FLAG) || crate::startup::launched(&env.args_os) {
         env.args_os.truncate(1);
     }
     env
@@ -225,6 +226,13 @@ mod tests {
     fn an_updater_restart_never_carries_the_callback() {
         let mut env = tauri::Env::default();
         env.args_os = ["App.exe", FLAG, "private"].map(Into::into).to_vec();
+        assert_eq!(restart_env(env).args_os, [OsStr::new("App.exe")]);
+    }
+
+    #[test]
+    fn an_updater_restart_shows_the_window() {
+        let mut env = tauri::Env::default();
+        env.args_os = ["App.exe", "--autostart"].map(Into::into).to_vec();
         assert_eq!(restart_env(env).args_os, [OsStr::new("App.exe")]);
     }
 

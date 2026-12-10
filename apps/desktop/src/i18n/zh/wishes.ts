@@ -433,12 +433,12 @@ export const wishes = {
     title: "祈愿",
     autoRead: "读取祈愿记录",
     autoReadHint:
-      "自动同步运行时，在游戏中打开一次祈愿历史记录，之后在祈愿页点“更新记录”，望月用游戏发来的临时密钥联网读取官方接口。密钥只保存在内存中，不写入文件和日志。",
+      "需开启自动同步。在游戏中打开祈愿历史记录，再到祈愿页点“更新记录”，即可联网读取。",
     files: "导入 / 导出",
-    filesNoAccount: "需先有账号：开启自动同步并登录一次，或在总览导入 Leyline 文件",
+    filesNoAccount: "需先同步或导入一个账号",
     filesHintOf: (name: string) => `导入 UIGF v2 至 v4 文件；导出 ${name} 的祈愿记录`,
-    hideEmptyHint: "没有记录的卡池不在祈愿页显示",
-    hideNoviceHint: "新手祈愿不在祈愿页显示",
+    hideEmptyHint: "祈愿页不显示没有记录的卡池",
+    hideNoviceHint: "祈愿页不显示新手祈愿",
     saveFailed: "保存失败",
   },
 }

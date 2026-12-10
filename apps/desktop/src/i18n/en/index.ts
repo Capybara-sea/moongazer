@@ -858,14 +858,13 @@ export const en: Text = {
     title: "Settings",
     sync: "Auto sync",
     autoStart: "Turn on when Moongazer opens",
-    autoStartHint:
-      "Only the separate process Moongazer starts for syncing (the sync helper) needs administrator permission; it only receives network data and does not parse it. Unless allowed, Windows asks for it every time sync turns on.",
+    autoStartHint: "Starts syncing when Moongazer opens, with nothing to click.",
     grant: "Do not ask for administrator permission again",
     grantHint:
-      "After one yes when auto sync turns on, Moongazer copies itself into Program Files (which only administrators can change) and adds a scheduled task that runs the sync helper with the highest privileges, so turning on no longer asks. After Moongazer updates, it asks once more. Once allowed, other programs running as this account can also start the sync helper without asking and receive the game's network data. Turning this off deletes the task and the copy, which asks for administrator permission once.",
+      "Asks once, then again only after Moongazer updates. Once allowed, other programs on this PC can also start Moongazer's sync helper.",
     grantStates: {
-      missing: "Not allowed yet; one yes the next time auto sync turns on is enough.",
-      outdated: "Moongazer was updated; the next time auto sync turns on asks once more.",
+      missing: "Not allowed yet; confirm the next time sync turns on.",
+      outdated: "Moongazer was updated; confirm once more the next time sync turns on.",
       ready: "Allowed.",
     },
     grantUnavailable:
@@ -876,22 +875,20 @@ export const en: Text = {
     captureMethod: "Reading method",
     captureMethods: { auto: "Auto", pktmon: "pktmon", compatible: "Compatible", npcap: "Npcap" },
     captureMethodHints: {
-      auto: "Uses Windows' own pktmon, and switches to compatible mode when reading has problems.",
+      auto: "Recommended. Switches on its own when reading has problems.",
       pktmon: "Uses only Windows' own pktmon, without switching.",
-      compatible:
-        "Reads IPv4 data from the network adapters directly, without pktmon. For PCs where pktmon misses data.",
+      compatible: "For PCs where pktmon misses data.",
       npcap:
-        "Reads through Npcap, which is installed separately. For PCs that dial the broadband connection (PPPoE) themselves, have an accelerator or VPN on, or where the other methods have problems.",
+        "Installed separately. For PCs that dial the broadband connection (PPPoE) or use an accelerator or VPN.",
     },
-    captureMethodNote: " After switching, return to the title screen and enter the game again.",
+    captureMethodNote: " After switching, enter the game again.",
     npcap: "Npcap",
     npcapHint:
-      "A free packet capture driver from Nmap. Its license has you install it yourself: Moongazer downloads the official installer from npcap.com and checks its signature, and you click Next through it.",
+      "A free driver for reading network data. Moongazer downloads the official installer; follow its steps.",
     npcapInstalled: "Installed.",
     npcapMissing: "Not installed.",
     npcapInstall: "Download and install",
-    npcapManual:
-      "If the download is slow or fails, download and install it yourself from npcap.com (the Npcap installer under Downloads); this shows Installed once it is.",
+    npcapManual: "If the download is slow or fails, get it from npcap.com yourself.",
     npcapOpenPage: "Open npcap.com",
     npcapSteps: {
       downloading: "Downloading the installer from npcap.com…",
@@ -909,23 +906,18 @@ export const en: Text = {
     view: "View",
     viewStatus: "View connection status",
     syncLoadFailed: "Failed to read auto sync status and settings",
-    syncNote:
-      "A snapshot is saved after each login, and another when the game closes or sync stops if anything changed. The latest 100 snapshots of each account keep full data. A snapshot with clearly fewer items than the account's previous one is still saved but flagged, so you can choose to keep or delete it.",
     saveFailed: "Failed to save settings",
     maskUid: "Hide UID by default",
     maskUidHint:
-      "Hides the UID for screenshots and screen sharing. Click the eye icon to show it when needed.",
-    notifications: "Notifications",
+      "Keeps the UID out of screenshots and screen sharing. Click the eye icon to show it.",
+    general: "General",
     notify: "Send system notifications in the background",
-    notifyHint:
-      "While Moongazer is running and its window is minimized, in the tray or covered by the game, reminders and messages such as a lost auto sync connection are also sent as Windows notifications. Click a notification as it pops up to return to Moongazer.",
+    notifyHint: "Sends reminders as Windows notifications when Moongazer's window is out of sight.",
     updateRoute: "Update source",
-    updateRouteHint:
-      "Where new versions are checked and downloaded from. Automatic checks both sources at once, passes over one that cannot be reached, and downloads from the faster one when both have the new version.",
+    updateRouteHint: "Automatic picks the faster source that works.",
     updateRoutes: { auto: "Automatic", github: "GitHub", cnb: "China mirror" },
     probe: "Test connection",
-    probeHint:
-      "Reads the newest version from each source and downloads the first 1 MB of the installer to estimate the speed.",
+    probeHint: "Tests whether each source can be reached, and its download speed.",
     probeButton: "Test",
     probing: "Testing…",
     probeOk: (name: string, version: string, ms: string, speed: string) =>
@@ -938,7 +930,7 @@ export const en: Text = {
     data: "Data",
     dataDir: "Data location",
     dataDirHint:
-      "Snapshots, logs, the icon cache and UI settings are stored here. The installed version uses the current user's AppData by default and can be changed; the portable version always uses the app-data folder next to the program.",
+      "Snapshots, logs, icons and settings are stored here. Fixed in the portable version.",
     openDir: "Open folder",
     openFailed: "Failed to open folder",
     changeDir: "Change",
@@ -963,10 +955,9 @@ export const en: Text = {
     ]),
     snapshots: "Snapshots",
     snapshotsHint:
-      "Every import and auto sync saves a snapshot. The latest 100 of each account keep full data; older ones keep only the time, counts, Mora and Primogems, and are never deleted automatically.",
+      "Saved after each login, and again when you leave the game if anything changed. The latest 100 of each account keep full data; older ones keep a summary.",
     icons: "Download icons ahead",
-    iconsHint:
-      "Downloads every game icon in the background (about 120 MB), so pages do not wait for icons to load. When off, each icon is downloaded the first time it shows.",
+    iconsHint: "Downloads every icon ahead (about 120 MB), so pages do not wait for them.",
     iconsProgress: (done: string, total: string) => `Downloading: ${done} / ${total}`,
     iconsPartial: (done: string, total: string) =>
       `${done} of ${total} downloaded; the rest are tried again at the next start.`,
@@ -978,14 +969,17 @@ export const en: Text = {
     numbers: "Large numbers",
     numberStyles: { kmb: "K · M · B", wan: "万 · 亿 (Chinese)" },
     numbersEnglish: "Always K, M and B in English",
+    startup: "Start with Windows",
+    startupHint: "Starts Moongazer when you sign in to Windows.",
+    startupTray: "Start minimized to the tray",
+    startupTrayHint: "Starts with Windows in the tray, with no window.",
+    startupLoadFailed: "Could not read whether Moongazer starts with Windows",
     closeWindow: "When the window is closed",
     closeActions: { tray: "Keep in tray", quit: "Quit Moongazer" },
     glass: "Glass effect",
-    glassHint:
-      "Cards, the side menu and panels are translucent with a blurred background. Turn off for better performance.",
+    glassHint: "Translucency and background blur. Turn off for better performance.",
     motion: "Animations",
-    motionHint:
-      "Transitions when pages switch, cards appear and the theme changes. Turn off for better performance; also off when Windows animation effects are off.",
+    motionHint: "Transitions of pages and cards. Turn off for better performance.",
   },
   restart: {
     cancel: "Cancel",
@@ -1086,7 +1080,7 @@ export const en: Text = {
   },
   update: {
     title: "Updates",
-    hint: 'New versions download in the background; click "Restart to update" to finish. If the portable version is in a folder that can\'t be written to, Moongazer only announces the new version and opens the download page.',
+    hint: 'New versions download in the background; click "Restart to update" to finish.',
     check: "Check for updates",
     checking: "Checking…",
     upToDate: "Up to date",
@@ -1103,8 +1097,7 @@ export const en: Text = {
     downloadFailed: "Failed to download the new version",
     loadFailed: "Failed to read app info",
     autoCheck: "Check for updates on startup",
-    autoCheckHint:
-      'Checks online at startup and every hour after. When off, checks only when you click "Check for updates".',
+    autoCheckHint: "Checks at startup and every hour after.",
     readyTitle: "New version ready",
     readyToast: (version: string) =>
       `Version ${version} has been downloaded in the background. Click "Restart to update" to install it.`,

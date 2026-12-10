@@ -13,6 +13,7 @@ import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useIconStore } from "@/stores/iconStore"
 import { useMessageStore } from "@/stores/messageStore"
+import { useStartupStore } from "@/stores/startupStore"
 import { useWishStore } from "@/stores/wishStore"
 import { ROW_BUTTON, Row, Segments } from "./parts"
 
@@ -36,6 +37,45 @@ export function LanguageRow() {
       options={LANGS}
       onPick={picked => useAppearanceStore.getState().setLanguage(picked)}
     />
+  )
+}
+
+/** Read each time they show: Task Manager can turn it off too. The second only while it is on. */
+export function StartupRows() {
+  const startup = useStartupStore(s => s.startup)
+  const error = useStartupStore(s => s.error)
+  const { load, save } = useStartupStore.getState()
+  useEffect(() => {
+    void load()
+  }, [load])
+  const t = text.settings
+  const on = startup === "tray" || startup === "window"
+  return (
+    <>
+      <Row
+        title={t.startup}
+        hint={t.startupHint}
+        error={
+          error && text.withReason(error.saving ? t.saveFailed : t.startupLoadFailed, error.message)
+        }
+      >
+        <Switch
+          checked={on}
+          label={t.startup}
+          disabled={startup === null}
+          onChange={next => void save(next ? "tray" : "off")}
+        />
+      </Row>
+      {on && (
+        <Row title={t.startupTray} hint={t.startupTrayHint}>
+          <Switch
+            checked={startup === "tray"}
+            label={t.startupTray}
+            onChange={next => void save(next ? "tray" : "window")}
+          />
+        </Row>
+      )}
+    </>
   )
 }
 

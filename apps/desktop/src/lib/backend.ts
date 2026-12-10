@@ -488,6 +488,20 @@ export async function setCloseQuits(quits: boolean) {
   await call("set_close_quits", { quits })
 }
 
+const STARTUPS = ["off", "tray", "window"] as const
+/** Whether Windows starts this copy of the app when the user signs in, and into what. */
+export type Startup = (typeof STARTUPS)[number]
+
+export async function getStartWithWindows(): Promise<Startup> {
+  const startup = await call("start_with_windows")
+  if (!isOneOf(STARTUPS, startup)) throw protocolError("start_with_windows")
+  return startup
+}
+
+export async function setStartWithWindows(startup: Startup) {
+  await call("set_start_with_windows", { startup })
+}
+
 /**
  * Shows a Windows notification; a click on it opens the app at `page`, on
  * `account` (a token) when given. Rust hands the page back as it got it, so

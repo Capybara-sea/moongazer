@@ -94,7 +94,7 @@ export function SyncLoadFailed() {
         type="button"
         onClick={() => {
           useCaptureStore.getState().setPanelOpen(false)
-          navigate("settings")
+          navigate("settings", "sync")
         }}
         className="flex h-9 cursor-pointer items-center gap-1 self-start rounded-[8px] px-1.5 text-(--accent-text) transition-colors hover:bg-default/60 motion-reduce:transition-none"
       >

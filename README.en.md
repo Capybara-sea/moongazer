@@ -111,7 +111,7 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 
 ## First use
 
-Moongazer starts in English, or in Chinese when Windows is set to Chinese; change it under Settings › Interface › Language. The labels in brackets are the Chinese ones.
+Moongazer starts in English, or in Chinese when Windows is set to Chinese; change it under Settings › General › Language. The labels in brackets are the Chinese ones.
 
 1. Open Moongazer and click **Start sync** (开始同步) on the home page (首页).
 2. Windows asks "Do you want to allow this app from an unknown publisher to make changes to your device?"; click **Yes**. Reading network data requires administrator rights, which only the separate sync helper (同步助手) started by Moongazer uses. The prompt is yellow, again because there is no digital signature. After one yes, sync no longer asks when it starts; after Moongazer updates, it asks once more.
@@ -119,13 +119,13 @@ Moongazer starts in English, or in Chinese when Windows is set to Chinese; chang
    If you were already in the game when sync started, return to the title screen and enter again.
 4. Before each later session, open Moongazer and start sync: click **Auto sync is off** (自动同步未开启) at the bottom left, then **Start auto sync** (开启自动同步). After sync is first started, Moongazer asks whether to start it whenever Moongazer opens; choose **Turn on** (自动开启) to skip this step. This can be changed later in Settings (设置).
 
-By default, closing the window does not quit Moongazer: it stays in the tray at the bottom right of the taskbar (click the ^ arrow there if the icon is not shown), as reminders and sync need it running. To quit, right-click the tray icon and choose **Quit Moongazer** (退出望月). To have closing the window quit instead, choose Quit Moongazer under Settings › Interface › When the window is closed. Moongazer does not start with Windows.
+By default, closing the window does not quit Moongazer: it stays in the tray at the bottom right of the taskbar (click the ^ arrow there if the icon is not shown), as reminders and sync need it running. To quit, right-click the tray icon and choose **Quit Moongazer** (退出望月). To have closing the window quit instead, choose Quit Moongazer under Settings › General › When the window is closed. Moongazer does not start with Windows by default; turn on Settings › General › Start with Windows to change that. It then starts in the tray, or with its window if you prefer.
 
 As an alternative to auto sync, you can import a Leyline file (.json) exported by [Teyvat.me Capture](https://github.com/tawan475/teyvat.me-capture): click **Import file** (导入文件) on the Overview (总览) page. If you have not used Teyvat.me Capture, skip this.
 
 ## Updating
 
-Moongazer checks for new versions and downloads them in the background. When **Restart to update** (重启更新) appears, click it to finish updating. You can also click **Check for updates** (检查更新) on the About (关于) page. **Update source** (更新线路) is Automatic by default: Moongazer checks GitHub and the China mirror at once, passes over one that cannot be reached, and downloads from the faster one when both have the new version. You can also fix the source in the Updates (更新) card on the About page, where **Test connection** (检查连接) compares the two sources' speed. After a game update, if Moongazer reports that it needs updating, update Moongazer first.
+Moongazer checks for new versions and downloads them in the background. When **Restart to update** (重启更新) appears, click it to finish updating. You can also click **Check for updates** (检查更新) on the About (关于) page. **Update source** (更新线路) is Automatic by default: Moongazer checks GitHub and the China mirror at once, passes over one that cannot be reached, and downloads from the faster one when both have the new version. You can also fix the source under Settings (设置) › Updates (更新), where **Test connection** (检查连接) compares the two sources' speed. After a game update, if Moongazer reports that it needs updating, update Moongazer first.
 
 If an automatic update fails, update manually. Installer: run the new setup.exe and, on the "already installed" page, choose **Do not uninstall**. Portable: quit Moongazer, then replace `Moongazer.exe` with the one from the new zip, keeping the `app-data` folder. Your data is kept either way.
 

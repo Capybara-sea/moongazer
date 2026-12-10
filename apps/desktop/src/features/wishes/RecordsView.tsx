@@ -135,7 +135,7 @@ export function AutoReadLine({ uid }: { uid: number }) {
       )}
       <button
         type="button"
-        onClick={() => navigate("settings")}
+        onClick={() => navigate("settings", "wishes")}
         className="cursor-pointer text-(--accent-text) hover:underline"
       >
         {t.autoRead.settings}

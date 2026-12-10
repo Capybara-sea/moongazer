@@ -822,14 +822,13 @@ export const zh = {
     title: "设置",
     sync: "自动同步",
     autoStart: "打开望月时自动开启",
-    autoStartHint:
-      "仅望月单独启动的同步进程（同步助手）需要管理员权限，它只接收网络数据，不解析内容。未授权时，每次开启系统都会弹出管理员权限确认。",
+    autoStartHint: "打开望月后自动开始同步，无需手动开启。",
     grant: "开启时不再确认管理员权限",
     grantHint:
-      "开启自动同步时确认一次后，望月会将自身复制一份到 Program Files（仅管理员可修改），并添加一个以最高权限运行同步助手的计划任务，之后开启不再询问；更新望月后需再确认一次。授权后，以当前账户运行的其他程序也能不经确认启动同步助手并收到游戏的网络数据。关闭此项将删除该计划任务和副本，需确认一次管理员权限。",
+      "确认一次后不再询问，望月更新后需再确认一次。授权后，电脑上的其他程序也能启动望月的同步助手。",
     grantStates: {
-      missing: "尚未授权，下次开启自动同步时确认一次即可。",
-      outdated: "望月已更新，下次开启自动同步时需再确认一次。",
+      missing: "尚未授权，下次开启同步时确认即可。",
+      outdated: "望月已更新，下次开启同步时需再确认一次。",
       ready: "已授权。",
     },
     grantUnavailable: "当前 Windows 账户无法使用此功能，需为开启了用户账户控制的管理员账户。",
@@ -839,21 +838,18 @@ export const zh = {
     captureMethod: "读取方式",
     captureMethods: { auto: "自动", pktmon: "pktmon", compatible: "兼容模式", npcap: "Npcap" },
     captureMethodHints: {
-      auto: "默认使用 Windows 自带的 pktmon，读取有问题时自动切换为兼容模式。",
+      auto: "推荐。读取有问题时会自动切换。",
       pktmon: "仅使用 Windows 自带的 pktmon，不自动切换。",
-      compatible: "不经过 pktmon，直接从网卡读取 IPv4 数据。适合 pktmon 读取不完整的电脑。",
-      npcap:
-        "使用 Npcap 读取，需另外安装。适合使用宽带拨号、开着加速器或 VPN，或其他方式读取有问题的电脑。",
+      compatible: "适合 pktmon 读取不完整的电脑。",
+      npcap: "需另外安装。适合宽带拨号、使用加速器或 VPN 的电脑。",
     },
-    captureMethodNote: "切换后需返回标题界面重新进入游戏。",
+    captureMethodNote: "切换后需重新进入游戏。",
     npcap: "Npcap",
-    npcapHint:
-      "Nmap 提供的免费抓包驱动。按其许可，需由你自己安装：望月会从 npcap.com 下载官方安装程序并核对签名，安装时按提示点击“下一步”即可。",
+    npcapHint: "免费的网络读取驱动。望月会下载官方安装程序，按提示安装即可。",
     npcapInstalled: "已安装。",
     npcapMissing: "尚未安装。",
     npcapInstall: "下载并安装",
-    npcapManual:
-      "下载太慢或失败时，可前往 npcap.com 自行下载安装（Downloads 下的 Npcap installer），装好后这里会自动显示已安装。",
+    npcapManual: "下载太慢或失败时，可前往 npcap.com 自行下载安装。",
     npcapOpenPage: "打开 npcap.com",
     npcapSteps: {
       downloading: "正在从 npcap.com 下载安装程序…",
@@ -871,21 +867,17 @@ export const zh = {
     view: "查看",
     viewStatus: "查看连接状态",
     syncLoadFailed: "读取自动同步的状态和设置失败",
-    syncNote:
-      "每次登录后自动保存一份快照，关闭游戏或停止同步时如有变化将再保存一份；每个账号最近 100 份保留完整数据。数量明显少于该账号上一份的快照仍会保存，但会加以标记，可自行选择保留或删除。",
     saveFailed: "保存设置失败",
     maskUid: "默认隐藏 UID",
-    maskUidHint: "截图或共享屏幕时隐藏 UID，需要时点击眼睛图标显示。",
-    notifications: "通知",
+    maskUidHint: "截图或共享屏幕时不会露出 UID，点击眼睛图标可显示。",
+    general: "常规",
     notify: "在后台时发系统通知",
-    notifyHint:
-      "望月运行时，若窗口已最小化、收起到托盘或被游戏遮挡，提醒和自动同步连接中断等消息也会以 Windows 通知发送；点击屏幕上弹出的通知可返回望月。",
+    notifyHint: "看不到望月窗口时，用 Windows 通知发送提醒。",
     updateRoute: "更新线路",
-    updateRouteHint:
-      "检查和下载新版本的来源。自动：同时检测两条线路，跳过不可用的一条，两条均有新版本时从下载较快的一条下载。",
+    updateRouteHint: "自动：选择可用且较快的线路。",
     updateRoutes: { auto: "自动", github: "GitHub", cnb: "国内镜像" },
     probe: "检查连接",
-    probeHint: "分别读取两条线路的最新版本，并下载安装包的前 1 MB 估算速度。",
+    probeHint: "测试两条线路能否访问，以及下载速度。",
     probeButton: "检查",
     probing: "检查中…",
     probeOk: (name: string, version: string, ms: string, speed: string) =>
@@ -896,8 +888,7 @@ export const zh = {
     probeError: "检查连接失败",
     data: "数据",
     dataDir: "数据位置",
-    dataDirHint:
-      "快照、日志、图标缓存和界面设置均保存在此处。安装版默认位于当前用户的 AppData 中，可更改；便携版固定为程序所在目录下的 app-data 文件夹。",
+    dataDirHint: "快照、日志、图标和设置都保存在这里。便携版不可更改。",
     openDir: "打开文件夹",
     openFailed: "打开文件夹失败",
     changeDir: "更改",
@@ -918,10 +909,9 @@ export const zh = {
     ]),
     snapshots: "快照",
     snapshotsHint:
-      "每次导入和自动同步都会保存快照。每个账号最近 100 份保留完整数据；更早的仅保留时间、数量、摩拉和原石，不会自动删除。",
+      "登录后自动保存，退出游戏时如有变化会再保存一份。每个账号最近 100 份保留完整数据，更早的仅保留概要。",
     icons: "提前下载图标",
-    iconsHint:
-      "在后台下载全部游戏图标（约 120 MB），打开各页面时无需等待图标加载。关闭后，图标在首次显示时下载。",
+    iconsHint: "提前下载全部图标（约 120 MB），浏览时无需等待。",
     iconsProgress: (done: string, total: string) => `正在下载：${done} / ${total}`,
     iconsPartial: (done: string, total: string) =>
       `已下载 ${done} / ${total}，其余将在下次启动时重试。`,
@@ -933,13 +923,17 @@ export const zh = {
     numbers: "大数字写法",
     numberStyles: { kmb: "K · M · B", wan: "万 · 亿" },
     numbersEnglish: "英文界面固定使用 K、M、B",
+    startup: "开机时自动启动望月",
+    startupHint: "登录 Windows 后自动启动望月。",
+    startupTray: "开机启动时最小化到托盘",
+    startupTrayHint: "开机启动时不显示窗口，仅在托盘中运行。",
+    startupLoadFailed: "读取开机启动设置失败",
     closeWindow: "关闭窗口时",
     closeActions: { tray: "收起到托盘", quit: "退出望月" },
     glass: "玻璃效果",
-    glassHint: "卡片、侧边栏和面板半透明，带背景模糊。关闭可优化性能。",
+    glassHint: "半透明和背景模糊。关闭可优化性能。",
     motion: "动效",
-    motionHint:
-      "页面切换、卡片浮现、主题切换时的过渡动画。关闭可优化性能；Windows 关闭“动画效果”时也会自动停用。",
+    motionHint: "页面和卡片的过渡动画。关闭可优化性能。",
   },
   restart: {
     cancel: "取消",
@@ -1035,7 +1029,7 @@ export const zh = {
   },
   update: {
     title: "更新",
-    hint: "发现新版本时将在后台下载，点击“重启更新”即可完成更新。便携版位于不可写入的文件夹时，仅提示新版本并打开下载页面。",
+    hint: "新版本会在后台下载，点击“重启更新”即可完成。",
     check: "检查更新",
     checking: "正在检查…",
     upToDate: "已是最新版本",
@@ -1051,7 +1045,7 @@ export const zh = {
     downloadFailed: "新版本下载失败",
     loadFailed: "读取程序信息失败",
     autoCheck: "启动时自动检查更新",
-    autoCheckHint: "启动时及之后每小时联网检查一次新版本。关闭后仅在点击“检查更新”时检查。",
+    autoCheckHint: "启动时和之后每小时检查一次。",
     readyTitle: "新版本已准备好",
     readyToast: (version: string) => `${version} 已在后台下载完成，点击“重启更新”即可安装。`,
     portableToast: "望月所在的文件夹不可写入，无法自动替换。请手动下载新版本并替换当前程序。",

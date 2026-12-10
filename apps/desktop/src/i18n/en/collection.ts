@@ -52,8 +52,8 @@ export const furnishingPage: Text["furnishingPage"] = {
   wholeMissing: "Inventory counts not read",
   primogems: "Companion Primogems left",
   primogemsLine: (claimed: number, total: number) => `Claimed ${n(claimed)} / ${n(total)}`,
-  claimNeedNote:
-    "Only sets with rewards left to claim are counted. When several sets need the same furnishing, the set that needs the most is counted (it can be taken down after claiming and used for the next set).",
+  needNote: filter =>
+    `${{ all: "All sets are counted.", notLearned: "Only sets with blueprints not learned are counted.", claimable: "Only sets with rewards left to claim are counted." }[filter]} When several sets need the same furnishing, the set that needs the most is counted (it can be taken down after claiming and used for the next set).`,
   indoor: "Indoor",
   outdoor: "Outdoor",
   kinds: (kinds: number, pieces: number) =>
@@ -99,7 +99,7 @@ export const furnishingPage: Text["furnishingPage"] = {
   blueprintPrice: "Blueprint sold by Tubby: ",
   coins: "Realm Currency to buy",
   coinsWhole: "Realm Currency to buy (whole set)",
-  coinsHave: (have: number) => `${n(have)} held`,
+  coinsHave: (have: number) => `${n(have)} in inventory`,
   coinsNote:
     "Counts the blueprints not learned (set blueprints included) and the furnishings to buy that Tubby sells.",
   coinsOther: (kinds: number) =>

@@ -44,8 +44,8 @@ export const furnishingPage = {
   wholeMissing: "未读取到背包数量",
   primogems: "伙伴原石尚可领取",
   primogemsLine: (claimed: number, total: number) => `已领取 ${n(claimed)} / ${n(total)} 次`,
-  claimNeedNote:
-    "仅计算尚可领取的套装。同一种摆设在多个套装中都需要时，按需要最多的一套计算（领取后可拆下用于下一套）。",
+  needNote: (filter: "all" | "notLearned" | "claimable") =>
+    `${{ all: "计算全部套装。", notLearned: "仅计算未学习图纸的套装。", claimable: "仅计算尚可领取的套装。" }[filter]}同一种摆设在多个套装中都需要时，按需要最多的一套计算（领取后可拆下用于下一套）。`,
   indoor: "室内",
   outdoor: "室外",
   kinds: (kinds: number, pieces: number) => `${n(kinds)} 种 ${n(pieces)} 件`,
@@ -84,7 +84,7 @@ export const furnishingPage = {
   blueprintPrice: "壶灵出售图纸：",
   coins: "购买所需洞天宝钱",
   coinsWhole: "购买所需洞天宝钱（整套）",
-  coinsHave: (have: number) => `现有 ${n(have)}`,
+  coinsHave: (have: number) => `背包现有 ${n(have)}`,
   coinsNote: "按壶灵出售的未学习图纸（含套装图纸）和需购买的摆设计算。",
   coinsOther: (kinds: number) => `另有 ${n(kinds)} 项壶灵不出售，需从其他途径获得。`,
   materialsEnough: "背包中的材料已足够",

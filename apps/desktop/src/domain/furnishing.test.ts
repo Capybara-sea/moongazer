@@ -7,12 +7,12 @@ import {
   byCharacter,
   COMPANION_PRIMOGEMS,
   COMPANION_TOTAL,
-  claimNeed,
   FURNISHING_SETS,
-  type FurnishingView,
   furnishingInfo,
   furnishingView,
+  isOwned,
   type SetRow,
+  setsNeed,
   type UnitRow,
 } from "./furnishing"
 
@@ -82,6 +82,13 @@ describe("furnishingView", () => {
     expect(view.craftable).toBeGreaterThanOrEqual(1)
   })
 
+  it("holds the bag's Realm Currency, not the realm's", () => {
+    const gi_tasks = { realm: { value: 450, limit: 2_400 } }
+    const held = furnishingView(account({ gi_tasks, materials: { RealmCurrency: 7_000 } }))
+    expect(held.coins).toBe(7_000)
+    expect(furnishingView(account({ gi_tasks })).coins).toBeUndefined()
+  })
+
   it("prices the whole set's making without the bag's counts, for learned blueprints only", () => {
     const blueprints = mixed.units.map(([id = 0]) => id)
     const learned = furnishingView(account({ gi_collections: { blueprints } }))
@@ -95,7 +102,7 @@ describe("furnishingView", () => {
 })
 
 describe("byCharacter", () => {
-  it("lists owned characters with rewards left, leaving out the claimed and the not owned", () => {
+  it("lists every companion with each set's status, the most left to claim first", () => {
     const owned = [first.character, second.character]
     const view = furnishingView(
       account({
@@ -104,16 +111,19 @@ describe("byCharacter", () => {
       }),
     )
     const people = byCharacter(view.rows)
-    expect(people.every(p => owned.includes(p.character))).toBe(true)
-    const firstSets = people.find(p => p.character === first.character)?.sets ?? []
-    expect(firstSets.some(set => set.info.id === gift.id)).toBe(true)
-    const secondSets = people.find(p => p.character === second.character)?.sets ?? []
-    expect(secondSets.some(set => set.info.id === gift.id)).toBe(false)
-    expect(people[0]?.sets.length).toBeGreaterThanOrEqual(people.at(-1)?.sets.length ?? 0)
+    const status = (character: string) =>
+      people.find(p => p.character === character)?.sets.find(s => s.info.id === gift.id)?.status
+    expect(status(first.character)).toBe("claimable")
+    expect(status(second.character)).toBe("claimed")
+    expect(people.filter(isOwned).map(p => p.character)).toEqual(
+      people.slice(0, owned.length).map(p => p.character),
+    )
+    expect(people.reduce((sum, p) => sum + p.claimable, 0)).toBe(view.claimable)
+    expect(people[0]?.claimable).toBeGreaterThanOrEqual(people[1]?.claimable ?? 0)
   })
 })
 
-describe("claimNeed", () => {
+describe("setsNeed", () => {
   const unit = (id: number, need: number, have: number): UnitRow => ({
     id,
     info: { name: "", rarity: 1 },
@@ -121,30 +131,19 @@ describe("claimNeed", () => {
     getting: "craft",
     have,
   })
-  const row = (claimable: number, units: UnitRow[]): SetRow => ({
+  const row = (units: UnitRow[]): SetRow => ({
     info: gift,
     learned: true,
     units,
     companions: [],
-    claimable,
+    claimable: 1,
     materials: [],
     coins: { cost: 0, other: 0 },
   })
-  const view = (rows: SetRow[], bag: boolean): FurnishingView => ({
-    rows,
-    learned: 0,
-    claimed: 0,
-    claimable: 0,
-    bag,
-  })
 
-  it("takes each furnishing at the most one set needs, of the sets with rewards left", () => {
-    const rows = [
-      row(1, [unit(1, 2, 1), unit(2, 1, 1)]),
-      row(2, [unit(1, 3, 1)]),
-      row(0, [unit(1, 9, 1), unit(3, 5, 0)]),
-    ]
-    const need = claimNeed(view(rows, true), new Map())
+  it("takes each furnishing at the most one set needs", () => {
+    const rows = [row([unit(1, 2, 1), unit(2, 1, 1)]), row([unit(1, 3, 1)])]
+    const need = setsNeed(rows, true, new Map())
     expect(need.lacking).toBe(1)
     expect(need.items.map(u => [u.id, u.need, u.short, u.sets.length])).toEqual([
       [1, 3, 2, 2],
@@ -153,7 +152,7 @@ describe("claimNeed", () => {
   })
 
   it("leaves the shortage out without the bag's counts", () => {
-    expect(claimNeed(view([row(1, [unit(1, 2, 0)])], false), new Map()).lacking).toBeUndefined()
+    expect(setsNeed([row([unit(1, 2, 0)])], false, new Map()).lacking).toBeUndefined()
   })
 
   it("costs making the lacking pieces of learned blueprints, the most lacking first", () => {
@@ -162,14 +161,12 @@ describe("claimNeed", () => {
       getting,
       info: { name: "", rarity: 1, recipe: { FakeWood: 2, FakeDye: 1 } },
     })
-    const rows = [
-      row(1, [made(1, 3, 1, "craft"), made(2, 1, 1, "craft"), made(3, 4, 0, "blueprint")]),
-    ]
+    const rows = [row([made(1, 3, 1, "craft"), made(2, 1, 1, "craft"), made(3, 4, 0, "blueprint")])]
     const bag = new Map([
       ["FakeWood", 1],
       ["FakeDye", 5],
     ])
-    expect(claimNeed(view(rows, true), bag).materials).toEqual([
+    expect(setsNeed(rows, true, bag).materials).toEqual([
       { key: "FakeWood", need: 4, have: 1 },
       { key: "FakeDye", need: 2, have: 5 },
     ])
@@ -182,7 +179,7 @@ describe("claimNeed", () => {
       info: { name: "", rarity: 1, price: 20, blueprintPrice: 100 },
     })
     const rows = [
-      row(1, [
+      row([
         sold(1, 3, 1, "buy"),
         sold(2, 2, 0, "blueprint"),
         sold(3, 2, 0, "craft"),
@@ -191,6 +188,6 @@ describe("claimNeed", () => {
         { ...unit(6, 1, 0), getting: "buy" },
       ]),
     ]
-    expect(claimNeed(view(rows, true), new Map()).coins).toEqual({ cost: 140, other: 1 })
+    expect(setsNeed(rows, true, new Map()).coins).toEqual({ cost: 140, other: 1 })
   })
 })

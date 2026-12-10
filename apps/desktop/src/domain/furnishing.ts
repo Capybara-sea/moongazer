@@ -91,7 +91,7 @@ export type FurnishingView = {
   claimable: number
   /** The bag's furnishing counts were read. */
   bag: boolean
-  /** The Realm Currency the account holds, where read. */
+  /** The Realm Currency in the bag, where read; not what waits in the realm's jar. */
   coins?: number
 }
 
@@ -148,7 +148,7 @@ export function furnishingView(account: Account): FurnishingView {
     ),
     claimable: rows.reduce((sum, r) => sum + r.claimable, 0),
     bag: bag !== undefined,
-    ...(account.tasks?.realm ? { coins: account.tasks.realm.value } : {}),
+    coins: account.materials.get("RealmCurrency"),
   }
 }
 
@@ -189,19 +189,18 @@ function makingCost(units: UnitRow[], bag: Map<string, number>) {
   return [...need].map(([key, count]) => ({ key, need: count, have: bag.get(key) ?? 0 }))
 }
 
-/** A furnishing the sets with rewards left need, with the names of those sets. */
+/** A furnishing the sets need, with the names of those sets. */
 export type NeedRow = UnitRow & { sets: string[] }
 
 /**
- * The furnishings the sets with a reward left to claim need: each furnishing as many as the set
- * needing most of it, since a set's pieces can be taken down for the next once its rewards are
- * claimed; the lacking first, most lacking first. With the bag's counts, how many kinds it lacks.
+ * The furnishings the sets need: each furnishing as many as the set needing most of it, since a
+ * set's pieces can be taken down for the next once its rewards are claimed; the lacking first,
+ * most lacking first. With the bag's counts (`bag`), how many kinds it lacks.
  * Also what making the lacking ones costs against `materials`, the most lacking first.
  */
-export function claimNeed(view: FurnishingView, materials: Map<string, number>) {
+export function setsNeed(rows: SetRow[], bag: boolean, materials: Map<string, number>) {
   const need = new Map<number, NeedRow>()
-  for (const row of view.rows) {
-    if (row.claimable === 0) continue
+  for (const row of rows) {
     for (const unit of row.units) {
       const held = need.get(unit.id)
       const most = Math.max(held?.need ?? 0, unit.need)
@@ -214,14 +213,14 @@ export function claimNeed(view: FurnishingView, materials: Map<string, number>) 
     }
   }
   const items = [...need.values()].sort((a, b) => (b.short ?? 0) - (a.short ?? 0) || a.id - b.id)
-  const sets = view.rows.filter(r => r.claimable > 0 && !r.learned).map(r => r.info)
+  const sets = rows.filter(r => !r.learned).map(r => r.info)
   return {
     items,
     coins: realmCost(
       items.filter(u => (u.short ?? u.need) > 0),
       sets,
     ),
-    lacking: view.bag ? items.filter(u => (u.short ?? 0) > 0).length : undefined,
+    lacking: bag ? items.filter(u => (u.short ?? 0) > 0).length : undefined,
     materials: makingCost(
       items.filter(u => (u.short ?? u.need) > 0),
       materials,
@@ -229,19 +228,33 @@ export function claimNeed(view: FurnishingView, materials: Map<string, number>) 
   }
 }
 
+/** A character with the sets that have a reward of theirs, and how many are left to claim. */
+export type CharacterRow = {
+  character: string
+  sets: { info: FurnishingSetInfo; status: CompanionStatus }[]
+  claimable: number
+}
+
 /**
- * Each character with a reward left to claim (owned, not claimed), with the sets it is for in
- * the game's order; those with the most first.
+ * Each companion of the rows, with their sets in the game's order; those with the most left to
+ * claim first, then the owned.
  */
-export function byCharacter(rows: SetRow[]) {
-  const characters = new Map<string, SetRow[]>()
-  for (const set of rows) {
-    for (const companion of set.companions) {
-      if (companion.status !== "claimable") continue
-      characters.set(companion.character, [...(characters.get(companion.character) ?? []), set])
+export function byCharacter(rows: Pick<SetRow, "info" | "companions">[]): CharacterRow[] {
+  const characters = new Map<string, CharacterRow>()
+  for (const { info, companions } of rows) {
+    for (const { character, status } of companions) {
+      const held = characters.get(character) ?? { character, sets: [], claimable: 0 }
+      held.sets.push({ info, status })
+      if (status === "claimable") held.claimable += 1
+      characters.set(character, held)
     }
   }
-  return [...characters]
-    .map(([character, sets]) => ({ character, sets }))
-    .sort((a, b) => b.sets.length - a.sets.length)
+  return [...characters.values()].sort(
+    (a, b) => b.claimable - a.claimable || Number(isOwned(b)) - Number(isOwned(a)),
+  )
+}
+
+/** Whether the account has the character: else none of their rewards can be claimed. */
+export function isOwned(row: CharacterRow) {
+  return row.sets.some(set => set.status !== "notOwned")
 }

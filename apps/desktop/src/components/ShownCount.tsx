@@ -11,6 +11,8 @@ const TOTAL = "\u0001"
 type Props = {
   shown: number
   total: number
+  /** The largest total it comes to show, when the total changes too (views of one page). */
+  widest?: number
   format: (shown: string, total: string) => string
 }
 
@@ -18,8 +20,8 @@ type Props = {
  * "Shown N / total" for a filtered list. It keeps the width the text has with
  * everything shown, so the toolbar around it stays put as the filters change.
  */
-export function ShownCount({ shown, total, format }: Props) {
-  const all = formatNumber(total)
+export function ShownCount({ shown, total, widest = total, format }: Props) {
+  const all = formatNumber(widest)
   const [before, rest = ""] = format(SHOWN, TOTAL).split(SHOWN)
   const [between, after] = rest.split(TOTAL)
   return (

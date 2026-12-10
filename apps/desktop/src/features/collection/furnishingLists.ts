@@ -1,34 +1,48 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { byCharacter, claimNeed, type FurnishingView, type SetRow } from "@/domain/furnishing"
+import {
+  byCharacter,
+  FURNISHING_SETS,
+  type FurnishingView,
+  type SetRow,
+  setsNeed,
+} from "@/domain/furnishing"
 import { lookup } from "@/domain/names"
+import { text } from "@/i18n"
 import type { FurnishingListView, SetFilter } from "@/stores/realmListStore"
+
+const t = text.furnishingPage
 
 /** Whether a name holds the search, `query` trimmed and in lower case. */
 const has = (name: string, query: string) => name.toLowerCase().includes(query)
 
-/** The companions a row shows: only those to claim when the list is of those, else all. */
-export function shownCompanions(row: SetRow, filter: SetFilter) {
-  return filter === "claimable"
-    ? row.companions.filter(c => c.status === "claimable")
-    : row.companions
+/**
+ * The sets the filter keeps, which every view is built from, each with the companions to show:
+ * only those to claim when the list is of those, else all.
+ */
+export function keptSets(rows: SetRow[], filter: SetFilter): SetRow[] {
+  if (filter === "all") return rows
+  if (filter === "notLearned") return rows.filter(row => !row.learned)
+  return rows
+    .filter(row => row.claimable > 0)
+    .map(row => ({ ...row, companions: row.companions.filter(c => c.status === "claimable") }))
 }
 
-/** The sets the filter keeps, as the search leaves them. */
-export function listedSets(rows: SetRow[], filter: SetFilter, query: string) {
-  return rows.filter(
+/** The kept sets, as the search leaves them: by set, companion or furnishing. */
+export function listedSets(kept: SetRow[], query: string) {
+  return kept.filter(
     row =>
-      (filter === "all" || (filter === "claimable" ? row.claimable > 0 : !row.learned)) &&
-      (!query ||
-        has(row.info.name, query) ||
-        shownCompanions(row, filter).some(c => has(lookup("characters", c.character).name, query))),
+      !query ||
+      has(row.info.name, query) ||
+      row.companions.some(c => has(lookup("characters", c.character).name, query)) ||
+      row.units.some(u => has(u.info.name, query)),
   )
 }
 
-/** The characters with rewards left, as the search leaves them. */
-export function listedCharacters(view: FurnishingView, query: string) {
-  return byCharacter(view.rows).filter(
+/** The kept sets' companions, as the search leaves them. */
+export function listedCharacters(kept: SetRow[], query: string) {
+  return byCharacter(kept).filter(
     p =>
       !query ||
       has(lookup("characters", p.character).name, query) ||
@@ -36,8 +50,8 @@ export function listedCharacters(view: FurnishingView, query: string) {
   )
 }
 
-/** The furnishings the sets with rewards left need, only the lacking ones with `onlyShort`. */
-export function listedNeed(need: ReturnType<typeof claimNeed>, onlyShort: boolean, query: string) {
+/** The furnishings the kept sets need, only the lacking ones with `onlyShort`. */
+export function listedNeed(need: ReturnType<typeof setsNeed>, onlyShort: boolean, query: string) {
   return need.items.filter(
     item =>
       (!onlyShort || (item.short ?? 0) > 0) &&
@@ -45,9 +59,28 @@ export function listedNeed(need: ReturnType<typeof claimNeed>, onlyShort: boolea
   )
 }
 
+/** Why the filter alone keeps no set, when it does not. */
+export function nothingKept(view: FurnishingView, filter: SetFilter) {
+  if (filter === "claimable" && view.claimable === 0) return t.allClaimed
+  if (filter === "notLearned" && view.learned === FURNISHING_SETS.length) return t.allLearned
+  return undefined
+}
+
+/** How many entries each view has with nothing filtered. */
+export function viewTotals(
+  view: FurnishingView,
+  materials: Map<string, number>,
+): Record<FurnishingListView, number> {
+  return {
+    sets: view.rows.length,
+    characters: byCharacter(view.rows).length,
+    furnishings: setsNeed(view.rows, view.bag, materials).items.length,
+  }
+}
+
 type Filters = { sets: SetFilter; onlyShort: boolean; query: string }
 
-/** How many entries the view lists and has in all, for the toolbar's count. */
+/** How many entries the view lists, for the toolbar's count. */
 export function listedCount(
   view: FurnishingView,
   materials: Map<string, number>,
@@ -55,15 +88,8 @@ export function listedCount(
   { sets, onlyShort, query }: Filters,
 ) {
   const q = query.trim().toLowerCase()
-  if (of === "sets") {
-    return { shown: listedSets(view.rows, sets, q).length, total: view.rows.length }
-  }
-  if (of === "characters") {
-    return { shown: listedCharacters(view, q).length, total: byCharacter(view.rows).length }
-  }
-  const need = claimNeed(view, materials)
-  return {
-    shown: listedNeed(need, view.bag && onlyShort, q).length,
-    total: need.items.length,
-  }
+  const kept = keptSets(view.rows, sets)
+  if (of === "sets") return listedSets(kept, q).length
+  if (of === "characters") return listedCharacters(kept, q).length
+  return listedNeed(setsNeed(kept, view.bag, materials), view.bag && onlyShort, q).length
 }

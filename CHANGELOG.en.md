@@ -20,11 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings are regrouped, with shorter descriptions.
 - Some wording on the wish and planner pages is clearer.
 - Artifact piece and weapon type filters show the game's icons.
+- The furnishing sets filter (All, Blueprint not learned, Primogems to claim) now works in every view.
 - Restoring wish backups from Hutao Passport now signs in through the browser; Moongazer no longer handles the password.
 
 ### Fixed
 
 - Auto sync works on PCs that dial the broadband connection (PPPoE) themselves, with Npcap as the reading method.
+- The furnishing sets page shows the Realm Currency in your inventory, not the amount waiting in the Serenitea Pot.
 
 ## [0.6.2] - 2026-12-10
 

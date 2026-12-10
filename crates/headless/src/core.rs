@@ -358,6 +358,24 @@ impl Core {
                 Reply::new("ok", Value::Null)
             }
             Command::DesktopWishRecords { uid } => desktop_reply(self.wish_records(uid)),
+            Command::DesktopWishDeleteArchive {
+                uid,
+                ordinary,
+                ugc,
+                local_ordinary,
+                local_ugc,
+            } => match self.live.delete_wish_archive(
+                crate::capture::service::ArchiveSelection {
+                    uid,
+                    ordinary,
+                    ugc,
+                    local_ordinary,
+                    local_ugc,
+                },
+            ) {
+                Ok(result) => Reply::new("ok", json!(result)),
+                Err(error) => Reply::error("storage_error", error),
+            },
             Command::DesktopGrant => self.grant_state(),
             Command::DesktopRevokeGrant => self.revoke_grant(),
             Command::SnapshotDays { uid, from, to } => {
@@ -413,7 +431,24 @@ impl Core {
                 ])
             })
             .collect();
-        Ok(json!({"records": rows, "readAt": read_at}))
+        let ugc: Vec<_> = db
+            .ugc_wishes(uid)?
+            .into_iter()
+            .map(|wish| {
+                json!([
+                    wish.id.to_string(),
+                    wish.schedule_id,
+                    wish.op_gacha_type,
+                    wish.item_id,
+                    wish.item_name,
+                    wish.item_type,
+                    wish.rank,
+                    wish.time,
+                    wish.is_up,
+                ])
+            })
+            .collect();
+        Ok(json!({"records": rows, "ugc": ugc, "readAt": read_at}))
     }
 
     fn change_snapshots(&self, change: impl FnOnce(&mut Db) -> Result<()>) -> Reply {

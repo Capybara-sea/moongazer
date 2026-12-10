@@ -6,12 +6,13 @@ import { useMemo } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
+import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import { ViewToggle } from "@/components/ViewToggle"
-import { WEAPON_TYPES } from "@/domain/elements"
+import { WEAPON_TYPE_ICONS, WEAPON_TYPES } from "@/domain/elements"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { formatDateTime, formatNumber } from "@/lib/format"
@@ -128,6 +129,7 @@ function TypeFilter() {
       </FilterChip>
       {WEAPON_TYPES.map(option => (
         <FilterChip key={option} pressed={type === option} onPress={() => setType(option)}>
+          <GlyphIcon icon={WEAPON_TYPE_ICONS[option]} className="size-5" />
           {text.game.weaponTypes[option]}
         </FilterChip>
       ))}

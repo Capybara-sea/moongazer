@@ -224,6 +224,12 @@ fn matches_the_reference(dir: &Path) -> bool {
         "events kept from the login's list: {}",
         listed - differing.len()
     );
+    let newer = differing.len();
+    differing.retain(|path, _| !read_since_1_18_9(path, &ours, &reference));
+    println!(
+        "parts upstream reads since 1.18.9 and the reference lacks: {}",
+        newer - differing.len()
+    );
     let counted = differing.len();
     differing.retain(|path, _| !told_by_the_progress_notify(path, &ours, &reference));
     println!(
@@ -269,6 +275,30 @@ fn kept_from_the_login_list(path: &str, reference: &Value) -> bool {
     path.strip_prefix(".gi_events.")
         .and_then(|rest| rest.split(['.', '[']).next())
         .is_some_and(|id| reference["gi_events"].get(id).is_none())
+}
+
+/// A part only we hold that upstream 1.18.9 reads and the references'
+/// Capture did not: finished achievements' counts, the wardrobe a later
+/// message used to wipe, and the boss lists of an account that has not done
+/// everything. Remove once the references come from 1.18.9 or later.
+fn read_since_1_18_9(path: &str, ours: &Value, reference: &Value) -> bool {
+    const PARTS: [&str; 8] = [
+        ".gi_achievement_counts",
+        ".gi_wardrobe.currentTeam",
+        ".gi_wardrobe.gliders",
+        ".gi_wardrobe.outfits",
+        ".gi_wardrobe.teams",
+        ".gi_wardrobe.trails",
+        ".gi_tasks.respawns",
+        ".gi_tasks.weeklyBosses",
+    ];
+    let at = |value: &Value| {
+        path.split('.')
+            .skip(1)
+            .try_fold(value, |value, key| value.get(key))
+            .is_some()
+    };
+    PARTS.contains(&path) && at(ours) && !at(reference)
 }
 
 /// What the day's progress notify told and the reference's Capture had not

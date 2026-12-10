@@ -269,13 +269,21 @@ pub fn release_notes(zh: &str, en: &str, wanted: &Heading) -> Option<String> {
 }
 
 /// What to download, in Chinese, a `---` line, then in English, with
-/// `{setup}`, `{portable}`, `{product}` and `{version}` to fill in.
+/// `{setup}`, `{portable}`, `{product}`, `{version}` and `{download}` (where
+/// the files are, up to the tag) to fill in.
 const DOWNLOAD: &str = include_str!("../release-download.md");
 
 /// The release page: in each language, what to download first, then the
 /// version's notes. The app's own update notes leave the download part out.
-pub fn release_page(zh: &str, en: &str, version: Version, product: &str) -> Option<String> {
+pub fn release_page(
+    zh: &str,
+    en: &str,
+    version: Version,
+    product: &str,
+    repo: &str,
+) -> Option<String> {
     let name = fmt_version(version);
+    let download = format!("{repo}/releases/download/v{name}");
     let (zh_download, en_download) = DOWNLOAD
         .split_once("\n---\n")
         .expect("release-download.md has a --- line between its languages");
@@ -285,6 +293,7 @@ pub fn release_page(zh: &str, en: &str, version: Version, product: &str) -> Opti
             .replace("{portable}", &dist::portable_name(product, &name))
             .replace("{product}", product)
             .replace("{version}", &name)
+            .replace("{download}", &download)
     };
     let wanted = Heading::Release {
         version,
@@ -310,7 +319,14 @@ pub fn print_section(root: &Path, which: &str) -> Result<()> {
     } else {
         let version = parse_version(which.trim_start_matches('v'))
             .with_context(|| format!("`{which}` is not X.Y.Z or Unreleased"))?;
-        release_page(&zh, &en, version, &dist::product_name(root)?)
+        let manifest: toml_edit::DocumentMut = read("Cargo.toml")?.parse()?;
+        release_page(
+            &zh,
+            &en,
+            version,
+            &dist::product_name(root)?,
+            &dist::repo_url(&manifest)?,
+        )
     }
     .with_context(|| format!("no section for `{which}` in {FILE_ZH} and {FILE_EN}"))?;
     println!("{notes}");
@@ -412,19 +428,23 @@ mod tests {
 
     #[test]
     fn the_release_page_says_what_to_download_in_each_language_first() {
-        let page = release_page(ONE_RELEASE, ONE_RELEASE, (0, 1, 0), "App").expect("page");
+        let page = release_page(ONE_RELEASE, ONE_RELEASE, (0, 1, 0), "App", REPO).expect("page");
         let (zh, en) = page.split_once("\n\n---\n\n").expect("two halves");
-        assert!(zh.contains("`App_0.1.0_x64-setup.exe`"));
-        assert!(zh.contains("`App_0.1.0_x64-portable.zip`"));
+        assert!(zh.contains(
+            "[App_0.1.0_x64-setup.exe](https://github.com/owner/repo/releases/download/v0.1.0/App_0.1.0_x64-setup.exe)"
+        ));
+        assert!(zh.contains(
+            "[App_0.1.0_x64-portable.zip](https://github.com/owner/repo/releases/download/v0.1.0/App_0.1.0_x64-portable.zip)"
+        ));
         assert!(zh.contains("`App.exe`"));
         assert!(zh.contains("/-/releases/tag/v0.1.0)"));
         assert!(zh.ends_with("### Added\n\n- First."));
         assert!(en.starts_with("### Download\n\n"));
-        assert!(en.contains("`App_0.1.0_x64-setup.exe`"));
+        assert!(en.contains("/v0.1.0/App_0.1.0_x64-setup.exe)"));
         assert!(en.ends_with("### Added\n\n- First."));
         assert!(!page.contains('{'));
         assert_eq!(
-            release_page(ONE_RELEASE, ONE_RELEASE, (0, 2, 0), "App"),
+            release_page(ONE_RELEASE, ONE_RELEASE, (0, 2, 0), "App", REPO),
             None
         );
     }

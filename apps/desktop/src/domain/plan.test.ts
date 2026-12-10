@@ -338,10 +338,10 @@ describe("material totals", () => {
     const cards = planCards({ goals, focus: "ready" }, account([]), new Map())
     const totals = materialTotals(cards)
     const mora = totals.get("Mora")
-    expect(mora?.goals).toEqual(["Newcomer", goalName(ayaka), "Other"])
+    expect(mora?.goals.map(goalName)).toEqual(["Newcomer", goalName(ayaka), "Other"])
     const moraOf = (i: number) => cards[i]?.lines.find(l => l.key === "Mora")?.need ?? 0
     expect(mora?.need).toBe(moraOf(0) + moraOf(1) + moraOf(3))
-    expect(totals.get("?weekly:0")?.goals).toEqual(["Newcomer", "Other"])
+    expect(totals.get("?weekly:0")?.goals.map(goalName)).toEqual(["Newcomer", "Other"])
   })
 })
 

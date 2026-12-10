@@ -12,8 +12,10 @@ mod data_location;
 mod hutao;
 mod icons;
 mod logging;
+mod notices;
 mod planner;
 mod portable;
+mod protocol;
 mod reminders;
 mod snapshots;
 mod tasks;
@@ -33,6 +35,7 @@ use anyhow::Context;
 use tauri::window::Color;
 use tauri::{Manager, Theme};
 use tauri_plugin_decorum::WebviewWindowExt;
+use tauri_plugin_dialog::DialogExt;
 
 /// `--background` of the dark theme in index.css.
 const DARK_BACKGROUND: Color = Color(0x14, 0x1c, 0x30, 0xff);
@@ -55,6 +58,20 @@ fn main() {
         return;
     }
     let portable_dir = portable::detect();
+    if let Some(dir) = portable_dir
+        .as_deref()
+        .filter(|dir| !portable::data_writable(dir))
+    {
+        let text = text::text();
+        let dir = dir.join(portable::DATA_DIR);
+        win::error_box(
+            text.app_name,
+            &text
+                .portable_unwritable
+                .replace("{dir}", &dir.to_string_lossy()),
+        );
+        return;
+    }
     let mut context = tauri::generate_context!();
     let location = match &portable_dir {
         Some(dir) => {
@@ -73,8 +90,9 @@ fn main() {
     };
 
     let result = tauri::Builder::default()
-        // First, so a second launch only shows the running app and goes away.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        // First, so subsequent launches deliver their callback to the existing app.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            protocol::dispatch(app, args);
             background::show_main(app);
         }))
         .plugin(tauri_plugin_decorum::init())
@@ -82,6 +100,7 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(protocol::restart_env(tauri::Env::default()))
         .manage(mode)
         .manage(core_service::Runtime::default())
         .manage(hutao::ImportState::default())
@@ -89,6 +108,8 @@ fn main() {
         .manage(update::Pending::default())
         .manage(icons::Icons::new().unwrap_or_else(|err| fatal(&err.to_string())))
         .register_asynchronous_uri_scheme_protocol(icons::SCHEME, icons::protocol)
+        .manage(notices::Notices::new().unwrap_or_else(|err| fatal(&err.to_string())))
+        .register_asynchronous_uri_scheme_protocol(notices::SCHEME, notices::protocol)
         .setup(move |app| {
             let guard = logging::init(&app.path().app_log_dir()?)?;
             app.manage(guard);
@@ -110,6 +131,15 @@ fn main() {
                 window.set_background_color(Some(DARK_BACKGROUND))?;
             }
             window.show()?;
+            if protocol::dispatch(app.handle(), std::env::args_os()) {
+                // An authorization in a process that already exited has no verifier.
+                // Show only static text; never persist or forward the callback.
+                let labels = text::text();
+                app.dialog()
+                    .message(labels.hutao_restart_login)
+                    .title(labels.app_name)
+                    .show(|_| {});
+            }
             background::tray(app.handle())?;
             background::on_notification_click(app.handle())?;
             core_service::start_in_background(app.handle());
@@ -156,6 +186,7 @@ fn main() {
             snapshots::open_group_chat,
             snapshots::open_video_search,
             snapshots::open_travelers_tales,
+            snapshots::open_arcana_exchange,
             planner::planner_data,
             planner::save_planner_data,
             tasks::tasks_data,
@@ -165,6 +196,7 @@ fn main() {
             wishes::wish_records,
             wishes::wish_uids,
             wishes::refile_wishes,
+            wishes::delete_wish_archive,
             wishes::read_wish_file,
             wishes::import_wish_file,
             wishes::export_wish_file,
@@ -175,6 +207,8 @@ fn main() {
             wishes::wish_link,
             icons::prefetch_icons,
             icons::stop_icon_prefetch,
+            notices::cached_notices,
+            notices::fetch_notices,
             update::app_info,
             update::check_update,
             update_route::probe_update_sources,

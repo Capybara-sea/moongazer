@@ -26,6 +26,7 @@ import { abyssPeriodAt, STYGIAN_SEASONS, theaterEnd } from "@/domain/overviewDat
 import { type LeadSetting, leadMs, type ReminderSettings } from "@/domain/reminderSettings"
 import { isPending, onTodo, rowCountdown, rowName, type TasksDoc, taskRows } from "@/domain/tasks"
 import { text } from "@/i18n"
+import type { GameNotice } from "@/lib/backend/notices"
 import { formatMonthDay, formatNumber, formatTime } from "@/lib/format"
 import type { NewMessage } from "@/stores/messageStore"
 
@@ -47,6 +48,8 @@ export type ReminderInput = {
   settings: ReminderSettings
   /** The account's to-do ticks and own tasks; none while not read, which leaves out the to-do's. */
   tasks: TasksDoc | null
+  /** The game's notices, for events only they list. */
+  notices?: readonly GameNotice[]
   /** The event groups the to-do card hides: their events get no reminder. */
   hiddenGroups: ReadonlySet<ActivityGroup>
   /**
@@ -272,7 +275,7 @@ export function reminders(input: ReminderInput): Reminder[] {
   }
 
   if (input.tasks) {
-    for (const row of taskRows(account, input.tasks, now)) {
+    for (const row of taskRows(account, input.tasks, now, input.notices)) {
       const setting =
         row.kind === "standing"
           ? row.task === "arRewards"

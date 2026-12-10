@@ -8,8 +8,8 @@ import { iconTone } from "@/components/RarityChip"
 import { useTip } from "@/components/Tip"
 import { isConvertCost } from "@/domain/convert"
 import { unknownSlot } from "@/domain/customCharacter"
-import { materialData } from "@/domain/names"
-import { knownLike } from "@/domain/plan"
+import { type Drop, materialData } from "@/domain/names"
+import { type Goal, knownLike } from "@/domain/plan"
 import {
   type CombineStep,
   type Conversion,
@@ -24,10 +24,11 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatAmount } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
+import { FaceGroup, goalFace } from "./FaceGroup"
 
 const t = text.planner
-/** How many goals a material's tip names before it only counts them. */
-const NAMED = 8
+/** How many goals or monsters a material's tip shows before it only counts them. */
+const FACES = 8
 
 /**
  * A line's material as shown: EXP as its best item's count; needs round up,
@@ -231,23 +232,18 @@ export function recipeNote(item: MadeUp & { need: number; have: number }, bag?: 
   )
 }
 
-/** The goals that need a material, the first few by name; nothing when none do. */
-export function neededBy(goals: readonly string[]) {
-  return goals.length === 0 ? undefined : t.neededBy(goals.slice(0, NAMED), goals.length)
-}
-
 /**
  * A material's tip: its name with `amount` beside it, then each of `lines` given, then `recipe`,
- * then the goals that need it.
+ * then the goals that need it, then the monsters that drop it.
  */
 export function materialTip(
   name: string,
   amount: string,
   lines: readonly (string | undefined)[],
-  goals: readonly string[],
+  goals: readonly Goal[],
   recipe?: ReactNode,
+  drops?: readonly Drop[],
 ) {
-  const who = neededBy(goals)
   return (
     <>
       <span>
@@ -256,7 +252,21 @@ export function materialTip(
       </span>
       {lines.map(line => line && <span key={line}>{line}</span>)}
       {recipe}
-      {who && <span className="text-muted">{who}</span>}
+      {(goals.length > 0 || drops) && (
+        // Set apart by a line from the lines about the amount above.
+        <span className="mt-1.5 flex flex-col gap-1.5 border-border border-t pt-2">
+          {goals.length > 0 && (
+            <FaceGroup label={t.neededBy} faces={goals.map(goalFace)} max={FACES} />
+          )}
+          {drops && (
+            <FaceGroup
+              label={t.droppedBy}
+              faces={drops.map(drop => ({ key: drop.name, icon: drop.icon, label: drop.name }))}
+              max={FACES}
+            />
+          )}
+        </span>
+      )}
     </>
   )
 }
@@ -272,8 +282,8 @@ export function Mark({ children }: { children: string }) {
 
 type CellProps = {
   line: Line
-  /** The names of the goals that need it, the card's own among them. */
-  goals: readonly string[]
+  /** The goals that need it, the card's own among them. */
+  goals: readonly Goal[]
   note?: string
 }
 
@@ -300,7 +310,14 @@ export function MaterialCell({ line, goals, note }: CellProps) {
   // With recipes, the bag goes on their last line, with what is still needed.
   const recipe = recipeNote({ ...lineMadeUp(line), need: line.need, have: line.have }, held)
   const tip = useTip<HTMLLIElement>(
-    materialTip(view.name, amount, [about, recipe ? undefined : held, note], goals, recipe),
+    materialTip(
+      view.name,
+      amount,
+      [about, recipe ? undefined : held, note],
+      goals,
+      recipe,
+      view.drops,
+    ),
   )
   return (
     <li {...tip.props} className="flex w-[52px] flex-col items-center gap-1">

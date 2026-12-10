@@ -15,6 +15,8 @@ type FurnishingSet = {
   name: string
   icon: string
   outdoor?: true
+  /** What Tubby sells the set's blueprint for, in Realm Currency. */
+  price?: number
   /** Furnishing id and how many the set needs. */
   units: [number, number][]
   /** The characters whose reward for this set gives primogems, with the reward's event id. */
@@ -28,6 +30,9 @@ type Furnishing = {
   source?: string[]
   /** What making one costs, by material key. */
   recipe?: Record<string, number>
+  /** What Tubby sells one, or its blueprint, for in Realm Currency. */
+  price?: number
+  blueprintPrice?: number
 }
 type Spincrystal = {
   id: number
@@ -50,9 +55,12 @@ export type Furnishings = {
 }
 
 const PRIMOGEM = 201
+/** Tubby's shop, and the Realm Currency it takes. */
+const REALM_SHOP = 1048
+const REALM_CURRENCY = 204
 const OUTDOOR = [771, 772]
 /** Counts as of 7.2; fewer means a field moved or the format changed. */
-const MINIMUM = { sets: 70, companions: 220, spincrystals: 200, hints: 200 }
+const MINIMUM = { sets: 70, companions: 220, spincrystals: 200, hints: 200, prices: 300 }
 
 /**
  * `characters` gives each playable character's GOOD key by id; `materials` holds the material
@@ -64,18 +72,20 @@ export async function buildFurnishings(
   characters: Map<string, number>,
   materials: Set<string>,
 ): Promise<Furnishings> {
-  const [suites, furniture, recipes, events, rewards, items, bgms, groups] = await Promise.all(
-    [
-      "FurnitureSuiteExcelConfigData.json",
-      "HomeWorldFurnitureExcelConfigData.json",
-      "FurnitureMakeExcelConfigData.json",
-      "HomeWorldEventExcelConfigData.json",
-      "RewardExcelConfigData.json",
-      "MaterialExcelConfigData.json",
-      "HomeWorldBgmExcelConfigData.json",
-      "HomeWorldBgmGroupExcelConfigData.json",
-    ].map(g.table),
-  )
+  const [suites, furniture, recipes, events, rewards, items, bgms, groups, goods] =
+    await Promise.all(
+      [
+        "FurnitureSuiteExcelConfigData.json",
+        "HomeWorldFurnitureExcelConfigData.json",
+        "FurnitureMakeExcelConfigData.json",
+        "HomeWorldEventExcelConfigData.json",
+        "RewardExcelConfigData.json",
+        "MaterialExcelConfigData.json",
+        "HomeWorldBgmExcelConfigData.json",
+        "HomeWorldBgmGroupExcelConfigData.json",
+        "ShopGoodsExcelConfigData.json",
+      ].map(g.table),
+    )
   const materialById = new Map(items.map(row => [num(row, "id"), row]))
   const materialKey = (id: number) => {
     const row = materialById.get(id)
@@ -106,6 +116,7 @@ export async function buildFurnishings(
   }
   if (paid.size !== 1) throw new Error(`companion rewards give ${[...paid].join(", ")} primogems`)
 
+  const prices = realmPrices(items, goods, new Set(furniture.map(row => num(row, "id"))))
   const sets: FurnishingSet[] = []
   for (const row of [...suites].sort((a, b) => num(a, "suiteID") - num(b, "suiteID"))) {
     const id = num(row, "suiteID")
@@ -125,6 +136,7 @@ export async function buildFurnishings(
       name: g.text(row.suiteNameTextMapHash),
       icon: str(row, "itemIcon"),
       ...(OUTDOOR.includes(type) ? { outdoor: true as const } : {}),
+      ...priced("price", prices.suite.get(id)),
       units: [...counts].sort(([a], [b]) => a - b),
       companions,
     })
@@ -161,6 +173,8 @@ export async function buildFurnishings(
         ...(typeof icon === "string" && icon ? { icon } : {}),
         ...(source.length > 0 ? { source } : {}),
         ...(recipe ? { recipe } : {}),
+        ...priced("price", prices.item.get(id)),
+        ...priced("blueprintPrice", prices.blueprint.get(id)),
       }
     }
   }
@@ -171,6 +185,7 @@ export async function buildFurnishings(
     companions: sets.reduce((sum, set) => sum + set.companions.length, 0),
     spincrystals: spincrystals.length,
     hints: spincrystals.filter(c => c.hint).length,
+    prices: Object.values(furnishings).filter(f => f.price || f.blueprintPrice).length,
   }
   for (const [what, least] of Object.entries(MINIMUM)) {
     const found = counts[what as keyof typeof counts]
@@ -178,6 +193,44 @@ export async function buildFurnishings(
   }
   const [companionPrimogems = 0] = paid
   return { furnishingSets: sets, furnishings, companionPrimogems, spincrystals, spincrystalAreas }
+}
+
+const priced = <K extends string>(key: K, price: number | undefined) =>
+  price === undefined ? {} : ({ [key]: price } as Record<K, number>)
+
+/**
+ * What Tubby sells for Realm Currency: furnishings, their blueprints and set blueprints, by the
+ * furnishing or suite id. A blueprint item names what it teaches in its use.
+ */
+function realmPrices(items: Raw[], goods: Raw[], furniture: Set<number>) {
+  const teaches = new Map<number, { kind: "blueprint" | "suite"; id: number }>()
+  for (const row of items) {
+    for (const use of list(row.itemUse ?? [], "itemUse")) {
+      const kind =
+        use.useOp === "ITEM_USE_UNLOCK_FURNITURE_FORMULA"
+          ? "blueprint"
+          : use.useOp === "ITEM_USE_UNLOCK_FURNITURE_SUITE"
+            ? "suite"
+            : undefined
+      if (kind) teaches.set(num(row, "id"), { kind, id: Number((use.useParam as unknown[])[0]) })
+    }
+  }
+  const prices = { item: new Map<number, number>(), blueprint: new Map(), suite: new Map() }
+  for (const row of goods) {
+    if (row.shopType !== REALM_SHOP) continue
+    const item = num(row, "itemId")
+    const taught = teaches.get(item)
+    if (!taught && !furniture.has(item)) continue
+    const costs = list(row.costItems ?? [], "costItems").filter(c => c.id !== undefined)
+    const [cost] = costs
+    if (costs.length !== 1 || cost?.id !== REALM_CURRENCY || num(row, "itemCount") !== 1)
+      throw new Error(`Tubby sells ${item} for something besides one price in Realm Currency`)
+    const map = prices[taught?.kind ?? "item"]
+    const id = taught?.id ?? item
+    if (map.has(id)) throw new Error(`Tubby sells ${id} twice`)
+    map.set(id, num(cost, "count"))
+  }
+  return prices
 }
 
 /**

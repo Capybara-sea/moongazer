@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+use serde_json::Value;
+use storage::UgcWish;
+
 pub fn parse_time(text: &str, timezone: i64) -> Option<i64> {
     let (date, time) = text.trim().split_once(' ')?;
     let mut date = date.split('-').map(str::parse::<i64>);
@@ -28,5 +31,42 @@ pub fn timezone(uid: u64) -> i64 {
         6 => -5,
         7 => 1,
         _ => 8,
+    }
+}
+
+/// A Miliastra Wonderland record, or `None` without a field UIGF requires.
+/// The game's history leaves `item_type` and `rank_type` empty: the rank is
+/// then 0, not known.
+pub fn ugc_record(value: &Value, timezone: i64) -> Option<UgcWish> {
+    let field = |name: &str| value.get(name).and_then(text_of);
+    let digits = |name: &str| {
+        field(name).filter(|text| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()))
+    };
+    Some(UgcWish {
+        id: field("id")?.parse().ok()?,
+        schedule_id: digits("schedule_id")?,
+        op_gacha_type: field("op_gacha_type")?.parse().ok()?,
+        item_id: digits("item_id")?,
+        item_name: field("item_name")?,
+        item_type: field("item_type")?,
+        rank: match field("rank_type")?.as_str() {
+            "" => 0,
+            rank => rank.parse().ok()?,
+        },
+        time: parse_time(&field("time")?, timezone)?,
+        // Not in UIGF; Starward writes it, as the game's history gives it.
+        is_up: field("is_up").and_then(|text| match text.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        }),
+    })
+}
+
+fn text_of(value: &Value) -> Option<String> {
+    match value {
+        Value::String(text) => Some(text.clone()),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
     }
 }

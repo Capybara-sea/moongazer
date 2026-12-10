@@ -7,8 +7,10 @@
  *
  * - Character event: 0.6% a wish, from the 74th 6% more each wish, the 90th
  *   certain. A five-star is the featured one half the time (the 50/50); a
- *   lost one makes the next certain. Capturing Radiance: after three 50/50s
- *   lost in a row the next is won; it never comes sooner.
+ *   lost one makes the next certain. Capturing Radiance, by the community's
+ *   counter model: a lost 50/50 adds 1 to a counter, a won one takes 1 off
+ *   (not below 0); at 3 the next 50/50 is won and the counter goes back to
+ *   1. Below 3 it is counted as never coming.
  * - Weapon event: 0.7% a wish, from the 63rd 7% more each wish, the 80th
  *   certain. A five-star is one of the two featured weapons 75% of the time,
  *   the one on the Epitomized Path half of those; any other gives a Fate
@@ -20,7 +22,7 @@ export type CharacterState = {
   pity: number
   /** The next five-star is the featured one. */
   guaranteed: boolean
-  /** 50/50s lost in a row (Capturing Radiance's count), 0 to 3. */
+  /** Capturing Radiance's counter, 0 to 3. */
   radiance: number
 }
 
@@ -53,7 +55,7 @@ function weaponRate(wish: number) {
   return Math.min(1, wish <= 62 ? 0.007 : 0.007 + 0.07 * (wish - 62))
 }
 
-/** The chance a 50/50 is lost while fewer than three were lost in a row. */
+/** The chance a 50/50 is lost while Capturing Radiance's counter is below 3. */
 export const LOSE = 0.5
 
 /**
@@ -146,9 +148,9 @@ export function characterArrivals(state: CharacterState, copies: number): Arriva
       if (rate < 1) stay(index(pity + 1, guaranteed, count), m * (1 - rate))
       const hit = m * rate
       if (guaranteed) arrive(index(0, 0, count), hit)
-      else if (count >= RADIANCE_LIMIT) arrive(index(0, 0, 0), hit)
+      else if (count >= RADIANCE_LIMIT) arrive(index(0, 0, 1), hit)
       else {
-        arrive(index(0, 0, 0), hit * (1 - LOSE))
+        arrive(index(0, 0, Math.max(0, count - 1)), hit * (1 - LOSE))
         stay(index(0, 1, count + 1), hit * LOSE)
       }
     },

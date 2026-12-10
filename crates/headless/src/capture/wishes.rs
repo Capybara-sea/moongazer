@@ -29,6 +29,7 @@ use teyvatme_core::wish::link::{LinkParts, PAGE_SIZE, WishKey};
 use teyvatme_core::wish::sync::Schedule;
 
 use super::pack::Pack;
+use super::ugc_wishes;
 use crate::desktop::Host;
 use crate::wish_time::{parse_time, timezone};
 
@@ -38,7 +39,7 @@ pub const PROGRESS_EVENT: &str = "wishes-progress";
 pub const READ_EVENT: &str = "wishes-read";
 
 /// More pages than any banner has: six months of wishes are a few hundred.
-const MAX_PAGES: u32 = 2_000;
+pub(super) const MAX_PAGES: u32 = 2_000;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The playable characters' avatar ids; the game data's others are test
@@ -157,8 +158,9 @@ pub struct Reader {
 #[serde(rename_all = "camelCase")]
 struct Progress {
     uid: u32,
-    /// The banners being read, in order, with the new records found so far
-    /// and whether each is done.
+    /// The banners being read, in order, with the new records found so far,
+    /// the pages read and whether each is done; Miliastra Wonderland's two
+    /// kinds (1000, 2000) last.
     banners: Vec<BannerProgress>,
 }
 
@@ -167,6 +169,7 @@ struct Progress {
 struct BannerProgress {
     banner: Banner,
     added: usize,
+    page: u32,
     done: bool,
 }
 
@@ -186,7 +189,8 @@ pub enum Refresh {
 #[serde(rename_all = "camelCase")]
 struct ReadEnd {
     uid: u32,
-    /// New records by banner, for the banners finished.
+    /// New records by banner, for the banners finished; Miliastra
+    /// Wonderland's by its kinds.
     added: Vec<(Banner, usize)>,
     /// Why the read stopped early: `expired`, `busy`, `failed`,
     /// `otherAccount` or `stopped`.
@@ -279,6 +283,12 @@ impl Reader {
     /// A new login, or sync stopped: the key goes, and a read under way stops.
     pub fn new_login(&self) {
         self.hub.new_login();
+    }
+
+    /// Called on the supervisor thread: don't delete while a worker may write
+    /// another banner, or a read requested earlier is still waiting to start.
+    pub fn has_pending_read(&self) -> bool {
+        self.busy.load(Ordering::Acquire) || self.schedule.next_due().is_some()
     }
 
     /// Takes the hub's triggers and starts a read when one is due.
@@ -378,8 +388,8 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// Reads `banners` of `uid` (learned from the first records when not known),
-/// storing each banner's new records once it is read to the first one
-/// already stored, or to its end with `all`.
+/// then Miliastra Wonderland's, storing each banner's new records once it is
+/// read to the first one already stored, or to its end with `all`.
 async fn read(
     host: &Host,
     items: Option<&ItemIds>,
@@ -393,9 +403,11 @@ async fn read(
         uid: uid.unwrap_or(0),
         banners: banners
             .iter()
+            .chain(&ugc_wishes::KINDS)
             .map(|&banner| BannerProgress {
                 banner,
                 added: 0,
+                page: 0,
                 done: false,
             })
             .collect(),
@@ -410,7 +422,7 @@ async fn read(
         return end;
     };
     let endpoint = key.endpoint().to_owned();
-    let mut log = LogClient::new(http, endpoint, key, ThreadSleep, Pacing::default());
+    let mut log = LogClient::new(http, endpoint, key.clone(), ThreadSleep, Pacing::default());
     host.emit(PROGRESS_EVENT, &progress);
     for (index, &banner) in banners.iter().enumerate() {
         log.next_banner();
@@ -422,30 +434,68 @@ async fn read(
             banner,
             all,
             &stopped,
-            |uid, added| {
+            |uid, page, added| {
                 progress.uid = uid;
+                progress.banners[index].page = page;
                 progress.banners[index].added = added;
                 host.emit(PROGRESS_EVENT, &progress);
             },
         )
         .await;
-        end.uid = uid.unwrap_or(0);
-        progress.uid = end.uid;
-        match read {
-            Ok(added) => {
-                tracing::info!(banner, added, "wish history: banner read");
-                progress.banners[index].done = true;
+        if !banner_done(host, &mut progress, &mut end, index, uid, read) {
+            return end;
+        }
+    }
+    for (offset, &kind) in ugc_wishes::KINDS.iter().enumerate() {
+        let index = banners.len() + offset;
+        let read = ugc_wishes::read_kind(
+            host,
+            &key,
+            kind,
+            &mut uid,
+            all,
+            &stopped,
+            |uid, page, added| {
+                progress.uid = uid;
+                progress.banners[index].page = page;
+                progress.banners[index].added = added;
                 host.emit(PROGRESS_EVENT, &progress);
-                end.added.push((banner, added));
-            }
-            Err(error) => {
-                tracing::info!(banner, error, "wish history: reading stopped");
-                end.error = Some(error);
-                return end;
-            }
+            },
+        )
+        .await;
+        if !banner_done(host, &mut progress, &mut end, index, uid, read) {
+            return end;
         }
     }
     end
+}
+
+/// Records how reading a banner ended; false when the read stops there.
+fn banner_done(
+    host: &Host,
+    progress: &mut Progress,
+    end: &mut ReadEnd,
+    index: usize,
+    uid: Option<u32>,
+    read: Result<usize, &'static str>,
+) -> bool {
+    let banner = progress.banners[index].banner;
+    end.uid = uid.unwrap_or(0);
+    progress.uid = end.uid;
+    match read {
+        Ok(added) => {
+            tracing::info!(banner, added, "wish history: banner read");
+            progress.banners[index].done = true;
+            host.emit(PROGRESS_EVENT, &*progress);
+            end.added.push((banner, added));
+            true
+        }
+        Err(error) => {
+            tracing::info!(banner, error, "wish history: reading stopped");
+            end.error = Some(error);
+            false
+        }
+    }
 }
 
 async fn read_banner(
@@ -456,7 +506,7 @@ async fn read_banner(
     banner: Banner,
     all: bool,
     stopped: impl Fn() -> bool,
-    mut on_page: impl FnMut(u32, usize),
+    mut on_page: impl FnMut(u32, u32, usize),
 ) -> Result<usize, &'static str> {
     let mut new = Vec::new();
     let mut end_id = 0;
@@ -511,7 +561,7 @@ async fn read_banner(
                 new.push(wish);
             }
         }
-        on_page(owner, new.len());
+        on_page(owner, page, new.len());
         if (met && !all) || !full {
             break;
         }
@@ -588,10 +638,10 @@ fn wish(record: &ApiRecord, timezone: i64) -> Option<Wish> {
 }
 
 /// The API's client: reqwest, as the updater and the icons use it.
-struct Http(reqwest::Client);
+pub(super) struct Http(pub(super) reqwest::Client);
 
 impl Http {
-    fn new() -> reqwest::Result<Self> {
+    pub(super) fn new() -> reqwest::Result<Self> {
         // reqwest is built without a crypto provider; the updater installs
         // ring, and whichever runs first does it.
         let _ = rustls::crypto::ring::default_provider().install_default();
@@ -684,6 +734,19 @@ mod tests {
                 (12_301, "Test Hero"),
             ],
         )
+    }
+
+    #[test]
+    fn delete_wish_archive_waits_for_scheduled_and_running_reads() {
+        let mut reader = Reader::new(false);
+        assert!(!reader.has_pending_read());
+        reader.schedule.on_new_key(Instant::now());
+        assert!(reader.has_pending_read());
+        reader.schedule.clear();
+        reader.busy.store(true, Ordering::Release);
+        assert!(reader.has_pending_read());
+        reader.busy.store(false, Ordering::Release);
+        assert!(!reader.has_pending_read());
     }
 
     #[test]

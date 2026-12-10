@@ -6,7 +6,7 @@ import { useEffect } from "react"
 import { text } from "@/i18n"
 import { onWishProgress, onWishRead, type WishReadEnd } from "@/lib/backend/wishes"
 import { useWishStore } from "@/stores/wishStore"
-import { readLines } from "./readNotice"
+import { readingLine, readLines } from "./readNotice"
 
 /**
  * Takes the wish history reads' events, wherever the user is: a bottom-right
@@ -22,17 +22,19 @@ export function WishEvents() {
     const listening = [
       onWishProgress(progress => {
         useWishStore.getState().onProgress(progress)
-        if (reading === null) {
-          const loading = { isLoading: true, timeout: 0 }
-          reading =
-            failure === null
-              ? toast(text.wishes.autoRead.reading, loading)
-              : toast.update(failure, text.wishes.autoRead.reading, {
-                  ...loading,
-                  variant: "default",
-                })
-          failure = null
+        const loading = { isLoading: true, timeout: 0, description: readingLine(progress) }
+        if (reading !== null) {
+          toast.update(reading, text.wishes.autoRead.reading, loading)
+          return
         }
+        reading =
+          failure === null
+            ? toast(text.wishes.autoRead.reading, loading)
+            : toast.update(failure, text.wishes.autoRead.reading, {
+                ...loading,
+                variant: "default",
+              })
+        failure = null
       }),
       onWishRead(end => {
         useWishStore.getState().onRead(end)

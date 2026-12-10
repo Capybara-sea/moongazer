@@ -102,6 +102,40 @@ export function openDays(
   return out
 }
 
+/** The city of the domains that give each domain material of `needed`, by the domains of each day. */
+export function domainCities(
+  daily: Raw[] = [],
+  dungeons: Map<unknown, Raw>,
+  previews: Map<unknown, Raw>,
+  keyOf: (id: unknown) => string,
+  needed: Set<string>,
+): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const row of daily) {
+    for (const field of WEEKDAYS) {
+      for (const dungeonId of Array.isArray(row[field]) ? row[field] : []) {
+        const dungeon = dungeons.get(dungeonId)
+        const city = Number(dungeon?.cityID ?? 0)
+        const preview = previews.get(dungeon?.passRewardPreviewID)
+        for (const item of list(preview?.previewItems ?? [], "previewItems")) {
+          if (item.id === undefined || city === 0) continue
+          const key = keyOf(item.id)
+          if (!needed.has(key)) continue
+          const kept = out[key]
+          if (kept !== undefined && kept !== city) {
+            // Such as Mora, which every domain gives.
+            out[key] = -1
+            continue
+          }
+          out[key] = city
+        }
+      }
+    }
+  }
+  for (const [key, city] of Object.entries(out)) if (city < 0) delete out[key]
+  return out
+}
+
 /** Materials any of which the game converts into any other, each for `count` of `cost`. */
 export type ConvertGroup = { cost: string; count: number; members: string[] }
 export type ConvertKind = "gem" | "weekly"

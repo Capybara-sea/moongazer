@@ -8,12 +8,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Artifact piece and weapon type filters show the game's icons.
+- Restoring wish backups from Hutao Passport now signs in through the browser; Moongazer no longer handles the password.
+
+## [0.6.2] - 2026-12-10
+
+### Added
+
+- Finished achievements show the count the game keeps on the achievements page (such as 213 / 60).
+- Wish records: the current account's local wish archive can be deleted.
+- A Lunar Arcana collection page.
+
+### Changed
+
+- Wish records have a new layout.
+
 ### Fixed
 
+- The Stygian Onslaught hint now says to open Battle Records Review; opening the menu alone sends no records.
+- Auto sync is upgraded.
+- Wish predictions model Capturing Radiance better.
+- Miliastra Wonderland no longer has the "Pity estimated" tag.
+
+## [0.6.1] - 2026-12-08
+
+### Added
+
+- The Characters page gets a rarity filter (5★, 4★) that works together with the element filter.
+- Adding a character or weapon to the planner offers "Below max level only"; adding a weapon offers "Equipped only", and adding a character adds the weapon they wield too unless unticked.
+- Furnishing sets: shows what Tubby sells blueprints, set blueprints and furnishings for in Realm
+  Currency, and the total Realm Currency buying what is lacking costs.
+- Home: the event calendar is now "Current events", the wishes and events of the official in-game
+  notices on a timeline; click one for its notice. Events are tied to the to-do, which also lists
+  those only the notices show.
+- Planner: a material's tip shows the monsters that drop it, and the goals that need it and the
+  monsters show as rows of icons.
+- Planner: in a custom character's or weapon's material lists, local specialties and talent books
+  are grouped by region, and hovering an option shows a larger icon and its name.
+- Wish history: importing a UIGF file keeps its Miliastra Wonderland records too, and exporting
+  writes them back; "Update records" reads Miliastra Wonderland's ode history too, and the reading
+  notice shows which page it is on; the wish history page shows both odes' wishes and pity.
+
+### Fixed
+
+- Planner: the dialog that opens after adding a goal can be cancelled, which takes the goal out
+  again, and clicking outside it no longer closes it as done.
 - Planner: with Mora short, goals further down count what can be combined too; the Mora
   combining costs is counted in the Mora still needed.
 - Planner: EXP books now sit in the Ascension row, and Mora is split between the Ascension and
   Talents rows by what it is spent on.
+- When Windows keeps Program Files elsewhere (such as on D:) and Moongazer sits in its Moongazer
+  folder, authorizing the sync helper once no longer makes that folder read-only, which kept the
+  app from opening, reinstalling or uninstalling; a portable build whose data folder cannot be
+  written says so on start.
 
 ## [0.6.0] - 2026-12-07
 
@@ -505,7 +554,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0
 [0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6

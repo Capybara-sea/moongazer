@@ -21,7 +21,6 @@ use teyvatme_core::wish::hub::{WishEvent, take_wish_events};
 use teyvatme_protocol::r#gen::protos::AvatarInfo;
 use teyvatme_protocol::{
     CommandMatch, ConnectionPacket, GamePacket, GameSniffer, KeyState, PacketDirection,
-    SocialProfile,
 };
 use tokio::sync::mpsc;
 
@@ -91,37 +90,9 @@ pub struct Decoder {
     /// The login's events, which a one-event update is merged into.
     events: events::Events,
     furnishings: Furnishings,
-    profiles: Profiles,
     causes: Causes,
     /// When a client's handshake last went by (unix milliseconds).
     handshake_ms: Option<u64>,
-}
-
-/// The login's profile cards by UID. Upstream keeps the newest 8 and drops the oldest, which is
-/// the account's own from the login once 8 other players' came: the export lost the account's
-/// picture, name card, birthday and signature until the next login.
-#[derive(Default)]
-struct Profiles(HashMap<u32, SocialProfile>);
-
-impl Profiles {
-    /// Takes the batch's cards; whether it had any.
-    fn note(&mut self, classified: &[(u16, CommandMatch)]) -> bool {
-        let mut any = false;
-        for (_, found) in classified {
-            if let CommandMatch::Profile(card) = found {
-                self.0.insert(card.uid, card.clone());
-                any = true;
-            }
-        }
-        any
-    }
-
-    /// Puts the account's own card back in upstream's as the newest.
-    fn keep_own(&self, player_data: &mut PlayerData) {
-        if let Some(own) = player_data.account_uid().and_then(|uid| self.0.get(&uid)) {
-            player_data.process_profile(own.clone());
-        }
-    }
 }
 
 /// What one frame did.
@@ -195,7 +166,6 @@ impl Decoder {
             traveler: None,
             events: events::Events::default(),
             furnishings: Furnishings::default(),
-            profiles: Profiles::default(),
             causes: Causes::default(),
             handshake_ms: None,
         }
@@ -316,7 +286,6 @@ impl Decoder {
                     self.traveler = None;
                     self.events.new_login();
                     self.furnishings.new_login();
-                    self.profiles = Profiles::default();
                     self.causes.keep(false);
                     fed.new_login = true;
                 }
@@ -324,7 +293,6 @@ impl Decoder {
             }
             // After the replacement: the login's UID is the new data's.
             decode::adopt_login_uid(&mut self.player_data, &verdict, report);
-            let cards = self.profiles.note(&classified);
             expeditions_by_character(&mut classified);
             for (id, found) in &classified {
                 if let CommandMatch::Anecdotes(data) = found
@@ -358,9 +326,6 @@ impl Decoder {
                 }
             }
             self.causes.note(at_ms, &commands, &applied, &withheld);
-            if cards {
-                self.profiles.keep_own(&mut self.player_data);
-            }
         }
         // The book's notifies are nothing upstream reads (see anecdotes.rs).
         if key == KeyState::Session
@@ -541,7 +506,6 @@ fn twin_of(avatars: &[AvatarInfo]) -> Option<u32> {
 pub(super) mod tests {
     use teyvatme_game_data::AnimeGameData;
     use teyvatme_protocol::Expedition;
-    use teyvatme_protocol::r#gen::protos::Item;
 
     use super::*;
 
@@ -688,38 +652,6 @@ pub(super) mod tests {
         assert_eq!(twin_of(&lumine), Some(10000007));
         assert_eq!(twin_of(&[avatar(10000005, OWNED)]), Some(10000005));
         assert_eq!(twin_of(&[avatar(10000046, OWNED)]), None);
-    }
-
-    #[test]
-    fn the_accounts_own_profile_card_outlasts_eight_others() {
-        const UID: u32 = 100_000_001;
-        let mut data = PlayerData::new(AnimeGameData::new());
-        // An item's guid names its account's UID.
-        let mut item = Item::new();
-        item.guid = (u64::from(UID) << 32) | 1;
-        item.item_id = 104002;
-        item.set_material(Default::default());
-        data.process_items(&[item]);
-        let card = |uid: u32, name_card: u32| {
-            let card = SocialProfile {
-                uid,
-                texts: vec!["Fake".to_owned()],
-                name_card: Some(name_card),
-                ..SocialProfile::default()
-            };
-            (1, CommandMatch::Profile(card))
-        };
-        let others = (1..=8).map(|n| card(UID + n, 210_002)).collect();
-        let mut profiles = Profiles::default();
-        for batch in [vec![card(UID, 210_001)], others] {
-            let cards = profiles.note(&batch);
-            decode::apply_commands(&mut data, batch);
-            if cards {
-                profiles.keep_own(&mut data);
-            }
-        }
-        let name_card = data.gi_player().and_then(|player| player.name_card);
-        assert_eq!(name_card, Some(210_001));
     }
 
     #[test]

@@ -25,6 +25,7 @@ export const collection: Text["collection"] = {
   spincrystalLine: (placed: string, bag: number) => `Owned: ${placed} · In inventory: ${n(bag)}`,
   cookingLine: (mastered: number, specials: string) =>
     `Proficiency complete: ${n(mastered)} · Special dishes: ${specials}`,
+  arcanaLine: (copies: number, spare: number) => `${n(copies)} held · ${n(spare)} tradable`,
 }
 
 export const furnishingPage: Text["furnishingPage"] = {
@@ -94,6 +95,15 @@ export const furnishingPage: Text["furnishingPage"] = {
   materialsWhole: "Crafting materials (whole set)",
   materialShort: (count: number) => `${n(count)} short`,
   noMaterials: "No missing furnishings to craft",
+  price: "Sold by Tubby: ",
+  blueprintPrice: "Blueprint sold by Tubby: ",
+  coins: "Realm Currency to buy",
+  coinsWhole: "Realm Currency to buy (whole set)",
+  coinsHave: (have: number) => `${n(have)} held`,
+  coinsNote:
+    "Counts the blueprints not learned (set blueprints included) and the furnishings to buy that Tubby sells.",
+  coinsOther: (kinds: number) =>
+    `${n(kinds)} more ${kinds === 1 ? "is" : "are"} not sold by Tubby and must be obtained elsewhere.`,
   materialsEnough: "The inventory has enough materials",
   copyName: "Click to copy the name",
   copied: "Copied",
@@ -396,4 +406,58 @@ export const anecdotePage: Text["anecdotePage"] = {
   none: "All completed",
   noMatch: "No matching anecdotes",
   notRead: "Travelers' Tales were not read in this snapshot.",
+}
+
+export const arcanaPage: Text["arcanaPage"] = {
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
+  title: "Lunar Arcana",
+  summary: (kinds: number, total: number, copies: number) =>
+    `${n(kinds)} / ${n(total)} collected · ${counted(copies, "card")} held`,
+  notRead: "Lunar Arcana were not read in this snapshot",
+  notReadDetail: "Return to the title screen and enter the game again to read them.",
+  stats: "Statistics",
+  kinds: "Collected",
+  kindsOf: (total: number) => `/ ${n(total)}`,
+  copies: "Held",
+  copiesUnit: "cards",
+  spare: "Tradable",
+  spareLine: "Copies beyond one of each",
+  achievement: `Achievement ${quoted("Magnum Opus")}`,
+  tiersOf: (total: number) => `/ ${n(total)} tiers`,
+  tierLeft: (kinds: number) => `${n(kinds)} more for the next tier`,
+  tiersDone: "All completed",
+  tier: (kinds: number) => n(kinds),
+  filterLabel: "Held",
+  filters: { all: "All", held: "Held", missing: "Not held", duplicate: "Duplicates" },
+  list: "Lunar Arcana",
+  copyBox: "Copy Box code",
+  boxCopied: "Box code copied",
+  openSite: "Open exchange site",
+  noMatch: "No matching Lunar Arcana",
+  count: (count: number) => `×${n(count)}`,
+  cardLabel: (full: string, count: number) =>
+    `${full}, ${count > 0 ? `${counted(count, "copy", "copies")} held` : "not held"}`,
+  fullName: (full: string) => full,
+  held: (count: number) =>
+    count > 1
+      ? `${counted(count, "copy", "copies")} held (${n(count - 1)} tradable)`
+      : `${counted(count, "copy", "copies")} held`,
+  notHeld: "Not held",
+  obtain: "How to obtain",
+  obtainBody:
+    "In Imaginarium Theater's Lunar Mode, complete every Arcana Challenge and clear Act 10 to draw a Lunar Arcanum, once each season.",
+  trade: "Exchange",
+  tradeBody:
+    "In Co-Op Mode with friends (outside the Serenitea Pot), use the Lunar Arcana Case to exchange Lunar Arcana.",
+  close: "Close",
+  siteTitle: "Open the Lunar Arcana exchange site?",
+  siteBody:
+    "The exchange site (las.bettergi.com) is a third-party site of the BetterGI project, not related to Moongazer. It opens in your browser.",
+  siteCopied: (kinds: number, copies: number) =>
+    `The Box code has been copied to the clipboard (${n(kinds)} kinds, ${counted(copies, "card")}, no UID). On the site, paste it under 我的 → 导入圣牌 Box (Import Box).`,
+  siteCapped: (kinds: number) =>
+    `${counted(kinds, "kind")} held more than 9 times; the Box code records them as 9.`,
+  siteUid: "The exchange site asks for your UID and uploads it to its server.",
+  cancel: "Cancel",
+  openFailed: "Could not open the browser",
 }

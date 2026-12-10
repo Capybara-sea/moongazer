@@ -128,6 +128,7 @@ describe("claimNeed", () => {
     companions: [],
     claimable,
     materials: [],
+    coins: { cost: 0, other: 0 },
   })
   const view = (rows: SetRow[], bag: boolean): FurnishingView => ({
     rows,
@@ -172,5 +173,24 @@ describe("claimNeed", () => {
       { key: "FakeWood", need: 4, have: 1 },
       { key: "FakeDye", need: 2, have: 5 },
     ])
+  })
+
+  it("prices what Tubby sells of the lacking, and counts what he does not", () => {
+    const sold = (id: number, need: number, have: number, getting: UnitRow["getting"]) => ({
+      ...unit(id, need, have),
+      getting,
+      info: { name: "", rarity: 1, price: 20, blueprintPrice: 100 },
+    })
+    const rows = [
+      row(1, [
+        sold(1, 3, 1, "buy"),
+        sold(2, 2, 0, "blueprint"),
+        sold(3, 2, 0, "craft"),
+        sold(4, 1, 1, "buy"),
+        unit(5, 1, 0),
+        { ...unit(6, 1, 0), getting: "buy" },
+      ]),
+    ]
+    expect(claimNeed(view(rows, true), new Map()).coins).toEqual({ cost: 140, other: 1 })
   })
 })

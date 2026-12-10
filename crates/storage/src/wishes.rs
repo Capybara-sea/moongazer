@@ -6,7 +6,7 @@
 //! wish history API, and are told apart by their id, which the game gives.
 
 use anyhow::Result;
-use rusqlite::{Transaction, params};
+use rusqlite::{Transaction, TransactionBehavior, params};
 
 use super::Db;
 
@@ -47,6 +47,50 @@ pub(super) fn drop_wish_details(tx: &Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
+/// Miliastra Wonderland's wishes (UIGF's `hk4e_ugc`). The game data has
+/// none of its items, so a record keeps every field UIGF requires as the
+/// source gave it.
+pub(super) fn create_ugc_wishes(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "
+        CREATE TABLE ugc_wishes (
+            uid INTEGER NOT NULL,
+            id INTEGER NOT NULL,
+            schedule_id TEXT NOT NULL,
+            -- The banner type: 1000, 2000, 20011, 20012, 20021 or 20022.
+            op_gacha_type INTEGER NOT NULL,
+            item_id TEXT NOT NULL,
+            -- As the source wrote them, in its language.
+            item_name TEXT NOT NULL,
+            item_type TEXT NOT NULL,
+            rank INTEGER NOT NULL,
+            -- Unix milliseconds.
+            time INTEGER NOT NULL,
+            -- Whether it was the banner's featured item, as the game's
+            -- history gives it; NULL when the source (a UIGF file) did not.
+            is_up INTEGER,
+            PRIMARY KEY (uid, id)
+        ) WITHOUT ROWID;
+        ",
+    )?;
+    Ok(())
+}
+
+/// One wish of Miliastra Wonderland.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UgcWish {
+    pub id: u64,
+    pub schedule_id: String,
+    pub op_gacha_type: u32,
+    pub item_id: String,
+    pub item_name: String,
+    pub item_type: String,
+    pub rank: u8,
+    pub time: i64,
+    /// Whether it was the featured item; `None` when the source did not say.
+    pub is_up: Option<bool>,
+}
+
 /// One wish.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Wish {
@@ -60,7 +104,63 @@ pub struct Wish {
     pub time: i64,
 }
 
+/// Last successful read from the game, shared by this UID's two wish histories.
+pub fn wish_read_at_key(uid: u64) -> String {
+    format!("wishes.readAt:{uid}")
+}
+
+/// IDs stay native integers in storage and decimal strings at the JS boundary.
+fn ids_match(tx: &Transaction<'_>, sql: &str, uid: u64, expected: &[u64]) -> Result<bool> {
+    let mut query = tx.prepare(sql)?;
+    let mut rows = query.query([uid])?;
+    for &id in expected {
+        let Some(row) = rows.next()? else {
+            return Ok(false);
+        };
+        if row.get::<_, u64>(0)? != id {
+            return Ok(false);
+        }
+    }
+    Ok(rows.next()?.is_none())
+}
+
 impl Db {
+    /// Removes just the explicitly confirmed records of one local archive.
+    /// A replaced or newly imported row invalidates the whole confirmation,
+    /// even when the total count didn't change. No key or account wildcards.
+    pub fn delete_wish_archive(&mut self, uid: u64, wishes: &[u64], ugc: &[u64]) -> Result<bool> {
+        if uid == 0 || (wishes.is_empty() && ugc.is_empty()) {
+            return Ok(false);
+        }
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if !ids_match(
+            &tx,
+            "SELECT id FROM wishes WHERE uid = ?1 ORDER BY id",
+            uid,
+            wishes,
+        )? || !ids_match(
+            &tx,
+            "SELECT id FROM ugc_wishes WHERE uid = ?1 ORDER BY id",
+            uid,
+            ugc,
+        )? {
+            return Ok(false);
+        }
+        if tx.execute("DELETE FROM wishes WHERE uid = ?1", [uid])? != wishes.len()
+            || tx.execute("DELETE FROM ugc_wishes WHERE uid = ?1", [uid])? != ugc.len()
+        {
+            return Ok(false);
+        }
+        tx.execute(
+            "DELETE FROM settings WHERE key = ?1",
+            [wish_read_at_key(uid)],
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
     /// The account's wishes, oldest first.
     pub fn wishes(&self, uid: u64) -> Result<Vec<Wish>> {
         let mut statement = self.conn.prepare(
@@ -89,11 +189,66 @@ impl Db {
         Ok(added)
     }
 
-    /// Accounts with wish records, including accounts without a game snapshot.
+    /// The account's Miliastra Wonderland wishes, oldest first.
+    pub fn ugc_wishes(&self, uid: u64) -> Result<Vec<UgcWish>> {
+        let mut statement = self.conn.prepare(
+            "SELECT id, schedule_id, op_gacha_type, item_id, item_name, item_type, rank, time, is_up
+             FROM ugc_wishes WHERE uid = ?1 ORDER BY id",
+        )?;
+        let rows = statement.query_map([uid], |row| {
+            Ok(UgcWish {
+                id: row.get(0)?,
+                schedule_id: row.get(1)?,
+                op_gacha_type: row.get(2)?,
+                item_id: row.get(3)?,
+                item_name: row.get(4)?,
+                item_type: row.get(5)?,
+                rank: row.get(6)?,
+                time: row.get(7)?,
+                is_up: row.get(8)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Adds the Miliastra Wonderland wishes not stored yet, in one
+    /// transaction; how many were new.
+    pub fn add_ugc_wishes(&mut self, uid: u64, wishes: &[UgcWish]) -> Result<usize> {
+        let tx = self.conn.transaction()?;
+        let mut added = 0;
+        {
+            let mut insert = tx.prepare(
+                "INSERT INTO ugc_wishes
+                 (uid, id, schedule_id, op_gacha_type, item_id, item_name, item_type, rank, time,
+                  is_up)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+                 ON CONFLICT (uid, id) DO NOTHING",
+            )?;
+            for w in wishes {
+                added += insert.execute(params![
+                    uid,
+                    w.id,
+                    w.schedule_id,
+                    w.op_gacha_type,
+                    w.item_id,
+                    w.item_name,
+                    w.item_type,
+                    w.rank,
+                    w.time,
+                    w.is_up
+                ])?;
+            }
+        }
+        tx.commit()?;
+        Ok(added)
+    }
+
+    /// Accounts with wish records of either kind, including accounts without
+    /// a game snapshot.
     pub fn wish_uids(&self) -> Result<Vec<u64>> {
         let mut statement = self
             .conn
-            .prepare("SELECT DISTINCT uid FROM wishes ORDER BY uid")?;
+            .prepare("SELECT uid FROM wishes UNION SELECT uid FROM ugc_wishes ORDER BY uid")?;
         Ok(statement
             .query_map([], |row| row.get(0))?
             .collect::<rusqlite::Result<_>>()?)
@@ -103,6 +258,15 @@ impl Db {
     pub fn has_wish(&self, uid: u64, id: u64) -> Result<bool> {
         Ok(self.conn.query_row(
             "SELECT EXISTS (SELECT 1 FROM wishes WHERE uid = ?1 AND id = ?2)",
+            params![uid, id],
+            |row| row.get(0),
+        )?)
+    }
+
+    /// Whether the account has the Miliastra Wonderland record `id`.
+    pub fn has_ugc_wish(&self, uid: u64, id: u64) -> Result<bool> {
+        Ok(self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM ugc_wishes WHERE uid = ?1 AND id = ?2)",
             params![uid, id],
             |row| row.get(0),
         )?)
@@ -326,6 +490,118 @@ mod tests {
                 (1, 11_301, String::new(), String::new(), 5),
                 (2, 0, "Old Name".to_owned(), "Weapon".to_owned(), 6),
             ]
+        );
+    }
+
+    #[test]
+    fn miliastra_wishes_are_added_once_and_kept_apart() {
+        let mut db = Db::open_in_memory().unwrap();
+        let ugc = |id: u64| UgcWish {
+            id,
+            schedule_id: "7".to_owned(),
+            op_gacha_type: 1000,
+            item_id: "123".to_owned(),
+            item_name: "Test Outfit".to_owned(),
+            item_type: "Test Kind".to_owned(),
+            rank: 4,
+            time: 5,
+            is_up: (id == 2).then_some(true),
+        };
+        assert_eq!(db.add_ugc_wishes(3, &[ugc(2), ugc(1)]).unwrap(), 2);
+        assert_eq!(db.add_ugc_wishes(3, &[ugc(1)]).unwrap(), 0);
+        assert_eq!(db.ugc_wishes(3).unwrap(), [ugc(1), ugc(2)]);
+        assert_eq!(db.wish_count(3).unwrap(), 0);
+        db.add_wishes(1, &[wish(1, 301)]).unwrap();
+        assert_eq!(db.wish_uids().unwrap(), [1, 3]);
+    }
+
+    fn ugc_wish(id: u64) -> UgcWish {
+        UgcWish {
+            id,
+            schedule_id: "1".into(),
+            op_gacha_type: 1000,
+            item_id: "123".into(),
+            item_name: String::new(),
+            item_type: String::new(),
+            rank: 4,
+            time: 1,
+            is_up: None,
+        }
+    }
+
+    #[test]
+    fn delete_wish_archive_scopes_both_tables_and_the_read_marker_to_one_uid() {
+        let mut db = Db::open_in_memory().unwrap();
+        let id = 9_007_199_254_740_997;
+        for uid in [1, 2] {
+            db.add_wishes(uid, &[wish(id, 301), wish(id + 1, 400)])
+                .unwrap();
+            db.add_ugc_wishes(uid, &[ugc_wish(id)]).unwrap();
+            db.set_setting(&wish_read_at_key(uid), "100").unwrap();
+        }
+        db.set_setting("wishes.autoRead", "on").unwrap();
+        db.set_setting("account:1:name", "test").unwrap();
+        let before = db.wishes(2).unwrap();
+        assert!(db.delete_wish_archive(1, &[id, id + 1], &[id]).unwrap());
+        assert_eq!(db.wish_uids().unwrap(), [2]);
+        assert!(db.wishes(1).unwrap().is_empty() && db.ugc_wishes(1).unwrap().is_empty());
+        assert_eq!(db.wishes(2).unwrap(), before);
+        assert_eq!(db.ugc_wishes(2).unwrap(), [ugc_wish(id)]);
+        assert_eq!(db.setting(&wish_read_at_key(1)).unwrap(), None);
+        assert_eq!(
+            db.setting(&wish_read_at_key(2)).unwrap().as_deref(),
+            Some("100")
+        );
+        assert_eq!(
+            db.setting("wishes.autoRead").unwrap().as_deref(),
+            Some("on")
+        );
+        assert_eq!(
+            db.setting("account:1:name").unwrap().as_deref(),
+            Some("test")
+        );
+    }
+
+    #[test]
+    fn delete_wish_archive_rejects_changed_empty_or_already_deleted_selections() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_setting(&wish_read_at_key(1), "100").unwrap();
+        assert!(!db.delete_wish_archive(1, &[], &[]).unwrap());
+        db.add_ugc_wishes(1, &[ugc_wish(1), ugc_wish(3)]).unwrap();
+        assert!(!db.delete_wish_archive(1, &[], &[1]).unwrap());
+        // Same count but not the records that were confirmed.
+        assert!(!db.delete_wish_archive(1, &[], &[1, 2]).unwrap());
+        assert!(!db.delete_wish_archive(0, &[], &[1, 3]).unwrap());
+        assert_eq!(db.ugc_wishes(1).unwrap(), [ugc_wish(1), ugc_wish(3)]);
+        assert_eq!(
+            db.setting(&wish_read_at_key(1)).unwrap().as_deref(),
+            Some("100")
+        );
+        assert!(db.delete_wish_archive(1, &[], &[1, 3]).unwrap());
+        assert!(!db.delete_wish_archive(1, &[], &[1, 3]).unwrap());
+        db.add_wishes(2, &[wish(1, 200)]).unwrap();
+        assert!(db.delete_wish_archive(2, &[1], &[]).unwrap());
+        assert!(db.wish_uids().unwrap().is_empty());
+    }
+
+    #[test]
+    fn delete_wish_archive_failure_rolls_back_ordinary_ugc_and_marker() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.add_wishes(1, &[wish(1, 301)]).unwrap();
+        db.add_ugc_wishes(1, &[ugc_wish(2)]).unwrap();
+        db.set_setting(&wish_read_at_key(1), "100").unwrap();
+        db.conn
+            .execute_batch(
+                "CREATE TEMP TRIGGER refuse_marker BEFORE DELETE ON settings
+             BEGIN SELECT RAISE(ABORT, 'test failure'); END;",
+            )
+            .unwrap();
+        assert!(db.delete_wish_archive(1, &[1], &[2]).is_err());
+        assert_eq!(db.wishes(1).unwrap(), [wish(1, 301)]);
+        assert_eq!(db.ugc_wishes(1).unwrap(), [ugc_wish(2)]);
+        assert_eq!(
+            db.setting(&wish_read_at_key(1)).unwrap().as_deref(),
+            Some("100")
         );
     }
 

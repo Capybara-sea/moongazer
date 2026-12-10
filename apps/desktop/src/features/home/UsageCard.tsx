@@ -18,7 +18,7 @@ type Props = { snapshots: readonly Snapshot[]; now: number }
 export function UsageCard({ snapshots, now }: Props) {
   const played = usage(snapshots, now)
   return (
-    <Panel aria-label={h.title} className="@container min-w-0 flex-[1_1_380px]">
+    <Panel aria-label={h.title} className="@container min-w-0">
       <div className="flex items-center gap-1.5">
         <h2 className="font-semibold text-[15px]">{h.title}</h2>
         <Tip content={h.note} className="flex text-muted">

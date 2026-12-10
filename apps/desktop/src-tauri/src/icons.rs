@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Result, bail};
 use reqwest::Client;
 use serde::Serialize;
-use tauri::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use tauri::http::header::{ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_TYPE};
 use tauri::http::{HeaderValue, Request, Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
@@ -313,6 +313,8 @@ fn png(bytes: Vec<u8>) -> Response<Vec<u8>> {
         CACHE_CONTROL,
         HeaderValue::from_static("max-age=31536000, immutable"),
     );
+    // Lets a CSS mask, which loads across origins, read the white glyphs.
+    headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
     response
 }
 
@@ -371,7 +373,7 @@ impl Host {
 /// `/meta.json` lists them, or `None` for the kinds it does not have:
 /// furnishings, element and profile frame icons among them.
 fn snap_dir(name: &str) -> Option<&'static str> {
-    const DIRS: [(&str, &str); 9] = [
+    const DIRS: [(&str, &str); 14] = [
         ("UI_AvatarIcon_", "AvatarIcon"),
         ("UI_ItemIcon_", "ItemIcon"),
         ("UI_Talent_", "Talent"),
@@ -381,7 +383,23 @@ fn snap_dir(name: &str) -> Option<&'static str> {
         ("UI_AchievementIcon_", "AchievementIcon"),
         ("UI_NameCardPic_", "NameCardPic"),
         ("Skill_", "Skill"),
+        ("UI_Beyd_Avatar_", "BeydAvatar"),
+        ("UI_Beyd_HallThemeIcon_", "BeydHallThemeIcon"),
+        ("UI_MonsterIcon_", "MonsterIcon"),
+        ("UI_GachaTypeIcon_", "GachaTypeIcon"),
+        ("UI_BtnIcon_RelicType", "RelicTypeIcon"),
     ];
+    // The Lunar Arcana: a compact face (_01), its full art (_01_1), the back and the background.
+    if let Some(card) = name.strip_prefix("UI_RoleCombat_Tarot_") {
+        return Some(match card {
+            "Back" => "Tarot/UI/CardElements",
+            _ if card.ends_with("_1") => "Tarot/Cards",
+            _ => "Tarot/UI/CompactCards",
+        });
+    }
+    if name.starts_with("UI_Bg_RoleCombat_Tarot_") {
+        return Some("Tarot/UI/Backgrounds");
+    }
     DIRS.iter()
         .find(|(prefix, _)| name.starts_with(prefix))
         .map(|&(_, dir)| dir)
@@ -572,6 +590,23 @@ mod tests {
             Host::Snap.url("Skill_A_00"),
             "https://static-tiny.snapgenshin.cn/Skill/Skill_A_00.png"
         );
+        assert_eq!(
+            Host::Snap.url("UI_RoleCombat_Tarot_11"),
+            "https://static-tiny.snapgenshin.cn/Tarot/UI/CompactCards/UI_RoleCombat_Tarot_11.png"
+        );
+        assert_eq!(
+            Host::Snap.url("UI_RoleCombat_Tarot_01_1"),
+            "https://static-tiny.snapgenshin.cn/Tarot/Cards/UI_RoleCombat_Tarot_01_1.png"
+        );
+        assert_eq!(
+            Host::Snap.url("UI_RoleCombat_Tarot_Back"),
+            "https://static-tiny.snapgenshin.cn/Tarot/UI/CardElements/UI_RoleCombat_Tarot_Back.png"
+        );
+        assert_eq!(
+            Host::Snap.url("UI_Bg_RoleCombat_Tarot_01"),
+            "https://static-tiny.snapgenshin.cn/Tarot/UI/Backgrounds/UI_Bg_RoleCombat_Tarot_01.png"
+        );
+        assert!(valid_name("UI_RoleCombat_Tarot_22_1"));
         assert_eq!(
             Host::Yatta.url("UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0"),
             "https://gi.yatta.moe/assets/UI/furniture/UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0.png"

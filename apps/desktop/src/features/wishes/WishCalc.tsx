@@ -13,7 +13,7 @@ import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { lookup } from "@/domain/names"
 import { budgetWishes, wishBudget } from "@/domain/wishBudget"
-import type { PoolSummary } from "@/domain/wishes"
+import { type PoolSummary, RADIANCE_START } from "@/domain/wishes"
 import {
   type CharacterState,
   chanceWithin,
@@ -57,7 +57,7 @@ export function WishCalc({ pools, account, fate }: Props) {
     character: {
       pity: character?.pity ?? 0,
       guaranteed: character?.guaranteed ?? false,
-      radiance: character?.radiance ?? 0,
+      radiance: character?.radiance ?? RADIANCE_START,
     },
     weapon: { pity: weapon?.pity ?? 0, guaranteed: weapon?.guaranteed ?? false, fate },
   }

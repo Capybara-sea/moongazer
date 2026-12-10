@@ -123,14 +123,7 @@ impl Release {
                 .context("missing [workspace.package] version")?
                 .to_owned(),
         };
-        let repo = manifest
-            .get("workspace")
-            .and_then(|w| w.get("package"))
-            .and_then(|p| p.get("repository"))
-            .and_then(toml_edit::Item::as_str)
-            .context("missing [workspace.package] repository")?
-            .trim_end_matches('/')
-            .to_owned();
+        let repo = repo_url(&manifest)?;
         Ok(Self {
             product,
             version,
@@ -162,6 +155,18 @@ pub fn portable_name(product: &str, version: &str) -> String {
 }
 
 /// The app's product name, which the release files are named after.
+/// The repository's web address, from `[workspace.package] repository`.
+pub fn repo_url(manifest: &toml_edit::DocumentMut) -> Result<String> {
+    Ok(manifest
+        .get("workspace")
+        .and_then(|w| w.get("package"))
+        .and_then(|p| p.get("repository"))
+        .and_then(toml_edit::Item::as_str)
+        .context("missing [workspace.package] repository")?
+        .trim_end_matches('/')
+        .to_owned())
+}
+
 pub fn product_name(root: &Path) -> Result<String> {
     read_json(&root.join(TAURI_CONF))?["productName"]
         .as_str()

@@ -6,6 +6,7 @@ import { useId } from "react"
 import { TickMark } from "@/components/CheckboxField"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
+import { arGate } from "@/domain/notices"
 import type { TaskRow } from "@/domain/tasks"
 import { rowCountdown, rowName } from "@/domain/tasks"
 import { text } from "@/i18n"
@@ -14,6 +15,7 @@ import { formatDateTime } from "@/lib/format"
 import { formatCountdown, rowDetail } from "./taskText"
 
 const t = text.tasks
+const n = text.home.notices
 
 const FADE = "transition-opacity duration-200 ease-(--ease-out-soft) motion-reduce:transition-none"
 
@@ -23,15 +25,17 @@ type Props = {
   editable: boolean
   onToggle: () => void
   onToggleJudging: () => void
+  /** Opens the event's notice, for a row that has one. */
+  onOpenNotice?: () => void
 }
 
 /**
  * A task: its tick, name and what the snapshot says, a sync mark where the
  * snapshot can judge it, and the time left. While the snapshot judges it the
  * tick is locked; the mark turns that off and on. Done, it fades all but the
- * tick and the mark.
+ * tick and the mark. An event's name with a notice opens the notice.
  */
-export function TaskItem({ row, now, editable, onToggle, onToggleJudging }: Props) {
+export function TaskItem({ row, now, editable, onToggle, onToggleJudging, onOpenNotice }: Props) {
   const name = rowName(row)
   const detail = rowDetail(row)
   const at = rowCountdown(row)
@@ -50,9 +54,21 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging }: Prop
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className={cn("flex min-w-0 flex-1 flex-col", FADE, row.done && "opacity-45")}>
           <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
-            <Tip content={rowTip(row)} className="break-words">
-              {name}
-            </Tip>
+            {onOpenNotice && row.kind === "event" && row.notice ? (
+              <Tip content={rowTip(row)} className="contents">
+                <button
+                  type="button"
+                  onClick={onOpenNotice}
+                  className="cursor-pointer break-words text-left underline decoration-(--separator) underline-offset-[3px] transition-colors duration-150 ease-(--ease-out-soft) hover:decoration-current focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none"
+                >
+                  {name}
+                </button>
+              </Tip>
+            ) : (
+              <Tip content={rowTip(row)} className="break-words">
+                {name}
+              </Tip>
+            )}
             {row.kind === "event" && row.tag && <Tag>{t.eventTags[row.tag]}</Tag>}
           </span>
           {detail && (
@@ -77,11 +93,23 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging }: Prop
   )
 }
 
-/** What a task is, on hover over its name: a standing task's own line, an event's group's. */
+/**
+ * What a task is, on hover over its name: a standing task's own line, an
+ * event's group's, or for one with a notice what that says of its time and rank.
+ */
 function rowTip(row: TaskRow) {
   if (row.kind === "standing") return t.standingTips[row.task]
-  if (row.kind === "event") return t.groupTips[row.group]
-  return undefined
+  if (row.kind !== "event") return undefined
+  const { notice } = row
+  if (!notice) return t.groupTips[row.group]
+  const rank = arGate(notice)
+  return [
+    n.period(formatDateTime(notice.start), formatDateTime(notice.end)),
+    rank === undefined ? undefined : n.arTip(rank),
+    n.open,
+  ]
+    .filter(Boolean)
+    .join("\n")
 }
 
 type MarkProps = { row: TaskRow; name: string; editable: boolean; onToggle: () => void }

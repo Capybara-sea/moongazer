@@ -15,6 +15,8 @@ export type FurnishingSetInfo = {
   name: string
   icon: string
   outdoor?: boolean
+  /** What Tubby sells the set's blueprint for, in Realm Currency. */
+  price?: number
   /** Furnishing id and how many the set needs. */
   units: number[][]
   companions: { character: string; event: number }[]
@@ -25,6 +27,9 @@ export type FurnishingInfo = {
   icon?: string
   source?: string[]
   recipe?: Record<string, number>
+  /** What Tubby sells one, or its blueprint, for in Realm Currency. */
+  price?: number
+  blueprintPrice?: number
 }
 
 type Table = {
@@ -67,7 +72,14 @@ export type SetRow = {
   claimable: number
   /** What making the lacking pieces costs (the whole set's without the bag), with the bag's. */
   materials: { key: string; need: number; have: number }[]
+  coins: RealmCost
 }
+
+/**
+ * The Realm Currency buying from Tubby what is lacking costs: the blueprints not learned and the
+ * pieces to buy; `other` counts the kinds Tubby does not sell.
+ */
+export type RealmCost = { cost: number; other: number }
 
 export type FurnishingView = {
   rows: SetRow[]
@@ -79,6 +91,8 @@ export type FurnishingView = {
   claimable: number
   /** The bag's furnishing counts were read. */
   bag: boolean
+  /** The Realm Currency the account holds, where read. */
+  coins?: number
 }
 
 export function furnishingView(account: Account): FurnishingView {
@@ -120,6 +134,7 @@ export function furnishingView(account: Account): FurnishingView {
       companions,
       claimable: companions.filter(x => x.status === "claimable").length,
       materials: makingCost(lacking, account.materials),
+      coins: realmCost(lacking, learnedSets.has(info.id) ? [] : [info]),
     }
   })
   return {
@@ -133,7 +148,25 @@ export function furnishingView(account: Account): FurnishingView {
     ),
     claimable: rows.reduce((sum, r) => sum + r.claimable, 0),
     bag: bag !== undefined,
+    ...(account.tasks?.realm ? { coins: account.tasks.realm.value } : {}),
   }
+}
+
+/** What buying the units' lacking blueprints and pieces, and the sets' blueprints, costs. */
+function realmCost(units: UnitRow[], sets: FurnishingSetInfo[]): RealmCost {
+  let cost = 0
+  let other = 0
+  for (const set of sets) {
+    if (set.price === undefined) other += 1
+    else cost += set.price
+  }
+  for (const unit of units) {
+    const price = unit.getting === "blueprint" ? unit.info.blueprintPrice : unit.info.price
+    if (unit.getting === "craft") continue
+    if (price === undefined) other += 1
+    else cost += unit.getting === "buy" ? price * (unit.short ?? unit.need) : price
+  }
+  return { cost, other }
 }
 
 function lackingCraftable(row: SetRow) {
@@ -181,8 +214,13 @@ export function claimNeed(view: FurnishingView, materials: Map<string, number>) 
     }
   }
   const items = [...need.values()].sort((a, b) => (b.short ?? 0) - (a.short ?? 0) || a.id - b.id)
+  const sets = view.rows.filter(r => r.claimable > 0 && !r.learned).map(r => r.info)
   return {
     items,
+    coins: realmCost(
+      items.filter(u => (u.short ?? u.need) > 0),
+      sets,
+    ),
     lacking: view.bag ? items.filter(u => (u.short ?? 0) > 0).length : undefined,
     materials: makingCost(
       items.filter(u => (u.short ?? u.need) > 0),

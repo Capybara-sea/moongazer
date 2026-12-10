@@ -16,6 +16,7 @@ import {
   NO_FILTERS,
   shownOptions,
   weaponOptions,
+  wieldedWeapon,
   withExpBoost,
 } from "./addOptions"
 import { GoalPicker } from "./GoalPicker"
@@ -30,7 +31,8 @@ type Props = {
   account: Account
   plan: Plan
   onClose: () => void
-  onAdd: (goal: NewGoal) => void
+  /** `weapon`: the one the character wields, added after it. */
+  onAdd: (goal: NewGoal, weapon?: NewGoal) => void
 }
 
 /**
@@ -44,6 +46,7 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
   const [query, setQuery] = useState("")
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [boost, setBoost] = useState(false)
+  const [withWeapon, setWithWeapon] = useState(true)
   // The last one stays rendered while the dialog fades out.
   const [shown, setShown] = useState(adding)
   if (adding && adding !== shown) setShown(adding)
@@ -57,10 +60,15 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
     setQuery("")
     setFilters(NO_FILTERS)
     setBoost(false)
+    setWithWeapon(true)
   }
   const pick = (goal: NewGoal) => {
     reset()
-    onAdd(withExpBoost(goal, boost))
+    const weapon =
+      withWeapon && !replacing && goal.kind === "character"
+        ? wieldedWeapon(account, plan, goal.key)
+        : undefined
+    onAdd(withExpBoost(goal, boost), weapon)
   }
   return (
     <AlertDialog
@@ -91,6 +99,25 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
                       label={t.search}
                       className="min-w-0 flex-1"
                     />
+                    <CheckboxField
+                      checked={filters.unmaxed}
+                      label={t.onlyUnmaxed}
+                      onChange={unmaxed => setFilters({ ...filters, unmaxed })}
+                    />
+                    {kind === "weapon" && (
+                      <CheckboxField
+                        checked={filters.equipped}
+                        label={t.onlyEquipped}
+                        onChange={equipped => setFilters({ ...filters, equipped })}
+                      />
+                    )}
+                    {kind === "character" && !replacing && (
+                      <CheckboxField
+                        checked={withWeapon}
+                        label={t.withWeapon}
+                        onChange={setWithWeapon}
+                      />
+                    )}
                     {kind === "weapon" && !replacing && (
                       <CheckboxField checked={boost} label={t.expBoost} onChange={setBoost} />
                     )}
@@ -101,7 +128,8 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
                     filters={filters}
                     onFilters={setFilters}
                     onClear={
-                      query === "" && Object.values(filters).every(value => value === null)
+                      query === "" &&
+                      Object.values(filters).every(value => value === null || value === false)
                         ? undefined
                         : () => {
                             setQuery("")

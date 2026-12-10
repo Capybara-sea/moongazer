@@ -7,7 +7,7 @@ import { Panel } from "@/components/Panel"
 import { claimNeed, type FurnishingView } from "@/domain/furnishing"
 import { text } from "@/i18n"
 import { useRealmListStore } from "@/stores/realmListStore"
-import { MaterialList, UnitTable } from "./FurnishingDetail"
+import { CoinCost, MaterialList, UnitTable } from "./FurnishingDetail"
 import { listedNeed } from "./furnishingLists"
 
 const t = text.furnishingPage
@@ -53,6 +53,7 @@ export function NeedList({ view, materials }: Props) {
           empty={need.materials.length > 0 ? t.materialsEnough : t.noMaterials}
         />
       )}
+      {need.items.length > 0 && <CoinCost title={t.coins} cost={need.coins} have={view.coins} />}
       {items.length === 0 ? (
         <EmptyLine
           action={

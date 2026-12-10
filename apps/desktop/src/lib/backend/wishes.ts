@@ -4,16 +4,25 @@
 /** The wish history's commands and events. */
 
 import { listen, type UnlistenFn } from "@tauri-apps/api/event"
+import type { UgcRecord } from "@/domain/ugcWishes"
 import type { WishRecord } from "@/domain/wishes"
 import { call, isNullableNumber, isNumber, isRecord, protocolError } from "@/lib/backend/shared"
 
 /** The records as stored; the store gives each its rank. */
-export type StoredWishes = { records: Omit<WishRecord, "rank">[]; readAt: number | null }
+export type StoredWishes = {
+  records: Omit<WishRecord, "rank">[]
+  /** Miliastra Wonderland's; the store gives the unranked their rank. */
+  ugc: UgcRecord[]
+  readAt: number | null
+}
 export type FileAccount = { uid: number; records: number }
 export type WishImport = {
   uid: number
   added: number
   known: number
+  /** Miliastra Wonderland's records new to the account, and those it had. */
+  ugcAdded: number
+  ugcKnown: number
   unknownItems: number
   otherBanners: number
   unreadable: number
@@ -21,7 +30,7 @@ export type WishImport = {
 }
 export type WishProgress = {
   uid: number
-  banners: { banner: number; added: number; done: boolean }[]
+  banners: { banner: number; added: number; page: number; done: boolean }[]
 }
 export type WishReadEnd = {
   uid: number
@@ -54,7 +63,22 @@ export function parseStoredWishes(text: unknown): StoredWishes {
     }
     return { id, gachaType, itemId, time, name }
   })
-  return { records, readAt: value.readAt }
+  const ugc = (Array.isArray(value.ugc) ? value.ugc : []).map(row => {
+    if (!Array.isArray(row)) throw protocolError("wish record")
+    const [id, op, itemId, time, rank, name] = row
+    if (
+      typeof id !== "string" ||
+      !isNumber(op) ||
+      !isNumber(itemId) ||
+      !isNumber(time) ||
+      !isNumber(rank) ||
+      typeof name !== "string"
+    ) {
+      throw protocolError("wish record")
+    }
+    return { id, op, itemId, time, rank, name }
+  })
+  return { records, ugc, readAt: value.readAt }
 }
 
 function parseFileAccounts(value: unknown): FileAccount[] {
@@ -75,6 +99,8 @@ function parseImports(value: unknown): WishImport[] {
       isNumber(item.uid) &&
       isNumber(item.added) &&
       isNumber(item.known) &&
+      isNumber(item.ugcAdded) &&
+      isNumber(item.ugcKnown) &&
       isNumber(item.unknownItems) &&
       isNumber(item.otherBanners) &&
       isNumber(item.unreadable) &&
@@ -84,6 +110,8 @@ function parseImports(value: unknown): WishImport[] {
         uid: item.uid,
         added: item.added,
         known: item.known,
+        ugcAdded: item.ugcAdded,
+        ugcKnown: item.ugcKnown,
         unknownItems: item.unknownItems,
         otherBanners: item.otherBanners,
         unreadable: item.unreadable,
@@ -100,8 +128,9 @@ export function parseProgress(value: unknown): WishProgress | null {
     isRecord(item) &&
     isNumber(item.banner) &&
     isNumber(item.added) &&
+    isNumber(item.page) &&
     typeof item.done === "boolean"
-      ? [{ banner: item.banner, added: item.added, done: item.done }]
+      ? [{ banner: item.banner, added: item.added, page: item.page, done: item.done }]
       : [],
   )
   return { uid: value.uid, banners }
@@ -128,6 +157,19 @@ export async function getWishUids(): Promise<number[]> {
     return value
   }
   throw protocolError("wish account list")
+}
+
+export type ArchiveDeleteResult = "deleted" | "changed" | "reading"
+
+/** A compare-and-delete of the exact local records the user reviewed, never cloud data. */
+export async function deleteWishArchive(
+  uid: number,
+  ordinary: string[],
+  ugc: string[],
+): Promise<ArchiveDeleteResult> {
+  const result = await call("delete_wish_archive", { uid, ordinary, ugc })
+  if (result === "deleted" || result === "changed" || result === "reading") return result
+  throw protocolError("deleted wish archive")
 }
 
 /** Moves the account's records `ids` from the character event's first banner (301) to its second (400). */
@@ -162,10 +204,11 @@ export async function importWishFile(text: string, uids: number[]) {
 export async function exportWishFile(
   uid: number,
   items: Record<number, [string, string, number]>,
+  ugcRanks: Record<number, number>,
   lang: string,
   fileName: string,
 ): Promise<{ path: string; count: number } | null> {
-  const value = await call("export_wish_file", { uid, items, lang, fileName })
+  const value = await call("export_wish_file", { uid, items, ugcRanks, lang, fileName })
   if (value === null) return null
   if (isRecord(value) && typeof value.path === "string" && isNumber(value.count)) {
     return { path: value.path, count: value.count }

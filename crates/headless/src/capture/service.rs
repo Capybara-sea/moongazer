@@ -35,7 +35,7 @@ use super::link::{Link, LinkError};
 use super::now_ms;
 use super::wishes::{Reader, Refresh};
 use super::worker::{self, Clocks, Input, Output};
-use crate::api::CaptureMethod as Method;
+use crate::api::{CaptureMethod as Method, DeleteArchiveResult};
 use crate::desktop::{Captured, Host};
 
 /// The status, sent to the page whenever it changes.
@@ -205,6 +205,8 @@ enum Event {
     WishLink(String, Sender<bool>),
     /// The link of the key held, to copy.
     WishCopyLink(Sender<Option<String>>),
+    /// Serialized with scheduled reads, including links whose UID isn't known yet.
+    DeleteWishArchive(ArchiveSelection, Sender<Result<DeleteArchiveResult, String>>),
     /// Another way of capturing was picked in the settings.
     Method(Method),
     /// Npcap was just installed: a failed capture retries now.
@@ -369,6 +371,19 @@ impl AutoSync {
     pub fn read_wish_link(&self, url: String) -> bool {
         self.ask(|reply| Event::WishLink(url, reply))
             .unwrap_or(false)
+    }
+
+    pub fn delete_wish_archive(
+        &self,
+        selection: ArchiveSelection,
+    ) -> Result<DeleteArchiveResult, String> {
+        let (reply, answer) = mpsc::channel();
+        let stopped = || "wish reader unavailable".to_string();
+        self.events
+            .send(Event::DeleteWishArchive(selection, reply))
+            .map_err(|_| stopped())?;
+        // A timeout after dispatch would incorrectly report failure for a committed delete.
+        answer.recv().map_err(|_| stopped())?
     }
 
     pub fn wish_link(&self) -> Option<String> {
@@ -553,6 +568,14 @@ impl Supervisor {
             }
             Event::WishLink(url, reply) => {
                 let _ = reply.send(self.wishes.read_link(&url));
+            }
+            Event::DeleteWishArchive(selection, reply) => {
+                let result = if self.wishes.has_pending_read() {
+                    Ok(DeleteArchiveResult::Reading)
+                } else {
+                    delete_wish_archive_in_host(&self.host, &selection)
+                };
+                let _ = reply.send(result);
             }
             Event::WishCopyLink(reply) => {
                 let _ = reply.send(self.wishes.link());
@@ -1637,6 +1660,58 @@ fn taken_at(export: &Export) -> i64 {
     export
         .taken_at()
         .unwrap_or_else(|| i64::try_from(now_ms()).unwrap_or(i64::MAX))
+}
+
+/// Selection of ordinary and Miliastra Wonderland wish IDs to delete from Core.
+pub struct ArchiveSelection {
+    pub uid: u64,
+    pub ordinary: Vec<u64>,
+    pub ugc: Vec<u64>,
+    pub local_ordinary: Vec<u64>,
+    pub local_ugc: Vec<u64>,
+}
+
+fn delete_wish_archive_in_host(
+    host: &Host,
+    selection: &ArchiveSelection,
+) -> Result<DeleteArchiveResult, String> {
+    if selection.uid == 0 || (selection.ordinary.is_empty() && selection.ugc.is_empty()) {
+        return Ok(DeleteArchiveResult::Changed);
+    }
+    let mut db = host.db();
+    let core_ordinary: Vec<u64> = db
+        .wishes(selection.uid)
+        .map_err(|err| err.to_string())?
+        .into_iter()
+        .map(|wish| wish.id)
+        .collect();
+    let core_ugc: Vec<u64> = db
+        .ugc_wishes(selection.uid)
+        .map_err(|err| err.to_string())?
+        .into_iter()
+        .map(|wish| wish.id)
+        .collect();
+    if !archive_covers(&selection.ordinary, &core_ordinary, &selection.local_ordinary)
+        || !archive_covers(&selection.ugc, &core_ugc, &selection.local_ugc)
+    {
+        return Ok(DeleteArchiveResult::Changed);
+    }
+    if core_ordinary.is_empty() && core_ugc.is_empty() {
+        return Ok(DeleteArchiveResult::Deleted);
+    }
+    match db.delete_wish_archive(selection.uid, &core_ordinary, &core_ugc) {
+        Ok(true) => Ok(DeleteArchiveResult::Deleted),
+        Ok(false) => Ok(DeleteArchiveResult::Changed),
+        Err(err) => Err(err.to_string()),
+    }
+}
+
+fn archive_covers(expected: &[u64], core_ids: &[u64], local_ids: &[u64]) -> bool {
+    use std::collections::BTreeSet;
+    let expected_set: BTreeSet<u64> = expected.iter().copied().collect();
+    let mut actual_set: BTreeSet<u64> = core_ids.iter().copied().collect();
+    actual_set.extend(local_ids.iter().copied());
+    expected_set == actual_set
 }
 
 #[cfg(test)]

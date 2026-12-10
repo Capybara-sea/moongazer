@@ -287,6 +287,7 @@ pub async fn import_hutao(
     session: u32,
     selections: Vec<Selection>,
 ) -> Result<Vec<Imported>, ImportError> {
+    let _import = storage.begin_wish_import().await;
     let mut current = state.0.lock().map_err(|_| ImportError::PreviewExpired)?;
     let prepared = current
         .prepared

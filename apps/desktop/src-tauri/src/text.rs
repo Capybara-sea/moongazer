@@ -15,12 +15,15 @@ pub struct Text {
     pub sync: Sync,
     pub pick_data_dir: &'static str,
     pub pick_hutao_dir: &'static str,
+    pub hutao_restart_login: &'static str,
     pub move_data_failed: &'static str,
     pub fatal_error: &'static str,
     pub webview2_ask: &'static str,
     /// `{version}` is the runtime's version.
     pub webview2_outdated: &'static str,
     pub webview2_manual: &'static str,
+    /// `{dir}` is the portable build's data folder.
+    pub portable_unwritable: &'static str,
 }
 
 /// Auto sync's state in the tray menu and tooltip.
@@ -36,6 +39,7 @@ pub struct Sync {
 }
 
 const ZH: Text = Text {
+    hutao_restart_login: "胡桃通行证登录已结束。请回到设置，重新开始恢复祈愿备份。",
     app_name: "望月",
     test_build: "测试版",
     tray_open: "打开望月",
@@ -65,9 +69,15 @@ const ZH: Text = Text {
     webview2_manual: "自动安装 WebView2 失败。\n\n\
         请从微软官网手动下载并安装，然后重新打开本程序：\n\
         https://developer.microsoft.com/microsoft-edge/webview2/",
+    portable_unwritable: "无法写入便携版的数据文件夹，程序无法启动：\n{dir}\n\n\
+        便携版的数据保存在程序旁边的 app-data 文件夹中，所在文件夹必须可以写入；\
+        Program Files 等系统文件夹不可写入。\n\n\
+        请将整个文件夹复制到其他位置（例如桌面、文档或其他磁盘的普通文件夹），从新位置打开，\
+        或改用安装版。",
 };
 
 const EN: Text = Text {
+    hutao_restart_login: "The Hutao Passport sign-in has ended. Return to Settings and start wish restoration again.",
     app_name: "Moongazer",
     test_build: "Test build",
     tray_open: "Open Moongazer",
@@ -103,6 +113,12 @@ const EN: Text = Text {
     webview2_manual: "Could not install WebView2 automatically.\n\n\
         Download and install it from Microsoft, then open the app again:\n\
         https://developer.microsoft.com/microsoft-edge/webview2/",
+    portable_unwritable: "The portable build cannot write to its data folder, so the app \
+        cannot start:\n{dir}\n\n\
+        The portable build keeps its data in the app-data folder next to it, so that folder \
+        must be writable; system folders such as Program Files are not.\n\n\
+        Copy the whole folder somewhere else (such as the desktop, Documents or a plain \
+        folder on another drive) and open it from there, or use the installer.",
 };
 
 static ENGLISH: AtomicBool = AtomicBool::new(false);

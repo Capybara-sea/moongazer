@@ -72,10 +72,11 @@ type Props = {
 
 function Detail({ account, character, previous }: Props) {
   const element = useCharacterListStore(s => s.element)
+  const rarity = useCharacterListStore(s => s.rarity)
   const query = useCharacterListStore(s => s.query)
   const sort = useCharacterListStore(s => s.sort)
   const { key } = character
-  const order = detailOrder(account.characters, { element, query, sort }, key)
+  const order = detailOrder(account.characters, { element, rarity, query, sort }, key)
   const wielder = wielderKey(key)
   const weapon = account.weapons.find(w => w.location === wielder)
   const artifacts = account.artifacts.filter(a => a.location === wielder)

@@ -34,6 +34,7 @@ pub(crate) mod pack;
 pub(crate) mod service;
 #[path = "../../../apps/desktop/src-tauri/src/capture/settle.rs"]
 mod settle;
+mod ugc_wishes;
 mod wishes;
 #[path = "../../../apps/desktop/src-tauri/src/capture/worker.rs"]
 mod worker;

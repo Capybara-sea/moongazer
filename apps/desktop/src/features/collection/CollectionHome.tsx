@@ -1,13 +1,22 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Armchair, BookOpen, CookingPot, Disc3, type LucideIcon, Trophy } from "lucide-react"
+import {
+  Armchair,
+  BookOpen,
+  CookingPot,
+  Disc3,
+  type LucideIcon,
+  MoonStar,
+  Trophy,
+} from "lucide-react"
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CARD_CLICK } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { achievementView } from "@/domain/achievements"
 import { anecdoteView } from "@/domain/anecdotes"
+import { ARCANA, arcanaView } from "@/domain/arcana"
 import { cookingView, RECIPES, SPECIAL_DISHES } from "@/domain/cooking"
 import { COMPANION_PRIMOGEMS, FURNISHING_SETS, furnishingView } from "@/domain/furnishing"
 import { SPINCRYSTALS, spincrystalView } from "@/domain/spincrystals"
@@ -35,6 +44,7 @@ export function CollectionHome() {
   )
   const crystals = useMemo(() => (account ? spincrystalView(account) : undefined), [account])
   const cooking = useMemo(() => (account ? cookingView(account) : undefined), [account])
+  const arcana = useMemo(() => (account ? arcanaView(account) : undefined), [account])
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <div className="flex flex-col">
@@ -112,6 +122,13 @@ export function CollectionHome() {
                   : `${formatNumber(cooking.specialsHad)} / ${formatNumber(SPECIAL_DISHES)}`,
               )
             }
+          />
+          <PartCard
+            icon={MoonStar}
+            title={text.arcanaPage.title}
+            part={PARTS.arcana}
+            progress={arcana && { done: arcana.kinds, total: ARCANA.length }}
+            line={arcana && t.arcanaLine(arcana.copies, arcana.copies - arcana.kinds)}
           />
         </div>
       )}

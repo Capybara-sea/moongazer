@@ -69,6 +69,8 @@ describe("parseAccount on a Leyline export", () => {
       [5, { current: 0, total: 1 }],
     ])
     expect(leyline({ gi_achievements: [] }).achievements?.progress).toBeNull()
+    const kept = leyline({ gi_achievements: [1], gi_achievement_counts: { 1: 213, x: 2, 2: "3" } })
+    expect([...(kept.achievements?.counts ?? [])]).toEqual([[1, 213]])
   })
 
   it("reads each anecdote's state, the unlocked areas, the seals and the last wish", () => {
@@ -247,6 +249,19 @@ describe("parseAccount on a Leyline export", () => {
     expect(period?.floor).toBe(12)
     expect(period?.chamber).toBe(3)
     expect(period?.picked).toEqual(["FakeOne", "FakeTwo"])
+  })
+
+  it("tells the Lunar Arcana not read from none held", () => {
+    const read = (arcana?: unknown) =>
+      leyline({ gi_endgame: { theater: { season: 30, arcana } } }).endgame?.theater?.arcana
+    expect(read({ 1: 2, 22: 1 })).toEqual(
+      new Map([
+        [1, 2],
+        [22, 1],
+      ]),
+    )
+    expect(read({})?.size).toBe(0)
+    expect(read()).toBeUndefined()
   })
 
   it("skips a theater, record or period without its season or time", () => {

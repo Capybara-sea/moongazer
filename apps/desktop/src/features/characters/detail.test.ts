@@ -23,6 +23,7 @@ const keys = (list: Character[]) => list.map(c => c.key)
 describe("detailOrder", () => {
   const options: Parameters<typeof detailOrder>[1] = {
     element: null,
+    rarity: null,
     query: "FakeHeroB",
     sort: "level",
   }

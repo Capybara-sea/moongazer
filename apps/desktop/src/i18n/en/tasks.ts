@@ -57,6 +57,8 @@ export const tasks: Text["tasks"] = {
     quest: "A quest or area open for a limited time; go there from the game's Events page.",
     trial: "Try this banner's characters; finish the trial battle for Primogems.",
     banner: "An in-game promotion, such as a new character or boss; usually nothing to complete.",
+    notice:
+      "An event the game's notices list that the snapshot does not show, such as a web event; tick it by hand.",
   },
   detail: {
     count: (done: number, total: number) => `${done}/${total}`,
@@ -73,6 +75,7 @@ export const tasks: Text["tasks"] = {
     quest: "Quests and areas",
     trial: "Trial characters",
     banner: "Banners",
+    notice: "From the notices",
   },
   repeat: {
     daily: "Daily",

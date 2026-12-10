@@ -6,11 +6,12 @@ import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
+import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { Pager } from "@/components/Pager"
 import { ShownCount } from "@/components/ShownCount"
-import { SLOTS } from "@/domain/good"
+import { SLOT_ICONS, SLOTS } from "@/domain/good"
 import { lookup } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { lang, text } from "@/i18n"
@@ -180,6 +181,7 @@ function SlotFilter() {
       </FilterChip>
       {SLOTS.map(option => (
         <FilterChip key={option} pressed={slot === option} onPress={() => setSlot(option)}>
+          <GlyphIcon icon={SLOT_ICONS[option]} className="size-4" />
           {text.game.slots[option]}
         </FilterChip>
       ))}

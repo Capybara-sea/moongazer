@@ -48,8 +48,21 @@ export const HARD_PITY: Record<PoolKey, number> = {
 
 /** Capturing Radiance starts with 5.0 (2024-08-28): records before it do not count. */
 export const RADIANCE_FROM = Date.UTC(2024, 7, 27, 22)
-/** Three 50/50s lost in a row, and the next one is won by Capturing Radiance. */
+/**
+ * Capturing Radiance's counter, after the community's counter model
+ * (BV13XBiYZErT): it starts at 1 with 5.0, a lost 50/50 adds 1, a won one
+ * takes 1 off (not below 0), and at 3 the next 50/50 is won by Capturing
+ * Radiance and the counter goes back to 1.
+ */
 export const RADIANCE_LIMIT = 3
+export const RADIANCE_START = 1
+
+/** The counter after a 50/50 that went `tag`. */
+export function nextRadiance(count: number, tag: "won" | "lost" | "radiance"): number {
+  if (tag === "radiance") return RADIANCE_START
+  if (tag === "won") return Math.max(0, count - 1)
+  return Math.min(RADIANCE_LIMIT, count + 1)
+}
 
 /** What a five-star of an event banner was: a 50/50 won, the featured one after a lost 50/50, a 50/50 lost, or won by Capturing Radiance. */
 export type Tag = "won" | "guaranteed" | "lost" | "radiance"
@@ -136,6 +149,8 @@ export type Pull = WishRecord & {
   pool: PoolKey
   /** For a four- or five-star: the wishes since the pool's previous one of its rank, itself included. */
   pity: number
+  /** For a four-star: the wishes since the pool's previous five-star, itself included. */
+  run?: number
   tag?: Tag
 }
 
@@ -149,7 +164,7 @@ export type PoolSummary = {
   pity4: number
   /** The next five-star is the featured one: the last was not. */
   guaranteed: boolean
-  /** Capturing Radiance's count: 50/50s lost in a row (character event only). */
+  /** Capturing Radiance's counter, 0 to 3 (character event only). */
   radiance: number
   /** Newest first. */
   fives: Pull[]
@@ -182,7 +197,7 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
     standard: false,
     novice: false,
   }
-  let radiance = 0
+  let radiance = RADIANCE_START
   for (const record of records) {
     const pool = poolOf(record.gachaType)
     if (pool === undefined) continue
@@ -192,6 +207,7 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
     const pull: Pull = { ...record, pool, pity: 0 }
     if (record.rank === 4) {
       pull.pity = count[4]
+      pull.run = count[5]
       count[4] = 0
     } else if (record.rank === 5) {
       pull.pity = count[5]
@@ -207,11 +223,11 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
           guaranteed[pool] = !up
         } else if (up) {
           pull.tag = counted && radiance >= RADIANCE_LIMIT ? "radiance" : "won"
-          if (counted) radiance = 0
+          if (counted) radiance = nextRadiance(radiance, pull.tag)
         } else {
           pull.tag = "lost"
           guaranteed[pool] = true
-          if (counted) radiance++
+          if (counted) radiance = nextRadiance(radiance, pull.tag)
         }
       }
     }
@@ -232,11 +248,11 @@ export function summarize(key: PoolKey, pulls: readonly Pull[]): PoolSummary {
   const ups = fives.filter(pull => pull.tag !== "lost")
   const lastUp = pulls.findLastIndex(pull => pull.rank === 5 && pull.tag !== "lost")
   const last5 = fives.at(-1)
-  let radiance = 0
+  let radiance = RADIANCE_START
   if (key === "character") {
     for (const pull of fives) {
-      if (pull.time < RADIANCE_FROM || pull.tag === "guaranteed") continue
-      radiance = pull.tag === "lost" ? radiance + 1 : 0
+      if (pull.time < RADIANCE_FROM || pull.tag === undefined || pull.tag === "guaranteed") continue
+      radiance = nextRadiance(radiance, pull.tag)
     }
   }
   return {
@@ -247,7 +263,7 @@ export function summarize(key: PoolKey, pulls: readonly Pull[]): PoolSummary {
     pity,
     pity4,
     guaranteed: last5?.tag === "lost",
-    radiance: Math.min(radiance, RADIANCE_LIMIT),
+    radiance,
     fives: fives.toReversed(),
     fours: pulls.filter(pull => pull.rank === 4).toReversed(),
     average:

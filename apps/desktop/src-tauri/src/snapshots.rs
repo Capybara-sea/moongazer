@@ -17,6 +17,7 @@ use storage::Db;
 
 use crate::core_service;
 use tauri::State;
+use tokio::sync::{RwLock, RwLockReadGuard};
 
 pub const DB_FILE: &str = "moongazer.db";
 
@@ -25,6 +26,8 @@ pub const DB_FILE: &str = "moongazer.db";
 pub struct Storage {
     dir: PathBuf,
     db: Mutex<Result<Db, String>>,
+    // Importers can parse in parallel, but a delete must not race an import already in flight.
+    wish_imports: RwLock<()>,
 }
 
 impl Storage {
@@ -37,6 +40,7 @@ impl Storage {
         Self {
             dir,
             db: Mutex::new(db),
+            wish_imports: RwLock::default(),
         }
     }
 
@@ -173,6 +177,27 @@ pub async fn delete_account(
 }
 
 impl Storage {
+    /// Hold from the start of a wish import, including any asynchronous
+    /// cloud restore, through its final local database write.
+    pub async fn begin_wish_import(&self) -> RwLockReadGuard<'_, ()> {
+        self.wish_imports.read().await
+    }
+
+    /// None when a previously started import may still write. Never wait and then
+    /// delete what its user just imported under an earlier confirmation.
+    pub fn delete_wish_archive(
+        &self,
+        uid: u64,
+        ordinary: &[u64],
+        ugc: &[u64],
+    ) -> Result<Option<bool>, SnapshotError> {
+        let Ok(_guard) = self.wish_imports.try_write() else {
+            return Ok(None);
+        };
+        self.with_db(|db| db.delete_wish_archive(uid, ordinary, ugc))
+            .map(Some)
+    }
+
     /// Runs `f` on the database.
     pub fn with_db<T>(
         &self,
@@ -403,6 +428,16 @@ pub fn open_travelers_tales() -> Result<(), SnapshotError> {
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
+/// The Lunar Arcana exchange site (BetterGI's), which imports the Box code the
+/// collection page copies; fixed here like the homepage.
+const ARCANA_EXCHANGE: &str = "https://las.bettergi.com/";
+
+#[tauri::command]
+pub fn open_arcana_exchange() -> Result<(), SnapshotError> {
+    tauri_plugin_opener::open_url(ARCANA_EXCHANGE, None::<&str>)
+        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+}
+
 /// Video search, with its query parameter: Bilibili's for the Chinese UI,
 /// YouTube's for the English one. The page passes only what to look for, such
 /// as an achievement's name, so the addresses stay fixed here.
@@ -429,6 +464,65 @@ fn video_search_url(keyword: &str, english: bool) -> Result<reqwest::Url, Snapsh
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delete_wish_archive_refuses_a_local_import_still_being_prepared() {
+        let storage = Storage {
+            dir: PathBuf::new(),
+            db: Mutex::new(Ok(Db::open_in_memory().unwrap())),
+            wish_imports: RwLock::default(),
+        };
+        tauri::async_runtime::block_on(async {
+            let import = storage.begin_wish_import().await;
+            assert_eq!(storage.delete_wish_archive(1, &[1], &[]).unwrap(), None);
+            drop(import);
+            assert_eq!(
+                storage.delete_wish_archive(1, &[1], &[]).unwrap(),
+                Some(false)
+            );
+        });
+    }
+
+    #[test]
+    fn delete_wish_archive_refuses_a_restore_waiting_for_its_rows() {
+        use std::sync::Arc;
+        use tokio::sync::oneshot;
+
+        let storage = Arc::new(Storage {
+            dir: PathBuf::new(),
+            db: Mutex::new(Ok(Db::open_in_memory().unwrap())),
+            wish_imports: RwLock::default(),
+        });
+        let wish = |id| storage::Wish {
+            id,
+            gacha_type: 301,
+            item_id: 11_301,
+            name: String::new(),
+            item_type: String::new(),
+            time: 1,
+        };
+        storage.with_db(|db| db.add_wishes(1, &[wish(1)])).unwrap();
+        tauri::async_runtime::block_on(async {
+            let (ready, held) = oneshot::channel();
+            let (finish, rows) = oneshot::channel();
+            let importer = Arc::clone(&storage);
+            let pending = tauri::async_runtime::spawn(async move {
+                let _import = importer.begin_wish_import().await;
+                ready.send(()).unwrap();
+                rows.await.unwrap();
+                importer.with_db(|db| db.add_wishes(1, &[wish(2)])).unwrap();
+            });
+            held.await.unwrap();
+            assert_eq!(storage.delete_wish_archive(1, &[1], &[]).unwrap(), None);
+            finish.send(()).unwrap();
+            pending.await.unwrap();
+            assert_eq!(
+                storage.delete_wish_archive(1, &[1], &[]).unwrap(),
+                Some(false)
+            );
+            assert_eq!(storage.with_db(|db| db.wish_count(1)).unwrap(), 2);
+        });
+    }
 
     #[test]
     fn a_search_keyword_stays_inside_the_query() {

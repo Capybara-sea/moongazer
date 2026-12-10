@@ -3,7 +3,7 @@
 
 import { Button } from "@heroui/react"
 import { CloudDownload } from "lucide-react"
-import { type FormEvent, useEffect, useId, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { ITEM_IDS } from "@/domain/wishes"
 import { text } from "@/i18n"
@@ -21,16 +21,13 @@ import { HutaoBusy, HutaoDialog, hutaoUidLabel } from "./HutaoDialog"
 import { ROW_BUTTON } from "./parts"
 
 const t = text.hutao.cloud
-const field =
-  "mg-field h-9 rounded-[9px] border bg-(--field-background) px-2.5 text-foreground disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
 
 type Step =
-  | { kind: "login" }
+  | { kind: "login"; forceLogin: boolean }
   | { kind: "select"; entries: Awaited<ReturnType<typeof loginHutaoRestore>> }
   | { kind: "result"; results: Awaited<ReturnType<typeof restoreHutaoWishes>> }
 
 export function HutaoCloudRestore() {
-  const formId = useId()
   const attempt = useRef<string | null>(null)
   const [step, setStep] = useState<Step | null>(null)
   // The last step stays rendered while the dialog fades out.
@@ -65,22 +62,12 @@ export function HutaoCloudRestore() {
     setBusy(false)
   }
 
-  async function login(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function login(forceLogin: boolean) {
     if (busy) return
-    const form = event.currentTarget
-    const emailField = form.elements.namedItem("email")
-    const passwordField = form.elements.namedItem("password")
-    if (!(emailField instanceof HTMLInputElement) || !(passwordField instanceof HTMLInputElement)) {
-      return
-    }
     const id = crypto.randomUUID()
     attempt.current = id
     setBusy(true)
     setError(null)
-    const email = emailField.value
-    const password = passwordField.value
-    passwordField.value = ""
     try {
       await beginHutaoRestore(id)
       if (attempt.current !== id) {
@@ -88,12 +75,16 @@ export function HutaoCloudRestore() {
         void cancelHutaoRestore(id).catch(() => {})
         return
       }
-      const entries = await loginHutaoRestore(id, email, password)
+      const entries = await loginHutaoRestore(id, forceLogin)
       if (attempt.current !== id) return
       setStep({ kind: "select", entries })
     } catch (failed) {
-      if (attempt.current === id)
-        setError(t.errors[toBackendError(failed).kind] ?? text.hutao.failed)
+      if (attempt.current !== id) return
+      const { kind } = toBackendError(failed)
+      if (kind === "insufficientScope" || kind === "sessionExpired") {
+        setStep({ kind: "login", forceLogin: true })
+      }
+      setError(kind)
     } finally {
       if (attempt.current === id) setBusy(false)
     }
@@ -115,8 +106,14 @@ export function HutaoCloudRestore() {
     } catch (failed) {
       if (attempt.current !== id) return
       const { kind } = toBackendError(failed)
-      if (kind === "sessionExpired" || kind === "invalidSelection") leave({ kind: "login" })
-      setError(t.errors[kind] ?? text.hutao.failed)
+      if (
+        kind === "sessionExpired" ||
+        kind === "insufficientScope" ||
+        kind === "invalidSelection"
+      ) {
+        leave({ kind: "login", forceLogin: kind !== "invalidSelection" })
+      }
+      setError(kind)
     } finally {
       if (attempt.current === id) setBusy(false)
     }
@@ -124,7 +121,11 @@ export function HutaoCloudRestore() {
 
   return (
     <>
-      <Button variant="outline" className={ROW_BUTTON} onPress={() => leave({ kind: "login" })}>
+      <Button
+        variant="outline"
+        className={ROW_BUTTON}
+        onPress={() => leave({ kind: "login", forceLogin: false })}
+      >
         <CloudDownload aria-hidden className="size-[15px]" />
         {t.start}
       </Button>
@@ -137,7 +138,7 @@ export function HutaoCloudRestore() {
         footer={
           <>
             {view?.kind === "select" && !busy && (
-              <Button variant="tertiary" onPress={() => leave({ kind: "login" })}>
+              <Button variant="tertiary" onPress={() => leave({ kind: "login", forceLogin: true })}>
                 {t.switchAccount}
               </Button>
             )}
@@ -147,8 +148,13 @@ export function HutaoCloudRestore() {
             >
               {view?.kind === "result" ? text.hutao.close : text.hutao.cancel}
             </Button>
+            {view?.kind === "login" && !view.forceLogin && error === "credentialStore" && !busy && (
+              <Button variant="secondary" onPress={() => void login(true)}>
+                {t.reauthorize}
+              </Button>
+            )}
             {view?.kind === "login" && (
-              <Button type="submit" form={formId} isDisabled={busy}>
+              <Button onPress={() => void login(view.forceLogin)} isDisabled={busy}>
                 {t.login}
               </Button>
             )}
@@ -163,21 +169,10 @@ export function HutaoCloudRestore() {
         {busy && <HutaoBusy label={view?.kind === "login" ? t.loggingIn : t.restoring} />}
         {error && (
           <p role="alert" className="text-(--err)">
-            {error}
+            {t.errors[error] ?? text.hutao.failed}
           </p>
         )}
-        {view?.kind === "login" && (
-          <form id={formId} onSubmit={login} autoComplete="off" className="grid gap-3">
-            <label className="grid gap-1.5">
-              <span className="text-muted">{t.email}</span>
-              <input name="email" type="email" required disabled={busy} className={field} />
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-muted">{t.password}</span>
-              <input name="password" type="password" required disabled={busy} className={field} />
-            </label>
-          </form>
-        )}
+        {view?.kind === "login" && !busy && <p className="text-muted">{t.browserHelp}</p>}
         {view?.kind === "select" &&
           (view.entries.length === 0 ? (
             <p className="text-muted">{t.empty}</p>

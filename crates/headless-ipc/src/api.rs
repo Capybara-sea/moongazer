@@ -122,6 +122,13 @@ pub enum Command {
     DesktopWishRecords {
         uid: u64,
     },
+    DesktopWishDeleteArchive {
+        uid: u64,
+        ordinary: Vec<u64>,
+        ugc: Vec<u64>,
+        local_ordinary: Vec<u64>,
+        local_ugc: Vec<u64>,
+    },
     DesktopGrant,
     DesktopRevokeGrant,
     SnapshotDays {
@@ -165,6 +172,14 @@ pub enum Command {
     DesktopTimeline {
         session: i64,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DeleteArchiveResult {
+    Deleted,
+    Changed,
+    Reading,
 }
 
 #[derive(Serialize, Deserialize)]

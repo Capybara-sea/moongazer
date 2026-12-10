@@ -418,6 +418,11 @@ export async function openTravelersTales() {
   await call("open_travelers_tales")
 }
 
+/** The Lunar Arcana exchange site; its address is fixed on the Rust side. */
+export async function openArcanaExchange() {
+  await call("open_arcana_exchange")
+}
+
 /** The account's planner as saved, parsed but not checked; null before the first save. */
 export async function getPlannerData(uid: number): Promise<unknown> {
   const value = await call("planner_data", { uid })

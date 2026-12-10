@@ -83,8 +83,8 @@ jobs:
 
       - name: Write the release notes
         # What to download, in Chinese, from main's release-download.md (the
-        # release page's) with the files' own names and without the line that
-        # points here; then the Chinese section of this version, as CHANGELOG.md
+        # release page's) with the files' own names, links to the files here and
+        # without the line that points here; then the Chinese section of this version, as CHANGELOG.md
         # has it at the tag. Read from files: awk stops early, which would cut
         # off a pipe.
         run: |
@@ -93,7 +93,7 @@ jobs:
           portable=$(cd dist && ls -- *_x64-portable.zip)
           awk '/^---$/ { exit } !/cnb\.cool/ { print }' "$RUNNER_TEMP/download.md" \
             | sed -e "s/{setup}/$setup/g" -e "s/{portable}/$portable/g" \
-              -e "s/{product}/${setup%%_*}/g" -e "s/{version}/${TAG#v}/g" > notes.md
+              -e "s/{product}/${setup%%_*}/g" -e "s/{version}/${TAG#v}/g"               -e "s#{download}#https://cnb.cool/$CNB_REPO/-/releases/download/$TAG#g" > notes.md
           grep -qF "$setup" notes.md || { echo "no download notes"; exit 1; }
           git show "$TAG:CHANGELOG.md" > "$RUNNER_TEMP/CHANGELOG.md"
           awk -v heading="## [${TAG#v}]" '

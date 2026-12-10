@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import type { Account } from "@/domain/account"
 import { convertShort } from "@/domain/convert"
-import { type CustomGoal, planCards } from "@/domain/plan"
+import { type CharacterGoal, type CustomGoal, planCards } from "@/domain/plan"
 import {
   allocate,
   CHARACTER_EXP,
@@ -25,7 +25,6 @@ import {
   lineMadeUp,
   lineView,
   materialTip,
-  neededBy,
   recipeNote,
   recipes,
 } from "./MaterialCell"
@@ -288,16 +287,28 @@ describe("material cells", () => {
     })
   })
 
-  it("write the tip as the name with x/y, the lines given, the recipes, then the goals", () => {
+  it("write the tip as the name with x/y, the lines given, the recipes, the goals, then the drops", () => {
+    const goal: CharacterGoal = {
+      id: "a",
+      kind: "character",
+      key: "KamisatoAyaka",
+      to: { stage: { level: 90, phase: 6 }, talents: { auto: 0, skill: 0, burst: 0 } },
+    }
+    // Nine monsters, every other one with an icon: eight show, the ninth is counted.
+    const drops = Array.from({ length: 9 }, (_, i) =>
+      i % 2 === 0 ? { name: `M${i}`, icon: `UI_MonsterIcon_M${i}` } : { name: `M${i}` },
+    )
     const html = renderToStaticMarkup(
       materialTip(
         "X",
         "3/10",
         [t.sharedBag("5", "2"), undefined, "note"],
-        ["A"],
+        [goal],
         createElement("span", null, "recipe"),
+        drops,
       ),
     )
+    expect(html.match(/<img /g)).toHaveLength(5)
     // The text of each top-level span, one per line of the tip.
     const lines: string[] = []
     let depth = 0
@@ -311,21 +322,17 @@ describe("material cells", () => {
       } else if (token.startsWith("<")) depth++
       else line += token
     }
-    expect(lines).toEqual([
+    expect(lines.slice(0, 4)).toEqual([
       `X${t.besideName("3/10")}`,
       t.sharedBag("5", "2"),
       "note",
       "recipe",
-      t.neededBy(["A"], 1),
     ])
-  })
-
-  it("name up to eight goals that need them, then count them all", () => {
-    expect(neededBy([])).toBeUndefined()
-    expect(neededBy(["A", "B"])).toBe(t.neededBy(["A", "B"], 2))
-    const many = Array.from({ length: 10 }, (_, i) => `G${i}`)
-    expect(neededBy(many)).toBe(t.neededBy(many.slice(0, 8), 10))
-    expect(t.neededBy(["A"], 3)).toContain("3")
-    expect(t.neededBy(["A", "B"], 2)).not.toContain("2")
+    // The goals and the drops share the last block, below its dividing line.
+    expect(lines).toHaveLength(5)
+    expect(lines[4]?.startsWith(t.neededBy)).toBe(true)
+    expect(lines[4]?.includes(t.droppedBy)).toBe(true)
+    expect(lines[4]?.endsWith(t.moreFaces(1))).toBe(true)
+    expect(html).toContain("border-t")
   })
 })

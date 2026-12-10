@@ -152,9 +152,10 @@ export function beginHutaoRestore(attempt: string) {
   return reservation
 }
 
-export async function loginHutaoRestore(attempt: string, email: string, password: string) {
+/** Only the native backend handles the OAuth exchange and saved credentials. */
+export async function loginHutaoRestore(attempt: string, forceLogin: boolean) {
   return list(
-    await call("login_hutao_restore", { attempt, email, password }),
+    await call("login_hutao_restore", { attempt, forceLogin }),
     (item): item is HutaoBackupEntry =>
       isRecord(item) && integer(item.uid) && integer(item.itemCount),
     "Snap Hutao cloud backups",

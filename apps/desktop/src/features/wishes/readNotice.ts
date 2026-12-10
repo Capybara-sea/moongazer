@@ -3,7 +3,7 @@
 
 import { poolOf } from "@/domain/wishes"
 import { text } from "@/i18n"
-import type { WishReadEnd } from "@/lib/backend/wishes"
+import type { WishProgress, WishReadEnd } from "@/lib/backend/wishes"
 
 const t = text.wishes
 
@@ -22,9 +22,20 @@ function readParts(added: [number, number][]) {
   return t.list(
     added
       .filter(([, count]) => count > 0)
-      .map(([banner, count]) => {
-        const pool = poolOf(banner)
-        return t.notice.readPart(pool ? t.pools[pool] : String(banner), count)
-      }),
+      .map(([banner, count]) => t.notice.readPart(bannerName(banner), count)),
   )
+}
+
+/** A banner's name as reads show it; Miliastra Wonderland's two kinds are 1000 and 2000. */
+export function bannerName(banner: number): string {
+  if (banner === 1000) return t.ugcPools.standard
+  if (banner === 2000) return t.ugcPools.event
+  const pool = poolOf(banner)
+  return pool ? t.pools[pool] : String(banner)
+}
+
+/** What a read under way is on: the first banner not done, and the page it is fetching. */
+export function readingLine(progress: WishProgress): string | undefined {
+  const at = progress.banners.find(banner => !banner.done)
+  return at && t.notice.readingPage(bannerName(at.banner), at.page + 1)
 }

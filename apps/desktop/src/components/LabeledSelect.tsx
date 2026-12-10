@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ListBox, Select } from "@heroui/react"
+import { Header, ListBox, Select } from "@heroui/react"
 import { ChevronDown } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
 import { cn } from "@/lib/cn"
@@ -9,11 +9,12 @@ import { motionAllowed } from "@/lib/motion"
 import { usePickHold } from "@/lib/usePickHold"
 import { TickMark } from "./CheckboxField"
 import { MenuHighlight } from "./MenuHighlight"
+import { Tip } from "./Tip"
 
 /** How long a select's old value takes to leave (controls.css). */
 const VALUE_LEAVE_MS = 400
 
-type Option = {
+export type SelectOption = {
   value: string
   label: string
   /**
@@ -25,6 +26,10 @@ type Option = {
   icon?: ReactNode
   /** Muted text at the end of the row, such as a count. */
   hint?: string
+  /** The heading of the section the option is listed under; options of one group go together. */
+  group?: string
+  /** Shown on hovering the option, such as a larger icon. */
+  tip?: ReactNode
 }
 
 type Props = {
@@ -32,9 +37,14 @@ type Props = {
   /** Shown in the frame instead of the label, which still names the select. */
   mark?: ReactNode
   value: string
-  options: readonly Option[]
+  options: readonly SelectOption[]
   onChange: (value: string) => void
   isDisabled?: boolean
+  /**
+   * The list exactly as wide as the frame, long labels cut short, for selects lined up in a grid.
+   * Otherwise a long label widens it past the frame, and it moves left once measured.
+   */
+  fitList?: boolean
   /** A fixed width, for options of very different lengths: the select would change size with each pick. */
   className?: string
 }
@@ -50,10 +60,10 @@ export function LabeledSelect({
   options,
   onChange,
   isDisabled,
+  fitList = false,
   className,
 }: Props) {
   const picked = options.find(option => option.value === value)
-  const icons = options.some(option => option.icon)
   const hold = usePickHold()
   return (
     <Select
@@ -88,34 +98,62 @@ export function LabeledSelect({
       <Select.Popover
         placement="bottom end"
         maxHeight={360}
-        className="pop pop--menu min-w-[max(9rem,var(--trigger-width))]"
+        className={cn(
+          "pop pop--menu",
+          fitList ? "w-(--trigger-width)" : "min-w-[max(9rem,var(--trigger-width))]",
+        )}
       >
         <MenuHighlight />
-        <ListBox>
-          {options.map(option => (
-            <ListBox.Item
-              key={option.value}
-              id={option.value}
-              textValue={option.label}
-              className="gap-2.5 rounded-[6px] text-[13px]"
-            >
-              {option.icon ? (
-                <span className="flex size-6 flex-none overflow-hidden rounded-[6px]">
-                  {option.icon}
-                </span>
-              ) : (
-                icons && <span aria-hidden className="size-6 flex-none" />
-              )}
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {option.hint && (
-                <span className="flex-none text-[12px] text-muted tabular">{option.hint}</span>
-              )}
-              <OptionTick />
-            </ListBox.Item>
-          ))}
-        </ListBox>
+        <OptionList options={options} />
       </Select.Popover>
     </Select>
+  )
+}
+
+/**
+ * A select list's options, with their icons, hints and tips; grouped ones in sections, in the
+ * order their groups first come, after the ungrouped.
+ */
+function OptionList({ options }: { options: readonly SelectOption[] }) {
+  const icons = options.some(option => option.icon)
+  const row = (option: SelectOption) => (
+    <ListBox.Item
+      key={option.value}
+      id={option.value}
+      textValue={option.label}
+      className="gap-2.5 rounded-[6px] text-[13px]"
+    >
+      <Tip content={option.tip} className="flex min-w-0 flex-1 items-center gap-2.5">
+        {option.icon ? (
+          <span className="flex size-6 flex-none overflow-hidden rounded-[6px]">{option.icon}</span>
+        ) : (
+          icons && <span aria-hidden className="size-6 flex-none" />
+        )}
+        <span className="min-w-0 flex-1 truncate">{option.label}</span>
+      </Tip>
+      {option.hint && (
+        <span className="flex-none text-[12px] text-muted tabular">{option.hint}</span>
+      )}
+      <OptionTick />
+    </ListBox.Item>
+  )
+  const groups = [...new Set(options.flatMap(option => (option.group ? [option.group] : [])))]
+  return (
+    <ListBox>
+      {groups.length === 0
+        ? options.map(row)
+        : [
+            ...options.filter(option => !option.group).map(row),
+            ...groups.map(group => (
+              <ListBox.Section key={group} id={group}>
+                <Header className="px-2 pt-2 pb-1 font-medium text-[12px] text-muted">
+                  {group}
+                </Header>
+                {options.filter(option => option.group === group).map(row)}
+              </ListBox.Section>
+            )),
+          ]}
+    </ListBox>
   )
 }
 

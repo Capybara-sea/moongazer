@@ -774,6 +774,7 @@ fn deleting_an_account_takes_its_snapshots_batches_and_settings_only() {
     }
     for uid in [1, 2] {
         db.add_wishes(uid, &[test_wish(5)]).unwrap();
+        db.add_ugc_wishes(uid, &[test_ugc_wish(5)]).unwrap();
     }
 
     let keys = ["planner:1".to_owned(), "tasks:1".to_owned()];
@@ -795,6 +796,8 @@ fn deleting_an_account_takes_its_snapshots_batches_and_settings_only() {
     assert!(db.setting("sync.autoStart").unwrap().is_some());
     assert_eq!(db.wish_count(1).unwrap(), 0);
     assert_eq!(db.wish_count(2).unwrap(), 1);
+    assert!(db.ugc_wishes(1).unwrap().is_empty());
+    assert_eq!(db.ugc_wishes(2).unwrap().len(), 1);
 
     // The snapshots of no account go on their own.
     assert_eq!(db.delete_account(None, &[]).unwrap(), 1);
@@ -810,6 +813,37 @@ fn test_wish(id: u64) -> Wish {
         item_type: String::new(),
         time: 1_000,
     }
+}
+
+fn test_ugc_wish(id: u64) -> UgcWish {
+    UgcWish {
+        id,
+        schedule_id: "1".to_owned(),
+        op_gacha_type: 1000,
+        item_id: "2".to_owned(),
+        item_name: "Test Outfit".to_owned(),
+        item_type: "Test Kind".to_owned(),
+        rank: 3,
+        time: 1_000,
+        is_up: Some(false),
+    }
+}
+
+#[test]
+fn a_v9_database_upgrades_with_its_wishes_and_no_miliastra_wishes() {
+    let dir = TempDir::new("v9");
+    let path = dir.0.join("moongazer.db");
+    let conn = old_database(&path, 9);
+    conn.execute(
+        "INSERT INTO wishes VALUES (1, 1, 200, 11301, '', '', 1000)",
+        [],
+    )
+    .unwrap();
+    drop(conn);
+    let mut db = Db::open(&path).unwrap();
+    assert_eq!(db.wishes(1).unwrap(), [test_wish(1)]);
+    assert!(db.ugc_wishes(1).unwrap().is_empty());
+    assert_eq!(db.add_ugc_wishes(1, &[test_ugc_wish(1)]).unwrap(), 1);
 }
 
 #[test]

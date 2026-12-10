@@ -4,8 +4,7 @@
 import type { TagStyle } from "@/components/Tag"
 import type { Account } from "@/domain/account"
 import { lookup } from "@/domain/names"
-import { itemOf, type Luck, type PoolKey, type PoolSummary, type Tag } from "@/domain/wishes"
-import type { Snapshot } from "@/lib/backend"
+import { itemOf, type Luck, type PoolSummary, type Tag } from "@/domain/wishes"
 
 /** An item of a wish record by id: its name and icon, or the record's own name. */
 export function itemView(itemId: number, fallback = "") {
@@ -23,6 +22,13 @@ export const TAG_TONES: Record<Tag, TagStyle> = {
   radiance: { tone: "gold" },
 }
 
+/** A pity number's color by luck. */
+export const LUCK_TEXT: Record<Luck, string> = {
+  good: "text-(--ok)",
+  fair: "text-(--warn)",
+  bad: "text-(--err)",
+}
+
 /** A pity number's backing by luck, low in saturation. */
 export const LUCK_TONES: Record<Luck, string> = {
   good: "bg-[color-mix(in_srgb,var(--ok)_26%,transparent)]",
@@ -37,21 +43,15 @@ export const LUCK_BARS: Record<Luck, string> = {
   bad: "bg-[color-mix(in_srgb,var(--err)_70%,var(--surface))]",
 }
 
-/** Event banners tag their five-stars; the others do not. */
-export const TAGGED: ReadonlySet<PoolKey> = new Set(["character", "weapon"])
-
 /**
- * The weapon banner's Epitomized Path points: the snapshot's, as of when it
- * was taken, when it has them; else 1 after an off-banner five-star.
+ * The weapon banner's Epitomized Path points for the forecast to start from:
+ * the snapshot's when it has them; else 1 after an off-banner five-star.
  */
-export function fateOf(
-  pools: readonly PoolSummary[],
-  account: Account | undefined,
-  snapshot: Snapshot | undefined,
-): { points: number; at?: number } {
-  const path = account?.tasks?.wishPath
-  if (path) return { points: path.points, at: snapshot?.takenAt }
-  return { points: pools.find(pool => pool.key === "weapon")?.guaranteed ? 1 : 0 }
+export function fateOf(pools: readonly PoolSummary[], account: Account | undefined): number {
+  return (
+    account?.tasks?.wishPath?.points ??
+    (pools.find(pool => pool.key === "weapon")?.guaranteed ? 1 : 0)
+  )
 }
 
 /** Whether the page leaves a pool out, as the display settings say. */

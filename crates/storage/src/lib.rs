@@ -36,7 +36,7 @@ mod imports;
 mod wishes;
 
 pub use imports::{ChallengeSeasons, Imported, PlannerGoals, planner_key};
-pub use wishes::Wish;
+pub use wishes::{UgcWish, Wish, wish_read_at_key};
 
 pub const FULL_SNAPSHOTS: u32 = 100;
 
@@ -53,6 +53,7 @@ const MIGRATIONS: &[Migration] = &[
     move_exports_last,
     wishes::drop_wish_details,
     imports::create_challenge_seasons,
+    wishes::create_ugc_wishes,
 ];
 
 fn create_snapshots(tx: &Transaction<'_>) -> Result<()> {
@@ -856,6 +857,7 @@ impl Db {
         )?;
         let gone = tx.execute("DELETE FROM snapshots WHERE uid IS ?1", params![uid])?;
         tx.execute("DELETE FROM wishes WHERE uid IS ?1", params![uid])?;
+        tx.execute("DELETE FROM ugc_wishes WHERE uid IS ?1", params![uid])?;
         for key in settings {
             tx.execute("DELETE FROM settings WHERE key = ?1", [key])?;
         }

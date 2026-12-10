@@ -52,13 +52,13 @@ describe("achievementView", () => {
     expect(view.done).toBe(0)
   })
 
-  it("shows a finished tier's count only from the next tier while that is unfinished", () => {
+  it("shows a series' count once, on the tier being worked on", () => {
     const view = achievementView(state([one.id], { [two.id]: 7 }))
     const rows = seriesOf(view, one.id)?.rows ?? []
     expect(rows.map(r => [r.done, r.current, r.at])).toEqual([
-      [true, 7, 1_000],
+      [true, undefined, 1_000],
       [false, 7, undefined],
-      [false, 0, undefined],
+      [false, undefined, undefined],
     ])
     const finished = achievementView(state([one.id, two.id, three.id]))
     expect(seriesOf(finished, one.id)?.rows.map(r => r.current)).toEqual([
@@ -66,6 +66,16 @@ describe("achievementView", () => {
       undefined,
       undefined,
     ])
+  })
+
+  it("shows a finished series' count, past its target too, on its last tier", () => {
+    const finished = state([one.id, two.id, three.id])
+    finished.counts = new Map([
+      [one.id, three.target * 2],
+      [three.id, three.target * 2],
+    ])
+    const rows = seriesOf(achievementView(finished), one.id)?.rows ?? []
+    expect(rows.map(r => r.current)).toEqual([undefined, undefined, three.target * 2])
   })
 
   it("leaves out tiers the snapshot lists as neither finished nor unfinished", () => {

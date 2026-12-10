@@ -30,7 +30,7 @@ export const faq: Text["faq"] = {
     {
       question: "Why do some cards show no data?",
       answer: [
-        "Auto sync can only read what the game sends. Stygian Onslaught records, for example, are only available after you open its menu in the game.",
+        "Auto sync can only read what the game sends. Stygian Onslaught records, for example, are only available after you open its Battle Records Review in the game.",
       ],
     },
     {

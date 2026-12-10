@@ -16,7 +16,7 @@ import { BannersView } from "./BannersView"
 import { EmptyWishes } from "./EmptyWishes"
 import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
-import { NoticeBar, RecordsView } from "./RecordsView"
+import { AutoReadLine, NoticeBar, RecordsView } from "./RecordsView"
 import { WishCalc } from "./WishCalc"
 import { useWishAccount } from "./wishAccount"
 
@@ -76,8 +76,8 @@ export function WishesPage() {
     // The history's table takes the height left in the window and scrolls on its own.
     <div
       className={cn(
-        "mx-auto flex max-w-[1240px] flex-col gap-4 p-6",
-        view === "history" && "h-full",
+        "flex flex-col gap-4 p-6",
+        (view === "history" || (view === "records" && hasRecords)) && "h-full",
       )}
     >
       {/* The same header in every view, with the title giving way, so the views never move;
@@ -85,7 +85,17 @@ export function WishesPage() {
       <header className="flex items-center gap-5">
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="truncate font-semibold text-[20px] leading-[1.3]">{t.views[view]}</h1>
-          {subtitle && <span className="truncate text-[12px] text-muted tabular">{line}</span>}
+          {subtitle && (
+            <div className="flex min-w-0 items-center gap-2.5 overflow-hidden whitespace-nowrap text-[12px] text-muted">
+              <span className="truncate tabular">{line}</span>
+              {view === "records" && snapshot && uid !== null && (
+                <>
+                  <span aria-hidden className="h-3 w-px flex-none bg-(--separator)" />
+                  <AutoReadLine uid={uid} />
+                </>
+              )}
+            </div>
+          )}
         </div>
         <Segmented
           mode="tab"
@@ -126,18 +136,11 @@ export function WishesPage() {
                 name={name ?? String(uid)}
                 records={records}
                 pools={pools}
-                snapshot={snapshot}
-                account={account}
               />
             )}
             {/* A new account starts it over. */}
             {shown === "predict" && ready && uid !== null && (
-              <WishCalc
-                key={uid}
-                pools={pools}
-                account={account}
-                fate={fateOf(pools, account, snapshot).points}
-              />
+              <WishCalc key={uid} pools={pools} account={account} fate={fateOf(pools, account)} />
             )}
             {shown === "banners" && <BannersView records={ready ? records : []} />}
             {shown === "history" && <HistoryView account={account} />}

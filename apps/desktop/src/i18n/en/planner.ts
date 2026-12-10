@@ -76,6 +76,9 @@ export const planner: Text["planner"] = {
   removeYes: "Delete",
   cancel: "Cancel",
   expBoost: "Event weapon EXP ×1.5",
+  onlyUnmaxed: "Below max level only",
+  onlyEquipped: "Equipped only",
+  withWeapon: "Add the equipped weapon too",
   expBoostTag: "EXP ×1.5",
   expBoostTip:
     "During the event this weapon gains 1.5× EXP: the ores needed are divided by 1.5, and the Mora for leveling drops to match.",
@@ -118,8 +121,9 @@ export const planner: Text["planner"] = {
   },
   besideName: (amount: string) => ` (${amount})`,
   short: (count: string) => `−${count}`,
-  neededBy: (names: readonly string[], total: number) =>
-    `Needed by: ${names.join(LIST)}${total > names.length ? ` and ${n(total - names.length)} more` : ""}`,
+  neededBy: "Needed by",
+  droppedBy: "Dropped by",
+  moreFaces: (count: number) => `+${n(count)}`,
   moraExp: "Mora & EXP",
   specialties: "Local Specialties",
   worldBoss: "World boss materials",

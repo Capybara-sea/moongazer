@@ -15,6 +15,7 @@ import { onTodo, type TaskRow } from "@/domain/tasks"
 import { text } from "@/i18n"
 import { useTodoPrefs } from "@/stores/todoPrefsStore"
 import { CustomTaskDialog, type Editing } from "./CustomTaskDialog"
+import { NoticeDialog } from "./NoticeDialog"
 import { ShownTasks } from "./ShownTasks"
 import { TaskItem } from "./TaskItem"
 import { inTab, isShown, TABS, type Tab, tabCounts } from "./taskFilter"
@@ -42,6 +43,11 @@ export function TodoCard({ board, uid, now, bell }: Props) {
   // changes, so the tick just pressed keeps the keyboard's focus (and the leaving panel its rows).
   const [stay, setStay] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [opened, setOpened] = useState<number | null>(null)
+  const openedRows = board.rows.filter(r => r.kind === "event" && r.notice?.id === opened)
+  const openedNotice = openedRows.flatMap(r =>
+    r.kind === "event" && r.notice ? [r.notice] : [],
+  )[0]
   // The dialog saves to the account read, so another account shown closes it.
   const [editingUid, setEditingUid] = useState(uid)
   if (editingUid !== uid) {
@@ -116,6 +122,11 @@ export function TodoCard({ board, uid, now, bell }: Props) {
                     keep(row)
                     board.toggleJudging(row)
                   }}
+                  onOpenNotice={
+                    row.kind === "event" && row.notice
+                      ? () => setOpened(row.notice?.id ?? null)
+                      : undefined
+                  }
                 />
               ))}
             </ul>
@@ -123,6 +134,21 @@ export function TodoCard({ board, uid, now, bell }: Props) {
         }}
       />
       <CustomTaskDialog editing={editing} onClose={() => setEditing(null)} />
+      <NoticeDialog
+        notice={openedNotice ?? null}
+        rows={openedRows}
+        now={now}
+        editable={editable}
+        onToggle={row => {
+          keep(row)
+          board.toggle(row)
+        }}
+        onToggleJudging={row => {
+          keep(row)
+          board.toggleJudging(row)
+        }}
+        onClose={() => setOpened(null)}
+      />
     </Panel>
   )
 }

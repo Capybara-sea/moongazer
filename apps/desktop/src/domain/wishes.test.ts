@@ -80,15 +80,13 @@ describe("wish pools", () => {
     expect(summary.total).toBe(92)
     expect(summary.pity).toBe(0)
     expect(summary.guaranteed).toBe(false)
-    expect(summary.radiance).toBe(1)
+    expect(summary.radiance).toBe(2)
     expect(summary.average).toBe(46)
     expect(summary.averageUp).toBe(92)
   })
 
-  it("wins the 50/50 by Capturing Radiance after three lost in a row", () => {
+  it("wins the 50/50 by Capturing Radiance once the counter, starting at 1, reaches 3", () => {
     const records = [
-      ...wishes(0, 5, standard),
-      ...wishes(0, 5, featured),
       ...wishes(0, 5, standard),
       ...wishes(0, 5, featured),
       ...wishes(0, 5, standard),
@@ -100,20 +98,12 @@ describe("wish pools", () => {
     const tags = pullsByPool([...records, ...wishes(10, 5, featured)]).character.flatMap(p =>
       p.tag ? [p.tag] : [],
     )
-    expect(tags).toEqual([
-      "lost",
-      "guaranteed",
-      "lost",
-      "guaranteed",
-      "lost",
-      "guaranteed",
-      "radiance",
-    ])
+    expect(tags).toEqual(["lost", "guaranteed", "lost", "guaranteed", "radiance"])
     summary = summarize("character", pullsByPool([...records, ...wishes(0, 5, featured)]).character)
-    expect(summary.radiance).toBe(0)
+    expect(summary.radiance).toBe(1)
   })
 
-  it("a won 50/50 ends the run of lost ones", () => {
+  it("a won 50/50 takes 1 off the counter, not below 0", () => {
     const records = [
       ...wishes(0, 5, standard),
       ...wishes(0, 5, featured),
@@ -121,8 +111,10 @@ describe("wish pools", () => {
       ...wishes(0, 5, standard),
     ]
     const summary = summarize("character", pullsByPool(records).character)
-    expect(summary.radiance).toBe(1)
+    expect(summary.radiance).toBe(2)
     expect(summary.guaranteed).toBe(true)
+    const wins = [...wishes(0, 5, featured), ...wishes(0, 5, featured)]
+    expect(summarize("character", pullsByPool(wins).character).radiance).toBe(0)
   })
 
   it("counts the other banner's featured five-star as won when an export wrote it as 301", () => {

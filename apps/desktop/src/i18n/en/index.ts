@@ -881,7 +881,7 @@ export const en: Text = {
       compatible:
         "Reads IPv4 data from the network adapters directly, without pktmon. For PCs where pktmon misses data.",
       npcap:
-        "Reads through Npcap, which is installed separately. For PCs with an accelerator or VPN on, or where the other methods have problems.",
+        "Reads through Npcap, which is installed separately. For PCs that dial the broadband connection (PPPoE) themselves, have an accelerator or VPN on, or where the other methods have problems.",
     },
     captureMethodNote: " After switching, return to the title screen and enter the game again.",
     npcap: "Npcap",

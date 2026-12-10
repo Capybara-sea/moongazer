@@ -21,6 +21,14 @@ export const faq: Text["faq"] = {
       ],
     },
     {
+      question:
+        'Auto sync stays at "Waiting to enter Teyvat" when the PC dials the broadband connection (PPPoE) itself?',
+      answer: [
+        "In Settings → Auto sync → Reading method, pick Npcap and install Npcap as prompted, then return to the title screen and enter again. The other methods do not support dial-up connections.",
+        "You can also let the router dial instead, or use a phone hotspot.",
+      ],
+    },
+    {
       question: 'Auto sync shows "This login was not read"?',
       answer: [
         "Auto sync was turned on while you were already in the game, or this login's data could not be read. Return to the game's title screen and enter again.",

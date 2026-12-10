@@ -842,7 +842,8 @@ export const zh = {
       auto: "默认使用 Windows 自带的 pktmon，读取有问题时自动切换为兼容模式。",
       pktmon: "仅使用 Windows 自带的 pktmon，不自动切换。",
       compatible: "不经过 pktmon，直接从网卡读取 IPv4 数据。适合 pktmon 读取不完整的电脑。",
-      npcap: "使用 Npcap 读取，需另外安装。适合开着加速器或 VPN、或其他方式读取有问题的电脑。",
+      npcap:
+        "使用 Npcap 读取，需另外安装。适合使用宽带拨号、开着加速器或 VPN，或其他方式读取有问题的电脑。",
     },
     captureMethodNote: "切换后需返回标题界面重新进入游戏。",
     npcap: "Npcap",

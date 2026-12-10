@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Artifact piece and weapon type filters show the game's icons.
 - Restoring wish backups from Hutao Passport now signs in through the browser; Moongazer no longer handles the password.
 
+### Fixed
+
+- Auto sync works on PCs that dial the broadband connection (PPPoE) themselves, with Npcap as the reading method.
+
 ## [0.6.2] - 2026-12-10
 
 ### Added

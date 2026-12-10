@@ -152,6 +152,13 @@ If it still cannot be read, click **Open log folder** (打开日志文件夹) on
 </details>
 
 <details>
+<summary>Auto sync stays at “Waiting to enter Teyvat” (等待进入提瓦特) when the PC dials the broadband connection (PPPoE) itself?</summary>
+
+In **Settings → Auto sync → Reading method** (设置 → 自动同步 → 读取方式), pick Npcap and install Npcap as prompted, then return to the title screen and enter again. The other methods do not support dial-up connections. You can also let the router dial instead, or use a phone hotspot.
+
+</details>
+
+<details>
 <summary>Where is the data stored? How do I back it up or move it to a new PC?</summary>
 
 In Moongazer, go to Settings (设置) → Data (数据) and click **Open folder** (打开文件夹). Quit Moongazer and copy the whole folder to make a backup. To move to a new PC, install Moongazer there, open its data folder the same way, quit Moongazer and replace that folder with your backup. The installed version can also change its data location here.

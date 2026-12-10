@@ -2626,7 +2626,7 @@ dependencies = [
 
 [[package]]
 name = "moongazer-headless"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "account",
  "anyhow",
@@ -2642,6 +2642,7 @@ dependencies = [
  "serde_json",
  "socket2",
  "storage",
+ "tempfile",
  "teyvatme-core",
  "teyvatme-game-data",
  "teyvatme-protocol",
@@ -2654,7 +2655,7 @@ dependencies = [
 
 [[package]]
 name = "moongazer-ipc"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "account",
  "chrono",

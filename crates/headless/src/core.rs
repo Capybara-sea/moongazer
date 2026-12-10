@@ -374,7 +374,7 @@ impl Core {
                 },
             ) {
                 Ok(result) => Reply::new("ok", json!(result)),
-                Err(error) => Reply::error("storage_error", error),
+                Err(error) => Reply::new("storage_error", json!(error)),
             },
             Command::DesktopGrant => self.grant_state(),
             Command::DesktopRevokeGrant => self.revoke_grant(),

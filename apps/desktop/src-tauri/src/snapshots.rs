@@ -541,14 +541,34 @@ pub fn open_travelers_tales() -> Result<(), SnapshotError> {
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
-/// The Lunar Arcana exchange site (BetterGI's), which imports the Box code the
-/// collection page copies; fixed here like the homepage.
+/// The Lunar Arcana exchange site (BetterGI's); fixed here like the homepage.
 const ARCANA_EXCHANGE: &str = "https://las.bettergi.com/";
 
+/// Opens the exchange site with the Box code and UID after `#`, which the
+/// browser keeps from the site's server; the site fills its import with them.
+/// Without a code it opens the site alone.
 #[tauri::command]
-pub fn open_arcana_exchange() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(ARCANA_EXCHANGE, None::<&str>)
+pub fn open_arcana_exchange(code: Option<String>, uid: Option<u64>) -> Result<(), SnapshotError> {
+    let url = arcana_exchange_url(code.as_deref(), uid)
+        .ok_or_else(|| SnapshotError::OpenLink("not a Box code".into()))?;
+    tauri_plugin_opener::open_url(url, None::<&str>)
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+}
+
+/// Only the Box code's own letters go into the address, so the page cannot
+/// put anything else there.
+fn arcana_exchange_url(code: Option<&str>, uid: Option<u64>) -> Option<String> {
+    const LETTERS: &[u8] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    let Some(code) = code else {
+        return Some(ARCANA_EXCHANGE.to_owned());
+    };
+    if code.is_empty() || code.len() > 64 || !code.bytes().all(|b| LETTERS.contains(&b)) {
+        return None;
+    }
+    let uid = uid.map(|uid| format!("&uid={uid}")).unwrap_or_default();
+    Some(format!(
+        "{ARCANA_EXCHANGE}#import={code}{uid}&from=moongazer"
+    ))
 }
 
 /// Video search, with its query parameter: Bilibili's for the Chinese UI,
@@ -664,5 +684,21 @@ mod tests {
         assert_eq!(url.path(), "/results");
         let pairs: Vec<_> = url.query_pairs().into_owned().collect();
         assert_eq!(pairs, [("search_query".to_owned(), "a&b=c #d".to_owned())]);
+    }
+
+    #[test]
+    fn the_exchange_link_carries_only_a_box_code_and_uid() {
+        assert_eq!(arcana_exchange_url(None, Some(1)).unwrap(), ARCANA_EXCHANGE);
+        assert_eq!(
+            arcana_exchange_url(Some("J7BG8AK4AALH4"), Some(112_345_678)).unwrap(),
+            "https://las.bettergi.com/#import=J7BG8AK4AALH4&uid=112345678&from=moongazer"
+        );
+        assert_eq!(
+            arcana_exchange_url(Some("J7BG"), None).unwrap(),
+            "https://las.bettergi.com/#import=J7BG&from=moongazer"
+        );
+        for bad in ["", "J7BG&uid=1", "j7bg", "J7B0", &"2".repeat(65)] {
+            assert_eq!(arcana_exchange_url(Some(bad), None), None, "{bad}");
+        }
     }
 }

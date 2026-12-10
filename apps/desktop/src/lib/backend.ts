@@ -424,8 +424,8 @@ export async function openTravelersTales() {
 }
 
 /** The Lunar Arcana exchange site; its address is fixed on the Rust side. */
-export async function openArcanaExchange() {
-  await call("open_arcana_exchange")
+export async function openArcanaExchange(code: string | null, uid: number | null) {
+  await call("open_arcana_exchange", { code, uid })
 }
 
 /** The account's planner as saved, parsed but not checked; null before the first save. */

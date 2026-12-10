@@ -451,13 +451,11 @@ export const arcanaPage: Text["arcanaPage"] = {
     "In Co-Op Mode with friends (outside the Serenitea Pot), use the Lunar Arcana Case to exchange Lunar Arcana.",
   close: "Close",
   siteTitle: "Open the Lunar Arcana exchange site?",
-  siteBody:
-    "The exchange site (las.bettergi.com) is a third-party site of the BetterGI project, not related to Moongazer. It opens in your browser.",
-  siteCopied: (kinds: number, copies: number) =>
-    `The Box code has been copied to the clipboard (${n(kinds)} kinds, ${counted(copies, "card")}, no UID). On the site, paste it under 我的 → 导入圣牌 Box (Import Box).`,
-  siteCapped: (kinds: number) =>
-    `${counted(kinds, "kind")} held more than 9 times; the Box code records them as 9.`,
-  siteUid: "The exchange site asks for your UID and uploads it to its server.",
+  siteBody: "las.bettergi.com opens in your browser.",
+  siteSends: (kinds: number, copies: number, uid: boolean) =>
+    `las.bettergi.com opens in your browser with your card counts (${counted(kinds, "kind")}, ${counted(copies, "card")})${uid ? " and UID" : ""}. Confirm on the site to import them.`,
+  siteCapped: (kinds: number) => `${counted(kinds, "kind")} held more than 9 times: imported as 9.`,
+  siteNote: "The exchange site is run by BetterGI.",
   cancel: "Cancel",
   openFailed: "Could not open the browser",
 }

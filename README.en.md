@@ -106,7 +106,7 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
    - Running setup.exe or the extracted `Moongazer.exe` shows a blue "Windows protected your PC" box: after confirming the file came from the download page above, click **More info** → **Run anyway**.
 
    Windows 11 with Smart App Control turned on blocks it outright, without a **Run anyway** option, and Moongazer cannot be used. To check whether it is on, search the Start menu for "Smart App Control".
-4. Installer: run setup.exe, choose a language and click **Next** to finish. In the Start menu it is named **Moongazer**.\
+4. Installer: run setup.exe; it follows the Windows display language. Click **Next** to finish. In the Start menu it is named **Moongazer**.\
    Portable: right-click the zip file and choose **Extract All**, then run `Moongazer.exe` in the extracted `Moongazer` folder. Do not delete the `portable` file next to it (it keeps the data in the program's folder), and do not place the folder where writing needs administrator rights, such as `C:\Program Files`.
 
 ## First use

@@ -150,7 +150,7 @@ function General() {
       <CloseWindowRow />
       <NotifyRow />
       <IconPrefetchRow />
-      <UpdateRouteRow />
+      {WINDOWS && <UpdateRouteRow />}
     </>
   )
 }

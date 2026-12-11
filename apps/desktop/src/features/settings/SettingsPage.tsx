@@ -73,7 +73,7 @@ export function SettingsPage() {
       <SyncSection />
       <WishSection />
       <DataPanel />
-      <UpdatesPanel />
+      {WINDOWS && <UpdatesPanel />}
     </div>
   )
 }

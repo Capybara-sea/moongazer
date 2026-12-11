@@ -89,7 +89,8 @@ pub fn app_info(app: AppHandle, mode: State<'_, portable::Mode>) -> AppInfo {
     AppInfo {
         version: app.package_info().version.to_string(),
         portable: mode.portable,
-        updates_enabled: updates_enabled(&app),
+        // Linux builds are compiled locally and have no release packages to install.
+        updates_enabled: cfg!(windows) && updates_enabled(&app),
         updates_in_place: !mode.portable || mode.replaceable,
         test_build: is_test_build(&app.config().identifier),
     }

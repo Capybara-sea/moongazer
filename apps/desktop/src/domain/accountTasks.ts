@@ -33,8 +33,8 @@ export type Tasks = {
   wishPath?: { weapon: string; points: number }
 }
 
-/** One reward tier of an event. */
-export type EventCounter = { progress: number; total: number; claimed: boolean }
+/** One counter of an event, most of them a reward tier. */
+export type EventCounter = { id: number; progress: number; total: number; claimed: boolean }
 
 export type GameEvent = {
   /** The activity id. */
@@ -143,11 +143,12 @@ export function parseEvents(value: unknown): GameEvent[] | undefined {
     if (!Number.isInteger(id) || start === undefined || end === undefined) return []
     const progress = record(entry?.progress)
     const counters = progress
-      ? Object.values(progress).flatMap(counter => {
+      ? Object.entries(progress).flatMap(([counterId, counter]) => {
           const fields = record(counter)
           if (!fields) return []
           return [
             {
+              id: Number(counterId),
               progress: count(fields.progress),
               total: count(fields.total),
               claimed: fields.claimed === true,

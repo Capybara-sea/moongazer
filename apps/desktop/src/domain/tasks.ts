@@ -158,9 +158,10 @@ export function taskRows(
     // Those open far longer than a version are standing offers, as on the home page's timeline.
     .filter(event => event.start <= now && now < event.end && event.end - event.start <= LONGEST)
     .map(({ id, start, end, counters }) => {
-      const { name, group, tag } = activity(id)
-      const progress = counters?.length
-        ? { claimed: counters.filter(c => c.claimed).length, total: counters.length }
+      const { name, group, tag, noReward } = activity(id)
+      const tiers = counters?.filter(c => !noReward.includes(c.id))
+      const progress = tiers?.length
+        ? { claimed: tiers.filter(c => c.claimed).length, total: tiers.length }
         : undefined
       return tick<Omit<EventRow, keyof Ticked>>({
         kind: "event",

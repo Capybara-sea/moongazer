@@ -82,8 +82,8 @@ describe("parseAccount on the task board's parts", () => {
         start: 1_000_000,
         end: 2_000_000,
         counters: [
-          { progress: 3, total: 5, claimed: false },
-          { progress: 0, total: 1, claimed: true },
+          { id: 1, progress: 3, total: 5, claimed: false },
+          { id: 2, progress: 0, total: 1, claimed: true },
         ],
       },
       { id: 5002, start: 1_000_000, end: 3_000_000, counters: undefined },
@@ -105,7 +105,12 @@ describe("parseAccount on the task board's parts", () => {
     expect(account.tasks?.arRewards).toBeUndefined()
     expect(account.tasks?.bargains).toBeUndefined()
     expect(account.events).toEqual([
-      { id: 5004, start: 1_000, end: 2_000, counters: [{ progress: 0, total: 2, claimed: false }] },
+      {
+        id: 5004,
+        start: 1_000,
+        end: 2_000,
+        counters: [{ id: 2, progress: 0, total: 2, claimed: false }],
+      },
     ])
     expect(leyline({ gi_events: [] }).events).toBeUndefined()
   })

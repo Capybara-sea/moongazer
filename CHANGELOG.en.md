@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Mora in the overview is written down to the ten thousand from a million (or 100 million) on, so it no longer stays at the same rounded number.
+- Event counters with no reward no longer count towards to-do progress, so events such as The Grand Defense no longer stop one short (39/40) once every reward is claimed.
 
 ## [0.6.3] - 2026-12-12
 

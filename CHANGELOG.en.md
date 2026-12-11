@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wishes imported from other tools (such as paimon.moe converters) are no longer duplicated when wishes are read from the game.
 - Wish forecast: multiple targets can include a custom weapon.
 - A hidden UID keeps its first and last three digits; the eye icon switches it everywhere, wish imports follow the setting too, and the UID in the bottom-left account card is no longer cut off.
+- Downloading all icons ahead no longer stops at the same count every time.
 
 ## [0.6.2] - 2026-12-10
 

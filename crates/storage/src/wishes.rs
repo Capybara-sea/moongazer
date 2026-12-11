@@ -4,6 +4,10 @@
 //! Each account's wish history, kept for good: the game's history only goes
 //! back about six months. Records come from UIGF files and from the game's
 //! wish history API, and are told apart by their id, which the game gives.
+//! Some tools write made-up ids, so a record whose id is new but whose
+//! banner, item and time match a stored one is taken as that record.
+
+use std::collections::HashSet;
 
 use anyhow::Result;
 use rusqlite::{Transaction, TransactionBehavior, params};
@@ -165,7 +169,7 @@ impl Db {
     pub fn wishes(&self, uid: u64) -> Result<Vec<Wish>> {
         let mut statement = self.conn.prepare(
             "SELECT id, gacha_type, item_id, name, item_type, time
-             FROM wishes WHERE uid = ?1 ORDER BY id",
+             FROM wishes WHERE uid = ?1 ORDER BY time, id",
         )?;
         let rows = statement.query_map([uid], |row| {
             Ok(Wish {
@@ -184,7 +188,16 @@ impl Db {
     /// The name and type of those with an item id are not kept.
     pub fn add_wishes(&mut self, uid: u64, wishes: &[Wish]) -> Result<usize> {
         let tx = self.conn.transaction()?;
-        let added = insert_wishes(&tx, uid, wishes)?;
+        let added = insert_wishes(&tx, uid, wishes, false)?;
+        tx.commit()?;
+        Ok(added)
+    }
+
+    /// As `add_wishes`, for records read from the game: a stored record they
+    /// match by banner, item and time takes their id and banner type.
+    pub fn add_read_wishes(&mut self, uid: u64, wishes: &[Wish]) -> Result<usize> {
+        let tx = self.conn.transaction()?;
+        let added = insert_wishes(&tx, uid, wishes, true)?;
         tx.commit()?;
         Ok(added)
     }
@@ -328,14 +341,57 @@ impl Db {
     }
 }
 
-pub(super) fn insert_wishes(tx: &Transaction<'_>, uid: u64, wishes: &[Wish]) -> Result<usize> {
+/// Adds `wishes` whose id is not stored. One whose id is new but whose banner
+/// (the character event's two counted as one), item and time match a stored
+/// record with an id not in `wishes` is taken as that record, one for one;
+/// with `adopt`, the stored record takes its id and banner type.
+pub(super) fn insert_wishes(
+    tx: &Transaction<'_>,
+    uid: u64,
+    wishes: &[Wish],
+    adopt: bool,
+) -> Result<usize> {
     let mut insert = tx.prepare(
         "INSERT INTO wishes (uid, id, gacha_type, item_id, name, item_type, time)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
          ON CONFLICT (uid, id) DO NOTHING",
     )?;
+    let mut stored =
+        tx.prepare("SELECT EXISTS (SELECT 1 FROM wishes WHERE uid = ?1 AND id = ?2)")?;
+    let mut twins = tx.prepare(
+        "SELECT id FROM wishes
+         WHERE uid = ?1 AND item_id = ?2 AND time = ?3
+           AND (gacha_type = ?4 OR (?4 IN (301, 400) AND gacha_type IN (301, 400)))
+         ORDER BY id",
+    )?;
+    let mut take_over =
+        tx.prepare("UPDATE wishes SET id = ?3, gacha_type = ?4 WHERE uid = ?1 AND id = ?2")?;
+    let incoming: HashSet<u64> = wishes.iter().map(|wish| wish.id).collect();
+    let mut matched = HashSet::new();
     let mut added = 0;
     for wish in wishes {
+        if stored.query_row(params![uid, wish.id], |row| row.get::<_, bool>(0))? {
+            continue;
+        }
+        if wish.item_id != 0 {
+            let twin = twins
+                .query_map(
+                    params![uid, wish.item_id, wish.time, wish.gacha_type],
+                    |row| row.get::<_, u64>(0),
+                )?
+                .collect::<rusqlite::Result<Vec<_>>>()?
+                .into_iter()
+                .find(|id| !incoming.contains(id) && !matched.contains(id));
+            if let Some(twin) = twin {
+                if adopt {
+                    take_over.execute(params![uid, twin, wish.id, wish.gacha_type])?;
+                    matched.insert(wish.id);
+                } else {
+                    matched.insert(twin);
+                }
+                continue;
+            }
+        }
         let named = wish.item_id == 0;
         added += insert.execute(params![
             uid,
@@ -376,6 +432,72 @@ mod tests {
         assert!(db.has_wish(1, 2).unwrap());
         assert!(!db.has_wish(2, 2).unwrap());
         assert_eq!(db.wish_count(1).unwrap(), 3);
+    }
+
+    fn pulled(id: u64, gacha_type: u32, item_id: u32, time: i64) -> Wish {
+        Wish {
+            id,
+            gacha_type,
+            item_id,
+            name: String::new(),
+            item_type: String::new(),
+            time,
+        }
+    }
+
+    #[test]
+    fn a_read_record_takes_over_an_imported_one_with_a_made_up_id() {
+        let mut db = Db::open_in_memory().unwrap();
+        // A file with made-up ids, the character event's second banner written as the first.
+        let file = [
+            pulled(900_001, 301, 10_000_089, 5_000),
+            pulled(900_002, 200, 11_301, 6_000),
+            pulled(900_003, 200, 11_301, 6_000),
+        ];
+        assert_eq!(db.add_wishes(1, &file).unwrap(), 3);
+        let read = [
+            pulled(17, 400, 10_000_089, 5_000),
+            pulled(18, 200, 11_301, 6_000),
+            pulled(19, 200, 11_301, 6_000),
+            pulled(20, 200, 11_301, 6_000),
+        ];
+        assert_eq!(db.add_read_wishes(1, &read).unwrap(), 1);
+        assert_eq!(db.wishes(1).unwrap(), read);
+        // Read again, or the file imported again: nothing new.
+        assert_eq!(db.add_read_wishes(1, &read).unwrap(), 0);
+        assert_eq!(db.add_wishes(1, &file).unwrap(), 0);
+        assert_eq!(db.wish_count(1).unwrap(), 4);
+    }
+
+    #[test]
+    fn an_imported_record_matching_a_read_one_is_not_added() {
+        let mut db = Db::open_in_memory().unwrap();
+        let read = [
+            pulled(17, 400, 10_000_089, 5_000),
+            pulled(18, 200, 11_301, 6_000),
+        ];
+        assert_eq!(db.add_read_wishes(1, &read).unwrap(), 2);
+        let file = [
+            pulled(900_001, 301, 10_000_089, 5_000),
+            pulled(900_002, 200, 11_301, 6_000),
+            pulled(900_003, 200, 11_301, 6_000),
+            pulled(900_004, 302, 11_301, 6_000),
+        ];
+        assert_eq!(db.add_wishes(1, &file).unwrap(), 2);
+        let ids: Vec<u64> = db.wishes(1).unwrap().iter().map(|w| w.id).collect();
+        assert_eq!(ids, [17, 18, 900_003, 900_004]);
+    }
+
+    #[test]
+    fn wishes_are_read_back_by_time_then_id() {
+        let mut db = Db::open_in_memory().unwrap();
+        let wishes = [
+            pulled(5, 200, 11_301, 2_000),
+            pulled(900_000, 200, 11_302, 1_000),
+        ];
+        db.add_wishes(1, &wishes).unwrap();
+        let ids: Vec<u64> = db.wishes(1).unwrap().iter().map(|w| w.id).collect();
+        assert_eq!(ids, [900_000, 5]);
     }
 
     #[test]

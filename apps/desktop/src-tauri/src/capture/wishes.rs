@@ -554,7 +554,7 @@ async fn read_banner(
         return Ok(0);
     };
     storage
-        .with_db(|db| db.add_wishes(u64::from(owner), &new))
+        .with_db(|db| db.add_read_wishes(u64::from(owner), &new))
         .map_err(|_| "failed")
 }
 

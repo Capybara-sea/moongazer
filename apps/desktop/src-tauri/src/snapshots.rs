@@ -642,7 +642,7 @@ mod tests {
             item_id: 11_301,
             name: String::new(),
             item_type: String::new(),
-            time: 1,
+            time: i64::try_from(id).unwrap_or(0),
         };
         storage.with_db(|db| db.add_wishes(1, &[wish(1)])).unwrap();
         tauri::async_runtime::block_on(async {

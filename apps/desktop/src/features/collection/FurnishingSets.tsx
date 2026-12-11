@@ -11,16 +11,16 @@ import { iconTone } from "@/components/RarityChip"
 import {
   COMPANION_PRIMOGEMS,
   type CompanionStatus,
-  FURNISHING_SETS,
   type FurnishingView,
+  isOwned,
   type SetRow,
 } from "@/domain/furnishing"
 import { lookup } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { type SetFilter, useRealmListStore } from "@/stores/realmListStore"
+import { useRealmListStore } from "@/stores/realmListStore"
 import { Coins, SetDetail } from "./FurnishingDetail"
-import { listedCharacters, listedSets, shownCompanions } from "./furnishingLists"
+import { keptSets, listedCharacters, listedSets, nothingKept } from "./furnishingLists"
 
 const t = text.furnishingPage
 
@@ -36,24 +36,17 @@ function Empty({ text: said }: { text: string }) {
   return <EmptyLine action={action}>{said}</EmptyLine>
 }
 
-function emptyText(view: FurnishingView, filter: SetFilter, query: string) {
-  if (query) return t.none
-  if (filter === "claimable") return view.claimable > 0 ? t.none : t.allClaimed
-  if (filter === "notLearned" && view.learned === FURNISHING_SETS.length) return t.allLearned
-  return t.none
-}
-
 export function SetList({ view }: { view: FurnishingView }) {
   const filter = useRealmListStore(s => s.sets)
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
-  const rows = listedSets(view.rows, filter, query)
+  const rows = listedSets(keptSets(view.rows, filter), query)
   const open = useRealmListStore(s => s.open)
   const { setOpen } = useRealmListStore.getState()
   return (
     <Panel className="gap-0 p-2">
-      {rows.length === 0 && <Empty text={emptyText(view, filter, query)} />}
+      {rows.length === 0 && <Empty text={nothingKept(view, filter) ?? t.none} />}
       {rows.map(row => {
         const opened = open === row.info.id
         return (
@@ -73,7 +66,7 @@ export function SetList({ view }: { view: FurnishingView }) {
               <SetName row={row} />
               <SetState row={row} bag={view.bag} />
               <span className="flex flex-wrap justify-end gap-1.5">
-                {shownCompanions(row, filter).map(c => (
+                {row.companions.map(c => (
                   <Companion key={c.event} character={c.character} status={c.status} />
                 ))}
               </span>
@@ -153,6 +146,13 @@ const COMPANION_LOOKS: Record<CompanionStatus, string> = {
   notOwned: "border border-(--field-border) border-dashed grayscale opacity-60",
 }
 
+/** The same for a character's sets. */
+const SET_LOOKS: Record<CompanionStatus, string> = {
+  claimable: "border-(--gold-fg)",
+  claimed: "border-border text-muted",
+  notOwned: "border-(--field-border) border-dashed text-muted",
+}
+
 /** A companion of the set, styled by its reward's status; the tip names both. */
 function Companion({ character, status }: { character: string; status: CompanionStatus }) {
   const { name, icon } = lookup("characters", character)
@@ -168,16 +168,17 @@ function Companion({ character, status }: { character: string; status: Companion
   )
 }
 
-/** Each owned character with rewards left to claim, and the sets they are for; most first. */
+/** Each companion of the filtered sets, and those sets by their reward's status. */
 export function CharacterList({ view }: { view: FurnishingView }) {
+  const filter = useRealmListStore(s => s.sets)
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
-  const people = listedCharacters(view, query)
+  const people = listedCharacters(keptSets(view.rows, filter), query)
   if (people.length === 0) {
     return (
       <Panel className="p-2">
-        <Empty text={query || view.claimable > 0 ? t.noneCharacters : t.allClaimed} />
+        <Empty text={nothingKept(view, filter) ?? t.noneCharacters} />
       </Panel>
     )
   }
@@ -191,21 +192,36 @@ export function CharacterList({ view }: { view: FurnishingView }) {
               <GameIcon
                 icon={icon}
                 label={name}
-                className="size-9 rounded-full bg-surface-secondary"
+                className={cn(
+                  "size-9 rounded-full bg-surface-secondary",
+                  !isOwned(p) && COMPANION_LOOKS.notOwned,
+                )}
               />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-semibold text-[14px]">{name}</span>
-                <span className="text-(--gold-fg) text-[12px] tabular">
-                  {t.characterClaimable(p.sets.length, p.sets.length * COMPANION_PRIMOGEMS)}
-                </span>
+                {p.claimable > 0 ? (
+                  <span className="text-(--gold-fg) text-[12px] tabular">
+                    {t.characterClaimable(p.claimable, p.claimable * COMPANION_PRIMOGEMS)}
+                  </span>
+                ) : (
+                  <span className="text-[12px] text-muted">
+                    {t.companionStatus[isOwned(p) ? "claimed" : "notOwned"]}
+                  </span>
+                )}
               </span>
             </div>
             <ul className="flex flex-wrap gap-1.5">
               {p.sets.map(set => (
                 <li
                   key={set.info.id}
-                  className="rounded-[8px] border border-(--gold-fg) px-2 py-0.5 text-[12px]"
+                  className={cn(
+                    "flex items-center gap-1 rounded-[8px] border px-2 py-0.5 text-[12px]",
+                    SET_LOOKS[set.status],
+                  )}
                 >
+                  {set.status === "claimed" && (
+                    <DoneBadge inline label={t.companionStatus.claimed} />
+                  )}
                   {set.info.name}
                 </li>
               ))}

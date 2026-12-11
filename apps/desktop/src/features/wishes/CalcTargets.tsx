@@ -20,7 +20,7 @@ const t = text.wishes.calc
 
 /**
  * A wanted item: a character to a constellation (0 is C0), or a weapon to a
- * refinement. A custom character has no item and a name of the user's.
+ * refinement. A custom one has no item and a name of the user's.
  */
 export type Target = {
   id: number
@@ -30,7 +30,7 @@ export type Target = {
   name?: string
 }
 
-/** The item id of a custom character. */
+/** The item id of a custom character or weapon. */
 const CUSTOM = 0
 
 /** The account's constellation of a character (-1 without it), or best refinement of a weapon (0). */
@@ -81,7 +81,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
         const { chance, mean } = odds(characters, weapons)
         const custom = target.itemId === CUSTOM
         const { name, icon } = custom
-          ? { name: target.name || t.customName, icon: undefined }
+          ? { name: target.name || t.customName[target.kind], icon: undefined }
           : itemView(target.itemId)
         const now = current(target, account)
         const levels = target.kind === "characters" ? [-1, 0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]
@@ -115,9 +115,9 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
               {custom ? (
                 <input
                   type="text"
-                  aria-label={t.customNameLabel}
+                  aria-label={t.customNameLabel[target.kind]}
                   value={target.name ?? ""}
-                  placeholder={t.customName}
+                  placeholder={t.customName[target.kind]}
                   onChange={e => {
                     const value = e.currentTarget.value
                     onTargets(targets.map(x => (x.id === target.id ? { ...x, name: value } : x)))
@@ -203,7 +203,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
             kind === "characters" ? 6 : 5,
             Math.max(now + 1, kind === "characters" ? 0 : 1),
           )
-          const name = itemId === CUSTOM ? t.customName : undefined
+          const name = itemId === CUSTOM ? t.customName[kind] : undefined
           onTargets([...targets, { id: Date.now(), kind, itemId, to, name }])
           setAdding(null)
         }}
@@ -212,7 +212,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
   )
 }
 
-/** Featured five-stars of a kind, the most recently featured first; for characters, a custom one first. */
+/** A custom one, then featured five-stars of a kind, the most recently featured first. */
 function Picker({
   kind,
   onClose,
@@ -240,7 +240,8 @@ function Picker({
   )
   const q = query.trim().toLowerCase()
   const shown = items.filter(item => q === "" || item.name.toLowerCase().includes(q))
-  const custom = lastKind === "characters" && (q === "" || t.addCustom.toLowerCase().includes(q))
+  const customLabel = t.addCustom[lastKind ?? "characters"]
+  const custom = q === "" || customLabel.toLowerCase().includes(q)
   return (
     <AlertDialog
       isOpen={kind !== null}
@@ -278,11 +279,11 @@ function Picker({
                   >
                     <GameIcon
                       icon={undefined}
-                      label={t.addCustom}
+                      label={customLabel}
                       placeholder="?"
                       className={cn("size-14 rounded-[12px] text-[18px]", iconTone(5))}
                     />
-                    <span className="w-full truncate text-center text-[12px]">{t.addCustom}</span>
+                    <span className="w-full truncate text-center text-[12px]">{customLabel}</span>
                   </button>
                 )}
                 {shown.map(item => (

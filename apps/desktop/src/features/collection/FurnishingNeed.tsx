@@ -4,11 +4,11 @@
 import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
-import { claimNeed, type FurnishingView } from "@/domain/furnishing"
+import { type FurnishingView, setsNeed } from "@/domain/furnishing"
 import { text } from "@/i18n"
 import { useRealmListStore } from "@/stores/realmListStore"
 import { CoinCost, MaterialList, UnitTable } from "./FurnishingDetail"
-import { listedNeed } from "./furnishingLists"
+import { keptSets, listedNeed, nothingKept } from "./furnishingLists"
 
 const t = text.furnishingPage
 
@@ -19,32 +19,29 @@ type Props = {
 }
 
 /**
- * Every furnishing the sets with rewards left need, each at the most one set needs, with what the
+ * Every furnishing the filtered sets need, each at the most one set needs, with what the
  * bag lacks, and what making the lacking ones costs; only the lacking ones unless asked.
  */
 export function NeedList({ view, materials }: Props) {
+  const filter = useRealmListStore(s => s.sets)
   const onlyShort = useRealmListStore(s => s.onlyShort)
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
   const { setOnlyShort } = useRealmListStore.getState()
-  const need = claimNeed(view, materials)
+  const need = setsNeed(keptSets(view.rows, filter), view.bag, materials)
   const filtering = view.bag && onlyShort
   const cost = filtering ? need.materials.filter(m => m.need > m.have) : need.materials
   const items = listedNeed(need, filtering, query)
   const empty =
-    need.items.length === 0
-      ? t.allClaimed
-      : filtering && need.lacking === 0
-        ? t.noneShort
-        : t.noneFurnishings
+    nothingKept(view, filter) ?? (filtering && need.lacking === 0 ? t.noneShort : t.noneFurnishings)
   return (
     <Panel className="gap-3 px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {view.bag && (
           <CheckboxField checked={onlyShort} label={t.onlyShort} onChange={setOnlyShort} />
         )}
-        <span className="text-[12px] text-muted">{t.claimNeedNote}</span>
+        <span className="text-[12px] text-muted">{t.needNote(filter)}</span>
       </div>
       {need.items.length > 0 && (
         <MaterialList

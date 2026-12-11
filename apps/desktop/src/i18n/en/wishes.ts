@@ -18,11 +18,25 @@ export const wishes: Text["wishes"] = {
     `${name} · ${counted(count, "record")} · ${from} to ${to}`,
   views: {
     records: "Wish records",
+    summary: "Wish summary",
     predict: "Wish forecast",
     banners: "Past banners",
     history: "Banner history",
   },
   viewLabel: "Wishes",
+  summary: {
+    kindLabel: "Type",
+    kinds: {
+      characters: (count: number) => `Characters ${n(count)}`,
+      weapons: (count: number) => `Weapons ${n(count)}`,
+    },
+    group: (kind: "characters" | "weapons", kinds: number, total: number) =>
+      `${n(kinds)} ${kind === "characters" ? "characters" : "weapons"} · ${n(total)} in all`,
+    empty: "The wish records hold no items of this type.",
+    pity: (pity: number) => `Pull ${n(pity)}`,
+    more: (count: number) => `${n(count)} more before these; click to see all`,
+    total: (count: number) => (count === 1 ? "Pulled once" : `Pulled ${n(count)} times`),
+  },
   noAccount:
     "Import or sync account data first. Wish history is kept per account, so Moongazer needs to know the account.",
   noUid: "This snapshot has no UID, so its wish history cannot be kept.",
@@ -136,7 +150,7 @@ export const wishes: Text["wishes"] = {
     cancel: "Cancel",
   },
   display: {
-    button: "Banner display settings",
+    button: "Settings",
     title: "Banners shown",
     hideEmpty: "Hide banners without records",
     hideEmptyNote: (names: string) =>
@@ -342,9 +356,9 @@ export const wishes: Text["wishes"] = {
     addCharacter: "+ Character",
     addWeapon: "+ Weapon",
     pickCharacter: "Add a character",
-    addCustom: "Custom character",
-    customName: "New character",
-    customNameLabel: "Character name",
+    addCustom: { characters: "Custom character", weapons: "Custom weapon" },
+    customName: { characters: "New character", weapons: "New weapon" },
+    customNameLabel: { characters: "Character name", weapons: "Weapon name" },
     pickWeapon: "Add a weapon",
     pickSearch: "Search",
     close: "Close",
@@ -439,13 +453,12 @@ export const wishes: Text["wishes"] = {
     title: "Wishes",
     autoRead: "Read the wish history",
     autoReadHint:
-      "While auto sync runs, open the wish history in the game once, then click Update records on the wishes page: Moongazer reads it online from the official service with the temporary key the game sends. The key stays in memory only and is never written to files or logs.",
+      "Needs auto sync. Open the wish history in the game, then click Update records on the wishes page to read it online.",
     files: "Import / export",
-    filesNoAccount:
-      "An account is needed first: turn on auto sync and log in once, or import a Leyline file on the Overview",
+    filesNoAccount: "Sync or import an account first",
     filesHintOf: (name: string) => `Import UIGF v2 to v4 files; export ${name}'s wish history`,
-    hideEmptyHint: "Banners without records are not shown on the wishes page",
-    hideNoviceHint: "The Beginners' Wish is not shown on the wishes page",
+    hideEmptyHint: "Leaves banners without records off the wishes page",
+    hideNoviceHint: "Leaves the Beginners' Wish off the wishes page",
     saveFailed: "Could not save",
   },
 }

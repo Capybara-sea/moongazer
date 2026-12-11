@@ -8,11 +8,12 @@ import { ExportMenu, ImportButton } from "@/features/wishes/ImportExport"
 import { NoticeBar } from "@/features/wishes/RecordsView"
 import { useWishAccount } from "@/features/wishes/wishAccount"
 import { LANG_NAMES, type Lang, lang, text } from "@/i18n"
-import { formatNumber } from "@/lib/format"
+import { formatNumber, shownUid } from "@/lib/format"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useIconStore } from "@/stores/iconStore"
 import { useMessageStore } from "@/stores/messageStore"
+import { useStartupStore } from "@/stores/startupStore"
 import { useWishStore } from "@/stores/wishStore"
 import { ROW_BUTTON, Row, Segments } from "./parts"
 
@@ -36,6 +37,45 @@ export function LanguageRow() {
       options={LANGS}
       onPick={picked => useAppearanceStore.getState().setLanguage(picked)}
     />
+  )
+}
+
+/** Read each time they show: Task Manager can turn it off too. The second only while it is on. */
+export function StartupRows() {
+  const startup = useStartupStore(s => s.startup)
+  const error = useStartupStore(s => s.error)
+  const { load, save } = useStartupStore.getState()
+  useEffect(() => {
+    void load()
+  }, [load])
+  const t = text.settings
+  const on = startup === "tray" || startup === "window"
+  return (
+    <>
+      <Row
+        title={t.startup}
+        hint={t.startupHint}
+        error={
+          error && text.withReason(error.saving ? t.saveFailed : t.startupLoadFailed, error.message)
+        }
+      >
+        <Switch
+          checked={on}
+          label={t.startup}
+          disabled={startup === null}
+          onChange={next => void save(next ? "tray" : "off")}
+        />
+      </Row>
+      {on && (
+        <Row title={t.startupTray} hint={t.startupTrayHint}>
+          <Switch
+            checked={startup === "tray"}
+            label={t.startupTray}
+            onChange={next => void save(next ? "tray" : "window")}
+          />
+        </Row>
+      )}
+    </>
   )
 }
 
@@ -140,6 +180,7 @@ const NO_RECORDS: readonly WishRecord[] = []
 /** UIGF files in and out, rarely needed: for the account the wishes page shows. */
 export function WishFilesRow() {
   const { uid, name } = useWishAccount()
+  const masked = useAppearanceStore(s => s.maskUid)
   const records = useWishStore(s => (s.uid === uid ? s.records : NO_RECORDS))
   useEffect(() => {
     if (uid !== null) void useWishStore.getState().load(uid)
@@ -149,7 +190,9 @@ export function WishFilesRow() {
     <>
       <Row
         title={t.files}
-        hint={uid === null ? t.filesNoAccount : t.filesHintOf(name ?? String(uid))}
+        hint={
+          uid === null ? t.filesNoAccount : t.filesHintOf(name ?? `UID ${shownUid(uid, masked)}`)
+        }
       >
         {uid !== null && (
           <div className="flex flex-none items-center gap-2">

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-// Hidden until the exchange site can import Box codes again (the author is being asked).
-// import { Button } from "@heroui/react"
-// import { Check, Copy, ExternalLink } from "lucide-react"
-import { type PointerEvent, type ReactNode, useMemo, useState } from "react"
+import { Button } from "@heroui/react"
+import { Check, Copy, ExternalLink } from "lucide-react"
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useState } from "react"
 import { Bar } from "@/components/Bar"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
@@ -21,7 +20,7 @@ import {
   type ArcanaView,
   type ArcanumRow,
   arcanaView,
-  // boxCode,
+  boxCode,
   listedArcana,
   roman,
   tierFills,
@@ -31,12 +30,12 @@ import { cn } from "@/lib/cn"
 import { formatDateTime } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useArcanaListStore } from "@/stores/arcanaListStore"
-import { CardDialog, iconUrl } from "./ArcanaDialogs"
+import { CardDialog, iconUrl, SiteDialog } from "./ArcanaDialogs"
 import { AccountNotices, BackLink } from "./parts"
 
 const t = text.arcanaPage
 const FILTERS: ArcanaFilter[] = ["all", "held", "missing", "duplicate"]
-// const COPIED_MS = 1500
+const COPIED_MS = 1500
 
 /** The Lunar Arcana held, with the Box code the exchange site imports. */
 export function ArcanaPage() {
@@ -59,7 +58,7 @@ export function ArcanaPage() {
       <AccountNotices />
       {account && !view && <Notice title={t.notRead} detail={t.notReadDetail} />}
       {view && <Stats view={view} />}
-      {view && <Cards view={view} />}
+      {view && <Cards view={view} uid={snapshot?.uid ?? null} />}
     </div>
   )
 }
@@ -127,31 +126,29 @@ function Stat({ label, value, unit, children }: StatProps) {
   )
 }
 
-function Cards({ view }: { view: ArcanaView }) {
+function Cards({ view, uid }: { view: ArcanaView; uid: number | null }) {
   const filter = useArcanaListStore(s => s.filter)
   const { setFilter, reset } = useArcanaListStore.getState()
   const [picked, setPicked] = useState<ArcanumRow | null>(null)
-  // Hidden until the exchange site can import Box codes again (the author is being asked).
-  // const [site, setSite] = useState(false)
-  // const [copied, setCopied] = useState(false)
-  // useEffect(() => {
-  //   if (!copied) return
-  //   const timer = setTimeout(() => setCopied(false), COPIED_MS)
-  //   return () => clearTimeout(timer)
-  // }, [copied])
-  // const none = view.kinds === 0
-  // const copy = async () => {
-  //   if (none) return false
-  //   try {
-  //     await navigator.clipboard.writeText(boxCode(view.rows.map(row => row.count)))
-  //     setCopied(true)
-  //     return true
-  //   } catch {
-  //     // Nothing to undo: the button can be pressed again.
-  //     return false
-  //   }
-  // }
-  // const [siteCopied, setSiteCopied] = useState(false)
+  const [site, setSite] = useState(false)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), COPIED_MS)
+    return () => clearTimeout(timer)
+  }, [copied])
+  const none = view.kinds === 0
+  const copy = async () => {
+    if (none) return false
+    try {
+      await navigator.clipboard.writeText(boxCode(view.rows.map(row => row.count)))
+      setCopied(true)
+      return true
+    } catch {
+      // Nothing to undo: the button can be pressed again.
+      return false
+    }
+  }
   const rows = listedArcana(view, filter)
   return (
     <>
@@ -164,7 +161,6 @@ function Cards({ view }: { view: ArcanaView }) {
           ))}
         </fieldset>
         <div className="flex flex-wrap items-center gap-3">
-          {/* Hidden until the exchange site can import Box codes again (the author is being asked).
           <Button variant="outline" isDisabled={none} onPress={() => void copy()}>
             <span className="mg-swap size-[15px]">
               <Copy aria-hidden className={cn("size-full", !copied && "is-shown")} />
@@ -172,21 +168,13 @@ function Cards({ view }: { view: ArcanaView }) {
             </span>
             {t.copyBox}
           </Button>
-          <Button
-            variant="outline"
-            onPress={() => {
-              void copy().then(done => {
-                setSiteCopied(done)
-                setSite(true)
-              })
-            }}
-          >
+          <Button variant="outline" onPress={() => setSite(true)}>
             <ExternalLink aria-hidden className="size-[15px]" />
             {t.openSite}
           </Button>
           <span aria-live="polite" className="sr-only">
             {copied ? t.boxCopied : ""}
-          </span> */}
+          </span>
           <ShownCount shown={rows.length} total={view.rows.length} format={t.shown} />
         </div>
       </div>
@@ -202,7 +190,7 @@ function Cards({ view }: { view: ArcanaView }) {
         </Panel>
       )}
       <CardDialog row={picked} onClose={() => setPicked(null)} />
-      {/* <SiteDialog open={site} copied={siteCopied ? view : undefined} onClose={() => setSite(false)} /> */}
+      <SiteDialog open={site} view={view} uid={uid} onClose={() => setSite(false)} />
     </>
   )
 }

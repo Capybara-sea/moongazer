@@ -46,6 +46,11 @@ const DLT_EN10MB: c_int = 1;
 const DLT_RAW: c_int = 12;
 const LINKTYPE_RAW: c_int = 101;
 
+const ETHERNET_HEADER_LEN: usize = 14;
+const ETHERTYPE_PPPOE_SESSION: [u8; 2] = [0x88, 0x64];
+/// PPPoE's own header (6) and the PPP protocol number (2).
+const PPPOE_HEADER_LEN: usize = 8;
+
 #[repr(C)]
 struct PcapIf {
     next: *mut PcapIf,
@@ -214,6 +219,25 @@ fn adapters(wpcap: &Wpcap) -> std::result::Result<Vec<String>, String> {
     Ok(names)
 }
 
+/// The game's packets, and on Ethernet also those inside PPPoE: a PC that
+/// dials the broadband connection itself has them only in that form on its
+/// adapter. `pppoes` moves the offsets of all that follows it, so it is last.
+fn filter(raw_ip: bool) -> String {
+    let game = format!("udp and portrange {}-{}", PORT_RANGE.0, PORT_RANGE.1);
+    if raw_ip {
+        return game;
+    }
+    format!("({game}) or (pppoes and {game})")
+}
+
+/// The IP packet a PPPoE session frame carries, `None` for any other frame.
+fn ip_in_pppoe(frame: &[u8]) -> Option<&[u8]> {
+    if frame.get(12..ETHERNET_HEADER_LEN)? != ETHERTYPE_PPPOE_SESSION {
+        return None;
+    }
+    frame.get(ETHERNET_HEADER_LEN + PPPOE_HEADER_LEN..)
+}
+
 /// An activated capture on one adapter, closed on drop.
 struct Handle {
     wpcap: &'static Wpcap,
@@ -274,11 +298,7 @@ impl Handle {
             DLT_RAW | LINKTYPE_RAW => true,
             other => return Err(format!("link type {other} is not read")),
         };
-        let filter = CString::new(format!(
-            "udp and portrange {}-{}",
-            PORT_RANGE.0, PORT_RANGE.1
-        ))
-        .map_err(|e| e.to_string())?;
+        let filter = CString::new(filter(handle.raw_ip)).map_err(|e| e.to_string())?;
         let mut program = BpfProgram {
             bf_len: 0,
             bf_insns: std::ptr::null_mut(),
@@ -316,6 +336,9 @@ impl Handle {
         };
         if self.raw_ip {
             return Ok(wrap_ip_in_ethernet(packet));
+        }
+        if let Some(ip) = ip_in_pppoe(packet) {
+            return Ok(wrap_ip_in_ethernet(ip));
         }
         Ok(Some(packet.to_vec()))
     }
@@ -459,5 +482,28 @@ impl CaptureBackend for NpcapBackend {
             }
             return Ok(Some(CapturedFrame::plain(frame)));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pppoe_frame_gives_the_ip_packet_inside() {
+        let ip = [0x45, 0, 0, 20];
+        let mut frame = vec![0u8; 12];
+        frame.extend_from_slice(&ETHERTYPE_PPPOE_SESSION);
+        frame.extend_from_slice(&[0x11, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x21]);
+        frame.extend_from_slice(&ip);
+        assert_eq!(ip_in_pppoe(&frame), Some(&ip[..]));
+        assert_eq!(ip_in_pppoe(&frame[..18]), None);
+    }
+
+    #[test]
+    fn a_plain_ethernet_frame_is_not_pppoe() {
+        let mut frame = vec![0u8; 12];
+        frame.extend_from_slice(&[0x08, 0x00, 0x45, 0, 0, 20]);
+        assert_eq!(ip_in_pppoe(&frame), None);
     }
 }

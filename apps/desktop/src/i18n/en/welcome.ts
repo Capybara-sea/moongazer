@@ -11,7 +11,7 @@ export const welcome: Text["welcome"] = {
   progress: (n: number, total: number) => `Step ${n} of ${total}`,
   title: "Welcome to Moongazer",
   intro:
-    "Moongazer reads your Genshin Impact account data and saves it as snapshots, so every change is on record. Each setting below can be changed in Settings at any time (the update source on the About page), or skipped.",
+    "Moongazer reads your Genshin Impact account data and saves it as snapshots, so every change is on record. Each setting below can be changed in Settings at any time, or skipped.",
   sync: {
     body: "While the game runs, Moongazer reads its network data and saves account snapshots automatically.",
     start: "Turn on auto sync",

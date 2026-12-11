@@ -19,9 +19,10 @@ import { useAccountStore } from "@/stores/accountStore"
 import { useCaptureStore } from "@/stores/captureStore"
 
 const BLOCK =
-  "btn-own-bg glass-inset flex h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1.5 whitespace-normal rounded-[10px] border px-3 py-2.5 text-left font-normal text-foreground shadow-none transition-colors duration-200 motion-reduce:transition-none"
+  "btn-own-bg glass-inset flex h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1.5 whitespace-normal rounded-[10px] border px-2.5 py-2.5 text-left font-normal text-foreground shadow-none transition-colors duration-200 motion-reduce:transition-none"
 const CLOSED = "border-border bg-surface-secondary"
-const ARROW = <ChevronRight aria-hidden className="size-3.5 flex-none self-start text-muted" />
+// Small, and close to the text, so a ten-digit UID fits beside it.
+const ARROW = <ChevronRight aria-hidden className="-ml-1 size-3 flex-none text-muted" />
 
 /**
  * The side menu's bottom: the account the pages show and auto sync's state

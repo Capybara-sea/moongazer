@@ -10,7 +10,6 @@ import type { Account, Player } from "@/domain/account"
 import { nameCardPicture } from "@/domain/overviewData"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { useAppearanceStore } from "@/stores/appearanceStore"
 import { accountStats } from "./accountRows"
 
 const CARD = "flex-row flex-wrap items-stretch gap-4 rounded-[18px] p-4"
@@ -78,7 +77,6 @@ function Identity({ player }: { player: Player | undefined }) {
   const [failed, setFailed] = useState<string>()
   const art = card === failed ? undefined : card
   const onArt = art !== undefined && loaded === art
-  const maskUid = useAppearanceStore(s => s.maskUid)
   return (
     <div
       className={cn(
@@ -130,10 +128,7 @@ function Identity({ player }: { player: Player | undefined }) {
           </span>
         )}
         <UidLine
-          // A new default masks or shows the UID again.
-          key={String(maskUid)}
           uid={player?.uid}
-          masked={maskUid}
           className={cn("text-[12px] text-muted", FADE, onArt && "text-white/80")}
           buttonClassName={cn("size-[26px]", onArt && "hover:bg-white/15 hover:text-white")}
         />

@@ -5,14 +5,21 @@ import type { ReactNode } from "react"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
 
-/** The settings page's rows, which the welcome guide and the About page's update card use too. */
+/** The settings page's rows, which the welcome guide uses too. */
 
 /** The outlined button a row ends with. */
 export const ROW_BUTTON = "flex-none gap-1.5 px-3.5 font-normal text-[13px]"
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+type SectionProps = {
+  title: string
+  /** For links straight to it: #/settings/<link>. */
+  link?: string
+  children: ReactNode
+}
+
+export function Section({ title, link, children }: SectionProps) {
   return (
-    <Panel aria-label={title} className="gap-0 pt-4 pb-1.5">
+    <Panel aria-label={title} data-link={link} className="scroll-mt-6 gap-0 pt-4 pb-1.5">
       <h2 className="mb-1.5 font-semibold text-[15px]">{title}</h2>
       {children}
     </Panel>

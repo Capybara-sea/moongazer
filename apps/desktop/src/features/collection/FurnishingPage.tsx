@@ -4,9 +4,10 @@
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { EmptyState } from "@/components/EmptyState"
+import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
-import { RollingNumber, RollReset, useRollReset } from "@/components/RollingNumber"
+import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
 import { ShownCount } from "@/components/ShownCount"
@@ -21,20 +22,22 @@ import {
 import { text } from "@/i18n"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
-import { type SetFilter, useRealmListStore } from "@/stores/realmListStore"
+import { useRealmListStore } from "@/stores/realmListStore"
 import { NeedList } from "./FurnishingNeed"
 import { CharacterList, SetList } from "./FurnishingSets"
-import { listedCount } from "./furnishingLists"
+import { listedCount, viewTotals } from "./furnishingLists"
 import { AccountNotices, BackLink } from "./parts"
 
 const t = text.furnishingPage
 const OUTDOOR = FURNISHING_SETS.filter(s => s.outdoor).length
 const VIEWS = ["sets", "characters", "furnishings"] as const
+const FILTERS = ["all", "notLearned", "claimable"] as const
 const ID_BASE = "furnishing-view"
 
 /**
  * The gift sets: how many are learned and whole in the bag, and those the companions still give
- * primogems for, with what the bag lacks of each and how it is come by. By set or by character.
+ * primogems for, with what the bag lacks of each and how it is come by. The filter picks the sets;
+ * the views show those by set, by character or as the furnishings they need.
  */
 export function FurnishingPage() {
   const { snapshot, account } = useCurrentAccount()
@@ -47,24 +50,22 @@ export function FurnishingPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-          {snapshot && (
-            <span className="text-[12px] text-muted tabular">
-              {[
-                t.summary(FURNISHING_SETS.length, FURNISHING_SETS.length - OUTDOOR, OUTDOOR),
-                text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-              ].join(" · ")}
-            </span>
-          )}
-        </div>
-        {view && account && <Toolbar view={view} materials={account.materials} />}
+      <div className="flex flex-col gap-0.5">
+        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
+        {snapshot && (
+          <span className="text-[12px] text-muted tabular">
+            {[
+              t.summary(FURNISHING_SETS.length, FURNISHING_SETS.length - OUTDOOR, OUTDOOR),
+              text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
+            ].join(" · ")}
+          </span>
+        )}
       </div>
       <AccountNotices />
       {account && !read && <EmptyState>{t.notRead}</EmptyState>}
       {view && !view.bag && <Notice title={t.noBag} />}
       {view && <Stats view={view} />}
+      {view && account && <Toolbar view={view} materials={account.materials} />}
       {view && (
         <TabFrame
           value={shown}
@@ -93,36 +94,39 @@ function Toolbar({ view, materials }: ToolbarProps) {
   const sets = useRealmListStore(s => s.sets)
   const query = useRealmListStore(s => s.query)
   const onlyShort = useRealmListStore(s => s.onlyShort)
-  const reset = useRollReset()
   const { setView, setSets, setQuery } = useRealmListStore.getState()
   const count = useMemo(
     () => listedCount(view, materials, shown, { sets, onlyShort, query }),
     [view, materials, shown, sets, onlyShort, query],
   )
+  const totals = useMemo(() => viewTotals(view, materials), [view, materials])
   const options = VIEWS.map(value => ({ value, label: t.views[value] }))
-  const filters: { value: SetFilter; label: string }[] = [
-    { value: "all", label: t.setFilters.all },
-    { value: "notLearned", label: t.setFilters.notLearned },
-    { value: "claimable", label: t.setFilters.claimable },
-  ]
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      {shown === "sets" && (
-        <Segmented label={t.setFilterLabel} value={sets} options={filters} onPick={setSets} />
-      )}
-      <Segmented
-        mode="tab"
-        idBase={ID_BASE}
-        label={t.viewLabel}
-        value={shown}
-        options={options}
-        onPick={setView}
-      />
-      <SearchBox value={query} label={t.search} onChange={setQuery} />
-      {/* Another view lists other things: its counts show at once. */}
-      <RollReset value={`${reset}|${shown}`}>
-        <ShownCount shown={count.shown} total={count.total} format={t.shown} />
-      </RollReset>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <fieldset aria-label={t.setFilterLabel} className="flex flex-wrap gap-1.5">
+        {FILTERS.map(value => (
+          <FilterChip key={value} pressed={sets === value} onPress={() => setSets(value)}>
+            {t.setFilters[value]}
+          </FilterChip>
+        ))}
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          mode="tab"
+          idBase={ID_BASE}
+          label={t.viewLabel}
+          value={shown}
+          options={options}
+          onPick={setView}
+        />
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
+        <ShownCount
+          shown={count}
+          total={totals[shown]}
+          widest={Math.max(...Object.values(totals))}
+          format={t.shown}
+        />
+      </div>
     </div>
   )
 }

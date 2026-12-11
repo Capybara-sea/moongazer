@@ -12,7 +12,28 @@ export const wishes = {
   list: (items: readonly string[]) => items.join("、"),
   subtitle: (name: string, count: number, from: string, to: string) =>
     `${name} · ${n(count)} 条 · ${from} 至 ${to}`,
-  views: { records: "祈愿记录", predict: "祈愿预测", banners: "往期卡池", history: "卡池历史" },
+  views: {
+    records: "祈愿记录",
+    summary: "祈愿总结",
+    predict: "祈愿预测",
+    banners: "往期卡池",
+    history: "卡池历史",
+  },
+  summary: {
+    kindLabel: "类别",
+    kinds: {
+      characters: (count: number) => `角色 ${n(count)}`,
+      weapons: (count: number) => `武器 ${n(count)}`,
+    },
+    group: (kind: "characters" | "weapons", kinds: number, total: number) =>
+      kind === "characters"
+        ? `${n(kinds)} 位 · 共 ${n(total)} 个`
+        : `${n(kinds)} 把 · 共 ${n(total)} 个`,
+    empty: "祈愿记录中暂无此类物品。",
+    pity: (pity: number) => `第 ${n(pity)} 抽`,
+    more: (count: number) => `另有更早的 ${n(count)} 次，点击查看全部`,
+    total: (count: number) => `共抽到 ${n(count)} 次`,
+  },
   viewLabel: "祈愿",
   noAccount: "请先导入或同步账号数据。祈愿记录按账号保存，望月需要先识别此账号。",
   noUid: "此快照中没有 UID，无法保存祈愿记录。",
@@ -121,7 +142,7 @@ export const wishes = {
     cancel: "取消",
   },
   display: {
-    button: "卡池显示设置",
+    button: "设置",
     title: "卡池显示",
     hideEmpty: "隐藏没有记录的卡池",
     hideEmptyNote: (names: string) => (names ? `当前没有记录的：${names}` : "所有卡池均有记录"),
@@ -321,9 +342,9 @@ export const wishes = {
     addCharacter: "＋ 角色",
     addWeapon: "＋ 武器",
     pickCharacter: "添加角色",
-    addCustom: "自定义角色",
-    customName: "新角色",
-    customNameLabel: "角色名",
+    addCustom: { characters: "自定义角色", weapons: "自定义武器" },
+    customName: { characters: "新角色", weapons: "新武器" },
+    customNameLabel: { characters: "角色名", weapons: "武器名" },
     pickWeapon: "添加武器",
     pickSearch: "搜索",
     close: "关闭",
@@ -412,12 +433,12 @@ export const wishes = {
     title: "祈愿",
     autoRead: "读取祈愿记录",
     autoReadHint:
-      "自动同步运行时，在游戏中打开一次祈愿历史记录，之后在祈愿页点“更新记录”，望月用游戏发来的临时密钥联网读取官方接口。密钥只保存在内存中，不写入文件和日志。",
+      "需开启自动同步。在游戏中打开祈愿历史记录，再到祈愿页点“更新记录”，即可联网读取。",
     files: "导入 / 导出",
-    filesNoAccount: "需先有账号：开启自动同步并登录一次，或在总览导入 Leyline 文件",
+    filesNoAccount: "需先同步或导入一个账号",
     filesHintOf: (name: string) => `导入 UIGF v2 至 v4 文件；导出 ${name} 的祈愿记录`,
-    hideEmptyHint: "没有记录的卡池不在祈愿页显示",
-    hideNoviceHint: "新手祈愿不在祈愿页显示",
+    hideEmptyHint: "祈愿页不显示没有记录的卡池",
+    hideNoviceHint: "祈愿页不显示新手祈愿",
     saveFailed: "保存失败",
   },
 }

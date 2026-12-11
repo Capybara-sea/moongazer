@@ -44,8 +44,8 @@ export const furnishingPage = {
   wholeMissing: "未读取到背包数量",
   primogems: "伙伴原石尚可领取",
   primogemsLine: (claimed: number, total: number) => `已领取 ${n(claimed)} / ${n(total)} 次`,
-  claimNeedNote:
-    "仅计算尚可领取的套装。同一种摆设在多个套装中都需要时，按需要最多的一套计算（领取后可拆下用于下一套）。",
+  needNote: (filter: "all" | "notLearned" | "claimable") =>
+    `${{ all: "计算全部套装。", notLearned: "仅计算未学习图纸的套装。", claimable: "仅计算尚可领取的套装。" }[filter]}同一种摆设在多个套装中都需要时，按需要最多的一套计算（领取后可拆下用于下一套）。`,
   indoor: "室内",
   outdoor: "室外",
   kinds: (kinds: number, pieces: number) => `${n(kinds)} 种 ${n(pieces)} 件`,
@@ -84,7 +84,7 @@ export const furnishingPage = {
   blueprintPrice: "壶灵出售图纸：",
   coins: "购买所需洞天宝钱",
   coinsWhole: "购买所需洞天宝钱（整套）",
-  coinsHave: (have: number) => `现有 ${n(have)}`,
+  coinsHave: (have: number) => `背包现有 ${n(have)}`,
   coinsNote: "按壶灵出售的未学习图纸（含套装图纸）和需购买的摆设计算。",
   coinsOther: (kinds: number) => `另有 ${n(kinds)} 项壶灵不出售，需从其他途径获得。`,
   materialsEnough: "背包中的材料已足够",
@@ -404,12 +404,11 @@ export const arcanaPage = {
   tradeBody: "与好友联机时（尘歌壶以外），可通过「月谕之匣」交换。",
   close: "关闭",
   siteTitle: "打开月谕圣牌交换站？",
-  siteBody:
-    "交换站（las.bettergi.com）是 BetterGI 项目的第三方网站，与望月无关，将在浏览器中打开。",
-  siteCopied: (kinds: number, copies: number) =>
-    `Box 码已复制到剪贴板（${n(kinds)} 种 ${n(copies)} 张，不含 UID）。打开后在“我的 → 导入圣牌 Box”中粘贴即可。`,
-  siteCapped: (kinds: number) => `有 ${n(kinds)} 种持有超过 9 张，Box 码中按 9 张记录。`,
-  siteUid: "在交换站中需要填写 UID，UID 会上传到该网站的服务器。",
+  siteBody: "将在浏览器中打开 las.bettergi.com。",
+  siteSends: (kinds: number, copies: number, uid: boolean) =>
+    `将在浏览器中打开 las.bettergi.com，并带上圣牌数量（${n(kinds)} 种 ${n(copies)} 张）${uid ? "和 UID" : ""}，在网站上确认后即可导入。`,
+  siteCapped: (kinds: number) => `其中 ${n(kinds)} 种超过 9 张，按 9 张导入。`,
+  siteNote: "交换站由 BetterGI 提供。",
   cancel: "取消",
   openFailed: "无法打开浏览器",
 }

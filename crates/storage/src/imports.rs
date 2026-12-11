@@ -77,7 +77,7 @@ impl Db {
             goals: Vec::with_capacity(goals.len()),
         };
         for (uid, rows) in wishes {
-            counts.wishes.push(insert_wishes(&tx, *uid, rows)?);
+            counts.wishes.push(insert_wishes(&tx, *uid, rows, false)?);
         }
         {
             let mut upsert = tx.prepare(

@@ -15,6 +15,7 @@ import {
   toBackendError,
 } from "@/lib/backend"
 import type { NumberStyle } from "@/lib/format"
+import { useRoute } from "@/lib/route"
 import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
@@ -26,9 +27,11 @@ import {
   IconPrefetchRow,
   LanguageRow,
   NotifyRow,
+  StartupRows,
   WishAutoReadRow,
   WishFilesRow,
 } from "./rows"
+import { AutoCheckRow, UpdateProbeRow, UpdateRouteRow } from "./updateRows"
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: text.theme.system },
@@ -41,15 +44,32 @@ const NUMBER_STYLES: { value: NumberStyle; label: string }[] = [
   { value: "kmb", label: text.settings.numberStyles.kmb },
 ]
 
+/** #/settings/<link>: scrolls to that card, then drops it from the address so the link works again. */
+function useJump() {
+  const route = useRoute()
+  const target = route.page === "settings" ? route.param : undefined
+  useEffect(() => {
+    if (target === undefined) return
+    // Replaced, not pushed, so going back skips the jump.
+    location.replace("#/settings")
+    const card = [...document.querySelectorAll<HTMLElement>("[data-link]")].find(
+      el => el.dataset.link === target,
+    )
+    card?.scrollIntoView({ block: "start" })
+  }, [target])
+}
+
 export function SettingsPage() {
+  useJump()
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4.5 p-6">
       <h1 className="font-semibold text-[20px] leading-[1.3]">{text.settings.title}</h1>
+      <GeneralPanel />
+      <AppearancePanel />
       <CoreSection />
       <WishSection />
-      <NotificationsPanel />
       <DataPanel />
-      <AppearancePanel />
+      <UpdatesPanel />
     </div>
   )
 }
@@ -61,7 +81,7 @@ function WishSection() {
   const store = useWishStore.getState
   const t = text.wishes
   return (
-    <Section title={t.settings.title}>
+    <Section title={t.settings.title} link="wishes">
       <WishAutoReadRow />
       <WishFilesRow />
       <Row title={t.display.hideEmpty} hint={t.settings.hideEmptyHint}>
@@ -78,10 +98,23 @@ function WishSection() {
   )
 }
 
-function NotificationsPanel() {
+function GeneralPanel() {
   return (
-    <Section title={text.settings.notifications}>
+    <Section title={text.settings.general}>
+      <LanguageRow />
+      <StartupRows />
+      <CloseWindowRow />
       <NotifyRow />
+    </Section>
+  )
+}
+
+function UpdatesPanel() {
+  return (
+    <Section title={text.update.title}>
+      <AutoCheckRow />
+      <UpdateRouteRow />
+      <UpdateProbeRow />
     </Section>
   )
 }
@@ -121,6 +154,9 @@ function DataPanel() {
   }
   return (
     <Section title={text.settings.data}>
+      <Row title={text.settings.snapshots} hint={text.settings.snapshotsHint} />
+      <HutaoImportRow />
+      <IconPrefetchRow />
       <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-medium text-sm">{text.settings.dataDir}</span>
@@ -156,9 +192,6 @@ function DataPanel() {
           </Button>
         </div>
       </div>
-      <Row title={text.settings.snapshots} hint={text.settings.snapshotsHint} />
-      <HutaoImportRow />
-      <IconPrefetchRow />
     </Section>
   )
 }
@@ -172,21 +205,12 @@ function AppearancePanel() {
   const store = useAppearanceStore.getState
   return (
     <Section title={text.settings.ui}>
-      <LanguageRow />
       <Segments
         label={text.settings.theme}
         value={theme}
         options={THEMES}
         onPick={(picked, from) => store().setTheme(picked, from)}
       />
-      <Segments
-        label={text.settings.numbers}
-        value={numbers}
-        options={NUMBER_STYLES}
-        onPick={picked => store().setNumbers(picked)}
-        disabledHint={lang === "en" ? text.settings.numbersEnglish : undefined}
-      />
-      <CloseWindowRow />
       <Row title={text.settings.glass} hint={text.settings.glassHint}>
         <Switch checked={glass} label={text.settings.glass} onChange={on => store().setGlass(on)} />
       </Row>
@@ -197,6 +221,13 @@ function AppearancePanel() {
           onChange={on => store().setMotion(on)}
         />
       </Row>
+      <Segments
+        label={text.settings.numbers}
+        value={numbers}
+        options={NUMBER_STYLES}
+        onPick={picked => store().setNumbers(picked)}
+        disabledHint={lang === "en" ? text.settings.numbersEnglish : undefined}
+      />
       <Row title={text.settings.maskUid} hint={text.settings.maskUidHint}>
         <Switch
           checked={maskUid}

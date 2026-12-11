@@ -18,6 +18,7 @@ mod portable;
 mod protocol;
 mod reminders;
 mod snapshots;
+mod startup;
 mod tasks;
 mod text;
 mod update;
@@ -92,8 +93,11 @@ fn main() {
     let result = tauri::Builder::default()
         // First, so subsequent launches deliver their callback to the existing app.
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            let by_windows = startup::launched(&args);
             protocol::dispatch(app, args);
-            background::show_main(app);
+            if !by_windows {
+                background::show_main(app);
+            }
         }))
         .plugin(tauri_plugin_decorum::init())
         .plugin(tauri_plugin_dialog::init())
@@ -130,7 +134,12 @@ fn main() {
             if window.theme()? == Theme::Dark {
                 window.set_background_color(Some(DARK_BACKGROUND))?;
             }
-            window.show()?;
+            // Started by Windows it stays in the tray, if set so.
+            if startup::launched(std::env::args_os()) {
+                background::set_page_shown(app.handle(), false);
+            } else {
+                window.show()?;
+            }
             if protocol::dispatch(app.handle(), std::env::args_os()) {
                 // An authorization in a process that already exited has no verifier.
                 // Show only static text; never persist or forward the callback.
@@ -158,6 +167,8 @@ fn main() {
             core_service::core_settings,
             core_service::set_core_keep_running,
             core_service::start_core,
+            startup::start_with_windows,
+            startup::set_start_with_windows,
             snapshots::import_snapshot,
             snapshots::keep_snapshot,
             snapshots::delete_snapshot,

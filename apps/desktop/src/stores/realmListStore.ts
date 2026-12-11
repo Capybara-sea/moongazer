@@ -4,7 +4,7 @@
 import { create } from "zustand"
 
 export type FurnishingListView = "sets" | "characters" | "furnishings"
-/** Which sets the by-set view lists: those with primogems to claim, all, or those not learned. */
+/** Which sets every view is of: those with primogems to claim, all, or those not learned. */
 export type SetFilter = "claimable" | "all" | "notLearned"
 export type SpincrystalFilter = "all" | "placed" | "bag" | "none"
 

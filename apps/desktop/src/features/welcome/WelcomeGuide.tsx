@@ -15,6 +15,7 @@ import {
   IconPrefetchRow,
   LanguageRow,
   NotifyRow,
+  StartupRows,
   WishAutoReadRow,
 } from "@/features/settings/rows"
 import { UpdateRouteRow } from "@/features/settings/updateRows"
@@ -33,8 +34,7 @@ const KEYS = STEPS.map((_, i) => String(i))
 /**
  * On the first run, once the snapshot list is read and empty, a few steps
  * through the settings that matter first; About opens it again. Each setting
- * takes effect as it changes, the settings page's own rows (the update
- * source's is the About page's), so skipping keeps
+ * takes effect as it changes, the settings page's own rows, so skipping keeps
  * the defaults. Skip, Esc and the last step's button all count as seen.
  */
 export function WelcomeGuide() {
@@ -72,7 +72,7 @@ export function WelcomeGuide() {
               <AlertDialog.Heading>{step === 0 ? t.title : t.steps[step]}</AlertDialog.Heading>
             </AlertDialog.Header>
             {/* Clipped sideways, so a step sliding in shows no scroll bar. */}
-            <AlertDialog.Body className="h-[420px] max-h-[calc(100vh-220px)] flex-none overflow-x-clip overflow-y-auto">
+            <AlertDialog.Body className="h-[440px] max-h-[calc(100vh-220px)] flex-none overflow-x-clip overflow-y-auto">
               <TabFrame
                 key={opening}
                 value={String(step)}
@@ -145,6 +145,7 @@ function Welcome() {
 function General() {
   return (
     <>
+      <StartupRows />
       <CloseWindowRow />
       <NotifyRow />
       <IconPrefetchRow />

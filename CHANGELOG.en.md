@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Mora in the overview is written down to the ten thousand from a million (or 100 million) on, so it no longer stays at the same rounded number.
+
 ## [0.6.3] - 2026-12-12
 
 ### Added

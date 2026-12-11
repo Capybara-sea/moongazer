@@ -907,9 +907,9 @@ export const en: Text = {
     viewStatus: "View connection status",
     syncLoadFailed: "Failed to read auto sync status and settings",
     saveFailed: "Failed to save settings",
-    maskUid: "Hide UID by default",
+    maskUid: "Hide UID",
     maskUidHint:
-      "Keeps the UID out of screenshots and screen sharing. Click the eye icon to show it.",
+      "Keeps the full UID out of screenshots and screen sharing. The eye icon next to a UID also switches it.",
     general: "General",
     notify: "Send system notifications in the background",
     notifyHint: "Sends reminders as Windows notifications when Moongazer's window is out of sight.",

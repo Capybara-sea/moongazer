@@ -18,8 +18,9 @@ import {
   readWishFile,
 } from "@/lib/backend/wishes"
 import { cn } from "@/lib/cn"
-import { formatDate, maskUid } from "@/lib/format"
+import { formatDate, shownUid } from "@/lib/format"
 import { useAccountStore } from "@/stores/accountStore"
+import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useWishStore } from "@/stores/wishStore"
 import { itemView } from "./items"
 
@@ -48,6 +49,7 @@ export function ImportButton({
   className?: string
 }) {
   const accounts = useAccountStore(s => s.accounts)
+  const masked = useAppearanceStore(s => s.maskUid)
   const wishUids = useWishStore(s => s.wishUids)
   const known = useMemo(
     () => new Set([uid, ...wishUids, ...accounts.flatMap(g => (g.uid === null ? [] : [g.uid]))]),
@@ -149,7 +151,7 @@ export function ImportButton({
               </AlertDialog.Header>
               <AlertDialog.Body className="flex flex-col gap-2 text-[13px]">
                 {shownAsking?.accounts.map(account => {
-                  const line = t.importDialog.line(maskUid(account.uid), account.records)
+                  const line = t.importDialog.line(shownUid(account.uid, masked), account.records)
                   return known.has(account.uid) ? (
                     <CheckboxField
                       key={account.uid}

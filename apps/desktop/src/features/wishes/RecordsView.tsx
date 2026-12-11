@@ -16,8 +16,9 @@ import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { revealFile } from "@/lib/backend/wishes"
 import { cn } from "@/lib/cn"
-import { formatDateTime, maskUid } from "@/lib/format"
+import { formatDateTime, shownUid } from "@/lib/format"
 import { navigate } from "@/lib/route"
+import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useWishStore, type WishNotice } from "@/stores/wishStore"
 import { FullRecords } from "./FullRecords"
 import { poolHidden } from "./items"
@@ -146,8 +147,9 @@ export function AutoReadLine({ uid }: { uid: number }) {
 
 export function NoticeBar({ uid }: { uid: number }) {
   const notice = useWishStore(s => s.notice)
+  const masked = useAppearanceStore(s => s.maskUid)
   if (!notice) return null
-  const lines = noticeLines(notice, uid)
+  const lines = noticeLines(notice, uid, masked)
   return (
     <div
       role="status"
@@ -209,14 +211,16 @@ function FixButton() {
   )
 }
 
-function noticeLines(notice: WishNotice, uid: number): string[] {
+function noticeLines(notice: WishNotice, uid: number, masked: boolean): string[] {
   switch (notice.kind) {
     case "import": {
       const lines: string[] = []
       for (const result of notice.results) {
         const ugc = result.ugcAdded + result.ugcKnown
         if (result.uid !== uid) {
-          lines.push(t.notice.importedOther(maskUid(result.uid), result.added + result.ugcAdded))
+          lines.push(
+            t.notice.importedOther(shownUid(result.uid, masked), result.added + result.ugcAdded),
+          )
           continue
         }
         if (ugc > 0) lines.unshift(t.notice.importedUgc(result.ugcAdded, result.ugcKnown))

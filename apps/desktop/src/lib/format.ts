@@ -182,8 +182,16 @@ export function formatDuration(ms: number) {
   return hours > 0 ? text.time.hoursMinutes(hours, pad(minutes % 60)) : text.time.minutes(minutes)
 }
 
-/** The first digit, then a bullet for each other digit. */
+/** The first digit and the last three, with a bullet for each digit between. */
 export function maskUid(uid: number) {
   const digits = String(uid)
-  return digits.charAt(0) + "•".repeat(digits.length - 1)
+  const tail = digits.length > 4 ? 3 : 0
+  return (
+    digits.charAt(0) + "•".repeat(digits.length - 1 - tail) + digits.slice(digits.length - tail)
+  )
+}
+
+/** The UID as the "Hide UID" setting shows it. */
+export function shownUid(uid: number, masked: boolean) {
+  return masked ? maskUid(uid) : String(uid)
 }

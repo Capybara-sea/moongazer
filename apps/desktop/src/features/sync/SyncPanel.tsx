@@ -18,7 +18,6 @@ import { navigate } from "@/lib/route"
 import { useFitWidth } from "@/lib/useFitWidth"
 import { useHeightGlide } from "@/lib/useHeightGlide"
 import { useAccountStore } from "@/stores/accountStore"
-import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import {
   type Action,
@@ -128,7 +127,6 @@ function GapFold<T>({ value, children }: { value: T | null; children: (shown: T)
 
 /** Avatar, name, UID, server and rank, with how long the login has been read. */
 function AccountBlock({ status, now }: { status: CaptureStatus; now: number }) {
-  const maskUid = useAppearanceStore(s => s.maskUid)
   const { account, server } = status
   // As the side menu has it: known once one of the account's exports is read.
   const face = useAccountStore(s => {
@@ -154,10 +152,7 @@ function AccountBlock({ status, now }: { status: CaptureStatus; now: number }) {
           {account.nickname ?? text.number.missing}
         </span>
         <UidLine
-          // A new default masks or shows the UID again.
-          key={String(maskUid)}
           uid={account.uid ?? undefined}
-          masked={maskUid}
           className="flex-wrap gap-1 text-[12px] text-muted"
           buttonClassName="size-[22px]"
         >

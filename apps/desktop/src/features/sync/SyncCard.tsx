@@ -6,8 +6,10 @@ import { StatusDot, type Tone } from "@/components/StatusDot"
 import { changeLines, mergeChanges } from "@/domain/changes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { shownUid as uidText } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useNow } from "@/lib/useNow"
+import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import { cardView } from "./states"
 
@@ -30,6 +32,7 @@ export type SyncSide = {
  */
 export function useSyncSide(shownUid: number | null): { side: SyncSide | null; now: number } {
   const status = useCaptureStore(s => s.status)
+  const masked = useAppearanceStore(s => s.maskUid)
   const loadError = useCaptureStore(s => s.loadError)
   const batches = useCaptureStore(s => s.batches)
   const now = useNow(15_000)
@@ -49,16 +52,19 @@ export function useSyncSide(shownUid: number | null): { side: SyncSide | null; n
     now,
   )
   const account = status.account
-  const other =
+  const otherUid =
     status.phase === "connected" &&
     account?.uid != null &&
     shownUid !== null &&
     account.uid !== shownUid
-  const line = other
-    ? t.card.syncingOther(account.nickname ?? String(account.uid))
-    : status.phase === "connected"
-      ? card.lines[1]
-      : card.lines[0]
+      ? account.uid
+      : null
+  const line =
+    otherUid !== null
+      ? t.card.syncingOther(account?.nickname ?? `UID ${uidText(otherUid, masked)}`)
+      : status.phase === "connected"
+        ? card.lines[1]
+        : card.lines[0]
   return { side: { tone: card.tone, label: card.label, duration: card.duration, line }, now }
 }
 

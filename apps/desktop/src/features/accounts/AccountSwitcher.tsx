@@ -67,7 +67,7 @@ export function AccountFace({ tone, line, trailing }: FaceProps) {
   const on = useCaptureStore(syncOn)
   const face = shown ? faces[shown.group.token] : undefined
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-2">
       <span aria-hidden className="relative flex flex-none">
         {shown ? (
           <ProfileAvatar

@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Auto sync works on PCs that dial the broadband connection (PPPoE) themselves, with Npcap as the reading method.
 - The furnishing sets page shows the Realm Currency in your inventory, not the amount waiting in the Serenitea Pot.
 - Wishes imported from other tools (such as paimon.moe converters) are no longer duplicated when wishes are read from the game.
+- A hidden UID keeps its first and last three digits; the eye icon switches it everywhere, wish imports follow the setting too, and the UID in the bottom-left account card is no longer cut off.
 
 ## [0.6.2] - 2026-12-10
 

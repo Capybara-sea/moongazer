@@ -8,7 +8,7 @@ import { ExportMenu, ImportButton } from "@/features/wishes/ImportExport"
 import { NoticeBar } from "@/features/wishes/RecordsView"
 import { useWishAccount } from "@/features/wishes/wishAccount"
 import { LANG_NAMES, type Lang, lang, text } from "@/i18n"
-import { formatNumber } from "@/lib/format"
+import { formatNumber, shownUid } from "@/lib/format"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useIconStore } from "@/stores/iconStore"
@@ -180,6 +180,7 @@ const NO_RECORDS: readonly WishRecord[] = []
 /** UIGF files in and out, rarely needed: for the account the wishes page shows. */
 export function WishFilesRow() {
   const { uid, name } = useWishAccount()
+  const masked = useAppearanceStore(s => s.maskUid)
   const records = useWishStore(s => (s.uid === uid ? s.records : NO_RECORDS))
   useEffect(() => {
     if (uid !== null) void useWishStore.getState().load(uid)
@@ -189,7 +190,9 @@ export function WishFilesRow() {
     <>
       <Row
         title={t.files}
-        hint={uid === null ? t.filesNoAccount : t.filesHintOf(name ?? String(uid))}
+        hint={
+          uid === null ? t.filesNoAccount : t.filesHintOf(name ?? `UID ${shownUid(uid, masked)}`)
+        }
       >
         {uid !== null && (
           <div className="flex flex-none items-center gap-2">

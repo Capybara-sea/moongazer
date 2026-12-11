@@ -187,8 +187,9 @@ describe("formatDuration", () => {
 })
 
 describe("maskUid", () => {
-  it("keeps the first digit and hides each other digit", () => {
-    expect(maskUid(987654321)).toBe("9••••••••")
+  it("keeps the first and last three digits and hides the rest", () => {
+    expect(maskUid(987654321)).toBe("9•••••321")
+    expect(maskUid(1234)).toBe("1•••")
     expect(maskUid(5)).toBe("5")
   })
 })

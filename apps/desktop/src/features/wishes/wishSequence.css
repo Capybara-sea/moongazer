@@ -131,7 +131,7 @@ button.wish-seq-track {
 .wish-mark-star4 {
   color: var(--purple-fg);
 }
-/* The item glows; one lost to a standard character or weapon is hollow, as in our earlier list. */
+/* The item glows; one lost to a standard character or weapon is hollow. */
 .wish-mark-five,
 .wish-mark-star4 {
   fill: currentColor;

@@ -316,7 +316,7 @@ const Marks = memo(function Marks({
   // One path per rarity; a large imported archive need not create a DOM node per pull.
   // The top rank is a star, the one below a tick, the rest dots; the colors stay those of the rank.
   const paths = { dot: "", tick3: "", tick4: "", star4: "", star5: "", unknown: "" }
-  // As in our earlier list: the last stretch of the run fades into the item, fainter when it was lost.
+  // The last stretch of the run fades into the item, fainter when it was lost.
   const tail = ended ? Math.min(endX - PAD, width * 0.08) : 0
   const color = top >= 5 ? "var(--gold-fg)" : "var(--purple-fg)"
   for (let i = start; i < end; i++) {

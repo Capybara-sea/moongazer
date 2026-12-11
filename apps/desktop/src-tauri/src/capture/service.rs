@@ -73,8 +73,7 @@ const NO_KEY_GRACE: Duration = Duration::from_secs(15);
 /// ...but only once the server sent this many frames within one burst window
 /// (see `worker`): a login's data is a few MB in thousands of frames, while a
 /// game idling at its title screen sends almost nothing. Counting all frames
-/// since the connection read as "no key" at the title screen, first right
-/// away (2026-11-18), then after a long idle (2026-11-21).
+/// since the connection would read an idle title screen as "no key".
 pub(super) const LOGIN_BURST_FRAMES: u64 = 300;
 /// How long the capture mode gets to exit after a goodbye.
 const EXIT_WAIT: Duration = Duration::from_secs(5);

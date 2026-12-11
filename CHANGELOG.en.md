@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- When adding a character to the plan, owned characters show their talent levels.
+
 ### Fixed
 
 - Mora in the overview is written down to the ten thousand from a million (or 100 million) on, so it no longer stays at the same rounded number.

@@ -62,6 +62,7 @@ export const planner: Text["planner"] = {
   emptyDetail: 'Click "Add character" or "Add weapon" above.',
   tags: {
     unowned: "Not owned",
+    talentLine: (auto: number, skill: number, burst: number) => `Talents ${auto}/${skill}/${burst}`,
     otherElement: "Other element",
     missing: "Not in inventory",
     custom: "Custom",

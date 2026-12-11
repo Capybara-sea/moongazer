@@ -47,6 +47,8 @@ export const planner = {
   emptyDetail: "点击上方的“添加角色”或“添加武器”。",
   tags: {
     unowned: "未拥有",
+    /** An owned character's base talent levels on the pick tile: "天赋 10/10/10". */
+    talentLine: (auto: number, skill: number, burst: number) => `天赋 ${auto}/${skill}/${burst}`,
     otherElement: "其他元素",
     missing: "背包中未找到",
     custom: "自定义",

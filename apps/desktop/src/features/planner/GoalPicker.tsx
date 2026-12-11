@@ -68,7 +68,14 @@ export function GoalPicker(props: Props) {
         />
       </div>
       <ul className="grid h-[52vh] grid-cols-[repeat(auto-fill,minmax(100px,1fr))] content-start gap-1.5 overflow-y-auto pr-1 [scrollbar-gutter:stable]">
-        {onCustom && <Tile name={t.addCustom[kind]} placeholder="?" onPick={onCustom} />}
+        {onCustom && (
+          <Tile
+            name={t.addCustom[kind]}
+            placeholder="?"
+            talents={kind === "character" ? "" : undefined}
+            onPick={onCustom}
+          />
+        )}
         {options.length === 0 && (
           <li className="col-span-full flex flex-col items-center gap-3 py-6 text-center text-muted">
             {t.noMatch}
@@ -83,6 +90,7 @@ export function GoalPicker(props: Props) {
             rarity={option.rarity}
             note={option.note}
             detail={option.detail}
+            talents={option.talents}
             badge={option.wielder ? <Wielder wielder={option.wielder} /> : undefined}
             onPick={() => onPick(option)}
           />
@@ -152,12 +160,15 @@ type TileProps = {
   rarity?: number
   note?: string
   detail?: string
+  /** A line under the note, kept empty so tiles line up; none for weapons. */
+  talents?: string
   badge?: ReactNode
   onPick: () => void
 }
 
-function Tile({ name, icon, placeholder, rarity, note, detail, badge, onPick }: TileProps) {
-  const more = detail ?? note
+function Tile(props: TileProps) {
+  const { name, icon, placeholder, rarity, note, detail, talents, badge, onPick } = props
+  const more = [detail ?? note, talents].filter(Boolean).join(" · ")
   const tip = useTip<HTMLLIElement>(
     <>
       <span className="font-semibold">{name}</span>
@@ -185,6 +196,11 @@ function Tile({ name, icon, placeholder, rarity, note, detail, badge, onPick }: 
         <span className="h-4 w-full truncate text-center text-[11px] text-muted leading-4">
           {note}
         </span>
+        {talents !== undefined && (
+          <span className="h-4 w-full truncate text-center text-[11px] text-muted leading-4 tabular">
+            {talents}
+          </span>
+        )}
       </button>
       {tip.bubble}
     </li>

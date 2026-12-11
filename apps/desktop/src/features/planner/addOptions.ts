@@ -49,6 +49,8 @@ export type Option = {
   note: string
   /** The whole note, for hover, where `note` leaves some out. */
   detail?: string
+  /** For characters, the second note: an owned one's talents, or empty. */
+  talents?: string
   /** An owned weapon's wielder: a character key, "Traveler" or "". */
   wielder?: string
   owned: boolean
@@ -120,6 +122,10 @@ export function characterOptions(account: Account, plan: Plan): Option[] {
             : standing === "otherElement"
               ? t.tags.otherElement
               : t.unowned,
+        talents:
+          standing === "owned"
+            ? t.tags.talentLine(from.talents.auto, from.talents.skill, from.talents.burst)
+            : "",
         owned: standing !== "unowned",
         planned: plan.goals.some(g => g.kind === "character" && g.key === key),
         goal: () => ({

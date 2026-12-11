@@ -22,6 +22,7 @@ import { UpdateRouteRow } from "@/features/settings/updateRows"
 import { useSyncSide } from "@/features/sync/SyncCard"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { WINDOWS } from "@/lib/platform"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useWelcomeStore, welcomeSeen } from "@/stores/welcomeStore"
@@ -145,7 +146,7 @@ function Welcome() {
 function General() {
   return (
     <>
-      <StartupRows />
+      {WINDOWS && <StartupRows />}
       <CloseWindowRow />
       <NotifyRow />
       <IconPrefetchRow />
@@ -190,7 +191,7 @@ function Sync() {
           )
         )}
       </div>
-      <GrantRow />
+      {WINDOWS && <GrantRow />}
       <AutoStartRow />
     </>
   )

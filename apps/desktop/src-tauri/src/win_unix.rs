@@ -40,12 +40,13 @@ pub fn find_process(names: &[&str], _list: &mut Vec<u64>) -> Option<Running> {
             candidates.push(name.to_owned());
         }
         if let Ok(cmdline) = std::fs::read(format!("/proc/{pid}/cmdline")) {
-            for arg in cmdline.split(|byte| *byte == 0) {
-                if let Ok(arg) = std::str::from_utf8(arg)
-                    && let Some(name) = base_name(arg)
-                {
-                    candidates.push(name.to_owned());
-                }
+            // Only the program itself: an unrelated argument named YuanShen.exe
+            // must not make this process look like the game.
+            if let Some(arg) = cmdline.split(|byte| *byte == 0).next()
+                && let Ok(arg) = std::str::from_utf8(arg)
+                && let Some(name) = base_name(arg)
+            {
+                candidates.push(name.to_owned());
             }
         }
         for candidate in &candidates {

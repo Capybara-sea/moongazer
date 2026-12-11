@@ -20,6 +20,10 @@ mod portable;
 mod protocol;
 mod reminders;
 mod snapshots;
+#[cfg(windows)]
+mod startup;
+#[cfg(target_os = "linux")]
+#[path = "startup_linux.rs"]
 mod startup;
 mod tasks;
 mod text;

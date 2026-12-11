@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-12
+
 ### 新增
 
 - 祈愿新增“祈愿总结”页，列出抽到过的角色和武器及次数，悬停或点开可查看每次抽到的时间。
@@ -445,7 +447,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0

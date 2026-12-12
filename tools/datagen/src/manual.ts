@@ -419,7 +419,7 @@ export const shopSources: Record<number, string> = {
   1152: "至冬堡·炉灰区「格瓦斯尼克」（齐良诺夫）购买",
   1160: "曙光车站·曙光餐厅（杜斯塔娅）购买",
   1161: "新基捷城·「熔炉石窖」（莎别夏）购买",
-  31001: "活动「杯中遥吟之歌」期间向格奥尔格购买（已结束）",
+  31001: "活动「杯中遥吟之歌」期间向格奥尔格购买（2022年10月17日截止）",
 }
 
 /**
@@ -434,7 +434,7 @@ export const recipeSources: Record<number, string> = {
   1601: "完成世界任务「厨子的诉说」获得",
   2003: "风龙废墟中央高塔顶部附近的宝箱获得",
   2009: "完成世界任务「啊，新鲜的肉！」获得",
-  2010: "活动「异乡食记」奖励（已结束）",
+  2010: "活动「异乡食记」奖励（2021年4月1日截止）",
   2101: "在望舒客栈的厨房调查获得",
   2103: "魔神任务「留云」中获得",
   2104: "魔神任务「留云」中获得",
@@ -452,26 +452,26 @@ export const recipeSources: Record<number, string> = {
   3007: "通关秘境「北风之狼的庙宇」获得（需冒险等阶 15）",
   3009: "望风角：与芬德对话获得",
   3012: "传说任务「实验之二，世界」中获得",
-  3014: "活动「异乡食记」奖励（已结束）",
+  3014: "活动「异乡食记」奖励（2021年4月1日截止）",
   3017: "风息山完成限时挑战后的精致的宝箱获得",
-  3116: "随游戏邮件发放（2023年8月，已结束）",
-  3117: "随游戏邮件发放（2023年8月，已结束）",
-  3118: "活动「有朋自远方来」任务「有朋自远方来·其一」奖励（已结束）",
-  3119: "活动「有朋自远方来」任务「有朋自远方来·其二」奖励（已结束）",
-  3120: "活动「有朋自远方来」任务「有朋自远方来·其三」奖励（已结束）",
-  3121: "活动「有朋自远方来」任务「有朋自远方来·其四」奖励（已结束）",
+  3116: "随游戏邮件发放（2023年8月）",
+  3117: "随游戏邮件发放（2023年8月）",
+  3118: "活动「有朋自远方来」任务「有朋自远方来·其一」奖励（2024年3月4日截止）",
+  3119: "活动「有朋自远方来」任务「有朋自远方来·其二」奖励（2024年3月4日截止）",
+  3120: "活动「有朋自远方来」任务「有朋自远方来·其三」奖励（2024年3月4日截止）",
+  3121: "活动「有朋自远方来」任务「有朋自远方来·其四」奖励（2024年3月4日截止）",
   3123: "世界任务「仙山有茗，名以翘英」中获得",
   3204: "完成世界任务「执望三千里」获得",
   3205: "传说任务「愿与君同」中获得",
-  3209: "活动「韶光抚月」任务「机关烹饪之法·之二」奖励（已结束）",
-  3210: "活动「韶光抚月」任务「机关烹饪之法·之三」奖励（已结束）",
-  3211: "活动「韶光抚月」任务「机关烹饪之法·之一」奖励（已结束）",
+  3209: "活动「韶光抚月」任务「机关烹饪之法·之二」奖励（2021年10月11日截止）",
+  3210: "活动「韶光抚月」任务「机关烹饪之法·之三」奖励（2021年10月11日截止）",
+  3211: "活动「韶光抚月」任务「机关烹饪之法·之一」奖励（2021年10月11日截止）",
   3212: "完成世界任务「寝子是只猫·神社食谱」获得",
-  3220: "活动「堇庭华彩」任务「关于拯救狸猫合影板这件事」奖励（已结束）",
-  3221: "寿司郎联动兑换码（2024年，国际服，已结束）；随游戏邮件发放（2025年1月，已结束）",
-  3305: "随游戏邮件发放（2022年8月，已结束）",
-  3306: "随游戏邮件发放（2022年8月，已结束）",
-  3316: "随游戏邮件发放（2023年4月，已结束）",
+  3220: "活动「堇庭华彩」任务「关于拯救狸猫合影板这件事」奖励（2022年4月25日截止）",
+  3221: "寿司郎联动兑换码（2024年，国际服）；随游戏邮件发放（2025年1月）",
+  3305: "随游戏邮件发放（2022年8月）",
+  3306: "随游戏邮件发放（2022年8月）",
+  3316: "随游戏邮件发放（2023年4月）",
   3404: "海沫村：为瑟琳庆祝生日后获得",
   3501: "涌流地：击败敌人后的精致的宝箱获得",
   3502: "圣火竞技场·扎坎小吃摊：与夏安卡对话获得",
@@ -495,24 +495,24 @@ export const recipeSources: Record<number, string> = {
   3706: "至冬的精致的宝箱获得",
   3709: "新基捷城的精致的宝箱获得",
   3710: "新基捷城市区：完成弗拉斯特的挑战后的第二个奖励宝箱获得",
-  3901: "随游戏邮件发放（2024年7月，已结束）",
-  3902: "网页活动「提瓦特心意速递」奖励（已结束，无其他途径）",
-  3903: "随游戏邮件发放（2025年12月，已结束）",
-  3904: "肯德基联动：随游戏邮件发放（2025年7月）；或联动兑换码所得「乔装晚宴的邀请函」（均已结束）",
-  3905: "肯德基联动：随游戏邮件发放（2025年7月）；或联动兑换码所得「乔装晚宴的邀请函」（均已结束）",
-  4002: "活动「异乡食记」奖励（已结束）",
+  3901: "随游戏邮件发放（2024年7月）",
+  3902: "网页活动「提瓦特心意速递」奖励（2024年10月7日截止，无其他途径）",
+  3903: "随游戏邮件发放（2026年1月14日截止）",
+  3904: "肯德基联动：随游戏邮件发放；或联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
+  3905: "肯德基联动：随游戏邮件发放；或联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
+  4002: "活动「异乡食记」奖励（2021年4月1日截止）",
   4101: "传说任务「料理对决」中获得",
   4102: "传说任务「向蒙德进发」中获得",
-  4105: "活动「彩鹞栉春风」奖励（已结束）",
-  4106: "活动「春曦画桃符」任务「璃月港佳节兴，八奇现瘴疠隐」奖励（已结束）",
+  4105: "活动「彩鹞栉春风」奖励（2024年2月26日截止）",
+  4106: "活动「春曦画桃符」任务「璃月港佳节兴，八奇现瘴疠隐」奖励（2025年2月9日截止）",
   4107: "完成「奔霄颂玉轮」第三幕「在人间」获得",
-  4108: "活动「银翎溯月，玄鸟结璘」任务「超越时空的料理」奖励（已结束）",
-  4203: "活动「韶光抚月」任务中获得（已结束）",
-  4204: "活动「飞彩镌流年」奖励（已结束）",
-  4205: "随游戏邮件发放（2023年4月，已结束）",
-  4303: "随游戏邮件发放（2022年8月，已结束）",
-  4403: "活动「蔷薇与铳枪」任务奖励（已结束）",
-  4405: "活动「和旋舞剧」奖励（已结束）",
+  4108: "活动「银翎溯月，玄鸟结璘」任务「超越时空的料理」奖励（2026年10月12日截止）",
+  4203: "活动「韶光抚月」任务中获得（2021年10月11日截止）",
+  4204: "活动「飞彩镌流年」奖励（2022年2月12日截止）",
+  4205: "随游戏邮件发放（2023年4月）",
+  4303: "随游戏邮件发放（2022年8月）",
+  4403: "活动「蔷薇与铳枪」任务奖励（2024年1月8日截止）",
+  4405: "活动「和旋舞剧」奖励（2025年5月26日截止）",
   4501: "「回声之子」部族声望达到 2 级获得",
   4502: "「流泉之众」部族声望达到 2 级获得",
   4503: "「悬木人」部族声望达到 2 级获得",
@@ -520,11 +520,11 @@ export const recipeSources: Record<number, string> = {
   4505: "「花羽会」部族声望达到 2 级获得",
   4506: "「沃陆之邦」部族声望达到 2 级获得",
   4507: "悠悠集市：「七色悠悠像」全部上色后的华丽的宝箱获得",
-  4901: "随游戏邮件发放（2024年7月，已结束）",
-  4902: "美国麦当劳联动兑换码（2024年，已结束）",
-  4903: "肯德基联动：随游戏邮件发放（2025年7月）；或联动兑换码所得「乔装晚宴的邀请函」（均已结束）",
+  4901: "随游戏邮件发放（2024年7月）",
+  4902: "美国麦当劳联动兑换码（2024年10月29日截止）",
+  4903: "肯德基联动：随游戏邮件发放；或联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
   4904: "日本麦当劳联动兑换码（2026年12月8日截止）",
-  4905: "多邻国联动活动奖励邮件（2025年12月，已结束）",
+  4905: "多邻国联动活动奖励邮件（2025年12月30日截止）",
   4906: "日本芭斯罗缤联动兑换码（2026年12月6日截止）",
   5101: "庆云顶上空浮岛的华丽的宝箱获得",
   5502: "纳塔六个部族的部族声望均达到 4 级获得",
@@ -705,8 +705,8 @@ export const translations: Record<string, string> = {
     "Bought from Zyryanov (Kvasnik, Zolnyy, Snezhnograd)",
   "曙光车站·曙光餐厅（杜斯塔娅）购买": "Bought from Tolstaya (Restaurant Zorya, Rankova Zorya)",
   "新基捷城·「熔炉石窖」（莎别夏）购买": "Bought from Sapieha (The Cellar Forge, Novokitezhgrad)",
-  "活动「杯中遥吟之歌」期间向格奥尔格购买（已结束）":
-    'Bought from Georg during the event "Of Ballads and Brews" (ended)',
+  "活动「杯中遥吟之歌」期间向格奥尔格购买（2022年10月17日截止）":
+    'Bought from Georg during the event "Of Ballads and Brews" (until Oct 17, 2022)',
   "魔神任务「留云」中获得；也可在璃月的宝箱中获得":
     'Obtained during the Archon Quest "Custodian of Clouds"; also from chests in Liyue',
   璃月的精致的宝箱随机获得: "Random drop from Exquisite Chests in Liyue",
@@ -716,7 +716,8 @@ export const translations: Record<string, string> = {
   风龙废墟中央高塔顶部附近的宝箱获得:
     "From a chest near the top of the central tower in Stormterror's Lair",
   "完成世界任务「啊，新鲜的肉！」获得": 'Reward from the World Quest "Ah, Fresh Meat!"',
-  "活动「异乡食记」奖励（已结束）": 'Reward from the event "Outland Gastronomy" (ended)',
+  "活动「异乡食记」奖励（2021年4月1日截止）":
+    'Reward from the event "Outland Gastronomy" (until Apr 1, 2021)',
   在望舒客栈的厨房调查获得: "Investigate a spot in the Wangshu Inn kitchen",
   "魔神任务「留云」中获得": 'Obtained during the Archon Quest "Custodian of Clouds"',
   "世界任务「秘谷侠隐」中获得": 'Obtained during the World Quest "Shrouded Vale, Hidden Hero"',
@@ -741,34 +742,34 @@ export const translations: Record<string, string> = {
     'Obtained during the Story Quest "The Second Experiment: The World"',
   风息山完成限时挑战后的精致的宝箱获得:
     "From an Exquisite Chest after a time trial challenge on Windrest Peak",
-  "随游戏邮件发放（2023年8月，已结束）": "Sent by in-game mail, Aug 2023 (ended)",
-  "活动「有朋自远方来」任务「有朋自远方来·其一」奖励（已结束）":
-    'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part I" (ended)',
-  "活动「有朋自远方来」任务「有朋自远方来·其二」奖励（已结束）":
-    'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part II" (ended)',
-  "活动「有朋自远方来」任务「有朋自远方来·其三」奖励（已结束）":
-    'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part III" (ended)',
-  "活动「有朋自远方来」任务「有朋自远方来·其四」奖励（已结束）":
-    'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part IV" (ended)',
+  "随游戏邮件发放（2023年8月）": "Sent by in-game mail, Aug 2023",
+  "活动「有朋自远方来」任务「有朋自远方来·其一」奖励（2024年3月4日截止）":
+    'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part I" (until Mar 4, 2024)',
+  "活动「有朋自远方来」任务「有朋自远方来·其二」奖励（2024年3月4日截止）":
+    'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part II" (until Mar 4, 2024)',
+  "活动「有朋自远方来」任务「有朋自远方来·其三」奖励（2024年3月4日截止）":
+    'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part III" (until Mar 4, 2024)',
+  "活动「有朋自远方来」任务「有朋自远方来·其四」奖励（2024年3月4日截止）":
+    'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part IV" (until Mar 4, 2024)',
   "世界任务「仙山有茗，名以翘英」中获得":
     'Obtained during the World Quest "Qiaoying of the Sacred Mountain"',
   "完成世界任务「执望三千里」获得":
     'Reward from the World Quest "Gazing Three Thousand Miles Away"',
   "传说任务「愿与君同」中获得": 'Obtained during the Story Quest "With You"',
-  "活动「韶光抚月」任务「机关烹饪之法·之二」奖励（已结束）":
-    'Reward from the "Moonlight Merriment" event quest "Contraption-Contrived Cooking Course: Part II" (ended)',
-  "活动「韶光抚月」任务「机关烹饪之法·之三」奖励（已结束）":
-    'Reward from the "Moonlight Merriment" event quest "Contraption-Contrived Cooking Course: Part III" (ended)',
-  "活动「韶光抚月」任务「机关烹饪之法·之一」奖励（已结束）":
-    'Reward from the "Moonlight Merriment" event quest "Contraption-Contrived Cooking Course: Part I" (ended)',
+  "活动「韶光抚月」任务「机关烹饪之法·之二」奖励（2021年10月11日截止）":
+    'Reward from the "Moonlight Merriment" event quest "Contraption-Contrived Cooking Course: Part II" (until Oct 11, 2021)',
+  "活动「韶光抚月」任务「机关烹饪之法·之三」奖励（2021年10月11日截止）":
+    'Reward from the "Moonlight Merriment" event quest "Contraption-Contrived Cooking Course: Part III" (until Oct 11, 2021)',
+  "活动「韶光抚月」任务「机关烹饪之法·之一」奖励（2021年10月11日截止）":
+    'Reward from the "Moonlight Merriment" event quest "Contraption-Contrived Cooking Course: Part I" (until Oct 11, 2021)',
   "完成世界任务「寝子是只猫·神社食谱」获得":
     'Reward from the World Quest "Neko Is a Cat: Shrine Recipe"',
-  "活动「堇庭华彩」任务「关于拯救狸猫合影板这件事」奖励（已结束）":
-    'Reward from the "Hues of the Violet Garden" event quest "About That Time We Saved the Tanuki Photo Board" (ended)',
-  "寿司郎联动兑换码（2024年，国际服，已结束）；随游戏邮件发放（2025年1月，已结束）":
-    "Sushiro collab code (2024, global servers, ended); also sent by in-game mail, Jan 2025 (ended)",
-  "随游戏邮件发放（2022年8月，已结束）": "Sent by in-game mail, Aug 2022 (ended)",
-  "随游戏邮件发放（2023年4月，已结束）": "Sent by in-game mail, Apr 2023 (ended)",
+  "活动「堇庭华彩」任务「关于拯救狸猫合影板这件事」奖励（2022年4月25日截止）":
+    'Reward from the "Hues of the Violet Garden" event quest "About That Time We Saved the Tanuki Photo Board" (until Apr 25, 2022)',
+  "寿司郎联动兑换码（2024年，国际服）；随游戏邮件发放（2025年1月）":
+    "Sushiro collab code (2024, global servers); also sent by in-game mail, Jan 2025",
+  "随游戏邮件发放（2022年8月）": "Sent by in-game mail, Aug 2022",
+  "随游戏邮件发放（2023年4月）": "Sent by in-game mail, Apr 2023",
   "海沫村：为瑟琳庆祝生日后获得": "Reward after celebrating Serene's birthday (Merusea Village)",
   "涌流地：击败敌人后的精致的宝箱获得":
     "From an Exquisite Chest after defeating enemies in Toyac Springs (Natlan)",
@@ -803,28 +804,30 @@ export const translations: Record<string, string> = {
   新基捷城的精致的宝箱获得: "From an Exquisite Chest in Novokitezhgrad",
   "新基捷城市区：完成弗拉斯特的挑战后的第二个奖励宝箱获得":
     "From the second reward chest of Vlast's challenge (Downtown Novokitezhgrad)",
-  "随游戏邮件发放（2024年7月，已结束）": "Sent by in-game mail, Jul 2024 (ended)",
-  "网页活动「提瓦特心意速递」奖励（已结束，无其他途径）":
-    'Reward from the web event "Teyvat\'s Special Delivery" (ended; no other source)',
-  "随游戏邮件发放（2025年12月，已结束）": "Sent by in-game mail, Dec 2025 (ended)",
-  "肯德基联动：随游戏邮件发放（2025年7月）；或联动兑换码所得「乔装晚宴的邀请函」（均已结束）":
-    "KFC collab: sent by in-game mail, Jul 2025, or the Masked Ball Invitation Letter from a collab code (ended)",
+  "随游戏邮件发放（2024年7月）": "Sent by in-game mail, Jul 2024",
+  "网页活动「提瓦特心意速递」奖励（2024年10月7日截止，无其他途径）":
+    'Reward from the web event "Teyvat\'s Special Delivery" (until Oct 7, 2024; no other source)',
+  "随游戏邮件发放（2026年1月14日截止）": "Sent by in-game mail (until Jan 14, 2026)",
+  "肯德基联动：随游戏邮件发放；或联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）":
+    "KFC collab: sent by in-game mail or the Masked Ball Invitation Letter from a collab code (both until Jul 30, 2025)",
   "传说任务「料理对决」中获得": 'Obtained during the Story Quest "Cooking Showdown"',
   "传说任务「向蒙德进发」中获得": 'Obtained during the Story Quest "To Mondstadt"',
-  "活动「彩鹞栉春风」奖励（已结束）":
-    'Reward from the event "Vibrant Harriers Aloft in Spring Breeze" (ended)',
-  "活动「春曦画桃符」任务「璃月港佳节兴，八奇现瘴疠隐」奖励（已结束）":
-    'Reward from the "Springtime Charms" event quest "Liyue Celebrates and Eight Adepts Face a Hidden Calamity" (ended)',
+  "活动「彩鹞栉春风」奖励（2024年2月26日截止）":
+    'Reward from the event "Vibrant Harriers Aloft in Spring Breeze" (until Feb 26, 2024)',
+  "活动「春曦画桃符」任务「璃月港佳节兴，八奇现瘴疠隐」奖励（2025年2月9日截止）":
+    'Reward from the "Springtime Charms" event quest "Liyue Celebrates and Eight Adepts Face a Hidden Calamity" (until Feb 9, 2025)',
   "完成「奔霄颂玉轮」第三幕「在人间」获得":
     'Complete "The Realm of People" (Act III of "A Lanternlit Ode to the Silver Moon")',
-  "活动「银翎溯月，玄鸟结璘」任务「超越时空的料理」奖励（已结束）":
-    'Reward from the "Silverwing in Pursuit of the Moon" event quest "A Taste Beyond Time" (ended)',
-  "活动「韶光抚月」任务中获得（已结束）":
-    'Obtained in an event quest of "Moonlight Merriment" (ended)',
-  "活动「飞彩镌流年」奖励（已结束）": 'Reward from the event "Fleeting Colors in Flight" (ended)',
-  "活动「蔷薇与铳枪」任务奖励（已结束）":
-    'Reward from an event quest in "Roses and Muskets" (ended)',
-  "活动「和旋舞剧」奖励（已结束）": 'Reward from the event "Whirling Waltz" (ended)',
+  "活动「银翎溯月，玄鸟结璘」任务「超越时空的料理」奖励（2026年10月12日截止）":
+    'Reward from the "Silverwing in Pursuit of the Moon" event quest "A Taste Beyond Time" (until Oct 12, 2026)',
+  "活动「韶光抚月」任务中获得（2021年10月11日截止）":
+    'Obtained in an event quest of "Moonlight Merriment" (until Oct 11, 2021)',
+  "活动「飞彩镌流年」奖励（2022年2月12日截止）":
+    'Reward from the event "Fleeting Colors in Flight" (until Feb 12, 2022)',
+  "活动「蔷薇与铳枪」任务奖励（2024年1月8日截止）":
+    'Reward from an event quest in "Roses and Muskets" (until Jan 8, 2024)',
+  "活动「和旋舞剧」奖励（2025年5月26日截止）":
+    'Reward from the event "Whirling Waltz" (until May 26, 2025)',
   "「回声之子」部族声望达到 2 级获得":
     "Reward for reaching Tribe Reputation Lv. 2 (Children of Echoes)",
   "「流泉之众」部族声望达到 2 级获得":
@@ -839,12 +842,12 @@ export const translations: Record<string, string> = {
     "Reward for reaching Tribe Reputation Lv. 2 (Collective of Plenty)",
   "悠悠集市：「七色悠悠像」全部上色后的华丽的宝箱获得":
     "From a Luxurious Chest at Easybreeze Market after fully coloring the Seven-Colored Statue",
-  "美国麦当劳联动兑换码（2024年，已结束）":
-    "Redemption code from the McDonald's (US) collab, 2024 (ended)",
+  "美国麦当劳联动兑换码（2024年10月29日截止）":
+    "Redemption code from the McDonald's (US) collab (until Oct 29, 2024)",
   "日本麦当劳联动兑换码（2026年12月8日截止）":
     "Redemption code from the McDonald's Japan collab (until Dec 8, 2026)",
-  "多邻国联动活动奖励邮件（2025年12月，已结束）":
-    "Reward mail from the Duolingo collab event, Dec 2025 (ended)",
+  "多邻国联动活动奖励邮件（2025年12月30日截止）":
+    "Reward mail from the Duolingo collab event (until Dec 30, 2025)",
   "日本芭斯罗缤联动兑换码（2026年12月6日截止）":
     "Redemption code from the Baskin Robbins Japan collab (until Dec 6, 2026)",
   庆云顶上空浮岛的华丽的宝箱获得:

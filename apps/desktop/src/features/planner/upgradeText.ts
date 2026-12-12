@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import type { Level, UpgradeTarget } from "@/domain/today"
+import type { UpgradeTarget } from "@/domain/today"
 import { text } from "@/i18n"
+import { stageLabel } from "./GoalCard"
 
 const p = text.planner
 const u = text.upgrade
 
-/** A step as the upgrade panel names it, from where it starts: ascend 80/80 to 80/90, a talent 8 to 9. */
-export function targetText(target: UpgradeTarget) {
-  const cap = ({ level, cap }: Level) => u.levelCap(level, cap)
+/** A step as the upgrade panel names it, its levels as the card writes them: ascend 80 to 80★. */
+export function targetText(target: UpgradeTarget, caps: readonly number[]) {
   switch (target.kind) {
     case "ascend":
-      return u.ascend(cap(target.from), cap(target.to))
+      return u.ascend(stageLabel(target.from, caps), stageLabel(target.to, caps))
     case "level":
-      return u.level(cap(target.from), cap(target.to))
+      return u.level(stageLabel(target.from, caps), stageLabel(target.to, caps))
     case "talent":
       return p.talentTitle(p.talents[target.talent], target.from, target.to)
   }

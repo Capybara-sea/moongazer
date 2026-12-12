@@ -126,8 +126,8 @@ describe("upgrade rows", () => {
     expect(row?.card.goal.id).toBe("a")
     expect(row?.target).toEqual({
       kind: "ascend",
-      from: { level: 80, cap: 80 },
-      to: { level: 80, cap: 90 },
+      from: { level: 80, phase: 5 },
+      to: { level: 80, phase: 6 },
     })
     expect(row?.recipes).toEqual([
       { kind: "combine", inputs: [["ShivadaJadeChunk", 9]], output: ["ShivadaJadeGemstone", 3] },
@@ -142,8 +142,8 @@ describe("upgrade rows", () => {
     const [row] = rows([goal()], account([ayaka(80, 6)]), bag)
     expect(row?.target).toEqual({
       kind: "level",
-      from: { level: 80, cap: 90 },
-      to: { level: 90, cap: 90 },
+      from: { level: 80, phase: 6 },
+      to: { level: 90, phase: 6 },
     })
     expect(row?.recipes).toEqual([])
   })
@@ -182,7 +182,7 @@ describe("upgrade rows", () => {
     ])
     const plan = { goals: [goal()], focus: "important" as const, convert: ["gem" as const] }
     const [row] = upgradeRows(planCards(plan, account([ayaka(80, 5)]), plannerBag(bag)))
-    expect(row?.target).toMatchObject({ kind: "ascend", to: { level: 80, cap: 90 } })
+    expect(row?.target).toMatchObject({ kind: "ascend", to: { level: 80, phase: 6 } })
     const [combined, converted] = row?.recipes ?? []
     expect(combined).toEqual({
       kind: "combine",
@@ -218,8 +218,8 @@ describe("upgrade rows", () => {
     expect(list.map(row => row.card.goal.id)).toEqual(["1", "3", "5", "6", "7"])
     expect(list[0]?.target).toEqual({
       kind: "level",
-      from: { level: 1, cap: 20 },
-      to: { level: 20, cap: 20 },
+      from: { level: 1, phase: 0 },
+      to: { level: 20, phase: 0 },
     })
   })
 })

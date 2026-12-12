@@ -14,6 +14,7 @@ import {
   type DomainDay,
   openGroup,
   openOn,
+  type Stage,
   type Step,
   type Talent,
   tierOf,
@@ -36,12 +37,9 @@ export function farmToday(totals: Totals, day: DomainDay): MaterialTotal[] {
     .toSorted((a, b) => rank(a.key) - rank(b.key) || tierOf(a.key) - tierOf(b.key))
 }
 
-/** A level and its cap, as in 80/90. */
-export type Level = { level: number; cap: number }
-
-/** A step as the upgrade panel names it, from where it starts: 80/80 to 80/90, a talent 8 to 9. */
+/** A step as the upgrade panel names it, from where it starts: levels 1 to 90, a talent 8 to 9. */
 export type UpgradeTarget =
-  | { kind: "ascend" | "level"; from: Level; to: Level }
+  | { kind: "ascend" | "level"; from: Stage; to: Stage }
   | { kind: "talent"; talent: Talent; from: number; to: number }
 
 export type Amount = readonly [key: string, count: number]
@@ -85,12 +83,10 @@ function rowOf(card: Card, step: Step): UpgradeRow {
     }
     if (rest > made && conversion) converted.push(convertRecipe(key, conversion, rest - made))
   }
-  const { stage } = card.from
-  const levelOf = ({ level, phase }: typeof stage) => ({ level, cap: card.caps[phase] ?? level })
   const target: UpgradeTarget =
     step.kind === "talent"
       ? { kind: "talent", talent: step.talent, from: card.from.talents[step.talent], to: step.to }
-      : { kind: step.kind, from: levelOf(stage), to: levelOf(step.to) }
+      : { kind: step.kind, from: card.from.stage, to: step.to }
   return { card, target, recipes: [...combined, ...converted] }
 }
 

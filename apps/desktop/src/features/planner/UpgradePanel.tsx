@@ -56,7 +56,7 @@ function Upgrade({ row }: { row: UpgradeRow }) {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[13px]">{goalName(goal)}</span>
           <span className="tabular font-semibold text-(--accent-text) text-[12px]">
-            {targetText(row.target)}
+            {targetText(row.target, row.card.caps)}
           </span>
           {row.recipes.length > 0 && (
             <span className="mt-1 flex flex-col gap-1">

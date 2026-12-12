@@ -60,7 +60,7 @@ describe("goals switched off", () => {
     expect(second?.off).toBe(false)
     expect(second?.lines).toEqual(alone?.lines)
     expect(second?.lines.every(l => l.have === l.need)).toBe(true)
-    expect(second?.steps).toEqual([{ kind: "level", to: { level: 20, phase: 0 } }])
+    expect(second?.steps).toEqual([{ kind: "level", to: TOP }])
     const [, behind] = cards([sword("a"), sword("b")])
     expect(behind?.lines.every(l => l.have === 0)).toBe(true)
   })

@@ -33,6 +33,8 @@ import {
   covers,
   plannerBag,
   START,
+  type Stage,
+  weaponNeed,
 } from "@/domain/planner"
 import { parsePlan } from "@/domain/savedPlan"
 
@@ -95,6 +97,24 @@ describe("plans", () => {
     ])
     const [card] = planCards(plan, account([ayaka]), plannerBag(rich))
     expect(card?.steps).toEqual([{ kind: "level", to: { level: 90, phase: 6 } }])
+  })
+
+  it("raises the level as far as the materials cover, ascensions and all", () => {
+    const key = "MistsplitterReforged"
+    const sword: WeaponGoal = { id: "s", kind: "weapon", key, to: { level: 90, phase: 6 } }
+    const at40: Weapon = {
+      ...{ key, level: 40, ascension: 1, refinement: 1 },
+      ...{ location: "", lock: false, guid: "1" },
+    }
+    const stepsWith = (weapons: Weapon[], from: Stage, to: Stage) => {
+      const goal = { ...sword, guid: weapons[0]?.guid }
+      const bag = weaponNeed(key, 5, from, to)
+      return planCards({ goals: [goal], focus: "ready" }, account([], weapons), bag)[0]?.steps
+    }
+    const to40 = { level: 40, phase: 1 }
+    expect(stepsWith([], START.stage, to40)).toEqual([{ kind: "level", to: to40 }])
+    const ascend = { level: 40, phase: 2 }
+    expect(stepsWith([at40], to40, ascend)).toEqual([{ kind: "ascend", to: ascend }])
   })
 
   it("counts a character the account lacks from level 1", () => {
@@ -173,7 +193,7 @@ describe("Traveler goals", () => {
     expect(geo?.need.has("BrilliantDiamondGemstone")).toBe(false)
     expect(geo?.need.has(CHARACTER_EXP)).toBe(false)
     // The level is the first card's step; talents wait for it.
-    expect(anemo?.steps).toEqual([{ kind: "level", to: { level: 80, phase: 5 } }])
+    expect(anemo?.steps).toEqual([{ kind: "level", to: { level: 90, phase: 6 } }])
     expect(geo?.done).toBe(false)
     expect(geo?.steps).toEqual([])
   })

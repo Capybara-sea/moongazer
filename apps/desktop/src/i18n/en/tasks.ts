@@ -167,7 +167,6 @@ export const upgrade: Text["upgrade"] = {
   title: "Ready to level",
   ascend: (from: string, to: string) => `Ascend ${from} → ${to}`,
   level: (from: string, to: string) => `Level ${from} → ${to}`,
-  levelCap: (level: number, cap: number) => `${level}/${cap}`,
   recipeKinds: { combine: "Craft", convert: "Convert" },
   times: (count: string) => `×${count}`,
   /** Read out in place of the recipe's plus and arrow. */

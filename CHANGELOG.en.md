@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - When adding a character to the plan, owned characters show their talent levels.
 - On the cooking page, special dishes show within their recipe's row along with the character who makes them; long sources show in full on hover.
+- The planner's Ready to level list shows the highest level the materials reach, ascensions included, rather than stopping at the next level cap.
 
 ### Fixed
 

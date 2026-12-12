@@ -39,6 +39,7 @@ import {
   type Need,
   START,
   type Stage,
+  type StageStep,
   type Step,
   stageStep,
   TALENTS,
@@ -264,13 +265,29 @@ export function stepCost(card: Pick<Card, "goal" | "from" | "moraDiscount">, ste
   return needOf(goal, from, to, moraDiscount)
 }
 
+/**
+ * The furthest the level goal gets, levelling to each cap and ascending in turn, that the card's
+ * materials cover all together; an ascension alone when the level stays.
+ */
+function stageReach(card: Omit<Card, "steps">, to: Stage): StageStep | undefined {
+  const { from, caps, lines } = card
+  let reach: Stage | undefined
+  for (let step = stageStep(from.stage, to, caps); step; step = stageStep(step.to, to, caps)) {
+    if (!covers(lines, stepCost(card, step))) break
+    reach = step.to
+  }
+  return reach && { kind: reach.level === from.stage.level ? "ascend" : "level", to: reach }
+}
+
 /** `base` is where the card's costs count from: past `from` when a card before raises the level. */
 function nextSteps(card: Omit<Card, "steps">, base: Stage, focus: TalentFocus): Step[] {
-  const { goal, from, caps, lines } = card
+  const { goal, from, lines } = card
   const covered = (step: Step) => covers(lines, stepCost(card, step))
-  const step = stageStep(from.stage, targetOf(goal, from).stage, caps)
-  if (step && compareStages(from.stage, base) < 0) return []
-  if (step) return covered(step) ? [step] : []
+  const to = targetOf(goal, from).stage
+  if (compareStages(from.stage, to) < 0) {
+    const step = compareStages(from.stage, base) < 0 ? undefined : stageReach(card, to)
+    return step ? [step] : []
+  }
   if (isWeaponGoal(goal)) return []
   const open = talentOrder(goal).filter(t => from.talents[t] < goal.to.talents[t])
   const candidates = focus === "important" ? open.slice(0, 1) : open

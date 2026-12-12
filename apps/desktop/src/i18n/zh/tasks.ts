@@ -156,7 +156,6 @@ export const upgrade = {
   title: "可升级",
   ascend: (from: string, to: string) => `突破 ${from} → ${to}`,
   level: (from: string, to: string) => `等级 ${from} → ${to}`,
-  levelCap: (level: number, cap: number) => `${level}/${cap}`,
   recipeKinds: { combine: "合成", convert: "转换" },
   times: (count: string) => `×${count}`,
   /** Read out in place of the recipe's plus and arrow. */

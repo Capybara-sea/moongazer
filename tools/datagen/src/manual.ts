@@ -454,8 +454,8 @@ export const recipeSources: Record<number, string> = {
   3012: "传说任务「实验之二，世界」中获得",
   3014: "活动「异乡食记」奖励（2021年4月1日截止）",
   3017: "风息山完成限时挑战后的精致的宝箱获得",
-  3116: "随游戏邮件发放（2023年8月）",
-  3117: "随游戏邮件发放（2023年8月）",
+  3116: "喜茶联动：游戏邮件全服发放（2023年9月27日截止）",
+  3117: "喜茶联动：游戏邮件全服发放（2023年9月27日截止）",
   3118: "活动「有朋自远方来」任务「有朋自远方来·其一」奖励（2024年3月4日截止）",
   3119: "活动「有朋自远方来」任务「有朋自远方来·其二」奖励（2024年3月4日截止）",
   3120: "活动「有朋自远方来」任务「有朋自远方来·其三」奖励（2024年3月4日截止）",
@@ -468,10 +468,10 @@ export const recipeSources: Record<number, string> = {
   3211: "活动「韶光抚月」任务「机关烹饪之法·之一」奖励（2021年10月11日截止）",
   3212: "完成世界任务「寝子是只猫·神社食谱」获得",
   3220: "活动「堇庭华彩」任务「关于拯救狸猫合影板这件事」奖励（2022年4月25日截止）",
-  3221: "寿司郎联动兑换码（2024年，国际服）；随游戏邮件发放（2025年1月）",
-  3305: "随游戏邮件发放（2022年8月）",
-  3306: "随游戏邮件发放（2022年8月）",
-  3316: "随游戏邮件发放（2023年4月）",
+  3221: "寿司郎联动兑换码（2024年，国际服）；游戏邮件全服发放（2025年2月12日截止）",
+  3305: "必胜客联动：游戏邮件全服发放（2022年9月28日截止）",
+  3306: "必胜客联动：游戏邮件全服发放（2022年9月28日截止）",
+  3316: "必胜客联动：游戏邮件全服发放（2023年4月12日截止）",
   3404: "海沫村：为瑟琳庆祝生日后获得",
   3501: "涌流地：击败敌人后的精致的宝箱获得",
   3502: "圣火竞技场·扎坎小吃摊：与夏安卡对话获得",
@@ -495,11 +495,11 @@ export const recipeSources: Record<number, string> = {
   3706: "至冬的精致的宝箱获得",
   3709: "新基捷城的精致的宝箱获得",
   3710: "新基捷城市区：完成弗拉斯特的挑战后的第二个奖励宝箱获得",
-  3901: "随游戏邮件发放（2024年7月）",
+  3901: "肯德基联动：游戏邮件全服发放（2024年8月28日截止）",
   3902: "网页活动「提瓦特心意速递」奖励（2024年10月7日截止，无其他途径）",
-  3903: "随游戏邮件发放（2026年1月14日截止）",
-  3904: "肯德基联动：随游戏邮件发放；或联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
-  3905: "肯德基联动：随游戏邮件发放；或联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
+  3903: "脉动联动：游戏邮件全服发放（2026年1月14日截止）",
+  3904: "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
+  3905: "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
   4002: "活动「异乡食记」奖励（2021年4月1日截止）",
   4101: "传说任务「料理对决」中获得",
   4102: "传说任务「向蒙德进发」中获得",
@@ -509,8 +509,8 @@ export const recipeSources: Record<number, string> = {
   4108: "活动「银翎溯月，玄鸟结璘」任务「超越时空的料理」奖励（2026年10月12日截止）",
   4203: "活动「韶光抚月」任务中获得（2021年10月11日截止）",
   4204: "活动「飞彩镌流年」奖励（2022年2月12日截止）",
-  4205: "随游戏邮件发放（2023年4月）",
-  4303: "随游戏邮件发放（2022年8月）",
+  4205: "必胜客联动：游戏邮件全服发放（2023年4月12日截止）",
+  4303: "必胜客联动：游戏邮件全服发放（2022年9月28日截止）",
   4403: "活动「蔷薇与铳枪」任务奖励（2024年1月8日截止）",
   4405: "活动「和旋舞剧」奖励（2025年5月26日截止）",
   4501: "「回声之子」部族声望达到 2 级获得",
@@ -520,12 +520,12 @@ export const recipeSources: Record<number, string> = {
   4505: "「花羽会」部族声望达到 2 级获得",
   4506: "「沃陆之邦」部族声望达到 2 级获得",
   4507: "悠悠集市：「七色悠悠像」全部上色后的华丽的宝箱获得",
-  4901: "随游戏邮件发放（2024年7月）",
-  4902: "美国麦当劳联动兑换码（2024年10月29日截止）",
-  4903: "肯德基联动：随游戏邮件发放；或联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
-  4904: "日本麦当劳联动兑换码（2026年12月8日截止）",
-  4905: "多邻国联动活动奖励邮件（2025年12月30日截止）",
-  4906: "日本芭斯罗缤联动兑换码（2026年12月6日截止）",
+  4901: "肯德基联动：游戏邮件全服发放（2024年8月28日截止）",
+  4902: "美国麦当劳联动兑换码（国际服，2024年10月29日截止）",
+  4903: "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
+  4904: "日本麦当劳联动（国际服，2026年12月8日截止）",
+  4905: "多邻国联动兑换码（国际服，2026年1月31日截止）",
+  4906: "日本芭斯罗缤联动兑换码（国际服，2026年12月6日截止）",
   5101: "庆云顶上空浮岛的华丽的宝箱获得",
   5502: "纳塔六个部族的部族声望均达到 4 级获得",
 }
@@ -742,7 +742,8 @@ export const translations: Record<string, string> = {
     'Obtained during the Story Quest "The Second Experiment: The World"',
   风息山完成限时挑战后的精致的宝箱获得:
     "From an Exquisite Chest after a time trial challenge on Windrest Peak",
-  "随游戏邮件发放（2023年8月）": "Sent by in-game mail, Aug 2023",
+  "喜茶联动：游戏邮件全服发放（2023年9月27日截止）":
+    "HEYTEA collab: in-game mail to all players (until Sep 27, 2023)",
   "活动「有朋自远方来」任务「有朋自远方来·其一」奖励（2024年3月4日截止）":
     'Reward from the "Receiver of Friends From Afar" event quest "Receiver of Friends From Afar: Part I" (until Mar 4, 2024)',
   "活动「有朋自远方来」任务「有朋自远方来·其二」奖励（2024年3月4日截止）":
@@ -766,10 +767,12 @@ export const translations: Record<string, string> = {
     'Reward from the World Quest "Neko Is a Cat: Shrine Recipe"',
   "活动「堇庭华彩」任务「关于拯救狸猫合影板这件事」奖励（2022年4月25日截止）":
     'Reward from the "Hues of the Violet Garden" event quest "About That Time We Saved the Tanuki Photo Board" (until Apr 25, 2022)',
-  "寿司郎联动兑换码（2024年，国际服）；随游戏邮件发放（2025年1月）":
-    "Sushiro collab code (2024, global servers); also sent by in-game mail, Jan 2025",
-  "随游戏邮件发放（2022年8月）": "Sent by in-game mail, Aug 2022",
-  "随游戏邮件发放（2023年4月）": "Sent by in-game mail, Apr 2023",
+  "寿司郎联动兑换码（2024年，国际服）；游戏邮件全服发放（2025年2月12日截止）":
+    "Sushiro collab code (2024, global servers); in-game mail to all players (until Feb 12, 2025)",
+  "必胜客联动：游戏邮件全服发放（2022年9月28日截止）":
+    "Pizza Hut collab: in-game mail to all players (until Sep 28, 2022)",
+  "必胜客联动：游戏邮件全服发放（2023年4月12日截止）":
+    "Pizza Hut collab: in-game mail to all players (until Apr 12, 2023)",
   "海沫村：为瑟琳庆祝生日后获得": "Reward after celebrating Serene's birthday (Merusea Village)",
   "涌流地：击败敌人后的精致的宝箱获得":
     "From an Exquisite Chest after defeating enemies in Toyac Springs (Natlan)",
@@ -804,12 +807,14 @@ export const translations: Record<string, string> = {
   新基捷城的精致的宝箱获得: "From an Exquisite Chest in Novokitezhgrad",
   "新基捷城市区：完成弗拉斯特的挑战后的第二个奖励宝箱获得":
     "From the second reward chest of Vlast's challenge (Downtown Novokitezhgrad)",
-  "随游戏邮件发放（2024年7月）": "Sent by in-game mail, Jul 2024",
+  "肯德基联动：游戏邮件全服发放（2024年8月28日截止）":
+    "KFC collab: in-game mail to all players (until Aug 28, 2024)",
   "网页活动「提瓦特心意速递」奖励（2024年10月7日截止，无其他途径）":
     'Reward from the web event "Teyvat\'s Special Delivery" (until Oct 7, 2024; no other source)',
-  "随游戏邮件发放（2026年1月14日截止）": "Sent by in-game mail (until Jan 14, 2026)",
-  "肯德基联动：随游戏邮件发放；或联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）":
-    "KFC collab: sent by in-game mail or the Masked Ball Invitation Letter from a collab code (both until Jul 30, 2025)",
+  "脉动联动：游戏邮件全服发放（2026年1月14日截止）":
+    "Mizone collab: in-game mail to all players (until Jan 14, 2026)",
+  "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）":
+    "KFC collab: in-game mail to all players, or the Masked Ball Invitation Letter from a collab code on Chinese servers (both until Jul 30, 2025)",
   "传说任务「料理对决」中获得": 'Obtained during the Story Quest "Cooking Showdown"',
   "传说任务「向蒙德进发」中获得": 'Obtained during the Story Quest "To Mondstadt"',
   "活动「彩鹞栉春风」奖励（2024年2月26日截止）":
@@ -842,14 +847,14 @@ export const translations: Record<string, string> = {
     "Reward for reaching Tribe Reputation Lv. 2 (Collective of Plenty)",
   "悠悠集市：「七色悠悠像」全部上色后的华丽的宝箱获得":
     "From a Luxurious Chest at Easybreeze Market after fully coloring the Seven-Colored Statue",
-  "美国麦当劳联动兑换码（2024年10月29日截止）":
-    "Redemption code from the McDonald's (US) collab (until Oct 29, 2024)",
-  "日本麦当劳联动兑换码（2026年12月8日截止）":
-    "Redemption code from the McDonald's Japan collab (until Dec 8, 2026)",
-  "多邻国联动活动奖励邮件（2025年12月30日截止）":
-    "Reward mail from the Duolingo collab event (until Dec 30, 2025)",
-  "日本芭斯罗缤联动兑换码（2026年12月6日截止）":
-    "Redemption code from the Baskin Robbins Japan collab (until Dec 6, 2026)",
+  "美国麦当劳联动兑换码（国际服，2024年10月29日截止）":
+    "McDonald's (US) collab code, global servers (until Oct 29, 2024)",
+  "日本麦当劳联动（国际服，2026年12月8日截止）":
+    "McDonald's Japan collab, global servers (until Dec 8, 2026)",
+  "多邻国联动兑换码（国际服，2026年1月31日截止）":
+    "Duolingo collab code, global servers (until Jan 31, 2026)",
+  "日本芭斯罗缤联动兑换码（国际服，2026年12月6日截止）":
+    "Baskin Robbins Japan collab code, global servers (until Dec 6, 2026)",
   庆云顶上空浮岛的华丽的宝箱获得:
     "From a Luxurious Chest on the floating island above Qingyun Peak",
   "纳塔六个部族的部族声望均达到 4 级获得":

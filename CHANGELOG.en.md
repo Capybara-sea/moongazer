@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Moongazer can be built and run on Linux from source (community contribution); Windows-only features such as sync authorization, start with Windows and update checks are hidden there.
+
 ### Changed
 
 - When adding a character to the plan, owned characters show their talent levels.

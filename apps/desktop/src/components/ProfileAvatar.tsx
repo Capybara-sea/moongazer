@@ -5,6 +5,7 @@ import { useState } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { profileFrameIcon, profilePictureIcon } from "@/domain/overviewData"
 import { cn } from "@/lib/cn"
+import { iconUrl } from "@/lib/iconUrl"
 
 const FADE = "transition-colors duration-300 ease-out motion-reduce:transition-none"
 
@@ -64,7 +65,7 @@ export function ProfileAvatar({ picture, frame, label, size }: Props) {
         )}
       />
       <img
-        src={`http://icon.localhost/${ring}`}
+        src={iconUrl(ring)}
         alt=""
         decoding="async"
         draggable={false}

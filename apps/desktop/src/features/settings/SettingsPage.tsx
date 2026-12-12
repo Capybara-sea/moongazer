@@ -15,6 +15,7 @@ import {
   toBackendError,
 } from "@/lib/backend"
 import type { NumberStyle } from "@/lib/format"
+import { WINDOWS } from "@/lib/platform"
 import { useRoute } from "@/lib/route"
 import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
 import { useCaptureStore } from "@/stores/captureStore"
@@ -72,7 +73,7 @@ export function SettingsPage() {
       <SyncSection />
       <WishSection />
       <DataPanel />
-      <UpdatesPanel />
+      {WINDOWS && <UpdatesPanel />}
     </div>
   )
 }
@@ -109,7 +110,7 @@ function SyncSection() {
   return (
     <Section title={text.settings.sync} link="sync">
       <AutoStartRow />
-      <GrantRow />
+      {WINDOWS && <GrantRow />}
       <Row
         title={text.settings.status}
         hint={text.settings.statusHint}
@@ -125,7 +126,7 @@ function SyncSection() {
           {text.settings.view}
         </Button>
       </Row>
-      <CaptureMethodRows />
+      {WINDOWS && <CaptureMethodRows />}
     </Section>
   )
 }
@@ -134,7 +135,7 @@ function GeneralPanel() {
   return (
     <Section title={text.settings.general}>
       <LanguageRow />
-      <StartupRows />
+      {WINDOWS && <StartupRows />}
       <CloseWindowRow />
       <NotifyRow />
     </Section>

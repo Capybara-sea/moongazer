@@ -18,9 +18,12 @@ pub struct Text {
     pub hutao_restart_login: &'static str,
     pub move_data_failed: &'static str,
     pub fatal_error: &'static str,
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub webview2_ask: &'static str,
     /// `{version}` is the runtime's version.
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub webview2_outdated: &'static str,
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub webview2_manual: &'static str,
     /// `{dir}` is the portable build's data folder.
     pub portable_unwritable: &'static str,

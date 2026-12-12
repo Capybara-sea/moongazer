@@ -214,6 +214,7 @@ enum Event {
     /// Another way of capturing was picked in the settings.
     Method(Method),
     /// Npcap was just installed: a failed capture retries now.
+    #[cfg(windows)]
     NpcapInstalled,
     // The rest come from a run's own threads and name the run, so a late
     // event from a run that ended never touches the next one.
@@ -373,6 +374,7 @@ impl AutoSync {
         self.send(Event::Method(method));
     }
 
+    #[cfg(windows)]
     pub fn npcap_installed(&self) {
         self.send(Event::NpcapInstalled);
     }
@@ -598,6 +600,7 @@ impl Supervisor {
                     }
                 }
             }
+            #[cfg(windows)]
             Event::NpcapInstalled => {
                 if let Some(run) = &mut self.run
                     && let Capture::Failed { retry_at } = &mut run.capture
@@ -1349,7 +1352,7 @@ impl Supervisor {
     }
 
     fn scan_game(&mut self) {
-        let found = crate::win::capture::find_process(&GAME_PROCESSES, &mut self.processes);
+        let found = crate::win::find_process(&GAME_PROCESSES, &mut self.processes);
         match (&self.game, found) {
             (None, Some(found)) => {
                 self.game = Some(Game {

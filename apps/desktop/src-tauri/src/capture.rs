@@ -27,10 +27,26 @@ mod decoder;
 mod events;
 mod expeditions;
 mod furnishings;
+#[cfg(windows)]
 pub mod grant;
+#[cfg(target_os = "linux")]
+#[path = "capture/grant_unix.rs"]
+pub mod grant;
+#[cfg(windows)]
+pub mod helper;
+#[cfg(target_os = "linux")]
+#[path = "capture/helper_unix.rs"]
 pub mod helper;
 mod ipc;
+#[cfg(windows)]
 mod link;
+#[cfg(target_os = "linux")]
+#[path = "capture/link_unix.rs"]
+mod link;
+#[cfg(windows)]
+pub mod npcap;
+#[cfg(target_os = "linux")]
+#[path = "capture/npcap_unix.rs"]
 pub mod npcap;
 mod pack;
 #[cfg(test)]

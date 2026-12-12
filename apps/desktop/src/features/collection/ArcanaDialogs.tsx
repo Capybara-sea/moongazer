@@ -13,10 +13,9 @@ import {
 } from "@/domain/arcana"
 import { text } from "@/i18n"
 import { openArcanaExchange, toBackendError } from "@/lib/backend"
+import { iconUrl } from "@/lib/iconUrl"
 
 const t = text.arcanaPage
-
-export const iconUrl = (icon: string) => `http://icon.localhost/${icon}`
 
 /** A card's full art on the starry ground, how many are held and how cards are come by. */
 export function CardDialog({ row, onClose }: { row: ArcanumRow | null; onClose: () => void }) {

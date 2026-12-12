@@ -3,6 +3,7 @@
 
 import { useState } from "react"
 import { cn } from "@/lib/cn"
+import { iconUrl } from "@/lib/iconUrl"
 import { useTip } from "./Tip"
 
 type Props = {
@@ -44,7 +45,7 @@ export function GameIcon({ icon, label, placeholder, className, glyph = false }:
       {!show && <span className="sr-only">{label}</span>}
       {show && (
         <img
-          src={`http://icon.localhost/${icon}`}
+          src={iconUrl(icon)}
           alt={label}
           loading="lazy"
           decoding="async"

@@ -13,8 +13,11 @@ fn main() {
     capture_pack();
     // The exe's own imports load from System32 only, not from the folder it
     // sits in: it also runs elevated, as auto sync's capture mode. Dynamic
-    // loads are covered at run time (`win::capture`).
-    println!("cargo:rustc-link-arg-bin=moongazer=/DEPENDENTLOADFLAG:0x800");
+    // loads are covered at run time (`win::capture`). The linker flag is
+    // MSVC-only, so other targets leave it out.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        println!("cargo:rustc-link-arg-bin=moongazer=/DEPENDENTLOADFLAG:0x800");
+    }
     tauri_build::build();
 }
 

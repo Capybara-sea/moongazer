@@ -28,9 +28,10 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime } from "@/lib/format"
+import { iconUrl } from "@/lib/iconUrl"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useArcanaListStore } from "@/stores/arcanaListStore"
-import { CardDialog, iconUrl, SiteDialog } from "./ArcanaDialogs"
+import { CardDialog, SiteDialog } from "./ArcanaDialogs"
 import { AccountNotices, BackLink } from "./parts"
 
 const t = text.arcanaPage

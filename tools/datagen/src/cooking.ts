@@ -28,6 +28,10 @@ type Recipe = {
   sources: Source[]
   /** The character who may make a special dish of it, the dish's material key and codex id. */
   special?: { character: string; dish: string; codex: number }
+  /** The last day it can be had, as manual.ts dates it (YYYY-MM-DD). */
+  until?: string
+  /** The only servers it is given on, as manual.ts says. */
+  region?: "cn" | "global"
 }
 export type Cooking = { recipes: Recipe[] }
 
@@ -179,6 +183,7 @@ export async function buildCooking(
       ...(row.isDefaultUnlocked === true ? { starter: true as const } : {}),
       sources: sources.get(id) ?? [],
       ...(special ? { special } : {}),
+      ...limits(id),
     })
   }
   if (specialOf.size !== recipes.filter(r => r.special).length) {
@@ -194,4 +199,37 @@ export async function buildCooking(
     if (found < least) throw new Error(`only ${found} ${what}, expected at least ${least}`)
   }
   return { recipes }
+}
+
+/** "Until" in manual.ts, and a date before it: year, month and day. */
+const UNTIL = "\u622a\u6b62"
+const DEADLINE = /(\d{4})\u5e74(\d{1,2})\u6708(\d{1,2})\u65e5\u622a\u6b62/g
+/** The servers manual.ts names: global, China, and all. */
+const GLOBAL = "\u56fd\u9645\u670d"
+const CHINA = "\u56fd\u670d"
+const ALL = "\u5168\u670d"
+
+/**
+ * A recipe's last day and servers from its manual.ts text: the latest date it is had until, and
+ * the servers it names when it names one kind only (global, or China with no route for all).
+ */
+function limits(id: number): Pick<Recipe, "until" | "region"> {
+  const text = recipeSources[id]
+  if (!text) return {}
+  const dates = [...text.matchAll(DEADLINE)].map(
+    ([, y, m, d]) => `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`,
+  )
+  if (text.includes(UNTIL) && dates.length === 0) {
+    throw new Error(`recipe ${id} has a deadline word in manual.ts but gives no date`)
+  }
+  const global = text.includes(GLOBAL)
+  const cn = text.replaceAll(GLOBAL, "").includes(CHINA)
+  if (global && cn && !text.includes(ALL)) {
+    throw new Error(`recipe ${id} names both servers in manual.ts`)
+  }
+  const region = text.includes(ALL) ? undefined : global ? "global" : cn ? "cn" : undefined
+  return {
+    ...(dates.length > 0 ? { until: dates.sort().at(-1) } : {}),
+    ...(region ? { region } : {}),
+  }
 }

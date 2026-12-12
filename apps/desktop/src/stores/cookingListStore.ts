@@ -2,23 +2,30 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import type { RecipeStatus, RecipeType } from "@/domain/cooking"
+import type { RecipeStatus, RecipesShown, RecipeType } from "@/domain/cooking"
+import { readStored, writeStored } from "@/lib/storage"
 
 export type RecipeFilter = "all" | RecipeStatus
 
-/** How the cooking page is filtered, kept while other pages show. */
+const SHOWN_KEY = "moongazer:cooking:shown"
+
+function storedShown(): RecipesShown {
+  const stored = readStored(SHOWN_KEY)?.split(",") ?? []
+  return { ended: !stored.includes("-ended"), otherServer: stored.includes("otherServer") }
+}
+
+/** How the cooking page is filtered, kept while other pages show; what it shows is remembered. */
 type CookingListState = {
   /** A recipe type, or null for every type. */
   type: RecipeType | null
   filter: RecipeFilter
   query: string
-  /** Each dish's special dish is listed under it. */
-  specials: boolean
+  shown: RecipesShown
   setType: (type: RecipeType | null) => void
   setFilter: (filter: RecipeFilter) => void
   setQuery: (query: string) => void
-  setSpecials: (specials: boolean) => void
-  /** Puts the type, filter and search back; whether special dishes show stays. */
+  setShown: (shown: RecipesShown) => void
+  /** Puts the type, filter and search back; what is shown stays. */
   reset: () => void
 }
 
@@ -26,10 +33,16 @@ export const useCookingListStore = create<CookingListState>(set => ({
   type: null,
   filter: "all",
   query: "",
-  specials: true,
+  shown: storedShown(),
   setType: type => set({ type }),
   setFilter: filter => set({ filter }),
   setQuery: query => set({ query }),
-  setSpecials: specials => set({ specials }),
+  setShown: shown => {
+    writeStored(
+      SHOWN_KEY,
+      [shown.ended ? "" : "-ended", shown.otherServer ? "otherServer" : ""].join(","),
+    )
+    set({ shown })
+  },
   reset: () => set({ type: null, filter: "all", query: "" }),
 }))

@@ -17,7 +17,7 @@ import { RollingNumber } from "@/components/RollingNumber"
 import { achievementView } from "@/domain/achievements"
 import { anecdoteView } from "@/domain/anecdotes"
 import { ARCANA, arcanaView } from "@/domain/arcana"
-import { cookingView, RECIPES, SPECIAL_DISHES } from "@/domain/cooking"
+import { cookingView, SPECIAL_DISHES } from "@/domain/cooking"
 import { COMPANION_PRIMOGEMS, FURNISHING_SETS, furnishingView } from "@/domain/furnishing"
 import { SPINCRYSTALS, spincrystalView } from "@/domain/spincrystals"
 import { text } from "@/i18n"
@@ -25,6 +25,7 @@ import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
+import { useCookingListStore } from "@/stores/cookingListStore"
 import { AccountNotices, PARTS } from "./parts"
 
 const t = text.collection
@@ -43,7 +44,11 @@ export function CollectionHome() {
     [account],
   )
   const crystals = useMemo(() => (account ? spincrystalView(account) : undefined), [account])
-  const cooking = useMemo(() => (account ? cookingView(account) : undefined), [account])
+  const recipesShown = useCookingListStore(s => s.shown)
+  const cooking = useMemo(
+    () => (account ? cookingView(account, recipesShown) : undefined),
+    [account, recipesShown],
+  )
   const arcana = useMemo(() => (account ? arcanaView(account) : undefined), [account])
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
@@ -112,7 +117,7 @@ export function CollectionHome() {
             icon={CookingPot}
             title={text.cookingPage.title}
             part={PARTS.cooking}
-            progress={cooking && { done: cooking.learned, total: RECIPES.length }}
+            progress={cooking && { done: cooking.learned, total: cooking.rows.length }}
             line={
               cooking &&
               t.cookingLine(

@@ -69,7 +69,7 @@ describe("clearing a list's filters", () => {
     })
   })
 
-  it("goes back to what is left to do for the anecdotes, and keeps the special dishes shown", () => {
+  it("goes back to what is left to do for the anecdotes, and keeps which recipes are shown", () => {
     const anecdotes = useAnecdoteListStore
     anecdotes.setState({ onlyTodo: false, onlyHidden: true, area: 1, character: "x", query: "x" })
     anecdotes.getState().reset()
@@ -81,14 +81,10 @@ describe("clearing a list's filters", () => {
       query: "",
     })
     const cooking = useCookingListStore
-    cooking.setState({ type: "attack", filter: "mastered", query: "x", specials: false })
+    const shown = { ended: false, otherServer: true }
+    cooking.setState({ type: "attack", filter: "mastered", query: "x", shown })
     cooking.getState().reset()
-    expect(cooking.getState()).toMatchObject({
-      type: null,
-      filter: "all",
-      query: "",
-      specials: false,
-    })
+    expect(cooking.getState()).toMatchObject({ type: null, filter: "all", query: "", shown })
   })
 
   it("clears the furnishing sets and the spincrystals apart", () => {

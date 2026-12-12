@@ -11,10 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Moongazer can be built and run on Linux from source (community contribution); Windows-only features such as sync authorization, start with Windows and update checks are hidden there.
+- The cooking page can hide recipes past their deadline or not given on the account's server, leaving them out of the counts.
 
 ### Changed
 
 - When adding a character to the plan, owned characters show their talent levels.
+- On the cooking page, special dishes show within their recipe's row along with the character who makes them; long sources show in full on hover.
 
 ### Fixed
 

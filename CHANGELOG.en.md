@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-12
+
 ### Added
 
 - Can be built from source and run on Linux (community contribution).
@@ -592,7 +594,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.3...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/Capybara-sea/moongazer/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...v0.6.1

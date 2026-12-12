@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-12
+
 ### 新增
 
 - 支持在 Linux 上自行编译运行（社区贡献）。
@@ -463,7 +465,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.3...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/Capybara-sea/moongazer/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...v0.6.1

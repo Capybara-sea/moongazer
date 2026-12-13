@@ -28,11 +28,12 @@ export function NeedList({ view, materials }: Props) {
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
+  const getting = useRealmListStore(s => s.getting)
   const { setOnlyShort } = useRealmListStore.getState()
   const need = setsNeed(keptSets(view.rows, filter), view.bag, materials)
   const filtering = view.bag && onlyShort
   const cost = filtering ? need.materials.filter(m => m.need > m.have) : need.materials
-  const items = listedNeed(need, filtering, query)
+  const items = listedNeed(need, filtering, query, getting)
   const empty =
     nothingKept(view, filter) ?? (filtering && need.lacking === 0 ? t.noneShort : t.noneFurnishings)
   return (
@@ -51,19 +52,18 @@ export function NeedList({ view, materials }: Props) {
         />
       )}
       {need.items.length > 0 && <CoinCost title={t.coins} cost={need.coins} have={view.coins} />}
-      {items.length === 0 ? (
+      <UnitTable caption={t.views.furnishings} units={items} bag={view.bag} usedBy sortable />
+      {items.length === 0 && (
         <EmptyLine
           action={
             empty === t.noneFurnishings ? (
               <ClearFilters onPress={useRealmListStore.getState().resetSets} />
             ) : undefined
           }
-          className="px-0 py-2"
+          className="-mt-3 border-border border-t px-0 py-2"
         >
           {empty}
         </EmptyLine>
-      ) : (
-        <UnitTable caption={t.views.furnishings} units={items} bag={view.bag} usedBy />
       )}
     </Panel>
   )

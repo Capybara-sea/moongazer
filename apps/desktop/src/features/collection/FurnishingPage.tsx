@@ -94,10 +94,12 @@ function Toolbar({ view, materials }: ToolbarProps) {
   const sets = useRealmListStore(s => s.sets)
   const query = useRealmListStore(s => s.query)
   const onlyShort = useRealmListStore(s => s.onlyShort)
+  const place = useRealmListStore(s => s.place)
+  const getting = useRealmListStore(s => s.getting)
   const { setView, setSets, setQuery } = useRealmListStore.getState()
   const count = useMemo(
-    () => listedCount(view, materials, shown, { sets, onlyShort, query }),
-    [view, materials, shown, sets, onlyShort, query],
+    () => listedCount(view, materials, shown, { sets, onlyShort, query, place, getting }),
+    [view, materials, shown, sets, onlyShort, query, place, getting],
   )
   const totals = useMemo(() => viewTotals(view, materials), [view, materials])
   const options = VIEWS.map(value => ({ value, label: t.views[value] }))

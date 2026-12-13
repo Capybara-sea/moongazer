@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The planner's Ready to level list adds the talents the materials cover after the level, each to the highest level it reaches, instead of waiting for the level goal.
+- The collection pages' tables share one look, the furnishing set list gets column headers, and the headers sort the list, some also filtering it; the cooking type and status filters and the spincrystal status filter move into the headers.
 
 ### Fixed
 

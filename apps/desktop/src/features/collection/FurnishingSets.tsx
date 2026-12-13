@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronDown } from "lucide-react"
+import { ColumnHeader } from "@/components/ColumnHeader"
 import { DoneBadge } from "@/components/DoneBadge"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { Fold } from "@/components/Fold"
@@ -18,11 +19,23 @@ import {
 import { lookup } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { useRealmListStore } from "@/stores/realmListStore"
+import { type SortValues, sortRows } from "@/lib/sortRows"
+import { type SetPlace, type SetSortKey, useRealmListStore } from "@/stores/realmListStore"
 import { Coins, SetDetail } from "./FurnishingDetail"
 import { keptSets, listedCharacters, listedSets, nothingKept } from "./furnishingLists"
 
 const t = text.furnishingPage
+const GRID = "grid grid-cols-[44px_minmax(140px,1fr)_200px_300px_72px_16px] gap-3"
+const PLACES: SetPlace[] = ["all", "indoor", "outdoor"]
+
+const craftable = (row: SetRow) => row.units.filter(u => u.getting === "craft").length
+
+/** The bag column sorts by what the set lacks, or without the bag by the kinds to craft. */
+const sortValues = (bag: boolean): SortValues<SetRow, SetSortKey> => ({
+  name: r => r.info.name,
+  short: r => (bag ? r.short?.pieces : craftable(r)),
+  claimable: r => r.claimable,
+})
 
 /**
  * What an empty list says: nothing left in the filter, or nothing the search and filter find,
@@ -41,11 +54,18 @@ export function SetList({ view }: { view: FurnishingView }) {
   const query = useRealmListStore(s => s.query)
     .trim()
     .toLowerCase()
-  const rows = listedSets(keptSets(view.rows, filter), query)
+  const place = useRealmListStore(s => s.place)
+  const sort = useRealmListStore(s => s.setSort)
+  const rows = sortRows(
+    listedSets(keptSets(view.rows, filter), query, place),
+    sort,
+    sortValues(view.bag),
+  )
   const open = useRealmListStore(s => s.open)
   const { setOpen } = useRealmListStore.getState()
   return (
     <Panel className="gap-0 p-2">
+      <SetHeader bag={view.bag} />
       {rows.length === 0 && <Empty text={nothingKept(view, filter) ?? t.none} />}
       {rows.map(row => {
         const opened = open === row.info.id
@@ -56,7 +76,10 @@ export function SetList({ view }: { view: FurnishingView }) {
               aria-expanded={opened}
               aria-controls={`set-${row.info.id}`}
               onClick={() => setOpen(opened ? null : row.info.id)}
-              className="grid w-full cursor-pointer grid-cols-[44px_minmax(140px,1fr)_200px_300px_72px_16px] items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-surface-secondary motion-reduce:transition-none"
+              className={cn(
+                GRID,
+                "w-full cursor-pointer items-center rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-surface-secondary motion-reduce:transition-none",
+              )}
             >
               <GameIcon
                 icon={row.info.icon}
@@ -94,6 +117,50 @@ export function SetList({ view }: { view: FurnishingView }) {
   )
 }
 
+/** The set list's column headers, lined up with its rows' grid. */
+function SetHeader({ bag }: { bag: boolean }) {
+  const place = useRealmListStore(s => s.place)
+  const sort = useRealmListStore(s => s.setSort)
+  const { setPlace, setSetSort } = useRealmListStore.getState()
+  const sortBy = (key: SetSortKey, firstDesc = false) => ({
+    key,
+    sort,
+    onSort: setSetSort,
+    firstDesc,
+  })
+  const placeLabel = (of: SetPlace) =>
+    of === "all" ? t.setFilters.all : of === "indoor" ? t.indoor : t.outdoor
+  return (
+    <div className={cn(GRID, "border-border border-b px-2.5")}>
+      <ColumnHeader
+        asDiv
+        label={t.setColumns.set}
+        className="col-span-2 px-0"
+        sortBy={sortBy("name")}
+        filterBy={{
+          value: place,
+          options: PLACES.map(value => ({ value, label: placeLabel(value) })),
+          onPick: value => setPlace(PLACES.find(p => p === value) ?? "all"),
+        }}
+      />
+      <ColumnHeader
+        asDiv
+        label={bag ? t.setColumns.bag : t.setColumns.craft}
+        className="px-0"
+        sortBy={sortBy("short", !bag)}
+      />
+      <ColumnHeader asDiv end label={t.setColumns.companions} className="px-0" />
+      <ColumnHeader
+        asDiv
+        end
+        label={t.setColumns.primogems}
+        className="flex justify-end whitespace-nowrap px-0"
+        sortBy={sortBy("claimable", true)}
+      />
+    </div>
+  )
+}
+
 function SetName({ row }: { row: SetRow }) {
   const pieces = row.units.reduce((sum, u) => sum + u.need, 0)
   return (
@@ -123,8 +190,9 @@ function SetName({ row }: { row: SetRow }) {
 /** Whether the bag holds the set whole; without the bag, how many kinds can be made. */
 function SetState({ row, bag }: { row: SetRow; bag: boolean }) {
   if (!bag || !row.short) {
-    const craft = row.units.filter(u => u.getting === "craft").length
-    return <span className="text-[12px] text-muted tabular">{t.craftableKinds(craft)}</span>
+    return (
+      <span className="text-[12px] text-muted tabular">{t.craftableKinds(craftable(row))}</span>
+    )
   }
   if (row.short.kinds === 0) {
     return <span className="text-(--ok) text-[13px]">{t.complete}</span>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { ColumnHeader } from "@/components/ColumnHeader"
 import { CopyLink } from "@/components/CopyLink"
 import { DoneBadge } from "@/components/DoneBadge"
 import { GameIcon } from "@/components/GameIcon"
@@ -10,9 +11,18 @@ import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
+import { type SortValues, sortRows } from "@/lib/sortRows"
+import { type GettingFilter, type UnitSortKey, useRealmListStore } from "@/stores/realmListStore"
 
 const t = text.furnishingPage
 const REALM_CURRENCY = lookup("materials", "RealmCurrency")
+const GETTINGS: GettingFilter[] = ["all", "craft", "buy", "blueprint"]
+const SORT_VALUES: SortValues<UnitRow, UnitSortKey> = {
+  name: u => u.info.name,
+  need: u => u.need,
+  have: u => u.have,
+  short: u => u.short,
+}
 
 /** An amount of Realm Currency: its icon, then the count. */
 export function Coins({ amount, className }: { amount: number; className?: string }) {
@@ -71,27 +81,53 @@ type TableProps = {
   bag: boolean
   /** Adds a column of the sets each furnishing is for. */
   usedBy?: boolean
+  /** The headers sort the rows and filter them by how they are come by (the furnishings view). */
+  sortable?: boolean
 }
 
 /** Furnishings with what is needed, what the bag holds and lacks, and how each is come by. */
-export function UnitTable({ caption, units, bag, usedBy = false }: TableProps) {
+export function UnitTable({ caption, units, bag, usedBy = false, sortable = false }: TableProps) {
+  const sort = useRealmListStore(s => s.unitSort)
+  const getting = useRealmListStore(s => s.getting)
+  const { setUnitSort, setGetting } = useRealmListStore.getState()
+  const sortBy = (key: UnitSortKey, firstDesc = true) =>
+    sortable ? { key, sort, onSort: setUnitSort, firstDesc } : undefined
+  const rows = sortable ? sortRows(units, sort, SORT_VALUES) : units
+  // Out into the padding, so the cells line up with the text around the table.
   return (
-    <table className="w-full text-[13px]">
+    <table className="-mx-2.5 w-[calc(100%+1.25rem)] text-[13px]">
       <caption className="sr-only">{caption}</caption>
-      <thead className="text-left text-[12px] text-muted">
+      <thead>
         <tr>
-          <th className="py-1 font-normal">{t.columns.item}</th>
-          <th className="w-14 py-1 text-right font-normal">{t.columns.need}</th>
-          {bag && <th className="w-14 py-1 text-right font-normal">{t.columns.have}</th>}
-          {bag && <th className="w-14 py-1 text-right font-normal">{t.columns.short}</th>}
-          <th className={cn("py-1 pl-4 font-normal", usedBy ? "w-[32%]" : "w-[44%]")}>
-            {t.columns.getting}
-          </th>
-          {usedBy && <th className="w-[22%] py-1 pl-4 font-normal">{t.columns.usedBy}</th>}
+          <ColumnHeader label={t.columns.item} sortBy={sortBy("name", false)} />
+          <ColumnHeader label={t.columns.need} end className="w-20" sortBy={sortBy("need")} />
+          {bag && (
+            <ColumnHeader label={t.columns.have} end className="w-20" sortBy={sortBy("have")} />
+          )}
+          {bag && (
+            <ColumnHeader label={t.columns.short} end className="w-20" sortBy={sortBy("short")} />
+          )}
+          <ColumnHeader
+            label={t.columns.getting}
+            className={cn("pl-4", usedBy ? "w-[32%]" : "w-[44%]")}
+            filterBy={
+              sortable
+                ? {
+                    value: getting,
+                    options: GETTINGS.map(value => ({
+                      value,
+                      label: (value === "all" ? t.setFilters.all : t.getting[value]) ?? value,
+                    })),
+                    onPick: value => setGetting(GETTINGS.find(g => g === value) ?? "all"),
+                  }
+                : undefined
+            }
+          />
+          {usedBy && <ColumnHeader label={t.columns.usedBy} className="w-[22%] pl-4" />}
         </tr>
       </thead>
       <tbody>
-        {units.map(unit => (
+        {rows.map(unit => (
           <Unit key={unit.id} unit={unit} bag={bag} usedBy={usedBy} />
         ))}
       </tbody>
@@ -103,7 +139,7 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
   const short = unit.short ?? 0
   return (
     <tr className={cn("border-border border-t", bag && short === 0 && "text-muted")}>
-      <td className="py-1.5">
+      <td className="px-2.5 py-1.5">
         <span className="flex items-center gap-2">
           <GameIcon
             icon={unit.info.icon}
@@ -118,14 +154,14 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
           />
         </span>
       </td>
-      <td className="text-right tabular">{formatNumber(unit.need)}</td>
-      {bag && <td className="text-right tabular">{formatNumber(unit.have ?? 0)}</td>}
+      <td className="px-2.5 text-right tabular">{formatNumber(unit.need)}</td>
+      {bag && <td className="px-2.5 text-right tabular">{formatNumber(unit.have ?? 0)}</td>}
       {bag && (
-        <td className={cn("text-right tabular", short > 0 && "text-(--err)")}>
+        <td className={cn("px-2.5 text-right tabular", short > 0 && "text-(--err)")}>
           {short > 0 ? formatNumber(short) : <DoneBadge inline label={t.complete} />}
         </td>
       )}
-      <td className="py-1.5 pl-4">
+      <td className="py-1.5 pr-2.5 pl-4">
         <span className="flex flex-col">
           <span className={cn(unit.getting === "blueprint" && "text-(--warn)")}>
             {t.getting[unit.getting]}
@@ -137,7 +173,7 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
         </span>
       </td>
       {usedBy && "sets" in unit && (
-        <td className="py-1.5 pl-4 text-[12px] text-muted">{t.usedBy(unit.sets)}</td>
+        <td className="py-1.5 pr-2.5 pl-4 text-[12px] text-muted">{t.usedBy(unit.sets)}</td>
       )}
     </tr>
   )

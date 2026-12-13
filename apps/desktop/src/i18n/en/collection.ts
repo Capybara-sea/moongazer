@@ -78,6 +78,13 @@ export const furnishingPage: Text["furnishingPage"] = {
     getting: "Source",
     usedBy: "Used in",
   },
+  setColumns: {
+    set: "Set",
+    bag: "Inventory",
+    craft: "Crafting",
+    companions: "Companions",
+    primogems: "Primogems",
+  },
   usedBy: (sets: string[]) =>
     sets.length > 3
       ? `${sets.slice(0, 3).join(", ")} and ${n(sets.length - 3)} more`
@@ -135,7 +142,6 @@ export const spincrystalPage: Text["spincrystalPage"] = {
     string,
     string
   >,
-  filterLabel: "Status",
   columns: { label: "No.", song: "Song title", hint: "Location", status: "Status" },
   status: { placed: "Owned", bag: "In inventory", none: "Not owned" } as Record<string, string>,
   noMatch: "No matching Spincrystals",
@@ -155,7 +161,6 @@ export const cookingPage: Text["cookingPage"] = {
   specials: "Special dishes",
   specialsLine: "In the Archive",
   specialsNotRead: "Not read",
-  typesLabel: "Dish type",
   allTypes: "All",
   types: {
     heal: "Recovery Dish",
@@ -163,7 +168,6 @@ export const cookingPage: Text["cookingPage"] = {
     defense: "DEF-Boosting Dish",
     adventure: "Adventurer's Dish",
   },
-  filterLabel: "Proficiency",
   filters: {
     all: "All",
     unlearned: "Not learned",
@@ -187,6 +191,14 @@ export const cookingPage: Text["cookingPage"] = {
     status: "Status",
   },
   status: { unlearned: "Not learned", learning: "Incomplete", mastered: "Complete" },
+  allRarities: "All rarities",
+  specialFilters: {
+    all: "All",
+    any: "Has a special dish",
+    had: "In the Archive",
+    notHad: "Not obtained",
+    notOwned: "Character not owned",
+  },
   level: (level: number, most: number) => `${level}/${most}`,
   ingredients: "Ingredients",
   ingredient: (name: string, count: number) => `${name} ×${count}`,

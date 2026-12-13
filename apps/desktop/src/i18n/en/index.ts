@@ -204,6 +204,7 @@ export const en: Text = {
   filters: {
     clearSearch: "Clear search",
     clear: "Clear filters",
+    column: (name: string) => `Filter: ${name}`,
   },
   pager: {
     label: "Pages",

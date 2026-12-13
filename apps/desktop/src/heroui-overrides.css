@@ -9,7 +9,8 @@
  * HeroUI's classes: .button, .button--sm, .button--primary, .button--outline,
  * .button--icon-only, .button-group, .button-group--horizontal,
  * .alert-dialog__body, .popover, .dropdown__popover, .select__popover,
- * .list-box, .list-box-item, .list-box-item__indicator, .menu-item and the
+ * .list-box, .list-box-item, .list-box-item__indicator, .menu-item,
+ * .menu-item__indicator and the
  * dropdown menu's data-slot="dropdown-menu". Its attributes: data-pressed,
  * data-hovered, data-focus-visible, and React Aria's data-placement and
  * data-exiting and --trigger-anchor-point on popovers. Its variables:
@@ -170,12 +171,21 @@
   .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) {
     gap: 0;
     padding: 4px;
-    overflow: visible;
+    /* Rows slide in from the right: cut here, they would widen the popover and show its scrollbar. */
+    overflow-x: clip;
+    overflow-y: visible;
   }
   .pop--menu [role="listbox"] > * + * {
     margin-top: 0;
   }
-  .pop--menu :is([role="menuitem"], [role="option"], .pop-row) {
+  .pop--menu
+    :is(
+      [role="menuitem"],
+      [role="menuitemradio"],
+      [role="menuitemcheckbox"],
+      [role="option"],
+      .pop-row
+    ) {
     min-height: 32px;
     padding: 6px 8px;
     gap: 8px;
@@ -195,13 +205,19 @@
   .pop--menu [data-slot="list-box-item"][role="option"]:has(.list-box-item__indicator) {
     padding-inline-end: 8px;
   }
-  .pop--menu .list-box-item__indicator {
+  /* Outranks HeroUI's room for a tick at the start of a menu row; ours is at the end. */
+  .pop--menu .menu-item[role]:has(.menu-item__indicator) {
+    padding-inline: 8px;
+  }
+  .pop--menu .list-box-item__indicator,
+  .pop--menu .menu-item__indicator {
     position: static;
     translate: none;
     margin-inline-start: auto;
     color: var(--accent-text);
   }
-  .pop--menu [aria-selected="true"] .mg-tick-mark {
+  .pop--menu [aria-selected="true"] .mg-tick-mark,
+  .pop--menu [aria-checked="true"] .mg-tick-mark {
     stroke-dashoffset: 0;
     opacity: 1;
   }

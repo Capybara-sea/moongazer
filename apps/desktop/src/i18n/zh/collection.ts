@@ -68,6 +68,13 @@ export const furnishingPage = {
     getting: "获取",
     usedBy: "用于",
   },
+  setColumns: {
+    set: "套装",
+    bag: "背包",
+    craft: "制作",
+    companions: "伙伴",
+    primogems: "可领原石",
+  },
   usedBy: (sets: string[]) =>
     sets.length > 3 ? `${sets.slice(0, 3).join("、")} 等 ${n(sets.length)} 套` : sets.join("、"),
   onlyShort: "仅显示缺少的",
@@ -117,7 +124,6 @@ export const spincrystalPage = {
     string,
     string
   >,
-  filterLabel: "状态",
   columns: { label: "编号", song: "曲名", hint: "获取地点", status: "状态" },
   status: { placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<string, string>,
   noMatch: "无符合条件的旋曜玉帛",
@@ -137,7 +143,6 @@ export const cookingPage = {
   specials: "特色料理",
   specialsLine: "已收录于图鉴",
   specialsNotRead: "未读取到",
-  typesLabel: "料理类型",
   allTypes: "全部",
   types: {
     heal: "恢复类",
@@ -145,7 +150,6 @@ export const cookingPage = {
     defense: "防御类",
     adventure: "冒险类",
   },
-  filterLabel: "熟练度",
   filters: { all: "全部", unlearned: "未学会", learning: "未满", mastered: "已满" },
   shownMenu: "显示",
   shownHidden: (count: number) => `显示 · 已隐藏 ${n(count)} 道`,
@@ -164,6 +168,14 @@ export const cookingPage = {
     status: "状态",
   },
   status: { unlearned: "未学会", learning: "未满", mastered: "已满" },
+  allRarities: "全部星级",
+  specialFilters: {
+    all: "全部",
+    any: "有特色料理",
+    had: "已收录于图鉴",
+    notHad: "未获得",
+    notOwned: "未拥有角色",
+  },
   level: (level: number, most: number) => `${level}/${most}`,
   ingredients: "烹饪材料",
   ingredient: (name: string, count: number) => `${name} ×${count}`,

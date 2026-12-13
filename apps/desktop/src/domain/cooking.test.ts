@@ -134,4 +134,25 @@ describe("listedRecipes", () => {
     expect(ids(` ${lookup("materials", special.special.dish).name} `)).toContain(special.id)
     expect(ids("no dish is called this")).toEqual([])
   })
+
+  it("keeps the stars and the special dish's status the columns pick", () => {
+    const dish = special.special
+    if (!dish) throw new Error("no special dish")
+    const view = cookingView(
+      parseAccount({
+        format: "GOOD",
+        gi_collections: { recipes: {}, archive: { materials: [dish.codex] } },
+      }),
+      SHOW_ALL,
+    )
+    if (!view) throw new Error("no view")
+    const listed = (rarity: number, of: "all" | "any" | "had" | "notOwned") =>
+      listedRecipes(view, null, "all", "", { rarity, special: of }).map(r => r.info.id)
+    expect(listed(special.rarity, "all")).toHaveLength(
+      RECIPES.filter(r => r.rarity === special.rarity).length,
+    )
+    expect(listed(0, "any")).toHaveLength(SPECIAL_DISHES)
+    expect(listed(0, "had")).toEqual([special.id])
+    expect(listed(0, "notOwned")).not.toContain(special.id)
+  })
 })

@@ -10,7 +10,12 @@ import {
 } from "@/domain/furnishing"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
-import type { FurnishingListView, SetFilter } from "@/stores/realmListStore"
+import type {
+  FurnishingListView,
+  GettingFilter,
+  SetFilter,
+  SetPlace,
+} from "@/stores/realmListStore"
 
 const t = text.furnishingPage
 
@@ -29,14 +34,15 @@ export function keptSets(rows: SetRow[], filter: SetFilter): SetRow[] {
     .map(row => ({ ...row, companions: row.companions.filter(c => c.status === "claimable") }))
 }
 
-/** The kept sets, as the search leaves them: by set, companion or furnishing. */
-export function listedSets(kept: SetRow[], query: string) {
+/** The kept sets, as the search and the place column leave them: by set, companion or furnishing. */
+export function listedSets(kept: SetRow[], query: string, place: SetPlace = "all") {
   return kept.filter(
     row =>
-      !query ||
-      has(row.info.name, query) ||
-      row.companions.some(c => has(lookup("characters", c.character).name, query)) ||
-      row.units.some(u => has(u.info.name, query)),
+      (place === "all" || (row.info.outdoor ?? false) === (place === "outdoor")) &&
+      (!query ||
+        has(row.info.name, query) ||
+        row.companions.some(c => has(lookup("characters", c.character).name, query)) ||
+        row.units.some(u => has(u.info.name, query))),
   )
 }
 
@@ -50,11 +56,20 @@ export function listedCharacters(kept: SetRow[], query: string) {
   )
 }
 
-/** The furnishings the kept sets need, only the lacking ones with `onlyShort`. */
-export function listedNeed(need: ReturnType<typeof setsNeed>, onlyShort: boolean, query: string) {
+/**
+ * The furnishings the kept sets need, only the lacking ones with `onlyShort`, and only those come
+ * by as the getting column picks.
+ */
+export function listedNeed(
+  need: ReturnType<typeof setsNeed>,
+  onlyShort: boolean,
+  query: string,
+  getting: GettingFilter = "all",
+) {
   return need.items.filter(
     item =>
       (!onlyShort || (item.short ?? 0) > 0) &&
+      (getting === "all" || item.getting === getting) &&
       (!query || [item.info.name, ...item.sets].some(name => has(name, query))),
   )
 }
@@ -78,18 +93,24 @@ export function viewTotals(
   }
 }
 
-type Filters = { sets: SetFilter; onlyShort: boolean; query: string }
+type Filters = {
+  sets: SetFilter
+  onlyShort: boolean
+  query: string
+  place: SetPlace
+  getting: GettingFilter
+}
 
 /** How many entries the view lists, for the toolbar's count. */
 export function listedCount(
   view: FurnishingView,
   materials: Map<string, number>,
   of: FurnishingListView,
-  { sets, onlyShort, query }: Filters,
+  { sets, onlyShort, query, place, getting }: Filters,
 ) {
   const q = query.trim().toLowerCase()
   const kept = keptSets(view.rows, sets)
-  if (of === "sets") return listedSets(kept, q).length
+  if (of === "sets") return listedSets(kept, q, place).length
   if (of === "characters") return listedCharacters(kept, q).length
-  return listedNeed(setsNeed(kept, view.bag, materials), view.bag && onlyShort, q).length
+  return listedNeed(setsNeed(kept, view.bag, materials), view.bag && onlyShort, q, getting).length
 }

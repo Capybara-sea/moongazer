@@ -31,8 +31,10 @@ export const SPINCRYSTAL_AREAS = Object.entries(table.spincrystalAreas).map(([id
 /** Placed in the realm, in the bag, or not had. */
 export type SpincrystalStatus = "placed" | "bag" | "none"
 
+export type SpincrystalRow = { info: SpincrystalInfo; status: SpincrystalStatus }
+
 export type SpincrystalView = {
-  rows: { info: SpincrystalInfo; status: SpincrystalStatus }[]
+  rows: SpincrystalRow[]
   placed: number
   bag: number
   /** The realm's list was read; an account that has placed none has no list. */

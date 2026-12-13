@@ -171,16 +171,35 @@ function localDate(now: Date): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
+/** Where a recipe's special dish stands: had in the archive, not, or its character not owned. */
+export type SpecialStatus = "had" | "notHad" | "notOwned" | "notRead"
+
+/** Undefined for a recipe without a special dish. */
+export function specialStatus(row: RecipeRow): SpecialStatus | undefined {
+  if (!row.info.special) return undefined
+  if (row.specialHad === undefined) return "notRead"
+  return row.specialHad ? "had" : row.specialOwned ? "notHad" : "notOwned"
+}
+
+/** The table's column filters: the dish's stars (0 for any), and its special dish's status. */
+export type RecipeColumns = { rarity: number; special: "all" | "any" | SpecialStatus }
+
 /**
- * The recipes the list shows for a type (null for every type), a status and a search in the
- * dish's name or its special dish's.
+ * The recipes the list shows for a type (null for every type), a status, a search in the
+ * dish's name or its special dish's, and the column filters.
  */
 export function listedRecipes(
   view: CookingView,
   type: RecipeType | null,
   filter: "all" | RecipeStatus,
   query = "",
+  columns: RecipeColumns = { rarity: 0, special: "all" },
 ): RecipeRow[] {
+  const special = (row: RecipeRow) => {
+    if (columns.special === "all") return true
+    const status = specialStatus(row)
+    return columns.special === "any" ? status !== undefined : status === columns.special
+  }
   const q = query.trim().toLowerCase()
   const named = (info: RecipeInfo) =>
     info.name.toLowerCase().includes(q) ||
@@ -190,6 +209,8 @@ export function listedRecipes(
     r =>
       (type === null || r.info.type === type) &&
       (filter === "all" || r.status === filter) &&
-      (q === "" || named(r.info)),
+      (q === "" || named(r.info)) &&
+      (columns.rarity === 0 || r.info.rarity === columns.rarity) &&
+      special(r),
   )
 }

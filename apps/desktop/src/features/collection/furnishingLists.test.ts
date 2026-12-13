@@ -36,11 +36,42 @@ describe("the furnishing sets' filter", () => {
     const totals = viewTotals(view, none)
     for (const of of ["sets", "characters", "furnishings"] as const) {
       const count = (sets: "all" | "claimable") =>
-        listedCount(view, none, of, { sets, onlyShort: false, query: "" })
+        listedCount(view, none, of, {
+          sets,
+          onlyShort: false,
+          query: "",
+          place: "all",
+          getting: "all",
+        })
       expect(count("all")).toBe(totals[of])
       expect(count("claimable")).toBeLessThan(totals[of])
       expect(count("claimable")).toBeGreaterThan(0)
     }
+  })
+
+  it("keeps the sets of the place, and the furnishings come by as the column picks", () => {
+    const count = (place: "indoor" | "outdoor", getting: "all" | "blueprint" | "buy") => ({
+      sets: listedCount(view, none, "sets", {
+        sets: "all",
+        onlyShort: false,
+        query: "",
+        place,
+        getting,
+      }),
+      furnishings: listedCount(view, none, "furnishings", {
+        sets: "all",
+        onlyShort: false,
+        query: "",
+        place,
+        getting,
+      }),
+    })
+    const totals = viewTotals(view, none)
+    expect(count("indoor", "all").sets + count("outdoor", "all").sets).toBe(totals.sets)
+    expect(count("indoor", "all").furnishings).toBe(totals.furnishings)
+    const notLearned = count("indoor", "blueprint").furnishings
+    expect(notLearned + count("indoor", "buy").furnishings).toBe(totals.furnishings)
+    expect(notLearned).toBeGreaterThan(0)
   })
 
   it("says why it keeps nothing only when nothing is left", () => {

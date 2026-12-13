@@ -48,31 +48,39 @@ export type Recipe = { kind: "combine" | "convert"; inputs: Amount[]; output: Am
 
 export type UpgradeRow = {
   card: Card
-  target: UpgradeTarget
-  /** What must be made before the step: combining, the lowest tier first, then converting. */
+  /** The level first, then the talents. */
+  targets: UpgradeTarget[]
+  /** What must be made before the steps: combining, the lowest tier first, then converting. */
   recipes: Recipe[]
 }
 
-/** Enough to pick from: as one is done, the next goal's step takes its place. */
+/** Enough to pick from: as one is done, the next goal's steps take its place. */
 const UPGRADE_ROWS = 5
 
-/** The first step of each of the first five goals that can take one now, in card order. */
+/** What each of the first five goals that can raise something now raises, in card order. */
 export function upgradeRows(cards: readonly Card[]): UpgradeRow[] {
   return cards
     .filter(card => card.steps.length > 0)
     .slice(0, UPGRADE_ROWS)
-    .flatMap(card => card.steps.slice(0, 1).map(step => rowOf(card, step)))
+    .map(rowOf)
+}
+
+/** A step from where the card's item is now: each talent is raised at most once in a card's steps. */
+function targetOf(card: Card, step: Step): UpgradeTarget {
+  return step.kind === "talent"
+    ? { kind: "talent", talent: step.talent, from: card.from.talents[step.talent], to: step.to }
+    : { kind: step.kind, from: card.from.stage, to: step.to }
 }
 
 /**
- * What the bag holds for the card goes to the step first; the rest of the
- * step's cost is what combining makes, then what converting makes, which the
+ * What the bag holds for the card goes to the steps first; the rest of the
+ * steps' cost is what combining makes, then what converting makes, which the
  * card's lines count in.
  */
-function rowOf(card: Card, step: Step): UpgradeRow {
+function rowOf(card: Card): UpgradeRow {
   const combined: Recipe[] = []
   const converted: Recipe[] = []
-  for (const [key, count] of stepCost(card, step)) {
+  for (const [key, count] of stepCost(card, ...card.steps)) {
     const line = card.lines.find(l => l.key === key)
     if (!line) continue
     const conversion = line.converted
@@ -83,11 +91,8 @@ function rowOf(card: Card, step: Step): UpgradeRow {
     }
     if (rest > made && conversion) converted.push(convertRecipe(key, conversion, rest - made))
   }
-  const target: UpgradeTarget =
-    step.kind === "talent"
-      ? { kind: "talent", talent: step.talent, from: card.from.talents[step.talent], to: step.to }
-      : { kind: step.kind, from: card.from.stage, to: step.to }
-  return { card, target, recipes: [...combined, ...converted] }
+  const targets = card.steps.map(step => targetOf(card, step))
+  return { card, targets, recipes: [...combined, ...converted] }
 }
 
 /**

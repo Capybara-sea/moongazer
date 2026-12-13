@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The planner's Ready to level list adds the talents the materials cover after the level, each to the highest level it reaches, instead of waiting for the level goal.
+
 ## [0.6.4] - 2026-12-12
 
 ### Added

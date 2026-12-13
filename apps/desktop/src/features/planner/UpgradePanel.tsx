@@ -7,7 +7,13 @@ import { Panel } from "@/components/Panel"
 import { iconTone } from "@/components/RarityChip"
 import { characterData, weaponData } from "@/domain/names"
 import { type Card, type Goal, goalName } from "@/domain/plan"
-import { type Amount, type Recipe, type UpgradeRow, upgradeRows } from "@/domain/today"
+import {
+  type Amount,
+  type Recipe,
+  type UpgradeRow,
+  type UpgradeTarget,
+  upgradeRows,
+} from "@/domain/today"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatAmount } from "@/lib/format"
@@ -17,7 +23,7 @@ import { targetText } from "./upgradeText"
 
 const u = text.upgrade
 
-/** Up to five goals whose next step has its materials; each jumps to its card. */
+/** Up to five goals with steps their materials cover; each jumps to its card. */
 export function UpgradePanel({ cards }: { cards: readonly Card[] }) {
   const rows = upgradeRows(cards)
   return (
@@ -36,8 +42,13 @@ export function UpgradePanel({ cards }: { cards: readonly Card[] }) {
   )
 }
 
+/** A row's steps raise the level once at most and each talent once at most. */
+function targetKey(target: UpgradeTarget) {
+  return target.kind === "talent" ? target.talent : "stage"
+}
+
 /**
- * A goal's next step: its portrait, its name, the step from where it starts in the accent
+ * A goal's steps: its portrait, its name, under it each step from where it starts in the accent
  * colour, and under them what must be combined or converted first, a line each.
  */
 function Upgrade({ row }: { row: UpgradeRow }) {
@@ -55,9 +66,15 @@ function Upgrade({ row }: { row: UpgradeRow }) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[13px]">{goalName(goal)}</span>
-          <span className="tabular font-semibold text-(--accent-text) text-[12px]">
-            {targetText(row.target, row.card.caps)}
-          </span>
+          {row.targets.map((target, index) => (
+            <span
+              key={targetKey(target)}
+              className="tabular font-semibold text-(--accent-text) text-[12px]"
+            >
+              {index > 0 && <span className="sr-only">{u.and}</span>}
+              {targetText(target, row.card.caps)}
+            </span>
+          ))}
           {row.recipes.length > 0 && (
             <span className="mt-1 flex flex-col gap-1">
               {row.recipes.map(recipe => (

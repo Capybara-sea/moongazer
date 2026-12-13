@@ -8,6 +8,7 @@ import { customNeed, isUnknown } from "@/domain/customCharacter"
 import type { Weapon } from "@/domain/good"
 import { materialData } from "@/domain/names"
 import {
+  type CharacterGoal,
   type CustomGoal,
   EMPTY_PLAN,
   goalName,
@@ -20,6 +21,7 @@ import {
   splitMora,
   stepCost,
   summaryGroup,
+  type TalentFocus,
   talentOrder,
   WEEKLY_BOSS_GROUP,
   type WeaponGoal,
@@ -117,6 +119,44 @@ describe("plans", () => {
     expect(stepsWith([at40], to40, ascend)).toEqual([{ kind: "ascend", to: ascend }])
   })
 
+  describe("raises talents as far as the materials cover", () => {
+    const ordered: CharacterGoal = { ...goal, order: ["skill", "burst", "auto"] }
+    const stepsWith = (from: CharacterState, to: CharacterState, focus: TalentFocus) => {
+      const { level, phase: ascension } = from.stage
+      const own = { ...ayaka, level, ascension, talent: from.talents }
+      const bag = characterNeed(ayaka.key, from, to)
+      return planCards({ goals: [ordered], focus }, account([own]), bag)[0]?.steps
+    }
+    const talents = (skill: number, burst: number) => ({ auto: 1, skill, burst })
+
+    it("past what the level takes, up to what the ascensions by then allow", () => {
+      const at40 = { stage: { level: 40, phase: 1 }, talents: talents(1, 1) }
+      // Four ascensions allow talents to 6 only, though the bag covers 7.
+      const at60 = { stage: { level: 60, phase: 4 }, talents: talents(7, 1) }
+      expect(stepsWith(at40, at60, "important")).toEqual([
+        { kind: "level", to: { level: 60, phase: 4 } },
+        { kind: "talent", talent: "skill", to: 6 },
+      ])
+    })
+
+    it("while the level waits for its materials", () => {
+      const at80 = { stage: { level: 80, phase: 6 }, talents: talents(6, 6) }
+      expect(stepsWith(at80, { ...at80, talents: talents(8, 6) }, "important")).toEqual([
+        { kind: "talent", talent: "skill", to: 8 },
+      ])
+    })
+
+    it("the most important alone, or every one in order", () => {
+      const at90 = { stage: { level: 90, phase: 6 }, talents: talents(6, 6) }
+      const to = { ...at90, talents: talents(8, 7) }
+      expect(stepsWith(at90, to, "important")).toEqual([{ kind: "talent", talent: "skill", to: 8 }])
+      expect(stepsWith(at90, to, "ready")).toEqual([
+        { kind: "talent", talent: "skill", to: 8 },
+        { kind: "talent", talent: "burst", to: 7 },
+      ])
+    })
+  })
+
   it("counts a character the account lacks from level 1", () => {
     const [card] = planCards({ goals: [goal], focus: "ready" }, account([]), new Map())
     expect(card?.standing).toBe("unowned")
@@ -192,7 +232,7 @@ describe("Traveler goals", () => {
     expect(geo?.stageKeys.size).toBe(0)
     expect(geo?.need.has("BrilliantDiamondGemstone")).toBe(false)
     expect(geo?.need.has(CHARACTER_EXP)).toBe(false)
-    // The level is the first card's step; talents wait for it.
+    // The level is the first card's step; the bag holds no books for the talents.
     expect(anemo?.steps).toEqual([{ kind: "level", to: { level: 90, phase: 6 } }])
     expect(geo?.done).toBe(false)
     expect(geo?.steps).toEqual([])

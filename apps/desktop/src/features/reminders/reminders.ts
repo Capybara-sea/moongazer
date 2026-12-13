@@ -257,12 +257,11 @@ export function reminders(input: ReminderInput): Reminder[] {
 
   const stygian = account.endgame?.stygian
   if (s.stygian.on && stygian) {
-    const { end, cleared } = currentStygian(stygian, STYGIAN_SEASONS, now)
-    const season = STYGIAN_SEASONS.find(other => other.end === end)
+    const { end, begin, cleared } = currentStygian(stygian, STYGIAN_SEASONS, now, account.events)
     const earlier = STYGIAN_SEASONS.map(other => other.end).filter(
       e => end !== undefined && e < end,
     )
-    const start = season?.begin ?? (earlier.length > 0 ? Math.max(...earlier) : undefined)
+    const start = begin ?? (earlier.length > 0 ? Math.max(...earlier) : undefined)
     if (end !== undefined && start !== undefined && start <= now && !cleared) {
       remind(
         `stygian:${end}`,

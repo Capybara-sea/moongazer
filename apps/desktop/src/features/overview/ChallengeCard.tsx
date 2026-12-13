@@ -152,7 +152,7 @@ function theater(account: Account, now: number): Challenge {
 
 function stygian(account: Account, takenAt: number, now: number): Challenge {
   const records = account.endgame?.stygian
-  const { end, record, cleared } = currentStygian(records, STYGIAN_SEASONS, takenAt)
+  const { end, record, cleared } = currentStygian(records, STYGIAN_SEASONS, takenAt, account.events)
   const earlier = STYGIAN_SEASONS.map(season => season.end).filter(
     other => end !== undefined && other < end,
   )

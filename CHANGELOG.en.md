@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The planner's Ready to level list adds the talents the materials cover after the level, each to the highest level it reaches, instead of waiting for the level goal.
 
+### Fixed
+
+- The overview's Stygian Onslaught time left follows the season's real end the game gives, matching the to-do list.
+
 ## [0.6.4] - 2026-12-12
 
 ### Added

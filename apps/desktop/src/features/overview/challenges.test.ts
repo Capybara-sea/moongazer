@@ -110,6 +110,23 @@ describe("stygian onslaught", () => {
     expect(currentStygian([], seasons, 10 * DAY).end).toBe(20 * DAY)
   })
 
+  it("ends the season when the game's event ends, before the table's end", () => {
+    const event = { id: 5269, start: 10 * DAY, end: 18 * DAY }
+    expect(currentStygian([], seasons, 12 * DAY, [event]).end).toBe(18 * DAY)
+    expect(currentStygian([], seasons, 12 * DAY, [{ ...event, id: 1 }]).end).toBe(20 * DAY)
+    expect(currentStygian([], seasons, 19 * DAY, [event]).end).toBe(20 * DAY)
+  })
+
+  it("past the table, ends with the game's event", () => {
+    const event = { id: 5269, start: 31 * DAY, end: 40 * DAY }
+    const records = [record(4, 32 * DAY)]
+    expect(currentStygian(records, seasons, 33 * DAY, [event])).toEqual({
+      end: 40 * DAY,
+      record: records[0],
+      cleared: false,
+    })
+  })
+
   it("uses the latest record of the running season only", () => {
     const records = [record(2, 13 * DAY, 4), record(2, 15 * DAY, 5), record(1, 16 * DAY, 6)]
     expect(currentStygian(records, seasons, 17 * DAY).record).toBe(records[1])

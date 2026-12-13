@@ -26,6 +26,7 @@ use tokio::sync::mpsc;
 
 use super::anecdotes::Book;
 use super::causes::{self, Cause, Causes};
+use super::collections::Collections;
 use super::furnishings::Furnishings;
 use super::pack::Pack;
 use super::{commissions, events, expeditions};
@@ -89,6 +90,8 @@ pub struct Decoder {
     traveler: Option<u32>,
     /// The login's events, which a one-event update is merged into.
     events: events::Events,
+    /// The login's recipes and Pot music, kept up to date while playing.
+    collections: Collections,
     furnishings: Furnishings,
     causes: Causes,
     /// When a client's handshake last went by (unix milliseconds).
@@ -151,6 +154,10 @@ pub struct Account {
 impl Decoder {
     pub fn new(pack: Pack) -> Self {
         let sniffer = GameSniffer::new().set_initial_keys(pack.keys);
+        let collections = Collections::new(
+            pack.game_data.recipes().cloned().unwrap_or_default(),
+            pack.game_data.spincrystals().cloned().unwrap_or_default(),
+        );
         let (events_tx, events_rx) = mpsc::unbounded_channel();
         Self {
             generation: sniffer.session_generation(),
@@ -165,6 +172,7 @@ impl Decoder {
             progress: commissions::Progress::new(pack.commission_rewards),
             traveler: None,
             events: events::Events::default(),
+            collections,
             furnishings: Furnishings::default(),
             causes: Causes::default(),
             handshake_ms: None,
@@ -285,6 +293,7 @@ impl Decoder {
                     self.progress.new_login();
                     self.traveler = None;
                     self.events.new_login();
+                    self.collections.new_login();
                     self.furnishings.new_login();
                     self.causes.keep(false);
                     fed.new_login = true;
@@ -320,9 +329,13 @@ impl Decoder {
             let mut applied = Vec::new();
             for (id, found) in classified {
                 let kind = found.kind();
+                let candidate = self.collections.candidate(&found);
                 if decode::apply_commands(&mut self.player_data, vec![(id, found)]).any() {
                     fed.data = true;
                     applied.push((id, kind));
+                    if let Some(candidate) = candidate {
+                        self.collections.keep(candidate);
+                    }
                 }
             }
             self.causes.note(at_ms, &commands, &applied, &withheld);
@@ -338,7 +351,7 @@ impl Decoder {
             {
                 if book.update(&command.proto_data) {
                     changed = true;
-                    self.causes.note_book(at_ms, command);
+                    self.causes.note_own(at_ms, command, causes::BOOK);
                 }
             }
             if changed {
@@ -346,6 +359,19 @@ impl Decoder {
                 self.player_data.process_anecdotes(book.data());
                 fed.applied = true;
                 fed.data = true;
+            }
+        }
+        // Nothing upstream reads either (see collections.rs).
+        if key == KeyState::Session {
+            for (command, list) in self.collections.update(&commands) {
+                self.player_data.set_clock(at_ms / 1000);
+                if decode::apply_commands(&mut self.player_data, vec![(command.command_id, list)])
+                    .any()
+                {
+                    self.causes.note_own(at_ms, command, causes::COLLECTIONS);
+                    fed.applied = true;
+                    fed.data = true;
+                }
             }
         }
     }

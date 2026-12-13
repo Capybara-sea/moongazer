@@ -22,6 +22,7 @@ mod anecdotes;
 mod backend;
 mod carry;
 mod causes;
+mod collections;
 mod commissions;
 mod decoder;
 mod events;

@@ -5,7 +5,7 @@
 // material types, constellations and weapon passives of game items by GOOD key; overview.json, the
 // game data the overview page needs; builds.json, constellation talent boosts, artifact main stat
 // values and what character stats are computed from; collection.json, the achievements,
-// anecdotes, furnishing sets, spincrystals, recipes and Lunar Arcana; planner.json, what raising
+// anecdotes, furnishing sets, spincrystals, recipes, Lunar Arcana and quests; planner.json, what raising
 // characters and weapons costs; activities.json, the names and types of the game's events; and
 // wishes.json, the event wish banners and wish item ids; from the commits pinned in sources.json.
 // Those with text are written in English too, under en/, with the same entries.
@@ -36,6 +36,7 @@ import { cities, offerings, standardFiveStars, theaterLevels, travelerNames } fr
 import { crossCheck } from "./optimizer.ts"
 import { buildOverview, type Overview } from "./overview.ts"
 import { buildPlanner, type Planner } from "./planner.ts"
+import { buildQuests } from "./quests.ts"
 import { visionNames } from "./snap.ts"
 import { buildTables, type Tables } from "./tables.ts"
 import { buildUgcItems, buildWishes, standardIds } from "./wishes.ts"
@@ -70,6 +71,7 @@ const COLLECTION_MINIMUM: Record<string, number> = {
   spincrystalAreas: 9,
   recipes: 280,
   arcana: 22,
+  quests: 700,
 }
 const ACTIVITIES_MINIMUM = 300
 const WISHES_MINIMUM: Record<string, number> = {
@@ -162,6 +164,7 @@ const localized = async (
     ...(await buildFurnishings(pin, g, ids.characters, materialKeys)),
     ...(await buildCooking(g, ids.characters, materialKeys)),
     ...(await buildArcana(g)),
+    ...(await buildQuests(g)),
   }
   for (const [key, entry] of Object.entries(await manualCharacters(g, profiles, travelerNames))) {
     if (key in tables.characters) throw new Error(`manual character ${key} is also in the game's`)

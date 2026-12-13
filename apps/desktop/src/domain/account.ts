@@ -92,9 +92,13 @@ export type Collections = {
   recipes?: number
   blueprints?: number
   hangouts?: { claimed: number; total: number }
+  /** Each hangout act's endings, by chapter id. */
+  hangoutEndings?: ReadonlyMap<number, { claimed: number; total: number }>
   livingBeings?: number
   /** Finished main quests by id; missing when the export has no list. */
   quests?: ReadonlySet<number>
+  /** Main quests accepted and not finished. */
+  activeQuests?: ReadonlySet<number>
   /** Furnishing ids whose blueprint is learned; missing when the export has no list, as below. */
   blueprintIds?: ReadonlySet<number>
   /** Furnishing set (suite) ids learned. */
@@ -288,14 +292,20 @@ function collections(raw: Json): Collections | undefined {
   const wardrobe = record(raw.gi_wardrobe)
   if (!items && !wardrobe) return undefined
   let hangouts: Collections["hangouts"]
-  for (const chapter of Object.values(record(items?.hangouts) ?? {})) {
+  const hangoutEndings = new Map<number, { claimed: number; total: number }>()
+  for (const [id, chapter] of Object.entries(record(items?.hangouts) ?? {})) {
     hangouts ??= { claimed: 0, total: 0 }
+    const endings = { claimed: 0, total: 0 }
     for (const ending of Object.values(record(record(chapter)?.endings) ?? {})) {
-      hangouts.total++
-      if (ending === "claimed") hangouts.claimed++
+      endings.total++
+      if (ending === "claimed") endings.claimed++
     }
+    hangouts.total += endings.total
+    hangouts.claimed += endings.claimed
+    if (/^\d+$/.test(id)) hangoutEndings.set(Number(id), endings)
   }
-  const finished = list(record(items?.quests)?.finished)
+  const quests = record(items?.quests)
+  const finished = list(quests?.finished)
   return {
     blueprintIds: ids(items?.blueprints),
     furnishingSets: ids(items?.furnishingSets),
@@ -307,8 +317,10 @@ function collections(raw: Json): Collections | undefined {
     recipes: size(items?.recipes),
     blueprints: size(items?.blueprints),
     hangouts,
+    hangoutEndings: hangouts && hangoutEndings,
     livingBeings: size(record(items?.archive)?.livingBeings),
     quests: finished && ids(finished),
+    activeQuests: finished && (ids(quests?.active) ?? new Set()),
     recipeLevels: levels(items?.recipes),
     codex: ids(record(items?.archive)?.materials),
   }

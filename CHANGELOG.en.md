@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A new Quests page under Collection shows which Archon Quests, Story Quests, World Quests and Hangout Events are completed, filterable by type, region and status.
+
 ### Changed
 
 - The wishes page's tabs now run Wish records, Wish summary, Past banners, Banner history, Wish forecast, and the Past banners and Banner history descriptions read more formally.

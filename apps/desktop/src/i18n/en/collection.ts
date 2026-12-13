@@ -28,6 +28,39 @@ export const collection: Text["collection"] = {
   arcanaLine: (copies: number, spare: number) => `${n(copies)} held · ${n(spare)} tradable`,
 }
 
+export const questPage: Text["questPage"] = {
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
+  title: "Quests",
+  summary: (total: number) => counted(total, "entry", "entries"),
+  kinds: {
+    archon: "Archon Quests",
+    story: "Story Quests",
+    world: "World Quests",
+    hangout: "Hangout Events",
+  } as Record<string, string>,
+  short: { archon: "Archon", story: "Story", world: "World", hangout: "Hangout" } as Record<
+    string,
+    string
+  >,
+  progress: (done: number, total: number) => `${n(done)}/${n(total)}`,
+  stats: "Statistics",
+  endings: (claimed: number, total: number) => `Endings ${n(claimed)} / ${n(total)}`,
+  notRead: "Quests were not read in this snapshot.",
+  hangoutsNotRead: "Not read",
+  kindLabel: "Quest type",
+  all: "All",
+  other: "Other",
+  columns: { name: "Name", city: "Region", progress: "Progress", status: "Status" },
+  status: { done: "Completed", progress: "In progress", todo: "Not completed" } as Record<
+    string,
+    string
+  >,
+  statusNotRead: "Not read",
+  noMatch: "No matching quests",
+  search: "Search quests",
+  note: "Archon Quests, Story Quests and Hangout Events count by act; World Quests by chapter where they have one, otherwise one by one. Hidden, time-limited event, reputation request and guide quests are left out. A Hangout Event counts as completed once all its endings are reached.",
+}
+
 export const furnishingPage: Text["furnishingPage"] = {
   shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Furnishing Sets",

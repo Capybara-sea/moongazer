@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+import { describe, expect, it } from "vitest"
+import { parseAccount } from "./account"
+import { listedQuests, QUEST_KINDS, QUESTS, questView } from "./quests"
+
+const act = QUESTS.find(q => q.kind === "archon" && q.quests.length > 1)
+const hangout = QUESTS.find(q => q.kind === "hangout")
+if (!act || !hangout?.hangout) throw new Error("the bundled table has no Archon act or hangout")
+const [first = 0, second = 0] = act.quests
+
+const account = (collections: object) =>
+  parseAccount({ format: "GOOD", gi_collections: collections })
+const rowOf = (view: ReturnType<typeof questView>, title: string) =>
+  view?.rows.find(r => r.info.title === title)
+
+describe("questView", () => {
+  it("has every kind from the bundled table", () => {
+    for (const kind of QUEST_KINDS) expect(QUESTS.some(q => q.kind === kind)).toBe(true)
+  })
+
+  it("is undefined without a quest list", () => {
+    expect(questView(account({ recipes: { 1: 0 } }))).toBeUndefined()
+  })
+
+  it("counts an act done when all its main quests are, under way when one is started", () => {
+    const done = questView(account({ quests: { finished: act.quests } }))
+    expect(rowOf(done, act.title)).toMatchObject({ status: "done", done: act.quests.length })
+    const started = questView(account({ quests: { finished: [first] } }))
+    expect(rowOf(started, act.title)?.status).toBe("progress")
+    const accepted = questView(account({ quests: { finished: [], active: [second] } }))
+    expect(rowOf(accepted, act.title)?.status).toBe("progress")
+    expect(rowOf(questView(account({ quests: { finished: [] } })), act.title)?.status).toBe("todo")
+  })
+
+  it("counts a hangout act done when all its endings are claimed", () => {
+    const endings = (values: string[]) =>
+      questView(
+        account({
+          quests: { finished: [] },
+          hangouts: {
+            [hangout.hangout ?? 0]: { endings: Object.fromEntries(values.map((v, i) => [i, v])) },
+          },
+        }),
+      )
+    expect(rowOf(endings(["claimed", "claimed"]), hangout.title)?.status).toBe("done")
+    expect(rowOf(endings(["claimed", "locked"]), hangout.title)).toMatchObject({
+      status: "progress",
+      done: 1,
+      total: 2,
+    })
+    const unread = questView(account({ quests: { finished: [] } }))
+    expect(rowOf(unread, hangout.title)?.status).toBeUndefined()
+    expect(unread?.kinds.hangout).toBeUndefined()
+  })
+
+  it("lists by kind, city, status and a search in the act and title", () => {
+    const view = questView(account({ quests: { finished: act.quests } }))
+    if (!view) throw new Error("no view")
+    const all = { kind: "all", city: "all", status: "all", query: "" } as const
+    expect(listedQuests(view, all).length).toBe(QUESTS.length)
+    expect(listedQuests(view, { ...all, kind: "hangout" }).every(r => !r.info.city)).toBe(true)
+    expect(listedQuests(view, { ...all, city: "other" }).every(r => !r.info.city)).toBe(true)
+    expect(listedQuests(view, { ...all, status: "done" }).map(r => r.info.title)).toContain(
+      act.title,
+    )
+    expect(listedQuests(view, { ...all, query: act.title }).length).toBeGreaterThan(0)
+  })
+})

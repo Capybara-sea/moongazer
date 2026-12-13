@@ -21,6 +21,36 @@ export const collection = {
   arcanaLine: (copies: number, spare: number) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`,
 }
 
+export const questPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
+  title: "任务",
+  summary: (total: number) => `共 ${n(total)} 项`,
+  kinds: {
+    archon: "魔神任务",
+    story: "传说任务",
+    world: "世界任务",
+    hangout: "邀约事件",
+  } as Record<string, string>,
+  short: { archon: "魔神", story: "传说", world: "世界", hangout: "邀约" } as Record<
+    string,
+    string
+  >,
+  progress: (done: number, total: number) => `${n(done)}/${n(total)}`,
+  stats: "统计",
+  endings: (claimed: number, total: number) => `结局 ${n(claimed)} / ${n(total)}`,
+  notRead: "此快照未读取到任务。",
+  hangoutsNotRead: "未读取到",
+  kindLabel: "任务类型",
+  all: "全部",
+  other: "其他",
+  columns: { name: "名称", city: "地区", progress: "进度", status: "状态" },
+  status: { done: "已完成", progress: "进行中", todo: "未完成" } as Record<string, string>,
+  statusNotRead: "未读取到",
+  noMatch: "无符合条件的任务",
+  search: "搜索任务",
+  note: "魔神任务、传说任务和邀约事件按幕计；世界任务有章节的按章节计，其余按单个任务计。不含隐藏、限时活动、声望委托和新手指引任务。邀约事件达成全部结局才算完成。",
+}
+
 export const furnishingPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "摆设套装",

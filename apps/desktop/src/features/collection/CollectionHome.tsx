@@ -8,6 +8,7 @@ import {
   Disc3,
   type LucideIcon,
   MoonStar,
+  ScrollText,
   Trophy,
 } from "lucide-react"
 import { useMemo } from "react"
@@ -19,6 +20,7 @@ import { anecdoteView } from "@/domain/anecdotes"
 import { ARCANA, arcanaView } from "@/domain/arcana"
 import { cookingView, SPECIAL_DISHES } from "@/domain/cooking"
 import { COMPANION_PRIMOGEMS, FURNISHING_SETS, furnishingView } from "@/domain/furnishing"
+import { QUEST_KINDS, questView } from "@/domain/quests"
 import { SPINCRYSTALS, spincrystalView } from "@/domain/spincrystals"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -50,6 +52,11 @@ export function CollectionHome() {
     [account, recipesShown],
   )
   const arcana = useMemo(() => (account ? arcanaView(account) : undefined), [account])
+  const quests = useMemo(() => (account ? questView(account) : undefined), [account])
+  const questKinds = QUEST_KINDS.flatMap(kind => {
+    const of = quests?.kinds[kind]
+    return of ? [{ kind, ...of }] : []
+  })
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <div className="flex flex-col">
@@ -134,6 +141,26 @@ export function CollectionHome() {
             part={PARTS.arcana}
             progress={arcana && { done: arcana.kinds, total: ARCANA.length }}
             line={arcana && t.arcanaLine(arcana.copies, arcana.copies - arcana.kinds)}
+          />
+          <PartCard
+            icon={ScrollText}
+            title={text.questPage.title}
+            part={PARTS.quests}
+            progress={
+              quests && {
+                done: questKinds.reduce((sum, k) => sum + k.done, 0),
+                total: questKinds.reduce((sum, k) => sum + k.total, 0),
+              }
+            }
+            line={
+              quests &&
+              questKinds
+                .map(
+                  k =>
+                    `${text.questPage.short[k.kind]} ${text.questPage.progress(k.done, k.total)}`,
+                )
+                .join(" · ")
+            }
           />
         </div>
       )}

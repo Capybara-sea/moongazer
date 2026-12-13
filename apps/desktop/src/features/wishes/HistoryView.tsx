@@ -250,7 +250,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                       >
                         <Tip
                           content={t.cell(VERSIONS[index] ?? "", a, b, unknown, ac, bc)}
-                          className="flex justify-center gap-px"
+                          // Time runs right to left, within a version too: the first half on the right.
+                          className="flex flex-row-reverse justify-center gap-px"
                         >
                           <span
                             aria-hidden
@@ -296,15 +297,15 @@ export function HistoryView({ account }: { account: Account | undefined }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted">
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="flex gap-px">
-            <span className={cn("h-3.5 w-2 rounded-[2px]", fill)} />
             <span className="h-3.5 w-2 rounded-[2px] bg-(--separator)" />
+            <span className={cn("h-3.5 w-2 rounded-[2px]", fill)} />
           </span>
           {t.legend.first}
         </span>
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="flex gap-px">
-            <span className="h-3.5 w-2 rounded-[2px] bg-(--separator)" />
             <span className={cn("h-3.5 w-2 rounded-[2px]", fill)} />
+            <span className="h-3.5 w-2 rounded-[2px] bg-(--separator)" />
           </span>
           {t.legend.second}
         </span>

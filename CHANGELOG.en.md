@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Learning a recipe, cooking, or placing a Radiant Spincrystal in the Serenitea Pot now updates the Cooking and Radiant Spincrystals pages right away, without logging in again.
 - The overview's Stygian Onslaught time left follows the season's real end the game gives, matching the to-do list.
+- In the banner history, each version's two halves also run newest on the left, matching the version order.
 
 ## [0.6.4] - 2026-12-12
 

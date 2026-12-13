@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-14
+
 ### 变更
 
 - 规划的“可升级”在等级后面接着列出材料够升的天赋，天赋也写到能升到的最高级，不再等等级到目标才推荐。
@@ -477,7 +479,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.4...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.5...HEAD
+[0.6.5]: https://github.com/Capybara-sea/moongazer/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/Capybara-sea/moongazer/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2

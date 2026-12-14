@@ -166,6 +166,26 @@
   color: var(--muted);
 }
 
+/*
+ * The dimming is the slot's, outside the card that comes in and drops back
+ * with the page (index.css), so it follows the card: alone it shows as a dark
+ * block while the card is faded out.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) [data-page] .pool-deck__slot::after {
+    animation: deck-dim-in 480ms var(--ease-out-soft) var(--rise-delay, 0ms) backwards;
+  }
+  :root:not([data-reduce-motion="true"]) [data-page][data-leaving] .pool-deck__slot::after {
+    opacity: 0;
+    transition: opacity 420ms ease-in;
+  }
+}
+@keyframes deck-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pool-deck__slot,
   .pool-deck__slot::after {

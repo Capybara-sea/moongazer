@@ -10,23 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A new Quests page under Collection shows which Archon Quests, Story Quests, World Quests and Hangout Events are completed, with each series folded together, the game's icon and summary for each quest, mutually exclusive quests done once any one of them is, and filters by type, region and status.
+- A new Quests page under Collection.
 
 ### Changed
 
-- The collection overview's cards now run Achievements, Furnishing Sets, Travelers' Tales, Quests, Lunar Arcana, Spincrystals, Cooking.
-- Spincrystals, Cooking and Lunar Arcana show their counts as small boxes beside the title; the collection pages no longer show the same count twice, and Quests drops the counts its type chips already show.
-- Cooking counts learned recipes, full proficiency and special dishes, each with a bar.
-- The spincrystal area filters show each area's progress again.
-- The wishes page's tabs now run Wish records, Wish summary, Past banners, Banner history, Wish forecast, and the Past banners and Banner history descriptions read more formally.
-- Past banners shows one row per banner, banners not wished on take a slim row, and each banner lists the 4-stars got and how many.
-- Finer details of the interface line up: button text, corners and spacing, how filter chips and checkboxes react and animate, a sliding segmented switch for the overview trend's granularity, and a solid pager in full records and challenge history.
+- The collection overview's cards are in a new order.
+- Parts of the collection pages are reworked.
+- Parts of the wishes page are improved.
+- The interface's visual style is unified.
 
 ### Fixed
 
-- The wish forecast's right column comes in with the left card on a tab switch, and its chance bars glide to their new length when the strategy, pulls or pity change.
-- Entering a page from the menu or switching tabs, the parts without glass, such as toolbars, columns and headings, now rise in with the cards (the wish records toolbar, the past banners' version headings).
-- In wish records, the pool cards stacked behind are now solid rather than showing a blur of what lies under them.
+- Fixed some animations.
 
 ## [0.6.5] - 2026-12-14
 

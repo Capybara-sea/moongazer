@@ -22,6 +22,10 @@ export type QuestInfo = {
   quests: number[]
   /** A hangout's chapter id. */
   hangout?: number
+  /** The series it belongs to with other entries of its kind, such as "Chapter I". */
+  series?: string
+  /** The game's summary of its first quest. */
+  desc?: string
 }
 
 const isKind = (kind: string): kind is QuestKind => QUEST_KINDS.some(k => k === kind)
@@ -88,7 +92,7 @@ export type QuestFilters = {
   query: string
 }
 
-/** The rows the table shows for a kind, a city, a status and a search in the act and title. */
+/** The rows the table shows for a kind, a city, a status and a search in the names and summary. */
 export function listedQuests(view: QuestView, { kind, city, status, query }: QuestFilters) {
   const q = query.trim().toLowerCase()
   return view.rows.filter(
@@ -96,6 +100,79 @@ export function listedQuests(view: QuestView, { kind, city, status, query }: Que
       (kind === "all" || r.info.kind === kind) &&
       (city === "all" || String(r.info.city ?? "other") === city) &&
       (status === "all" || r.status === status) &&
-      (q === "" || [r.info.act, r.info.title].some(text => text?.toLowerCase().includes(q))),
+      (q === "" ||
+        [r.info.series, r.info.act, r.info.title, r.info.desc].some(text =>
+          text?.toLowerCase().includes(q),
+        )),
   )
+}
+
+/** A series with the entries of it the table lists, or an entry of no series. */
+export type QuestItem = {
+  key: string
+  kind: QuestKind
+  /** Missing for an entry of no series. */
+  series?: string
+  /** The entries listed; a series' others are left out by the filters. */
+  rows: QuestRow[]
+  /** The city all its entries share. */
+  city?: number
+  /** For a series, made of its entries' as one entry's is of its quests. */
+  status?: QuestStatus
+  /** A series' entries done of all; an entry's quests or endings. */
+  done: number
+  total: number
+}
+
+/** The listed rows, each series' together where its first listed entry is. */
+export function questItems(view: QuestView, filters: QuestFilters): QuestItem[] {
+  const members = new Map<string, QuestRow[]>()
+  for (const r of view.rows) {
+    if (!r.info.series) continue
+    const key = `${r.info.kind}:${r.info.series}`
+    members.set(key, [...(members.get(key) ?? []), r])
+  }
+  const items = new Map<string, QuestItem>()
+  for (const r of listedQuests(view, filters)) {
+    const all = r.info.series ? members.get(`${r.info.kind}:${r.info.series}`) : undefined
+    if (!all) {
+      const key = `${r.info.kind}-${r.info.hangout ?? r.info.quests[0]}`
+      items.set(key, {
+        key,
+        kind: r.info.kind,
+        rows: [r],
+        city: r.info.city,
+        status: r.status,
+        done: r.done,
+        total: r.total,
+      })
+      continue
+    }
+    const key = `${r.info.kind}:${r.info.series}`
+    const item = items.get(key)
+    if (item) {
+      item.rows.push(r)
+      continue
+    }
+    const cities = new Set(all.map(m => m.info.city))
+    const done = all.filter(m => m.status === "done").length
+    const status = all.some(m => !m.status)
+      ? undefined
+      : done === all.length
+        ? "done"
+        : all.some(m => m.status !== "todo")
+          ? "progress"
+          : "todo"
+    items.set(key, {
+      key,
+      kind: r.info.kind,
+      series: r.info.series,
+      rows: [r],
+      ...(cities.size === 1 ? { city: all[0]?.info.city } : {}),
+      status,
+      done,
+      total: all.length,
+    })
+  }
+  return [...items.values()]
 }

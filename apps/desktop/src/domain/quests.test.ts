@@ -3,12 +3,22 @@
 
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "./account"
-import { listedQuests, QUEST_KINDS, QUESTS, questView } from "./quests"
+import {
+  listedQuests,
+  QUEST_KINDS,
+  QUESTS,
+  type QuestFilters,
+  questItems,
+  questView,
+} from "./quests"
 
 const act = QUESTS.find(q => q.kind === "archon" && q.quests.length > 1)
 const hangout = QUESTS.find(q => q.kind === "hangout")
 if (!act || !hangout?.hangout) throw new Error("the bundled table has no Archon act or hangout")
 const [first = 0, second = 0] = act.quests
+const series = QUESTS.filter(q => q.kind === "archon" && q.series === act.series)
+const described = QUESTS.find(q => q.desc)
+if (series.length < 2 || !described?.desc) throw new Error("the bundled table has no series")
 
 const account = (collections: object) =>
   parseAccount({ format: "GOOD", gi_collections: collections })
@@ -66,5 +76,24 @@ describe("questView", () => {
       act.title,
     )
     expect(listedQuests(view, { ...all, query: act.title }).length).toBeGreaterThan(0)
+    const summary = listedQuests(view, { ...all, query: described.desc ?? "" })
+    expect(summary.map(r => r.info.title)).toContain(described.title)
+  })
+
+  it("puts a series' listed entries together, its progress made of theirs", () => {
+    const all: QuestFilters = { kind: "archon", city: "all", status: "all", query: "" }
+    const itemOf = (finished: number[], filters = all) => {
+      const view = questView(account({ quests: { finished } }))
+      if (!view) throw new Error("no view")
+      return questItems(view, filters).find(i => i.series === act.series)
+    }
+    const whole = series.flatMap(q => q.quests)
+    expect(itemOf(whole)).toMatchObject({ status: "done", done: series.length })
+    expect(itemOf(whole)?.rows.length).toBe(series.length)
+    expect(itemOf(act.quests)).toMatchObject({ status: "progress", done: 1, total: series.length })
+    expect(itemOf([])?.status).toBe("todo")
+    const kept = itemOf(act.quests, { ...all, status: "done" })
+    expect(kept?.rows.map(r => r.info.title)).toEqual([act.title])
+    expect(kept?.total).toBe(series.length)
   })
 })

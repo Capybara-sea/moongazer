@@ -114,10 +114,11 @@ describe("clearing a list's filters", () => {
     expect(realm.getState()).toMatchObject({ area: null, filter: "all", crystalQuery: "" })
   })
 
-  it("puts the quests' filters back and keeps the sort", () => {
+  it("puts the quests' filters back and keeps the sort and the open series", () => {
     const quests = useQuestListStore
     const sort = { key: "status", desc: true } as const
     quests.setState({ kind: "world", city: "3", status: "todo", query: "x", sort })
+    quests.getState().toggle("archon:x")
     quests.getState().reset()
     expect(quests.getState()).toMatchObject({
       kind: "all",
@@ -126,6 +127,7 @@ describe("clearing a list's filters", () => {
       query: "",
       sort,
     })
+    expect([...quests.getState().open]).toEqual(["archon:x"])
   })
 
   it("clears each wish view on its own, the sorts kept", () => {

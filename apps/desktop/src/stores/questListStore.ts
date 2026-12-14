@@ -15,7 +15,10 @@ type QuestListState = QuestFilters & {
   setStatus: (status: QuestFilters["status"]) => void
   setQuery: (query: string) => void
   setSort: (sort: Sort<QuestSortKey>) => void
-  /** Puts the filters and search back; the sort stays. */
+  /** The series shown open, by their items' keys. */
+  open: ReadonlySet<string>
+  toggle: (key: string) => void
+  /** Puts the filters and search back; the sort and the open series stay. */
   reset: () => void
 }
 
@@ -30,5 +33,12 @@ export const useQuestListStore = create<QuestListState>(set => ({
   setStatus: status => set({ status }),
   setQuery: query => set({ query }),
   setSort: sort => set({ sort }),
+  open: new Set(),
+  toggle: key =>
+    set(({ open }) => {
+      const next = new Set(open)
+      if (!next.delete(key)) next.add(key)
+      return { open: next }
+    }),
   reset: () => set({ kind: "all", city: "all", status: "all", query: "" }),
 }))

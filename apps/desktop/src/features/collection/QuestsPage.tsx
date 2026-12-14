@@ -1,23 +1,28 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useMemo } from "react"
+import { ChevronRight } from "lucide-react"
+import { useId, useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
+import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import { Tag } from "@/components/Tag"
+import { Tip } from "@/components/Tip"
 import { CITIES } from "@/domain/overviewData"
 import {
   listedQuests,
   QUEST_KINDS,
+  type QuestItem,
   type QuestRow,
   type QuestStatus,
   type QuestView,
+  questItems,
   questView,
 } from "@/domain/quests"
 import { text } from "@/i18n"
@@ -30,12 +35,14 @@ import { AccountNotices, BackLink } from "./parts"
 
 const t = text.questPage
 const STATUSES: QuestStatus[] = ["todo", "progress", "done"]
-const SORT_VALUES: SortValues<QuestRow, QuestSortKey> = {
-  name: r => r.info.title,
-  city: r => r.info.city,
-  progress: r => (r.total > 0 ? r.done / r.total : undefined),
-  status: r => (r.status ? STATUSES.indexOf(r.status) : undefined),
+const SORT_VALUES: SortValues<QuestItem, QuestSortKey> = {
+  name: i => i.series ?? i.rows[0]?.info.title,
+  city: i => i.city,
+  progress: i => (i.total > 0 ? i.done / i.total : undefined),
+  status: i => (i.status ? STATUSES.indexOf(i.status) : undefined),
 }
+/** Arrow, name, city, progress and status. */
+const GRID = "grid grid-cols-[14px_minmax(0,1fr)_96px_72px_96px] items-center gap-x-3"
 const STATUS_TONES: Record<QuestStatus, string> = {
   done: "text-(--ok)",
   progress: "text-(--warn)",
@@ -147,8 +154,9 @@ function Table({ view }: { view: QuestView }) {
   const status = useQuestListStore(s => s.status)
   const query = useQuestListStore(s => s.query)
   const sort = useQuestListStore(s => s.sort)
-  const rows = useMemo(
-    () => sortRows(listedQuests(view, { kind, city, status, query }), sort, SORT_VALUES),
+  const open = useQuestListStore(s => s.open)
+  const items = useMemo(
+    () => sortRows(questItems(view, { kind, city, status, query }), sort, SORT_VALUES),
     [view, kind, city, status, query, sort],
   )
   const store = useQuestListStore.getState()
@@ -162,45 +170,57 @@ function Table({ view }: { view: QuestView }) {
     { value: "all", label: t.all },
     ...STATUSES.map(value => ({ value, label: t.status[value] ?? value })),
   ]
+  const searching = query.trim() !== ""
   return (
-    <Panel className="p-2">
-      <table className="w-full text-[13px]">
-        <thead>
-          <tr>
-            <ColumnHeader label={t.columns.name} sortBy={sortBy("name")} />
-            <ColumnHeader
-              label={t.columns.city}
-              sortBy={sortBy("city")}
-              filterBy={{ value: city, options: cities, onPick: store.setCity }}
-            />
-            <ColumnHeader
-              label={t.columns.progress}
-              end
-              sortBy={{ ...sortBy("progress"), firstDesc: true }}
-            />
-            <ColumnHeader
-              label={t.columns.status}
-              end
-              sortBy={sortBy("status")}
-              filterBy={{
-                value: status,
-                options: statuses,
-                onPick: value => store.setStatus(STATUSES.find(s => s === value) ?? "all"),
-              }}
-            />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(row => (
-            <QuestLine
-              key={`${row.info.kind}-${row.info.hangout ?? row.info.quests[0]}`}
-              row={row}
-              tagged={kind === "all"}
-            />
-          ))}
-        </tbody>
-      </table>
-      {rows.length === 0 && (
+    <Panel className="gap-0 p-2 text-[13px]">
+      <div className={cn(GRID, "px-2.5")}>
+        <ColumnHeader
+          asDiv
+          label={t.columns.name}
+          className="col-span-2 px-0"
+          sortBy={sortBy("name")}
+        />
+        <ColumnHeader
+          asDiv
+          label={t.columns.city}
+          className="px-0"
+          sortBy={sortBy("city")}
+          filterBy={{ value: city, options: cities, onPick: store.setCity }}
+        />
+        <ColumnHeader
+          asDiv
+          end
+          label={t.columns.progress}
+          className="px-0"
+          sortBy={{ ...sortBy("progress"), firstDesc: true }}
+        />
+        <ColumnHeader
+          asDiv
+          end
+          label={t.columns.status}
+          className="px-0"
+          sortBy={sortBy("status")}
+          filterBy={{
+            value: status,
+            options: statuses,
+            onPick: value => store.setStatus(STATUSES.find(s => s === value) ?? "all"),
+          }}
+        />
+      </div>
+      {items.map(item =>
+        item.series ? (
+          <SeriesLines
+            key={item.key}
+            item={item}
+            tagged={kind === "all"}
+            opened={searching || open.has(item.key)}
+            onToggle={() => store.toggle(item.key)}
+          />
+        ) : (
+          item.rows[0] && <QuestLine key={item.key} row={item.rows[0]} tagged={kind === "all"} />
+        ),
+      )}
+      {items.length === 0 && (
         <EmptyLine
           action={<ClearFilters onPress={store.reset} />}
           className="border-border border-t px-2.5"
@@ -213,31 +233,103 @@ function Table({ view }: { view: QuestView }) {
   )
 }
 
-function QuestLine({ row, tagged }: { row: QuestRow; tagged: boolean }) {
-  const { info, status, done, total } = row
+type SeriesProps = { item: QuestItem; tagged: boolean; opened: boolean; onToggle: () => void }
+
+/** A series' line, which opens to the entries of it the filters keep. */
+function SeriesLines({ item, tagged, opened, onToggle }: SeriesProps) {
+  const id = useId()
   return (
-    <tr className={cn("border-border border-t", status === "done" && "text-muted")}>
-      <td className="px-2.5 py-1.5">
-        {info.act && <span className="mr-2 text-muted">{info.act}</span>}
-        {info.title}
-        {tagged && <Tag className="ml-2 align-middle">{t.kinds[info.kind]}</Tag>}
-      </td>
-      <td className="whitespace-nowrap px-2.5 py-1.5">{cityName(info.city)}</td>
-      <td className="whitespace-nowrap px-2.5 py-1.5 text-right tabular">
-        {total > 1 || info.kind === "hangout"
-          ? total > 0
-            ? `${formatNumber(done)} / ${formatNumber(total)}`
-            : text.number.missing
-          : ""}
-      </td>
-      <td
+    <div className="border-border border-t">
+      <button
+        type="button"
+        aria-expanded={opened}
+        aria-controls={id}
+        onClick={onToggle}
         className={cn(
-          "whitespace-nowrap px-2.5 py-1.5 text-right",
-          status ? STATUS_TONES[status] : "text-muted",
+          GRID,
+          "w-full cursor-pointer rounded-[8px] px-2.5 py-2 text-left transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none",
+          item.status === "done" && "text-muted",
         )}
       >
+        <ChevronRight
+          aria-hidden
+          className={cn("mg-fold-arrow size-3.5 text-muted", opened && "rotate-90")}
+        />
+        <span className="min-w-0 font-medium">
+          {item.series}
+          {tagged && <Tag className="ml-2 align-middle">{t.kinds[item.kind]}</Tag>}
+        </span>
+        <Cells item={item} />
+      </button>
+      <Fold open={opened} id={id}>
+        {item.rows.map(row => (
+          <QuestLine key={row.info.hangout ?? row.info.quests[0]} row={row} nested />
+        ))}
+      </Fold>
+    </div>
+  )
+}
+
+type LineProps = { row: QuestRow; tagged?: boolean; nested?: boolean }
+
+/** An entry's line: its act, title and the game's summary, cut to a line, whole in its tip. */
+function QuestLine({ row, tagged = false, nested = false }: LineProps) {
+  const { info } = row
+  return (
+    <div
+      className={cn(
+        GRID,
+        "border-border border-t px-2.5 py-1.5",
+        row.status === "done" && "text-muted",
+      )}
+    >
+      <span />
+      <span className={cn("flex min-w-0 flex-col", nested && "pl-4")}>
+        <span>
+          {info.act && <span className="mr-2 text-muted">{info.act}</span>}
+          {info.title}
+          {tagged && <Tag className="ml-2 align-middle">{t.kinds[info.kind]}</Tag>}
+        </span>
+        {info.desc && (
+          <Tip content={info.desc} className="block truncate text-[12px] text-muted">
+            {info.desc}
+          </Tip>
+        )}
+      </span>
+      <Cells
+        item={{
+          key: "",
+          kind: info.kind,
+          rows: [row],
+          city: info.city,
+          status: row.status,
+          done: row.done,
+          total: info.kind === "hangout" || row.total > 1 ? row.total : 0,
+        }}
+      />
+    </div>
+  )
+}
+
+/** City, progress and status; no progress for an entry of one quest. */
+function Cells({ item }: { item: QuestItem }) {
+  const { city, status, done, total } = item
+  const hangout = item.kind === "hangout" && !item.series
+  return (
+    <>
+      <span className="whitespace-nowrap">{cityName(city)}</span>
+      <span className="whitespace-nowrap text-right tabular">
+        {total > 0
+          ? `${formatNumber(done)} / ${formatNumber(total)}`
+          : hangout
+            ? text.number.missing
+            : ""}
+      </span>
+      <span
+        className={cn("whitespace-nowrap text-right", status ? STATUS_TONES[status] : "text-muted")}
+      >
         {status ? t.status[status] : t.statusNotRead}
-      </td>
-    </tr>
+      </span>
+    </>
   )
 }

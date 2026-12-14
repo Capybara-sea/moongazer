@@ -7,6 +7,7 @@ import { type CSSProperties, type ReactNode, useMemo } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { Tag } from "@/components/Tag"
+import { useTip } from "@/components/Tip"
 import type { Tag as PullTag } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -124,8 +125,9 @@ function BarRow({
   tag?: PullTag
   leading: ReactNode
 }) {
+  const tip = useTip<HTMLDivElement>(date)
   return (
-    <div className="wish-bars-row" data-current={current || undefined} title={date}>
+    <div {...tip.props} className="wish-bars-row" data-current={current || undefined}>
       <span className="wish-bars-icon" aria-hidden="true">
         {leading}
       </span>
@@ -154,6 +156,7 @@ function BarRow({
         )}
       </span>
       {date && <span className="sr-only">{date}</span>}
+      {tip.bubble}
     </div>
   )
 }

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The wish forecast's right column comes in with the left card on a tab switch, and its chance bars glide to their new length when the strategy, pulls or pity change.
+
 ## [0.6.5] - 2026-12-14
 
 ### Changed

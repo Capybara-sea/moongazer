@@ -130,9 +130,13 @@ export function WishCalc({ pools, account, fate }: Props) {
     },
   ]
 
+  // Right in the tab panel, so that the column without glass comes in with the card (TabFrame's PARTS).
   return (
-    <section aria-label={t.title} className="flex flex-col gap-4">
-      <div className="grid items-start gap-4 [grid-template-columns:300px_minmax(0,1fr)] max-[860px]:grid-cols-1">
+    <>
+      <section
+        aria-label={t.title}
+        className="grid items-start gap-4 [grid-template-columns:300px_minmax(0,1fr)] max-[860px]:grid-cols-1"
+      >
         <Panel className="gap-3.5 p-4">
           <div className="flex flex-col gap-0.5 rounded-[10px] bg-(--accent-soft) px-3.5 py-3">
             <span className="text-[12px] text-muted">{t.total}</span>
@@ -306,9 +310,9 @@ export function WishCalc({ pools, account, fate }: Props) {
             }
           />
         </div>
-      </div>
+      </section>
       <p className="text-[11px] text-muted leading-[1.6]">{t.model}</p>
-    </section>
+    </>
   )
 }
 
@@ -444,6 +448,7 @@ function SimpleTable({
             return (
               <tr
                 key={`${step.characters}-${step.weapons}`}
+                data-rise
                 className={cn(chance < 0.01 && "opacity-50")}
               >
                 <th

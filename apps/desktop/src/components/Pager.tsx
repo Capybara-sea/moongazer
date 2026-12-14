@@ -12,14 +12,20 @@ const t = text.pager
 const BUTTON =
   "mg-press flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-[8px] px-2 text-[13px] tabular transition-colors duration-150 ease-(--ease-out-soft) disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none"
 
-type Props = { page: number; pages: number; onPage: (page: number) => void }
+type Props = {
+  page: number
+  pages: number
+  onPage: (page: number) => void
+  /** Solid, without glass: a dialog animates its opacity and blur, which would cut glass off. */
+  inDialog?: boolean
+}
 
 /**
  * Previous, the page numbers and next, held at the bottom of the window while
  * the list scrolls; nothing for a single page. Pages count from 0 here and
  * from 1 on screen.
  */
-export function Pager({ page, pages, onPage }: Props) {
+export function Pager({ page, pages, onPage, inDialog }: Props) {
   if (pages <= 1) return null
   // A gap is keyed by the page before it: gaps never sit side by side.
   let before = -1
@@ -39,7 +45,10 @@ export function Pager({ page, pages, onPage }: Props) {
   return (
     <nav
       aria-label={t.label}
-      className="glass sticky bottom-3 z-10 flex flex-wrap items-center gap-1 self-center rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-1.5 shadow-(--pop-shadow)"
+      className={cn(
+        "sticky bottom-3 z-10 flex flex-wrap items-center gap-1 self-center rounded-[12px] border border-border p-1.5 shadow-(--pop-shadow)",
+        inDialog ? "bg-(--overlay)" : "glass bg-(--overlay-glass,var(--overlay))",
+      )}
     >
       {step(page - 1, t.previous, <ChevronLeft aria-hidden className="size-4" />)}
       {pageItems(page, pages).map(item => {

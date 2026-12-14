@@ -180,7 +180,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
               <div className="flex flex-wrap items-center gap-2.5 text-[12px] text-muted">
                 <span className="tabular">{t.full.foot(rows.length)}</span>
                 <span className="ml-auto">
-                  <Pager page={shownPage} pages={pages} onPage={setPage} />
+                  <Pager page={shownPage} pages={pages} onPage={setPage} inDialog />
                 </span>
               </div>
             </AlertDialog.Body>

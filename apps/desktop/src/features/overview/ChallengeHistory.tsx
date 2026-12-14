@@ -118,7 +118,7 @@ function SeasonList({ uid, kind }: { uid: number; kind: ChallengeKind }) {
           </li>
         ))}
       </ol>
-      <Pager page={page} pages={Math.ceil(seasons.length / PAGE_SIZE)} onPage={setPage} />
+      <Pager page={page} pages={Math.ceil(seasons.length / PAGE_SIZE)} onPage={setPage} inDialog />
     </>
   )
 }

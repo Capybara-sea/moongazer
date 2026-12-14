@@ -24,6 +24,10 @@ type QuestEntry = {
   series?: string
   /** The game's summary of its first quest. */
   desc?: string
+  /** Its chapter's icon in the game's quest menu, or its city's for a world quest of no chapter. */
+  icon: string
+  /** The first main quest of the world quests it is a choice between, one of which an account can do. */
+  choice?: number
 }
 export type Quests = { quests: QuestEntry[] }
 
@@ -70,6 +74,33 @@ const BLOCK_CITIES: Record<number, number> = {
   77: 8,
 }
 const CITIES = 8
+/** The overview's cities' chapter icons, by city id. */
+const CITY_ICONS = [
+  "Mengde",
+  "Liyue",
+  "Inazuma",
+  "Sumeru",
+  "Fontaine",
+  "Natlan",
+  "NodKrai",
+  "Snezhnaya",
+]
+const cityIcon = (city: number | undefined) =>
+  `UI_ChapterIcon_${(city && CITY_ICONS[city - 1]) || "Common"}`
+const KIND_ORDER: QuestKind[] = ["archon", "story", "world", "hangout"]
+/**
+ * World quests listed on their own that no one can play or that repeat another: unplayed ones
+ * (310, 423, 73044, 73046), steps of 418 (419, 420, 422), a second id of a chapter's quest (73248)
+ * and second and third ids of 74259 (74260, 74261).
+ */
+const DROPPED = new Set([310, 419, 420, 422, 423, 73044, 73046, 73248, 74260, 74261])
+/** World quests of which an account can only do one: a missable one and the one replacing it, branches and endings. */
+const CHOICES = [
+  [20601, 70816],
+  [70102, 75197],
+  [72184, 72185],
+  [76047, 76139, 76153],
+]
 
 /** Some names have two spaces before the act. */
 const tidy = (name: string) => name.replace(/\s+/g, " ").trim()
@@ -77,6 +108,23 @@ const tidy = (name: string) => name.replace(/\s+/g, " ").trim()
 /** An act's number after its series' name in Chinese: first act, prelude, finale, part two and so on. */
 const ACT_NUMBER =
   /[\s\u00b7]*(\u7b2c[\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341]+[\u5e55\u7ae0]|\u5e8f[\u5e55\u7ae0\u66f2\u594f]|\u5e55\u95f4|\u7ec8\u7ae0|\u5c3e\u58f0|\u5176[\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341]+)$/
+const DIGITS = "\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d"
+/** A Chinese number up to ninety-nine. */
+const chineseNumber = (text: string) => {
+  const [tens = "", ones = ""] = text.includes("\u5341") ? text.split("\u5341") : ["", text]
+  const digit = (d: string, none: number) => (d ? DIGITS.indexOf(d) + 1 : none)
+  return digit(tens, text.includes("\u5341") ? 1 : 0) * 10 + digit(ones, 0)
+}
+/** Where an act comes in its series by its Chinese number: undefined for an interlude. */
+function actRank(act: string) {
+  const number = ACT_NUMBER.exec(act)?.[1] ?? ""
+  if (number.startsWith("\u5e8f")) return 0
+  if (number === "\u7ec8\u7ae0") return 100
+  if (number === "\u5c3e\u58f0") return 101
+  const counted = /^[\u7b2c\u5176](.+?)[\u5e55\u7ae0]?$/.exec(number)?.[1]
+  return counted ? chineseNumber(counted) : undefined
+}
+
 /** Where an English act or title goes on past its series' name, as in "Leroy: Dying Flash". */
 const SEPARATOR = /:| - | \(/g
 
@@ -111,9 +159,32 @@ function nameSeries(entries: QuestEntry[], chinese: Map<QuestEntry, string>, inC
 }
 
 /**
- * The Archon Quests' and story quests' acts and the hangouts from ChapterExcelConfigData's style,
- * in the table's order; then the world quests, in id order, one entry per chapter where they have
- * one. Hidden, unplayed, repeatable and time-limited quests are left out.
+ * Puts each series' entries in their acts' order, in the places they take in the list, where all
+ * the acts have a number: world quest chapters come in id order, which a finale can come early in.
+ */
+function orderSeries(entries: QuestEntry[], acts: Map<QuestEntry, string>) {
+  const places = new Map<string, number[]>()
+  entries.forEach((e, i) => {
+    if (e.series)
+      places.set(`${e.kind}:${e.series}`, [...(places.get(`${e.kind}:${e.series}`) ?? []), i])
+  })
+  for (const at of places.values()) {
+    const ranked = at.map(i => ({
+      e: entries[i] as QuestEntry,
+      rank: actRank(acts.get(entries[i] as QuestEntry) ?? ""),
+    }))
+    if (ranked.some(r => r.rank === undefined)) continue
+    ranked.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+    at.forEach((i, n) => {
+      entries[i] = (ranked[n] as { e: QuestEntry }).e
+    })
+  }
+}
+
+/**
+ * The Archon Quests' and story quests' acts from ChapterExcelConfigData's style, in the table's
+ * order; then the world quests, in id order, one entry per chapter where they have one; then the
+ * hangouts. Hidden, unplayed, repeatable and time-limited quests are left out.
  */
 export async function buildQuests(g: Game): Promise<Quests> {
   const [mainQuests, chapters] = await Promise.all(
@@ -137,6 +208,7 @@ export async function buildQuests(g: Game): Promise<Quests> {
     return desc ? { desc } : {}
   }
   const chinese = new Map<QuestEntry, string>()
+  const acts = new Map<QuestEntry, string>()
   const seriesKey = (kind: QuestKind, act: string, title: string) =>
     act
       ? act.replace(ACT_NUMBER, "")
@@ -162,13 +234,15 @@ export async function buildQuests(g: Game): Promise<Quests> {
       quests: kind === "hangout" ? [] : ids,
       ...(kind === "hangout" ? { hangout: num(chapter, "id") } : {}),
       ...describe(begin),
+      icon:
+        typeof chapter.chapterIcon === "string" && !/^$|_None$/.test(chapter.chapterIcon)
+          ? chapter.chapterIcon
+          : cityIcon(where),
     }
-    const key = seriesKey(
-      kind,
-      tidy(g.chs(chapter.chapterNumTextMapHash)),
-      tidy(g.chs(chapter.chapterTitleTextMapHash)),
-    )
+    const actChinese = tidy(g.chs(chapter.chapterNumTextMapHash))
+    const key = seriesKey(kind, actChinese, tidy(g.chs(chapter.chapterTitleTextMapHash)))
     if (key) chinese.set(made, key)
+    if (actChinese) acts.set(made, actChinese)
     return made
   }
 
@@ -207,10 +281,11 @@ export async function buildQuests(g: Game): Promise<Quests> {
       ...(where ? { city: where } : {}),
       quests: [id],
       ...describe(id),
+      icon: cityIcon(where),
     }
     const key = seriesKey("world", "", tidy(g.chs(row.titleTextMapHash)))
     if (key) chinese.set(made, key)
-    worldEntries.push({ first: id, entry: made })
+    if (!DROPPED.has(id)) worldEntries.push({ first: id, entry: made })
   }
   for (const [id, ids] of series) {
     const chapter = chapterById.get(id)
@@ -222,6 +297,24 @@ export async function buildQuests(g: Game): Promise<Quests> {
   worldEntries.sort((a, b) => a.first - b.first)
   entries.push(...worldEntries.map(({ entry }) => entry))
   nameSeries(entries, chinese, g.text === g.chs)
+  entries.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
+  orderSeries(entries, acts)
+
+  const single = new Map(entries.flatMap(e => (e.quests.length === 1 ? [[e.quests[0], e]] : [])))
+  for (const id of DROPPED)
+    if (!mainById.has(id) || single.has(id)) throw new Error(`world quest ${id} is not dropped`)
+  for (const ids of CHOICES) {
+    const members = ids.map(id => single.get(id))
+    const [first] = members
+    // The block-guessed city is wrong for some branches; the first quest's holds for them all.
+    for (const e of members) {
+      if (!e || !first || e.series)
+        throw new Error(`world quest choice ${ids} is not single quests`)
+      e.choice = ids[0]
+      if (first.city) e.city = first.city
+      e.icon = first.icon
+    }
+  }
 
   for (const kind of Object.keys(MINIMUM) as QuestKind[]) {
     const found = entries.filter(e => e.kind === kind).length

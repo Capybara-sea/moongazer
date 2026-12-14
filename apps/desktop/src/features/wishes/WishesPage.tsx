@@ -23,15 +23,15 @@ import { useWishAccount } from "./wishAccount"
 
 const t = text.wishes
 const ID_BASE = "wishes-view"
-const VIEWS = ["records", "summary", "predict", "banners", "history"] as const
+const VIEWS = ["records", "summary", "banners", "history", "predict"] as const
 type View = (typeof VIEWS)[number]
 
 const isView = (value: string | undefined): value is View => VIEWS.some(v => v === value)
 
 /**
  * The shown account's wish history at #/wishes/<view>: its records by pool,
- * the characters and weapons they hold, what the bag's wishes likely bring, the past event banners, and every
- * banner's featured items. The page stays mounted while others are shown, so
+ * the characters and weapons they hold, the past event banners, every
+ * banner's featured items, and what the bag's wishes likely bring. The page stays mounted while others are shown, so
  * it keeps its own view rather than reading the route of whatever page is in
  * front.
  */

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The wishes page's tabs now run Wish records, Wish summary, Past banners, Banner history, Wish forecast.
+
 ### Fixed
 
 - The wish forecast's right column comes in with the left card on a tab switch, and its chance bars glide to their new length when the strategy, pulls or pity change.

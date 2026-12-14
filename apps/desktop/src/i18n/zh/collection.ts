@@ -227,8 +227,6 @@ export const cookingPage = {
 
 export const achievementPage = {
   title: "成就",
-  summary: (done: number, total: number, earned: number, primogems: number) =>
-    `已完成 ${n(done)} / ${n(total)} · 原石已得 ${n(earned)} / ${n(primogems)}`,
   todo: "未完成",
   todoValue: (count: number) => `${n(count)} 个`,
   primogemsLeft: "尚可获得原石",

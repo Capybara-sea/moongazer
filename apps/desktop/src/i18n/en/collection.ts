@@ -259,8 +259,6 @@ export const cookingPage: Text["cookingPage"] = {
 
 export const achievementPage: Text["achievementPage"] = {
   title: "Achievements",
-  summary: (done: number, total: number, earned: number, primogems: number) =>
-    `Completed ${n(done)} / ${n(total)} · Primogems earned ${n(earned)} / ${n(primogems)}`,
   todo: "Incomplete",
   todoValue: (count: number) => n(count),
   primogemsLeft: "Primogems left to earn",

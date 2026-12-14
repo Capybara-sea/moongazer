@@ -53,12 +53,7 @@ export function AchievementsPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6 min-[1060px]:h-full">
       <BackLink />
-      <PageHead
-        title={t.title}
-        line={
-          view && [t.summary(view.done, view.total, view.primogems.earned, view.primogems.total)]
-        }
-      >
+      <PageHead title={t.title}>
         {view && (
           <>
             <HeadStat label={t.todo} value={t.todoValue(view.total - view.done)} />

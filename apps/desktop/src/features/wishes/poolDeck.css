@@ -71,7 +71,7 @@
   pointer-events: none;
 }
 /* Behind the front ones the cards are solid: only the front ones blur what is under them. */
-.pool-deck .pool-deck__slot.is-side > .glass {
+.pool-deck .pool-deck__slot.is-side > * > .glass {
   backdrop-filter: none;
   background: var(--deck-base);
 }

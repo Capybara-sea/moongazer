@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The wish forecast's right column comes in with the left card on a tab switch, and its chance bars glide to their new length when the strategy, pulls or pity change.
 - Entering a page from the menu or switching tabs, the parts without glass, such as toolbars, columns and headings, now rise in with the cards (the wish records toolbar, the past banners' version headings).
+- In wish records, the pool cards stacked behind are now solid rather than showing a blur of what lies under them.
 
 ## [0.6.5] - 2026-12-14
 

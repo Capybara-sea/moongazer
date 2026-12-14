@@ -376,9 +376,11 @@ export const wishes = {
     fours: (count: number) => `四星 ${count}`,
     carried: (count: number) => `已垫 ${count} 带到下期`,
     noFive: "未出五星",
-    notPulled: "本期未抽",
     up5: (name: string) => `${name}（UP 五星）`,
     up4: (name: string) => `${name}（UP 四星）`,
+    four: (name: string, count: number, up: boolean) =>
+      `${up ? `${name}（UP 四星）` : name} × ${count}`,
+    featured: (fives: number, fours: number) => `UP 五星 ${fives} · UP 四星 ${fours}`,
     more: (from: string, to: string) => `显示更早的版本（${from} … ${to}）`,
     empty: "无符合条件的卡池",
     emptyRecent: "最近几个版本无符合条件的卡池",

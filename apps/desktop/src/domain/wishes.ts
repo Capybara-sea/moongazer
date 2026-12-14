@@ -294,11 +294,32 @@ export type BannerPulls = {
   banner: Banner
   pulls: number
   fours: number
+  /** The four-stars got, one entry an item: featured first, then by count, then newest. */
+  fourItems: { itemId: number; name: string; count: number; up: boolean }[]
   /** Newest first. */
   fives: Pull[]
   /** The pity carried to the next banner when it gave no five-star. */
   carried: number
   gotUp: boolean
+}
+
+/** A banner's four-stars by item, those in `up4` marked featured. */
+function fourItems(pulls: readonly Pull[], up4: readonly number[]): BannerPulls["fourItems"] {
+  const items = new Map<number, BannerPulls["fourItems"][number] & { last: number }>()
+  for (const [index, pull] of pulls.entries()) {
+    if (pull.rank !== 4) continue
+    const item = items.get(pull.itemId)
+    if (item) {
+      item.count++
+      item.last = index
+    } else {
+      const up = up4.includes(pull.itemId)
+      items.set(pull.itemId, { itemId: pull.itemId, name: pull.name, count: 1, up, last: index })
+    }
+  }
+  return [...items.values()]
+    .sort((a, b) => Number(b.up) - Number(a.up) || b.count - a.count || b.last - a.last)
+    .map(({ itemId, name, count, up }) => ({ itemId, name, count, up }))
 }
 
 /**
@@ -324,6 +345,8 @@ export function bannerPulls(records: readonly WishRecord[]): BannerPulls[] {
       banner,
       pulls: mine.length,
       fours: mine.filter(pull => pull.rank === 4).length,
+      // The chronicled wish features nearly every four-star: none is marked there.
+      fourItems: fourItems(mine, pool === "chronicled" ? [] : banner.up4),
       fives: fives.toReversed(),
       carried,
       gotUp: fives.some(pull => banner.up5.includes(pull.itemId)),

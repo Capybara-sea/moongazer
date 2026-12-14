@@ -283,11 +283,13 @@ function Areas({ view }: { view: AnecdoteView }) {
             className={cn(locked && area !== chip.id && "opacity-50")}
           >
             {chip.name}
-            <ChipCount
-              done={chip.rows.filter(r => r.recorded).length}
-              total={chip.rows.length}
-              pressed={area === chip.id}
-            />
+            {chip.id !== null && (
+              <ChipCount
+                done={chip.rows.filter(r => r.recorded).length}
+                total={chip.rows.length}
+                pressed={area === chip.id}
+              />
+            )}
           </FilterChip>
         )
       })}

@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The collection overview's cards now run Achievements, Furnishing Sets, Travelers' Tales, Quests, Lunar Arcana, Spincrystals, Cooking.
-- Spincrystals, Cooking, Lunar Arcana and Quests show their counts as small boxes beside the title, and the collection pages' subtitles no longer repeat those counts.
+- Spincrystals, Cooking and Lunar Arcana show their counts as small boxes beside the title; the collection pages no longer show the same count twice, and Quests drops the counts its type chips already show.
 - Cooking counts learned recipes, full proficiency and special dishes, each with a bar.
 - The spincrystal area filters show each area's progress again.
 - The wishes page's tabs now run Wish records, Wish summary, Past banners, Banner history, Wish forecast, and the Past banners and Banner history descriptions read more formally.

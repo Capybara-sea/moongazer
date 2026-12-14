@@ -89,11 +89,13 @@ function Areas({ view }: { view: SpincrystalView }) {
               onPress={() => setArea(chip.id)}
             >
               {chip.name}
-              <ChipCount
-                done={rows.filter(r => r.status !== "none").length}
-                total={rows.length}
-                pressed={area === chip.id}
-              />
+              {chip.id !== null && (
+                <ChipCount
+                  done={rows.filter(r => r.status !== "none").length}
+                  total={rows.length}
+                  pressed={area === chip.id}
+                />
+              )}
             </FilterChip>
           )
         })}

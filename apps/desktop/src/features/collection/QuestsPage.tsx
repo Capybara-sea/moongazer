@@ -30,7 +30,7 @@ import { formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { type QuestSortKey, useQuestListStore } from "@/stores/questListStore"
-import { AccountNotices, BackLink, ChipCount, HeadStat, PageHead } from "./parts"
+import { AccountNotices, BackLink, ChipCount, PageHead } from "./parts"
 
 const t = text.questPage
 const STATUSES: QuestStatus[] = ["todo", "progress", "done"]
@@ -57,37 +57,21 @@ export function QuestsPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <PageHead title={t.title} line={view && [t.summary(view.rows.length)]}>
-        {view && <Stats view={view} />}
-      </PageHead>
+      <PageHead
+        title={t.title}
+        line={
+          view && [
+            t.summary(view.rows.length),
+            ...(view.endings ? [t.endings(view.endings.claimed, view.endings.total)] : []),
+          ]
+        }
+      />
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && <Toolbar view={view} />}
       {view && <Table view={view} />}
     </div>
   )
-}
-
-function Stats({ view }: { view: QuestView }) {
-  return QUEST_KINDS.map(kind => {
-    const of = view.kinds[kind]
-    return of ? (
-      <HeadStat
-        key={kind}
-        label={t.kinds[kind]}
-        value={of.done}
-        of={of.total}
-        bar={of.total > 0 ? of.done / of.total : 0}
-        tip={
-          kind === "hangout" && view.endings
-            ? t.endings(view.endings.claimed, view.endings.total)
-            : undefined
-        }
-      />
-    ) : (
-      <HeadStat key={kind} label={t.kinds[kind]} value={t.hangoutsNotRead} />
-    )
-  })
 }
 
 function Toolbar({ view }: { view: QuestView }) {

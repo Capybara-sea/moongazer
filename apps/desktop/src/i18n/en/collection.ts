@@ -42,9 +42,8 @@ export const questPage: Text["questPage"] = {
     string
   >,
   progress: (done: number, total: number) => `${n(done)}/${n(total)}`,
-  endings: (claimed: number, total: number) => `Endings ${n(claimed)} / ${n(total)}`,
+  endings: (claimed: number, total: number) => `Hangout endings ${n(claimed)} / ${n(total)}`,
   notRead: "Quests were not read in this snapshot.",
-  hangoutsNotRead: "Not read",
   kindLabel: "Quest type",
   all: "All",
   other: "Other",

@@ -35,9 +35,8 @@ export const questPage = {
     string
   >,
   progress: (done: number, total: number) => `${n(done)}/${n(total)}`,
-  endings: (claimed: number, total: number) => `结局 ${n(claimed)} / ${n(total)}`,
+  endings: (claimed: number, total: number) => `邀约结局 ${n(claimed)} / ${n(total)}`,
   notRead: "此快照未读取到任务。",
-  hangoutsNotRead: "未读取到",
   kindLabel: "任务类型",
   all: "全部",
   other: "其他",

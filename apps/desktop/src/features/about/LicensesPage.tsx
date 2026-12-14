@@ -171,7 +171,7 @@ function EntryBody({ entry, texts }: RowProps) {
       {entry.texts.map(key => (
         <pre
           key={key}
-          className="glass-inset max-h-80 select-text overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface-secondary px-3 py-2.5 font-mono text-[11.5px] leading-relaxed"
+          className="glass-inset max-h-80 select-text overflow-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface-secondary px-3 py-2.5 font-mono text-[11.5px] leading-relaxed"
         >
           {texts[key] ?? key}
         </pre>

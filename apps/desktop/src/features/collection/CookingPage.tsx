@@ -374,10 +374,7 @@ function ShownMenu({ hidden }: { hidden: number }) {
   ]
   return (
     <Popover>
-      <Button
-        variant="secondary"
-        className="btn-s h-[30px] min-w-0 gap-1 px-3 font-normal text-[13px]"
-      >
+      <Button variant="secondary" className="btn-s min-w-0 gap-1 font-normal">
         {hidden > 0 ? t.shownHidden(hidden) : t.shownMenu}
         <ChevronDown aria-hidden size={14} className="text-muted" />
       </Button>

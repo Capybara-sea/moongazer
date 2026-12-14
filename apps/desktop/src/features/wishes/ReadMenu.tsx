@@ -67,7 +67,7 @@ export function ReadMenu({ uid }: { uid: number }) {
           <Button isIconOnly variant="secondary" isDisabled={asking || reading} aria-label={t.more}>
             <ChevronDown aria-hidden className="mg-chev size-4 in-aria-expanded:rotate-180" />
           </Button>
-          <Dropdown.Popover placement="bottom end" className="pop pop--menu w-[240px]">
+          <Dropdown.Popover placement="bottom end" offset={6} className="pop pop--menu w-[240px]">
             <MenuHighlight />
             <Dropdown.Menu
               aria-label={t.more}

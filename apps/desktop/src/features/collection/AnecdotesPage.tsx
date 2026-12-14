@@ -87,7 +87,7 @@ function Toolbar() {
   const query = useAnecdoteListStore(s => s.query)
   const { setOnlyTodo, setOnlyHidden, setQuery } = useAnecdoteListStore.getState()
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex flex-wrap items-center gap-3">
       <CheckboxField checked={onlyTodo} label={t.onlyTodo} onChange={setOnlyTodo} />
       <CheckboxField checked={onlyHidden} label={t.onlyHidden} onChange={setOnlyHidden} />
       <SearchBox value={query} label={t.search} onChange={setQuery} />

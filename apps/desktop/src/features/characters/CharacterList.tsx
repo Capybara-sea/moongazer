@@ -106,7 +106,7 @@ function Characters({ account }: { account: Account }) {
           <ElementFilter />
           <RarityFilter />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <SearchBox
             value={query}
             label={t.search}

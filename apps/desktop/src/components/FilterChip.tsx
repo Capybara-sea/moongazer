@@ -33,7 +33,7 @@ export function FilterChip({ pressed, onPress, selected, label, className, child
               "font-semibold",
               selected ?? "text-accent-foreground before:border-accent before:bg-accent",
             )
-          : "hover:before:border-(--field-border)",
+          : "hover:before:bg-default",
         className,
       )}
     >

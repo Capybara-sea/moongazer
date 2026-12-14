@@ -144,7 +144,7 @@ export function SetIcon({ set, className }: { set: CardSet; className: string })
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <span className="glass-inset flex min-w-0 flex-col rounded-[8px] bg-surface-secondary px-2 py-[5px]">
+    <span className="glass-inset flex min-w-0 flex-col rounded-[12px] bg-surface-secondary px-2 py-[5px]">
       <span className="text-[11px] text-muted">{label}</span>
       <span className="flex gap-0.5 whitespace-nowrap font-semibold text-[14px] tabular">
         {children}

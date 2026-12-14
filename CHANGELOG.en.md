@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The wishes page's tabs now run Wish records, Wish summary, Past banners, Banner history, Wish forecast, and the Past banners and Banner history descriptions read more formally.
 - Past banners shows one row per banner, banners not wished on take a slim row, and each banner lists the 4-stars got and how many.
+- Finer details of the interface line up: button text, corners and spacing, how filter chips and checkboxes react and animate, a sliding segmented switch for the overview trend's granularity, and a solid pager in full records and challenge history.
 
 ### Fixed
 

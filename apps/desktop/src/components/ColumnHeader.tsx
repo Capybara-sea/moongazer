@@ -104,7 +104,7 @@ function ColumnFilter({ label, filterBy }: { label: string; filterBy: FilterBy }
         {/* Sized by class: the button sets its icons to 16 px. */}
         <Funnel aria-hidden className="size-3" fill={active ? "currentColor" : "none"} />
       </Button>
-      <Dropdown.Popover placement="bottom start" className="pop pop--menu min-w-[9rem]">
+      <Dropdown.Popover placement="bottom start" offset={6} className="pop pop--menu min-w-[9rem]">
         <MenuHighlight />
         <Dropdown.Menu
           aria-label={name}

@@ -263,17 +263,17 @@
 
       .mg-tick::before {
         transition:
-          opacity 200ms var(--mg-ease-fill),
-          scale 200ms var(--mg-ease-fill);
+          opacity 300ms var(--mg-ease-fill),
+          scale 300ms var(--mg-ease-fill);
       }
       .mg-tick-mark {
         transition:
-          stroke-dashoffset 150ms ease-out,
-          opacity 150ms ease-out;
+          stroke-dashoffset 300ms ease-out,
+          opacity 300ms ease-out;
       }
       /* Drawn once the fill is in; taken away at once. */
       .mg-tick[data-checked] .mg-tick-mark {
-        transition-delay: 100ms;
+        transition-delay: 200ms;
       }
 
       /* Segmented's and ViewToggle's selection, and the side menu's highlight. */

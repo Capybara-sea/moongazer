@@ -237,7 +237,7 @@ function TitleBar() {
         </span>
         {/* Under the dev server, or in a test build, so neither is taken for a release. */}
         {(import.meta.env.DEV || testBuild) && (
-          <span className="pointer-events-none rounded-[5px] border border-(--warn) px-1.5 text-(--warn) text-[11px] leading-4">
+          <span className="pointer-events-none rounded-[6px] border border-(--warn) px-1.5 text-(--warn) text-[10px] leading-4">
             {import.meta.env.DEV ? text.devBuild : text.testBuild}
           </span>
         )}

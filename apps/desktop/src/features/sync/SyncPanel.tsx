@@ -54,7 +54,7 @@ export function SyncPanel({ now }: { now: number }) {
   return (
     <div className="flex flex-col gap-3.5 p-[18px]">
       <div className="flex items-center gap-2.5">
-        <h2 className="font-semibold text-[17px]">{t.title}</h2>
+        <h2 className="font-semibold text-[16px]">{t.title}</h2>
         <StatusDot
           tone={tone}
           className={cn(
@@ -276,7 +276,7 @@ function Changes({ savedAt }: { savedAt: number | null }) {
           <span className="text-muted tabular">{t.lastSaved(formatTime(savedAt))}</span>
         )}
       </div>
-      <ul className="glass-inset flex flex-col gap-1.5 rounded-[10px] bg-surface-secondary px-3 py-2.5 text-[12px]">
+      <ul className="glass-inset flex flex-col gap-1.5 rounded-[12px] bg-surface-secondary px-3 py-2.5 text-[12px]">
         {rows.length === 0 && <li className="text-muted">{t.noChanges}</li>}
         {rows.slice(0, SHOWN_ROWS).map(row => (
           <li key={row.second} data-rise className="flex items-baseline gap-2.5 tabular">

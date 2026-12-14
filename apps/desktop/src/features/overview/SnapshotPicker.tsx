@@ -51,7 +51,7 @@ export function SnapshotPicker() {
           className="mg-chev size-3.5 flex-none group-data-open:rotate-180"
         />
       </Select.Trigger>
-      <Select.Popover placement="bottom end" maxHeight={360} className="pop pop--menu">
+      <Select.Popover placement="bottom end" offset={6} maxHeight={360} className="pop pop--menu">
         <MenuHighlight />
         <ListBox>
           {kept.map(item => (

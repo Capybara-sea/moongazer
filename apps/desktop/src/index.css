@@ -1121,6 +1121,20 @@ button#decorum-tb-close:hover {
   initial-value: 0deg;
 }
 
+/*
+ * Here, not in calcParts.css: a stylesheet a page imports is bundled ahead of
+ * this one, and a layer it names first becomes the lowest, below Tailwind's base.
+ */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) .chance-fill {
+      transition:
+        scale 450ms var(--mg-ease-resize),
+        background-color 300ms var(--mg-ease-soft);
+    }
+  }
+}
+
 @layer components {
   .arcana-card {
     position: relative;

@@ -7,12 +7,3 @@
   inset: 0;
   transform-origin: left;
 }
-@layer components {
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-reduce-motion="true"]) .chance-fill {
-      transition:
-        scale 450ms var(--mg-ease-resize),
-        background-color 300ms var(--mg-ease-soft);
-    }
-  }
-}

@@ -378,7 +378,7 @@ impl Host {
 /// `/meta.json` lists them, or `None` for the kinds it does not have:
 /// furnishings, element and profile frame icons among them.
 fn snap_dir(name: &str) -> Option<&'static str> {
-    const DIRS: [(&str, &str); 14] = [
+    const DIRS: [(&str, &str); 15] = [
         ("UI_AvatarIcon_", "AvatarIcon"),
         ("UI_ItemIcon_", "ItemIcon"),
         ("UI_Talent_", "Talent"),
@@ -393,6 +393,7 @@ fn snap_dir(name: &str) -> Option<&'static str> {
         ("UI_MonsterIcon_", "MonsterIcon"),
         ("UI_GachaTypeIcon_", "GachaTypeIcon"),
         ("UI_BtnIcon_RelicType", "RelicTypeIcon"),
+        ("UI_ChapterIcon_", "ChapterIcon"),
     ];
     // The Lunar Arcana: a compact face (_01), its full art (_01_1), the back and the background.
     if let Some(card) = name.strip_prefix("UI_RoleCombat_Tarot_") {
@@ -625,6 +626,10 @@ mod tests {
             "https://static-tiny.snapgenshin.cn/Tarot/UI/Backgrounds/UI_Bg_RoleCombat_Tarot_01.png"
         );
         assert!(valid_name("UI_RoleCombat_Tarot_22_1"));
+        assert_eq!(
+            Host::Snap.url("UI_ChapterIcon_Diluc"),
+            "https://static-tiny.snapgenshin.cn/ChapterIcon/UI_ChapterIcon_Diluc.png"
+        );
         assert_eq!(
             Host::Yatta.url("UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0"),
             "https://gi.yatta.moe/assets/UI/furniture/UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0.png"

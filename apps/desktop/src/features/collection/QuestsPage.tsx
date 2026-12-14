@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, Split } from "lucide-react"
 import { useId, useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Fold } from "@/components/Fold"
+import { GlyphIcon } from "@/components/GlyphIcon"
 import { Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
@@ -216,6 +217,8 @@ function Table({ view }: { view: QuestView }) {
             opened={searching || open.has(item.key)}
             onToggle={() => store.toggle(item.key)}
           />
+        ) : item.choice ? (
+          <ChoiceLines key={item.key} item={item} tagged={kind === "all"} />
         ) : (
           item.rows[0] && <QuestLine key={item.key} row={item.rows[0]} tagged={kind === "all"} />
         ),
@@ -255,9 +258,10 @@ function SeriesLines({ item, tagged, opened, onToggle }: SeriesProps) {
           aria-hidden
           className={cn("mg-fold-arrow size-3.5 text-muted", opened && "rotate-90")}
         />
-        <span className="min-w-0 font-medium">
+        <span className="flex min-w-0 items-center gap-2.5 font-medium">
+          {item.rows[0] && <ChapterIcon icon={item.rows[0].info.icon} />}
           {item.series}
-          {tagged && <Tag className="ml-2 align-middle">{t.kinds[item.kind]}</Tag>}
+          {tagged && <KindTag kind={item.kind} />}
         </span>
         <Cells item={item} />
       </button>
@@ -270,31 +274,63 @@ function SeriesLines({ item, tagged, opened, onToggle }: SeriesProps) {
   )
 }
 
-type LineProps = { row: QuestRow; tagged?: boolean; nested?: boolean }
+/** A choice's line, its quests always shown under it, one of which counts as all. */
+function ChoiceLines({ item, tagged }: { item: QuestItem; tagged: boolean }) {
+  return (
+    <div className="border-border border-t">
+      <div className={cn(GRID, "px-2.5 py-2", item.status === "done" && "text-muted")}>
+        <Split aria-hidden className="size-3.5 text-muted" />
+        <span className="min-w-0 font-medium">
+          {t.choice}
+          {tagged && <KindTag kind={item.kind} />}
+        </span>
+        <Cells item={item} />
+      </div>
+      {item.rows.map(row => (
+        <QuestLine key={row.info.quests[0]} row={row} nested choice />
+      ))}
+    </div>
+  )
+}
 
-/** An entry's line: its act, title and the game's summary, cut to a line, whole in its tip. */
-function QuestLine({ row, tagged = false, nested = false }: LineProps) {
+type LineProps = { row: QuestRow; tagged?: boolean; nested?: boolean; choice?: boolean }
+
+/**
+ * An entry's line: its icon, act, title and the game's summary, cut to a line, whole in its tip;
+ * in a choice, a quest not done once another is shows it was not chosen.
+ */
+function QuestLine({ row, tagged = false, nested = false, choice = false }: LineProps) {
   const { info } = row
+  const passed = choice && row.chosen === "done" && row.status !== "done"
   return (
     <div
       className={cn(
         GRID,
         "border-border border-t px-2.5 py-1.5",
-        row.status === "done" && "text-muted",
+        (row.status === "done" || passed) && "text-muted",
       )}
     >
       <span />
-      <span className={cn("flex min-w-0 flex-col", nested && "pl-4")}>
-        <span>
-          {info.act && <span className="mr-2 text-muted">{info.act}</span>}
-          {info.title}
-          {tagged && <Tag className="ml-2 align-middle">{t.kinds[info.kind]}</Tag>}
-        </span>
-        {info.desc && (
-          <Tip content={info.desc} className="block truncate text-[12px] text-muted">
-            {info.desc}
-          </Tip>
+      <span
+        className={cn(
+          "flex min-w-0 items-center gap-2.5",
+          nested && "pl-4",
+          choice && "ml-1 border-muted/50 border-l border-dashed pl-3",
         )}
+      >
+        <ChapterIcon icon={info.icon} />
+        <span className="flex min-w-0 flex-col">
+          <span className={cn(passed && "line-through")}>
+            {info.act && <span className="mr-2 text-muted">{info.act}</span>}
+            {info.title}
+            {tagged && <KindTag kind={info.kind} />}
+          </span>
+          {info.desc && (
+            <Tip content={info.desc} className="block truncate text-[12px] text-muted">
+              {info.desc}
+            </Tip>
+          )}
+        </span>
       </span>
       <Cells
         item={{
@@ -306,13 +342,23 @@ function QuestLine({ row, tagged = false, nested = false }: LineProps) {
           done: row.done,
           total: info.kind === "hangout" || row.total > 1 ? row.total : 0,
         }}
+        passed={passed}
       />
     </div>
   )
 }
 
-/** City, progress and status; no progress for an entry of one quest. */
-function Cells({ item }: { item: QuestItem }) {
+/** The game's quest menu icon of the entry's chapter, in the text color. */
+function ChapterIcon({ icon }: { icon: string }) {
+  return <GlyphIcon icon={icon} className="size-6 opacity-80" />
+}
+
+function KindTag({ kind }: { kind: QuestItem["kind"] }) {
+  return <Tag className="ml-2 align-middle">{t.kinds[kind]}</Tag>
+}
+
+/** City, progress and status; no progress for an entry of one quest or a choice. */
+function Cells({ item, passed = false }: { item: QuestItem; passed?: boolean }) {
   const { city, status, done, total } = item
   const hangout = item.kind === "hangout" && !item.series
   return (
@@ -326,9 +372,12 @@ function Cells({ item }: { item: QuestItem }) {
             : ""}
       </span>
       <span
-        className={cn("whitespace-nowrap text-right", status ? STATUS_TONES[status] : "text-muted")}
+        className={cn(
+          "whitespace-nowrap text-right",
+          status && !passed ? STATUS_TONES[status] : "text-muted",
+        )}
       >
-        {status ? t.status[status] : t.statusNotRead}
+        {passed ? t.notChosen : status ? t.status[status] : t.statusNotRead}
       </span>
     </>
   )

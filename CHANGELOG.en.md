@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A new Quests page under Collection shows which Archon Quests, Story Quests, World Quests and Hangout Events are completed, with each series folded together and the game's summary under each quest, filterable by type, region and status.
+- A new Quests page under Collection shows which Archon Quests, Story Quests, World Quests and Hangout Events are completed, with each series folded together, the game's icon and summary for each quest, mutually exclusive quests done once any one of them is, and filters by type, region and status.
 
 ### Changed
 

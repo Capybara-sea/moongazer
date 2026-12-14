@@ -46,9 +46,11 @@ export const questPage = {
   columns: { name: "名称", city: "地区", progress: "进度", status: "状态" },
   status: { done: "已完成", progress: "进行中", todo: "未完成" } as Record<string, string>,
   statusNotRead: "未读取到",
+  choice: "互斥任务，完成其中一个即可",
+  notChosen: "未选择",
   noMatch: "无符合条件的任务",
   search: "搜索任务",
-  note: "魔神任务、传说任务和邀约事件按幕计；世界任务有章节的按章节计，其余按单个任务计。不含隐藏、限时活动、声望委托和新手指引任务。邀约事件达成全部结局才算完成。",
+  note: "魔神任务、传说任务和邀约事件按幕计；世界任务有章节的按章节计，其余按单个任务计。不含隐藏、声望委托、新手指引任务和大部分限时活动任务。互斥的任务完成其中一个即算完成；邀约事件达成全部结局才算完成。",
 }
 
 export const furnishingPage = {

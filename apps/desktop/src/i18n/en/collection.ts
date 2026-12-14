@@ -50,15 +50,22 @@ export const questPage: Text["questPage"] = {
   kindLabel: "Quest type",
   all: "All",
   other: "Other",
-  columns: { name: "Name", city: "Region", progress: "Progress", status: "Status" },
+  columns: {
+    name: "Name",
+    city: "Region",
+    progress: "Progress",
+    status: "Status",
+  },
   status: { done: "Completed", progress: "In progress", todo: "Not completed" } as Record<
     string,
     string
   >,
   statusNotRead: "Not read",
+  choice: "Mutually exclusive: completing any one counts",
+  notChosen: "Not chosen",
   noMatch: "No matching quests",
   search: "Search quests",
-  note: "Archon Quests, Story Quests and Hangout Events count by act; World Quests by chapter where they have one, otherwise one by one. Hidden, time-limited event, reputation request and guide quests are left out. A Hangout Event counts as completed once all its endings are reached.",
+  note: "Archon Quests, Story Quests and Hangout Events count by act; World Quests by chapter where they have one, otherwise one by one. Hidden, reputation request and guide quests and most time-limited event quests are left out. Of mutually exclusive quests, completing any one counts; a Hangout Event counts as completed once all its endings are reached.",
 }
 
 export const furnishingPage: Text["furnishingPage"] = {

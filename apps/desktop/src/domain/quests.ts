@@ -26,6 +26,10 @@ export type QuestInfo = {
   series?: string
   /** The game's summary of its first quest. */
   desc?: string
+  /** Its chapter's icon in the game's quest menu, a white glyph. */
+  icon: string
+  /** The first quest of the world quests it is a choice between, one of which an account can do. */
+  choice?: number
 }
 
 const isKind = (kind: string): kind is QuestKind => QUEST_KINDS.some(k => k === kind)
@@ -43,7 +47,12 @@ export type QuestRow = {
   /** Main quests finished of all, or a hangout's endings claimed of all; total 0 when unknown. */
   done: number
   total: number
+  /** Its choice's status: done when one of the quests is, under way when one is. */
+  chosen?: QuestStatus
 }
+
+/** The status the table filters and counts by: a choice's for its quests. */
+const statusOf = (r: QuestRow) => r.chosen ?? r.status
 
 export type QuestView = {
   rows: QuestRow[]
@@ -56,7 +65,8 @@ export type QuestView = {
 /**
  * An act or world quest is done when all its main quests are, under way when one is done or
  * accepted; a hangout act is done when all its endings are claimed, under way when one is.
- * Undefined when the snapshot has no quest list.
+ * A choice counts once, done when one of its quests is. Undefined when the snapshot has no quest
+ * list.
  */
 export function questView(account: Account): QuestView | undefined {
   const finished = account.collections?.quests
@@ -75,11 +85,26 @@ export function questView(account: Account): QuestView | undefined {
     const started = done > 0 || info.quests.some(id => active?.has(id))
     return { info, status: done === total ? "done" : started ? "progress" : "todo", done, total }
   })
+  const choices = new Map<number, QuestRow[]>()
+  for (const r of rows)
+    if (r.info.choice) choices.set(r.info.choice, [...(choices.get(r.info.choice) ?? []), r])
+  for (const members of choices.values()) {
+    const statuses = members.map(r => r.status)
+    const chosen = statuses.includes("done")
+      ? "done"
+      : statuses.includes("progress")
+        ? "progress"
+        : "todo"
+    for (const r of members) r.chosen = chosen
+  }
   const kinds: QuestView["kinds"] = {}
   for (const kind of QUEST_KINDS) {
     if (kind === "hangout" && !endings) continue
-    const of = rows.filter(r => r.info.kind === kind)
-    kinds[kind] = { done: of.filter(r => r.status === "done").length, total: of.length }
+    // A choice by its first quest.
+    const of = rows.filter(
+      r => r.info.kind === kind && (!r.info.choice || r.info.choice === r.info.quests[0]),
+    )
+    kinds[kind] = { done: of.filter(r => statusOf(r) === "done").length, total: of.length }
   }
   return { rows, kinds, endings: account.collections?.hangouts }
 }
@@ -99,7 +124,7 @@ export function listedQuests(view: QuestView, { kind, city, status, query }: Que
     r =>
       (kind === "all" || r.info.kind === kind) &&
       (city === "all" || String(r.info.city ?? "other") === city) &&
-      (status === "all" || r.status === status) &&
+      (status === "all" || statusOf(r) === status) &&
       (q === "" ||
         [r.info.series, r.info.act, r.info.title, r.info.desc].some(text =>
           text?.toLowerCase().includes(q),
@@ -107,12 +132,14 @@ export function listedQuests(view: QuestView, { kind, city, status, query }: Que
   )
 }
 
-/** A series with the entries of it the table lists, or an entry of no series. */
+/** A series or a choice with the entries of it the table lists, or an entry of neither. */
 export type QuestItem = {
   key: string
   kind: QuestKind
   /** Missing for an entry of no series. */
   series?: string
+  /** True for the world quests of a choice, which has no progress. */
+  choice?: boolean
   /** The entries listed; a series' others are left out by the filters. */
   rows: QuestRow[]
   /** The city all its entries share. */
@@ -124,7 +151,7 @@ export type QuestItem = {
   total: number
 }
 
-/** The listed rows, each series' together where its first listed entry is. */
+/** The listed rows, each series' and each choice's together where its first listed entry is. */
 export function questItems(view: QuestView, filters: QuestFilters): QuestItem[] {
   const members = new Map<string, QuestRow[]>()
   for (const r of view.rows) {
@@ -134,6 +161,26 @@ export function questItems(view: QuestView, filters: QuestFilters): QuestItem[] 
   }
   const items = new Map<string, QuestItem>()
   for (const r of listedQuests(view, filters)) {
+    if (r.info.choice) {
+      const key = `choice-${r.info.choice}`
+      const item = items.get(key)
+      if (item) item.rows.push(r)
+      else {
+        const all = view.rows.filter(m => m.info.choice === r.info.choice)
+        const cities = new Set(all.map(m => m.info.city))
+        items.set(key, {
+          key,
+          kind: r.info.kind,
+          choice: true,
+          rows: [r],
+          ...(cities.size === 1 ? { city: r.info.city } : {}),
+          status: r.chosen,
+          done: 0,
+          total: 0,
+        })
+      }
+      continue
+    }
     const all = r.info.series ? members.get(`${r.info.kind}:${r.info.series}`) : undefined
     if (!all) {
       const key = `${r.info.kind}-${r.info.hangout ?? r.info.quests[0]}`

@@ -96,4 +96,26 @@ describe("questView", () => {
     expect(kept?.rows.map(r => r.info.title)).toEqual([act.title])
     expect(kept?.total).toBe(series.length)
   })
+
+  it("counts a choice once, done when one of its quests is, and lists it together", () => {
+    const choice = QUESTS.filter(
+      q => q.choice !== undefined && q.choice === QUESTS.find(c => c.choice)?.choice,
+    )
+    const [taken, other] = choice
+    if (!taken || !other) throw new Error("the bundled table has no choice")
+    const world = (finished: number[]) => questView(account({ quests: { finished } }))?.kinds.world
+    const none = world([])
+    expect(world(taken.quests)).toEqual({ done: (none?.done ?? 0) + 1, total: none?.total })
+    expect(world([...taken.quests, ...other.quests])?.done).toBe((none?.done ?? 0) + 1)
+
+    const view = questView(account({ quests: { finished: taken.quests } }))
+    if (!view) throw new Error("no view")
+    const todo: QuestFilters = { kind: "world", city: "all", status: "todo", query: "" }
+    expect(listedQuests(view, todo).some(r => r.info.choice === taken.choice)).toBe(false)
+    const item = questItems(view, { ...todo, status: "done" }).find(i => i.choice)
+    expect(item).toMatchObject({ status: "done", done: 0, total: 0 })
+    expect(item?.rows.map(r => [r.status, r.chosen])).toEqual(
+      choice.map(q => [q === taken ? "done" : "todo", "done"]),
+    )
+  })
 })

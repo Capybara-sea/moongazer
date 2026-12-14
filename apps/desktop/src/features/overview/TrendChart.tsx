@@ -5,6 +5,7 @@ import { type MouseEvent, useMemo, useState } from "react"
 import { Delta } from "@/components/Delta"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Panel } from "@/components/Panel"
+import { Segmented } from "@/components/Segmented"
 import { text } from "@/i18n"
 import type { Snapshot } from "@/lib/backend"
 import { cn } from "@/lib/cn"
@@ -76,31 +77,15 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
         <h2 className="font-semibold text-[15px]">{text.trend.title}</h2>
         {hasData && (
           <div className="flex flex-wrap items-center gap-2">
-            <fieldset
-              aria-label={text.trend.granularity}
-              className="flex gap-0.5 rounded-[9px] bg-surface-secondary p-[3px]"
-            >
-              {MODES.map(option => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={option === mode}
-                  onClick={() => {
-                    setMode(option)
-                    setHover(null)
-                  }}
-                  className={cn(
-                    "h-7 cursor-pointer rounded-[7px] px-[11px] text-[13px] transition-colors",
-                    MOTION,
-                    option === mode
-                      ? "bg-surface font-semibold text-foreground [box-shadow:var(--shadow),inset_0_0_0_1px_var(--border)]"
-                      : "text-muted hover:text-foreground",
-                  )}
-                >
-                  {text.trend.modes[option]}
-                </button>
-              ))}
-            </fieldset>
+            <Segmented
+              label={text.trend.granularity}
+              value={mode}
+              options={MODES.map(option => ({ value: option, label: text.trend.modes[option] }))}
+              onPick={option => {
+                setMode(option)
+                setHover(null)
+              }}
+            />
             {ranged && (
               <LabeledSelect
                 label={text.trend.range}

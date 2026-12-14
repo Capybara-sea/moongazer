@@ -352,7 +352,10 @@ In JS, read these through `timingOf` in `lib/motion.ts` and call `el.animate` di
 
 ### Implementation
 
-- Overrides go in `@layer components` inside the reduced-motion guard. HeroUI's internal class
+- Overrides go in `@layer components` inside the reduced-motion guard, written in `index.css`,
+  `controls.css` or `heroui-overrides.css`. A stylesheet a page imports never names a layer: it is
+  bundled first, and a layer named there first drops below Tailwind's base, so every HeroUI
+  component loses its look. HeroUI's internal class
   names, variables and data attributes may be used only in `heroui-overrides.css` (and the toast
   rules in `index.css`), listed in that file's header for checking on each HeroUI upgrade.
 - Height animations on flex children go through `lib/useHeightGlide.ts`.

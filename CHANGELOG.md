@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-15
+
 ### 新增
 
 - 新增收集“任务”页。
@@ -494,7 +496,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.5...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/Capybara-sea/moongazer/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/Capybara-sea/moongazer/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/Capybara-sea/moongazer/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...v0.6.3

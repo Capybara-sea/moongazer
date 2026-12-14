@@ -325,9 +325,8 @@ body {
  * Soft glows behind everything, as in the design: blue at the top right,
  * violet at the bottom left. Each is on its own fixed layer, oversized so its
  * edges never show (so 71.5% 14.6% of the layer is the design's 78% 4% of the
- * window), and drifts, swells and breathes on its own slow cycle; only
- * transform and opacity change. Fainter in the light theme, and kept faint
- * enough that text over them stays easy to read.
+ * window). Fainter in the light theme, and kept faint enough that text over
+ * them stays easy to read.
  */
 :root,
 .light,

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The wishes page's tabs now run Wish records, Wish summary, Past banners, Banner history, Wish forecast.
+- The wishes page's tabs now run Wish records, Wish summary, Past banners, Banner history, Wish forecast, and the Past banners and Banner history descriptions read more formally.
 
 ### Fixed
 

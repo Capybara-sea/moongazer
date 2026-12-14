@@ -363,7 +363,7 @@ export const wishes = {
       share >= 0.9995 ? "100%" : share < 0.001 ? "< 0.1%" : `${(share * 100).toFixed(1)}%`,
   },
   banners: {
-    subtitle: "每一期卡池的 UP，以及在该期抽了多少、出了什么",
+    subtitle: "各期卡池的 UP 内容及当期祈愿结果",
     filters: { all: "全部", character: "角色活动", weapon: "武器活动", chronicled: "集录" },
     filterLabel: "卡池类型",
     onlyPulled: "仅显示抽过的",
@@ -385,7 +385,7 @@ export const wishes = {
     version: (version: string) => `${version} 版本`,
   },
   history: {
-    subtitle: "每个角色和武器在哪些版本 UP 过，已经多久没有复刻",
+    subtitle: "各角色与武器的历次 UP 版本及未复刻时长",
     kinds: { characters: "角色", weapons: "武器" },
     kindLabel: "类别",
     stars: { 5: "五星", 4: "四星" },

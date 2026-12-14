@@ -101,6 +101,31 @@ const CHOICES = [
   [72184, 72185],
   [76047, 76139, 76153],
 ]
+/**
+ * Cities of world quest entries, by their lowest quest id, that the game's tables give wrong or
+ * none, from the wiki. The Temple of Space, in the sky over Mondstadt, counts as Mondstadt.
+ */
+const QUEST_CITIES: Record<number, number> = {
+  418: 1,
+  467: 1,
+  469: 1,
+  470: 1,
+  13028: 4,
+  23035: 4,
+  70050: 2,
+  70066: 2,
+  70652: 2,
+  70814: 2,
+  70815: 2,
+  70822: 2,
+  70823: 2,
+  71012: 1,
+  76096: 1,
+  76148: 1,
+  76182: 5,
+  76210: 1,
+  76225: 5,
+}
 
 /** Some names have two spaces before the act. */
 const tidy = (name: string) => name.replace(/\s+/g, " ").trim()
@@ -216,6 +241,8 @@ export async function buildQuests(g: Game): Promise<Quests> {
         ? title.split("\u00b7")[0]
         : ""
   const city = (row: Raw, ids: number[]) => {
+    const set = QUEST_CITIES[Math.min(...ids)]
+    if (set !== undefined) return set
     const id = typeof row.cityId === "number" ? row.cityId : undefined
     if (id !== undefined && id >= 1 && id <= CITIES) return id
     return BLOCK_CITIES[Math.floor(Math.min(...ids) / 1000)]
@@ -273,7 +300,7 @@ export async function buildQuests(g: Game): Promise<Quests> {
       continue
     }
     if (chapter) continue
-    const where = BLOCK_CITIES[Math.floor(id / 1000)]
+    const where = QUEST_CITIES[id] ?? BLOCK_CITIES[Math.floor(id / 1000)]
     const title = tidy(g.text(row.titleTextMapHash))
     const made: QuestEntry = {
       kind: "world",
@@ -303,6 +330,9 @@ export async function buildQuests(g: Game): Promise<Quests> {
   const single = new Map(entries.flatMap(e => (e.quests.length === 1 ? [[e.quests[0], e]] : [])))
   for (const id of DROPPED)
     if (!mainById.has(id) || single.has(id)) throw new Error(`world quest ${id} is not dropped`)
+  const firsts = new Set(entries.flatMap(e => (e.kind === "world" ? [Math.min(...e.quests)] : [])))
+  for (const id of Object.keys(QUEST_CITIES).map(Number))
+    if (!firsts.has(id)) throw new Error(`world quest ${id} of a city does not start an entry`)
   for (const ids of CHOICES) {
     const members = ids.map(id => single.get(id))
     const [first] = members

@@ -65,7 +65,6 @@ export const questPage: Text["questPage"] = {
   notChosen: "Not chosen",
   noMatch: "No matching quests",
   search: "Search quests",
-  note: "Archon Quests, Story Quests and Hangout Events count by act; World Quests by chapter where they have one, otherwise one by one. Hidden, reputation request and guide quests and most time-limited event quests are left out. Of mutually exclusive quests, completing any one counts; a Hangout Event counts as completed once all its endings are reached.",
 }
 
 export const furnishingPage: Text["furnishingPage"] = {

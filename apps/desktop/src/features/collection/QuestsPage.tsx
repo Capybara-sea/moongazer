@@ -231,7 +231,6 @@ function Table({ view }: { view: QuestView }) {
           {t.noMatch}
         </EmptyLine>
       )}
-      <p className="border-border border-t px-2.5 pt-2 pb-1 text-[12px] text-muted">{t.note}</p>
     </Panel>
   )
 }

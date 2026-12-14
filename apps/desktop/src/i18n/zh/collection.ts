@@ -50,7 +50,6 @@ export const questPage = {
   notChosen: "未选择",
   noMatch: "无符合条件的任务",
   search: "搜索任务",
-  note: "魔神任务、传说任务和邀约事件按幕计；世界任务有章节的按章节计，其余按单个任务计。不含隐藏、声望委托、新手指引任务和大部分限时活动任务。互斥的任务完成其中一个即算完成；邀约事件达成全部结局才算完成。",
 }
 
 export const furnishingPage = {

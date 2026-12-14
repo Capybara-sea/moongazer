@@ -3,12 +3,11 @@
 
 import { Button } from "@heroui/react"
 import { Check, Copy, ExternalLink } from "lucide-react"
-import { type PointerEvent, type ReactNode, useEffect, useMemo, useState } from "react"
+import { type PointerEvent, useEffect, useMemo, useState } from "react"
 import { Bar } from "@/components/Bar"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Panel } from "@/components/Panel"
-import { RollingNumber } from "@/components/RollingNumber"
 import { ShownCount } from "@/components/ShownCount"
 import { Tag } from "@/components/Tag"
 import {
@@ -26,12 +25,11 @@ import {
 } from "@/domain/arcana"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime } from "@/lib/format"
 import { iconUrl } from "@/lib/iconUrl"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useArcanaListStore } from "@/stores/arcanaListStore"
 import { CardDialog, SiteDialog } from "./ArcanaDialogs"
-import { AccountNotices, BackLink } from "./parts"
+import { AccountNotices, BackLink, HeadStat, PageHead } from "./parts"
 
 const t = text.arcanaPage
 const FILTERS: ArcanaFilter[] = ["all", "held", "missing", "duplicate"]
@@ -44,89 +42,58 @@ export function ArcanaPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <div className="flex flex-col gap-0.5">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {snapshot && (
-          <span className="text-[12px] text-muted tabular">
-            {[
-              ...(view ? [t.summary(view.kinds, ARCANA.length, view.copies)] : []),
-              text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-            ].join(" · ")}
-          </span>
-        )}
-      </div>
+      <PageHead title={t.title}>{view && <Stats view={view} />}</PageHead>
       <AccountNotices />
       {account && !view && (
         <EmptyState action={<p className="text-[12px]">{t.notReadDetail}</p>}>
           {t.notRead}
         </EmptyState>
       )}
-      {view && <Stats view={view} />}
       {view && <Cards view={view} uid={snapshot?.uid ?? null} />}
     </div>
   )
 }
 
+/** The kinds, the copies, the spare ones and the achievement's tiers, a bar each tier. */
 function Stats({ view }: { view: ArcanaView }) {
   const total = ARCANA.length
   const fills = tierFills(view.kinds)
   const reached = ARCANA_TIERS.filter(tier => view.kinds >= tier).length
   const next = ARCANA_TIERS[reached]
   return (
-    <Panel
-      aria-label={t.stats}
-      className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4 p-4"
-    >
-      <Stat label={t.kinds} value={view.kinds} unit={t.kindsOf(total)}>
-        <Bar value={total > 0 ? view.kinds / total : 0} className="h-1.5" />
-      </Stat>
-      <Stat label={t.copies} value={view.copies} unit={t.copiesUnit} />
-      <Stat label={t.spare} value={view.copies - view.kinds} unit={t.copiesUnit}>
-        <span className="text-[12px] text-muted">{t.spareLine}</span>
-      </Stat>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] text-muted">{t.achievement}</span>
-        <span className="font-semibold text-[20px] tabular">
-          <RollingNumber value={reached} />{" "}
-          <span className="font-normal text-[14px] text-muted">
-            {t.tiersOf(ARCANA_TIERS.length)}
-          </span>
-          <span className="ml-2 font-normal text-[12px] text-muted">
-            {next === undefined ? t.tiersDone : t.tierLeft(next - view.kinds)}
-          </span>
-        </span>
-        <span aria-hidden className="grid grid-cols-3 gap-1">
+    <>
+      <HeadStat
+        label={t.kinds}
+        value={view.kinds}
+        unit={t.kindsOf(total)}
+        bar={total > 0 ? view.kinds / total : 0}
+      />
+      <HeadStat label={t.copies} value={view.copies} unit={t.copiesUnit} />
+      <HeadStat
+        label={t.spare}
+        value={view.copies - view.kinds}
+        unit={t.copiesUnit}
+        tip={t.spareLine}
+      />
+      <HeadStat
+        label={t.achievement}
+        value={reached}
+        unit={t.tiersOf(ARCANA_TIERS.length)}
+        tip={[
+          next === undefined ? t.tiersDone : t.tierLeft(next - view.kinds),
+          ARCANA_TIERS.map(t.tier).join(" · "),
+        ].join("\n")}
+      >
+        <span aria-hidden className="mt-1 grid grid-cols-3 gap-1">
           {ARCANA_TIERS.map((tier, i) => {
             const fill = fills[i] ?? 0
             return (
-              <span key={tier} className="flex flex-col gap-1">
-                <Bar value={fill} tone={fill >= 1 ? "ok" : "accent"} className="h-1.5" />
-                <span
-                  className={cn("text-[11px] tabular", fill >= 1 ? "text-(--ok)" : "text-muted")}
-                >
-                  {t.tier(tier)}
-                </span>
-              </span>
+              <Bar key={tier} value={fill} tone={fill >= 1 ? "ok" : "accent"} className="h-1" />
             )
           })}
         </span>
-      </div>
-    </Panel>
-  )
-}
-
-type StatProps = { label: string; value: number; unit: string; children?: ReactNode }
-
-function Stat({ label, value, unit, children }: StatProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-semibold text-[20px] tabular">
-        <RollingNumber value={value} />{" "}
-        <span className="font-normal text-[14px] text-muted">{unit}</span>
-      </span>
-      {children}
-    </div>
+      </HeadStat>
+    </>
   )
 }
 

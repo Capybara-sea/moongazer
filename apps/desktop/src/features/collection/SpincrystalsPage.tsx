@@ -2,13 +2,11 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useMemo } from "react"
-import { Bar } from "@/components/Bar"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
-import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import {
@@ -21,7 +19,7 @@ import {
 } from "@/domain/spincrystals"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
 import {
@@ -29,7 +27,7 @@ import {
   type SpincrystalSortKey,
   useRealmListStore,
 } from "@/stores/realmListStore"
-import { AccountNotices, BackLink } from "./parts"
+import { AccountNotices, BackLink, ChipCount, HeadStat, PageHead } from "./parts"
 
 const t = text.spincrystalPage
 const FILTERS: SpincrystalFilter[] = ["all", "placed", "bag", "none"]
@@ -43,25 +41,14 @@ const SORT_VALUES: SortValues<SpincrystalRow, SpincrystalSortKey> = {
 
 /** The spincrystals by area: which are in the realm, which wait in the bag and where the rest are. */
 export function SpincrystalsPage() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const view = useMemo(() => (account ? spincrystalView(account) : undefined), [account])
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <div className="flex flex-col gap-0.5">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {snapshot && (
-          <span className="text-[12px] text-muted tabular">
-            {[
-              t.summary(SPINCRYSTALS.length),
-              text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-            ].join(" · ")}
-          </span>
-        )}
-      </div>
+      <PageHead title={t.title}>{view && <Stats view={view} />}</PageHead>
       <AccountNotices />
       {view && !view.realmRead && <Notice title={t.realmNote} />}
-      {view && <Stats view={view} />}
       {view && <Areas view={view} />}
       {view && <Table view={view} />}
     </div>
@@ -72,38 +59,15 @@ function Stats({ view }: { view: SpincrystalView }) {
   const total = SPINCRYSTALS.length
   const had = view.placed + view.bag
   return (
-    <Panel
-      aria-label={t.stats}
-      className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4 p-4"
-    >
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] text-muted">{t.had}</span>
-        <span className="font-semibold text-[20px] tabular">
-          <RollingNumber value={had} />{" "}
-          <span className="font-normal text-[14px] text-muted">/ {formatNumber(total)}</span>
-        </span>
-        <Bar value={total > 0 ? had / total : 0} className="h-1.5" />
-      </div>
-      <Count
+    <>
+      <HeadStat label={t.had} value={had} of={total} bar={total > 0 ? had / total : 0} />
+      <HeadStat
         label={t.placed}
         value={view.realmRead ? formatNumber(view.placed) : t.notPlacedRead}
-        line={t.placedLine}
+        tip={t.placedLine}
       />
-      <Count label={t.bag} value={formatNumber(view.bag)} line={t.bagLine} />
-      <Count label={t.none} value={formatNumber(total - had)} />
-    </Panel>
-  )
-}
-
-function Count({ label, value, line }: { label: string; value: string; line?: string }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-semibold text-[20px] tabular">
-        <RollingNumber text={value} />
-      </span>
-      {line && <span className="text-[12px] text-muted">{line}</span>}
-    </div>
+      <HeadStat label={t.bag} value={view.bag} tip={t.bagLine} />
+    </>
   )
 }
 
@@ -116,15 +80,23 @@ function Areas({ view }: { view: SpincrystalView }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <fieldset aria-label={t.areas} className="flex flex-wrap gap-1.5">
-        {chips.map(chip => (
-          <FilterChip
-            key={chip.id ?? "all"}
-            pressed={area === chip.id}
-            onPress={() => setArea(chip.id)}
-          >
-            {chip.name}
-          </FilterChip>
-        ))}
+        {chips.map(chip => {
+          const rows = view.rows.filter(r => chip.id === null || r.info.area === chip.id)
+          return (
+            <FilterChip
+              key={chip.id ?? "all"}
+              pressed={area === chip.id}
+              onPress={() => setArea(chip.id)}
+            >
+              {chip.name}
+              <ChipCount
+                done={rows.filter(r => r.status !== "none").length}
+                total={rows.length}
+                pressed={area === chip.id}
+              />
+            </FilterChip>
+          )
+        })}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={query} label={t.search} onChange={setCrystalQuery} />

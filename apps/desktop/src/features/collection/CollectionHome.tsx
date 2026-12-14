@@ -24,17 +24,17 @@ import { QUEST_KINDS, questView } from "@/domain/quests"
 import { SPINCRYSTALS, spincrystalView } from "@/domain/spincrystals"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useCookingListStore } from "@/stores/cookingListStore"
-import { AccountNotices, PARTS } from "./parts"
+import { AccountNotices, PARTS, PageHead } from "./parts"
 
 const t = text.collection
 
 /** A card for each part of the collection, with how far the account is; a card opens its part. */
 export function CollectionHome() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const achievements = useMemo(
     () => (account?.achievements ? achievementView(account.achievements) : undefined),
     [account],
@@ -59,14 +59,7 @@ export function CollectionHome() {
   })
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
-      <div className="flex flex-col">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {snapshot && account && (
-          <span className="text-[12px] text-muted tabular">
-            {[text.characters.snapshotAt(formatDateTime(snapshot.takenAt)), t.hint].join(" · ")}
-          </span>
-        )}
-      </div>
+      <PageHead title={t.title} />
       <AccountNotices />
       {account && (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
@@ -79,6 +72,13 @@ export function CollectionHome() {
               achievements &&
               t.achievementsLeft(achievements.primogems.total - achievements.primogems.earned)
             }
+          />
+          <PartCard
+            icon={Armchair}
+            title={text.furnishingPage.title}
+            part={PARTS.furnishings}
+            progress={furnishings && { done: furnishings.learned, total: FURNISHING_SETS.length }}
+            line={furnishings && t.furnishingLine(furnishings.claimable * COMPANION_PRIMOGEMS)}
           />
           <PartCard
             icon={BookOpen}
@@ -97,11 +97,31 @@ export function CollectionHome() {
             }
           />
           <PartCard
-            icon={Armchair}
-            title={text.furnishingPage.title}
-            part={PARTS.furnishings}
-            progress={furnishings && { done: furnishings.learned, total: FURNISHING_SETS.length }}
-            line={furnishings && t.furnishingLine(furnishings.claimable * COMPANION_PRIMOGEMS)}
+            icon={ScrollText}
+            title={text.questPage.title}
+            part={PARTS.quests}
+            progress={
+              quests && {
+                done: questKinds.reduce((sum, k) => sum + k.done, 0),
+                total: questKinds.reduce((sum, k) => sum + k.total, 0),
+              }
+            }
+            line={
+              quests &&
+              questKinds
+                .map(
+                  k =>
+                    `${text.questPage.short[k.kind]} ${text.questPage.progress(k.done, k.total)}`,
+                )
+                .join(" · ")
+            }
+          />
+          <PartCard
+            icon={MoonStar}
+            title={text.arcanaPage.title}
+            part={PARTS.arcana}
+            progress={arcana && { done: arcana.kinds, total: ARCANA.length }}
+            line={arcana && t.arcanaLine(arcana.copies, arcana.copies - arcana.kinds)}
           />
           <PartCard
             icon={Disc3}
@@ -133,33 +153,6 @@ export function CollectionHome() {
                   ? text.cookingPage.specialsNotRead
                   : `${formatNumber(cooking.specialsHad)} / ${formatNumber(SPECIAL_DISHES)}`,
               )
-            }
-          />
-          <PartCard
-            icon={MoonStar}
-            title={text.arcanaPage.title}
-            part={PARTS.arcana}
-            progress={arcana && { done: arcana.kinds, total: ARCANA.length }}
-            line={arcana && t.arcanaLine(arcana.copies, arcana.copies - arcana.kinds)}
-          />
-          <PartCard
-            icon={ScrollText}
-            title={text.questPage.title}
-            part={PARTS.quests}
-            progress={
-              quests && {
-                done: questKinds.reduce((sum, k) => sum + k.done, 0),
-                total: questKinds.reduce((sum, k) => sum + k.total, 0),
-              }
-            }
-            line={
-              quests &&
-              questKinds
-                .map(
-                  k =>
-                    `${text.questPage.short[k.kind]} ${text.questPage.progress(k.done, k.total)}`,
-                )
-                .join(" · ")
             }
           />
         </div>

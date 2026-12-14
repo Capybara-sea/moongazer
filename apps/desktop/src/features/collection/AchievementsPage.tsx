@@ -10,7 +10,6 @@ import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
-import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import {
@@ -23,11 +22,11 @@ import {
 } from "@/domain/achievements"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { useAchievementListStore } from "@/stores/achievementListStore"
-import { AccountNotices, BackLink } from "./parts"
+import { AccountNotices, BackLink, HeadStat, PageHead } from "./parts"
 import { SeriesCard } from "./SeriesCard"
 
 const t = text.achievementPage
@@ -46,7 +45,7 @@ const Card = memo(SeriesCard)
  * other, the page scrolls as a whole.
  */
 export function AchievementsPage() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const view = useMemo(
     () => (account?.achievements ? achievementView(account.achievements) : undefined),
     [account],
@@ -54,45 +53,28 @@ export function AchievementsPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6 min-[1060px]:h-full">
       <BackLink />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col">
-          <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-          {view && snapshot && (
-            <span className="text-[12px] text-muted tabular">
-              {[
-                t.summary(view.done, view.total, view.primogems.earned, view.primogems.total),
-                text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-              ].join(" · ")}
-            </span>
-          )}
-        </div>
+      <PageHead
+        title={t.title}
+        line={
+          view && [t.summary(view.done, view.total, view.primogems.earned, view.primogems.total)]
+        }
+      >
         {view && (
-          <div className="flex gap-2.5">
-            <Stat label={t.todo} value={t.todoValue(view.total - view.done)} />
-            <Stat
+          <>
+            <HeadStat label={t.todo} value={t.todoValue(view.total - view.done)} />
+            <HeadStat
               label={t.primogemsLeft}
               value={formatNumber(view.primogems.total - view.primogems.earned)}
               gold
             />
-          </div>
+          </>
         )}
-      </div>
+      </PageHead>
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
       {view && <Toolbar view={view} />}
       {view && <Body view={view} />}
-    </div>
-  )
-}
-
-function Stat({ label, value, gold }: { label: string; value: string; gold?: boolean }) {
-  return (
-    <div className="glass flex min-w-[150px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface px-3 py-2">
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className={cn("font-semibold text-base tabular", gold && "text-(--gold-fg)")}>
-        <RollingNumber text={value} />
-      </span>
     </div>
   )
 }

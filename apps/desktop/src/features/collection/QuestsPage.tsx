@@ -3,14 +3,12 @@
 
 import { ChevronRight, Split } from "lucide-react"
 import { useId, useMemo } from "react"
-import { Bar } from "@/components/Bar"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Fold } from "@/components/Fold"
 import { GlyphIcon } from "@/components/GlyphIcon"
 import { Panel } from "@/components/Panel"
-import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import { Tag } from "@/components/Tag"
@@ -28,11 +26,11 @@ import {
 } from "@/domain/quests"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { type QuestSortKey, useQuestListStore } from "@/stores/questListStore"
-import { AccountNotices, BackLink } from "./parts"
+import { AccountNotices, BackLink, ChipCount, HeadStat, PageHead } from "./parts"
 
 const t = text.questPage
 const STATUSES: QuestStatus[] = ["todo", "progress", "done"]
@@ -54,25 +52,16 @@ const cityName = (id: number | undefined) =>
 
 /** The Archon Quests, story quests, world quests and hangouts, and which the account has done. */
 export function QuestsPage() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const view = useMemo(() => (account ? questView(account) : undefined), [account])
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <div className="flex flex-col gap-0.5">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {snapshot && view && (
-          <span className="text-[12px] text-muted tabular">
-            {[
-              t.summary(view.rows.length),
-              text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-            ].join(" · ")}
-          </span>
-        )}
-      </div>
+      <PageHead title={t.title} line={view && [t.summary(view.rows.length)]}>
+        {view && <Stats view={view} />}
+      </PageHead>
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
-      {view && <Stats view={view} />}
       {view && <Toolbar view={view} />}
       {view && <Table view={view} />}
     </div>
@@ -80,39 +69,25 @@ export function QuestsPage() {
 }
 
 function Stats({ view }: { view: QuestView }) {
-  return (
-    <Panel
-      aria-label={t.stats}
-      className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4 p-4"
-    >
-      {QUEST_KINDS.map(kind => {
-        const of = view.kinds[kind]
-        return (
-          <div key={kind} className="flex flex-col gap-1.5">
-            <span className="text-[12px] text-muted">{t.kinds[kind]}</span>
-            {of ? (
-              <>
-                <span className="font-semibold text-[20px] tabular">
-                  <RollingNumber value={of.done} />{" "}
-                  <span className="font-normal text-[14px] text-muted">
-                    / {formatNumber(of.total)}
-                  </span>
-                </span>
-                <Bar value={of.total > 0 ? of.done / of.total : 0} className="h-1.5" />
-                {kind === "hangout" && view.endings && (
-                  <span className="text-[12px] text-muted tabular">
-                    {t.endings(view.endings.claimed, view.endings.total)}
-                  </span>
-                )}
-              </>
-            ) : (
-              <span className="font-semibold text-[20px]">{t.hangoutsNotRead}</span>
-            )}
-          </div>
-        )
-      })}
-    </Panel>
-  )
+  return QUEST_KINDS.map(kind => {
+    const of = view.kinds[kind]
+    return of ? (
+      <HeadStat
+        key={kind}
+        label={t.kinds[kind]}
+        value={of.done}
+        of={of.total}
+        bar={of.total > 0 ? of.done / of.total : 0}
+        tip={
+          kind === "hangout" && view.endings
+            ? t.endings(view.endings.claimed, view.endings.total)
+            : undefined
+        }
+      />
+    ) : (
+      <HeadStat key={kind} label={t.kinds[kind]} value={t.hangoutsNotRead} />
+    )
+  })
 }
 
 function Toolbar({ view }: { view: QuestView }) {
@@ -132,7 +107,7 @@ function Toolbar({ view }: { view: QuestView }) {
           return (
             <FilterChip key={k} pressed={kind === k} onPress={() => setKind(k)}>
               {t.kinds[k]}
-              {of && <span className="tabular opacity-70">{t.progress(of.done, of.total)}</span>}
+              {of && <ChipCount done={of.done} total={of.total} pressed={kind === k} />}
             </FilterChip>
           )
         })}

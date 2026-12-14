@@ -14,7 +14,6 @@ const quoted = (name: string) => `"${name}"`
 export const collection: Text["collection"] = {
   title: "Collection",
   back: "‹ Collection",
-  hint: "Click a card to open it",
   percent: (done: number, total: number) => `${total > 0 ? Math.floor((done / total) * 100) : 0}%`,
   achievementsLeft: (primogems: number) => `${n(primogems)} Primogems left to earn`,
   anecdotesLine: (earned: string, total: number, days: string) =>
@@ -43,7 +42,6 @@ export const questPage: Text["questPage"] = {
     string
   >,
   progress: (done: number, total: number) => `${n(done)}/${n(total)}`,
-  stats: "Statistics",
   endings: (claimed: number, total: number) => `Endings ${n(claimed)} / ${n(total)}`,
   notRead: "Quests were not read in this snapshot.",
   hangoutsNotRead: "Not read",
@@ -70,8 +68,7 @@ export const questPage: Text["questPage"] = {
 export const furnishingPage: Text["furnishingPage"] = {
   shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Furnishing Sets",
-  summary: (total: number, indoor: number, outdoor: number) =>
-    `${counted(total, "set")} (${n(indoor)} indoor, ${n(outdoor)} outdoor)`,
+  scope: "Only gift sets with companion Primogems",
   views: { sets: "By set", characters: "By character", furnishings: "Furnishings needed" },
   setFilters: { claimable: "Primogems to claim", all: "All", notLearned: "Blueprint not learned" },
   setFilterLabel: "Filter sets",
@@ -164,14 +161,11 @@ export const furnishingPage: Text["furnishingPage"] = {
 export const spincrystalPage: Text["spincrystalPage"] = {
   shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Spincrystals",
-  summary: (total: number) => counted(total, "Spincrystal"),
-  stats: "Statistics",
   had: "Obtained",
   placed: "Owned",
   placedLine: "Placed in the Serenitea Pot",
   bag: "In inventory",
   bagLine: "Can be played once placed in the Serenitea Pot",
-  none: "Not owned",
   notPlacedRead: "Not read",
   realmNote:
     "This snapshot has no list of Spincrystals placed in the Serenitea Pot (the game does not send it while none are placed), so only the inventory is counted.",
@@ -190,13 +184,9 @@ export const spincrystalPage: Text["spincrystalPage"] = {
 export const cookingPage: Text["cookingPage"] = {
   shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Cooking",
-  summary: (total: number, specials: number) =>
-    `${counted(total, "dish", "dishes")}, ${n(specials)} with a character's special dish`,
-  stats: "Statistics",
   learned: "Learned",
   mastered: "Proficiency complete",
   masteredLine: "Can be cooked automatically",
-  unlearned: "Not learned",
   specials: "Special dishes",
   specialsLine: "In the Archive",
   specialsNotRead: "Not read",
@@ -309,8 +299,6 @@ export const anecdotePage: Text["anecdotePage"] = {
   title: "Travelers' Tales",
   named: (character: string, title: string) => `${character}: ${title}`,
   summary: (total: number, hidden: number) => `${counted(total, "anecdote")} (${n(hidden)} hidden)`,
-  hasLauma: "Lauma owned",
-  noLauma: "Lauma not owned",
   lastWish: (at: string) => `Last wish ${at}`,
   laumaChip: { yes: "Has Lauma", no: "No Lauma" },
   laumaTip: { yes: "Click to see the difference", no: "Click to see the difference" },
@@ -467,11 +455,8 @@ export const anecdotePage: Text["anecdotePage"] = {
 export const arcanaPage: Text["arcanaPage"] = {
   shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Lunar Arcana",
-  summary: (kinds: number, total: number, copies: number) =>
-    `${n(kinds)} / ${n(total)} collected · ${counted(copies, "card")} held`,
   notRead: "Lunar Arcana were not read in this snapshot.",
   notReadDetail: "Return to the title screen and enter the game again to read them.",
-  stats: "Statistics",
   kinds: "Collected",
   kindsOf: (total: number) => `/ ${n(total)}`,
   copies: "Held",

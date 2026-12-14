@@ -84,7 +84,7 @@ function Stats({ view }: { view: ArcanaView }) {
           ARCANA_TIERS.map(t.tier).join(" · "),
         ].join("\n")}
       >
-        <span aria-hidden className="mt-1 grid grid-cols-3 gap-1">
+        <span aria-hidden className="grid grid-cols-3 gap-1">
           {ARCANA_TIERS.map((tier, i) => {
             const fill = fills[i] ?? 0
             return (

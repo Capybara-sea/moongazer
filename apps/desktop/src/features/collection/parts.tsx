@@ -52,7 +52,7 @@ export function PageHead({ title, extra, line = [], children }: HeadProps) {
           </span>
         )}
       </div>
-      {children && <div className="flex flex-wrap items-end gap-2.5">{children}</div>}
+      {children && <div className="flex flex-wrap items-stretch gap-2.5">{children}</div>}
     </div>
   )
 }
@@ -73,9 +73,9 @@ type StatProps = {
 }
 
 const STAT =
-  "glass flex min-w-[150px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface px-3 py-2"
+  "glass flex w-[150px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface px-3 py-2"
 
-/** One of a page's counts, small, beside its title. */
+/** One of a page's counts, small, beside its title; all of them one width, a row one height. */
 export function HeadStat({ label, value, of, unit, bar, gold, tip, children }: StatProps) {
   const body = (
     <>
@@ -93,10 +93,13 @@ export function HeadStat({ label, value, of, unit, bar, gold, tip, children }: S
           </span>
         )}
       </span>
-      {bar !== undefined && (
-        <Bar value={bar} tone={gold ? "gold" : "accent"} className="mt-1 h-1" />
+      {/* At the bottom, so the bars of a row line up when a label takes two lines. */}
+      {(bar !== undefined || children) && (
+        <div className="mt-auto pt-1">
+          {bar !== undefined && <Bar value={bar} tone={gold ? "gold" : "accent"} className="h-1" />}
+          {children}
+        </div>
       )}
-      {children}
     </>
   )
   return tip ? (

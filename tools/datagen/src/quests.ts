@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { Game } from "./agdItems.ts"
-import { num, type Raw } from "./tables.ts"
+import { num, plain, type Raw } from "./tables.ts"
 
 export type QuestKind = "archon" | "story" | "world" | "hangout"
 /**
@@ -20,6 +20,10 @@ type QuestEntry = {
   quests: number[]
   /** The hangout's chapter id, which the export's hangout endings are keyed by. */
   hangout?: number
+  /** The series it belongs to with other entries of its kind, such as "Chapter I". */
+  series?: string
+  /** The game's summary of its first quest. */
+  desc?: string
 }
 export type Quests = { quests: QuestEntry[] }
 
@@ -70,6 +74,42 @@ const CITIES = 8
 /** Some names have two spaces before the act. */
 const tidy = (name: string) => name.replace(/\s+/g, " ").trim()
 
+/** An act's number after its series' name in Chinese: first act, prelude, finale, part two and so on. */
+const ACT_NUMBER =
+  /[\s\u00b7]*(\u7b2c[\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341]+[\u5e55\u7ae0]|\u5e8f[\u5e55\u7ae0\u66f2\u594f]|\u5e55\u95f4|\u7ec8\u7ae0|\u5c3e\u58f0|\u5176[\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341]+)$/
+/** Where an English act or title goes on past its series' name, as in "Leroy: Dying Flash". */
+const SEPARATOR = /:| - | \(/g
+
+/** The English series name in an act, up to its last separator, or in a title, up to its first. */
+const englishSeries = (e: QuestEntry) => {
+  const name = e.act ?? e.title
+  const at = [...name.matchAll(SEPARATOR)].map(m => m.index)
+  return name.slice(0, (e.act ? at.at(-1) : at[0]) ?? name.length).trim()
+}
+
+/**
+ * Names the series of entries of one kind, grouped by their Chinese act without its number or a
+ * world quest's Chinese title before its middle dot: in English, by the name most of them give.
+ */
+function nameSeries(entries: QuestEntry[], chinese: Map<QuestEntry, string>, inChinese: boolean) {
+  const groups = new Map<string, QuestEntry[]>()
+  for (const e of entries) {
+    const name = chinese.get(e)
+    if (!name) continue
+    const key = `${e.kind}:${name}`
+    groups.set(key, [...(groups.get(key) ?? []), e])
+  }
+  for (const [key, members] of groups) {
+    if (members.length < 2) continue
+    const counts = new Map<string, number>()
+    for (const e of members) counts.set(englishSeries(e), (counts.get(englishSeries(e)) ?? 0) + 1)
+    const [english = ""] = [...counts].reduce((a, b) => (b[1] > a[1] ? b : a))
+    const series = inChinese ? key.slice(key.indexOf(":") + 1) : english
+    if (!series) throw new Error(`no name for the series of "${members[0]?.title}"`)
+    for (const e of members) e.series = series
+  }
+}
+
 /**
  * The Archon Quests' and story quests' acts and the hangouts from ChapterExcelConfigData's style,
  * in the table's order; then the world quests, in id order, one entry per chapter where they have
@@ -90,6 +130,19 @@ export async function buildQuests(g: Game): Promise<Quests> {
     const id = num(row, "chapterId")
     byChapter.set(id, [...(byChapter.get(id) ?? []), row])
   }
+  const mainById = new Map(mainQuests.map(row => [num(row, "id"), row]))
+  const describe = (id: number | undefined) => {
+    const hash = id === undefined ? undefined : mainById.get(id)?.descTextMapHash
+    const desc = typeof hash === "number" ? tidy(plain(g.text(hash))) : ""
+    return desc ? { desc } : {}
+  }
+  const chinese = new Map<QuestEntry, string>()
+  const seriesKey = (kind: QuestKind, act: string, title: string) =>
+    act
+      ? act.replace(ACT_NUMBER, "")
+      : kind === "world" && title.includes("\u00b7")
+        ? title.split("\u00b7")[0]
+        : ""
   const city = (row: Raw, ids: number[]) => {
     const id = typeof row.cityId === "number" ? row.cityId : undefined
     if (id !== undefined && id >= 1 && id <= CITIES) return id
@@ -100,14 +153,23 @@ export async function buildQuests(g: Game): Promise<Quests> {
     const title = tidy(g.text(chapter.chapterTitleTextMapHash))
     if (!title) throw new Error(`quest chapter ${chapter.id} has no title`)
     const where = kind === "hangout" ? undefined : city(chapter, ids)
-    return {
+    const begin = ids.includes(Number(chapter.beginQuestId)) ? Number(chapter.beginQuestId) : ids[0]
+    const made: QuestEntry = {
       kind,
       ...(act ? { act } : {}),
       title,
       ...(where ? { city: where } : {}),
       quests: kind === "hangout" ? [] : ids,
       ...(kind === "hangout" ? { hangout: num(chapter, "id") } : {}),
+      ...describe(begin),
     }
+    const key = seriesKey(
+      kind,
+      tidy(g.chs(chapter.chapterNumTextMapHash)),
+      tidy(g.chs(chapter.chapterTitleTextMapHash)),
+    )
+    if (key) chinese.set(made, key)
+    return made
   }
 
   const unused = (chapter: Raw) => UNUSED.test(g.chs(chapter.chapterTitleTextMapHash))
@@ -139,10 +201,16 @@ export async function buildQuests(g: Game): Promise<Quests> {
     if (chapter) continue
     const where = BLOCK_CITIES[Math.floor(id / 1000)]
     const title = tidy(g.text(row.titleTextMapHash))
-    worldEntries.push({
-      first: id,
-      entry: { kind: "world", title, ...(where ? { city: where } : {}), quests: [id] },
-    })
+    const made: QuestEntry = {
+      kind: "world",
+      title,
+      ...(where ? { city: where } : {}),
+      quests: [id],
+      ...describe(id),
+    }
+    const key = seriesKey("world", "", tidy(g.chs(row.titleTextMapHash)))
+    if (key) chinese.set(made, key)
+    worldEntries.push({ first: id, entry: made })
   }
   for (const [id, ids] of series) {
     const chapter = chapterById.get(id)
@@ -153,6 +221,7 @@ export async function buildQuests(g: Game): Promise<Quests> {
   }
   worldEntries.sort((a, b) => a.first - b.first)
   entries.push(...worldEntries.map(({ entry }) => entry))
+  nameSeries(entries, chinese, g.text === g.chs)
 
   for (const kind of Object.keys(MINIMUM) as QuestKind[]) {
     const found = entries.filter(e => e.kind === kind).length

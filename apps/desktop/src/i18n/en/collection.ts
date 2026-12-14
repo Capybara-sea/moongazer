@@ -469,7 +469,7 @@ export const arcanaPage: Text["arcanaPage"] = {
   title: "Lunar Arcana",
   summary: (kinds: number, total: number, copies: number) =>
     `${n(kinds)} / ${n(total)} collected · ${counted(copies, "card")} held`,
-  notRead: "Lunar Arcana were not read in this snapshot",
+  notRead: "Lunar Arcana were not read in this snapshot.",
   notReadDetail: "Return to the title screen and enter the game again to read them.",
   stats: "Statistics",
   kinds: "Collected",

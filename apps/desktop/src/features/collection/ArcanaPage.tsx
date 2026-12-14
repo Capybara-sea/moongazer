@@ -7,7 +7,6 @@ import { type PointerEvent, type ReactNode, useEffect, useMemo, useState } from 
 import { Bar } from "@/components/Bar"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
-import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { ShownCount } from "@/components/ShownCount"
@@ -57,7 +56,11 @@ export function ArcanaPage() {
         )}
       </div>
       <AccountNotices />
-      {account && !view && <Notice title={t.notRead} detail={t.notReadDetail} />}
+      {account && !view && (
+        <EmptyState action={<p className="text-[12px]">{t.notReadDetail}</p>}>
+          {t.notRead}
+        </EmptyState>
+      )}
       {view && <Stats view={view} />}
       {view && <Cards view={view} uid={snapshot?.uid ?? null} />}
     </div>

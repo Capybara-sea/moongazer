@@ -418,7 +418,7 @@ export const arcanaPage = {
   title: "月谕圣牌",
   summary: (kinds: number, total: number, copies: number) =>
     `已收集 ${n(kinds)} / ${n(total)} 种 · 共 ${n(copies)} 张`,
-  notRead: "此快照未读取到月谕圣牌",
+  notRead: "此快照未读取到月谕圣牌。",
   notReadDetail: "返回标题界面并重新进入即可读取。",
   stats: "统计",
   kinds: "已收集",

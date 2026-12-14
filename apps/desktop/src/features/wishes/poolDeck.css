@@ -88,10 +88,16 @@
   cursor: grabbing;
 }
 
+.pool-deck__arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+}
 .pool-deck__arrow {
   position: absolute;
   top: 50%;
-  z-index: 200;
+  pointer-events: auto;
   display: grid;
   place-items: center;
   width: 40px;

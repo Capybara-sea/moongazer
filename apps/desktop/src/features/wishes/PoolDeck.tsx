@@ -196,24 +196,30 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
           dragX !== null && "is-dragging",
         )}
       >
-        {at > 0 && (
-          <Arrow
-            label={t.deck.prev}
-            left={Math.max(4, left - 2 * STEP - 22 - 52)}
-            onPress={() => go(at - 1)}
-          >
-            <ChevronLeft aria-hidden size={20} />
-          </Arrow>
-        )}
-        {at < last && (
-          <Arrow
-            label={t.deck.next}
-            left={Math.min(room - 44, left + shown * cardWidth + (shown - 1) * GAP + 2 * STEP + 34)}
-            onPress={() => go(at + 1)}
-          >
-            <ChevronRight aria-hidden size={20} />
-          </Arrow>
-        )}
+        {/* One layer for both, which rises with the page: the arrows keep their own hover and press. */}
+        <div className="pool-deck__arrows">
+          {at > 0 && (
+            <Arrow
+              label={t.deck.prev}
+              left={Math.max(4, left - 2 * STEP - 22 - 52)}
+              onPress={() => go(at - 1)}
+            >
+              <ChevronLeft aria-hidden size={20} />
+            </Arrow>
+          )}
+          {at < last && (
+            <Arrow
+              label={t.deck.next}
+              left={Math.min(
+                room - 44,
+                left + shown * cardWidth + (shown - 1) * GAP + 2 * STEP + 34,
+              )}
+              onPress={() => go(at + 1)}
+            >
+              <ChevronRight aria-hidden size={20} />
+            </Arrow>
+          )}
+        </div>
         {width > 0 &&
           cards.map((card, index) => {
             // Between two places as a drag or a turn goes, so the cards move, shrink and dim smoothly.

@@ -51,7 +51,7 @@ pub const SAVED_EVENT: &str = "snapshots-changed";
 /// A batch was stored while playing: its head row, the export now held.
 pub const HEAD_EVENT: &str = "snapshot-head";
 
-const GAME_PROCESSES: [&str; 2] = [CHINESE_CLIENT, "GenshinImpact.exe"];
+pub(crate) const GAME_PROCESSES: [&str; 2] = [CHINESE_CLIENT, "GenshinImpact.exe"];
 const CHINESE_CLIENT: &str = "YuanShen.exe";
 
 const TICK: Duration = Duration::from_secs(1);
@@ -420,8 +420,39 @@ enum Capture {
     Failed { retry_at: Instant },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Game {
     chinese: bool,
+    started_ms: Option<u64>,
+    #[cfg(windows)]
+    pid: u32,
+}
+
+#[cfg(windows)]
+fn sync_game(current: Option<Game>, processes: &[crate::win::capture::Running]) -> Option<Game> {
+    // Enumeration order may change. Keep the current process until it exits,
+    // then use the oldest remaining client, even if the PID has been reused.
+    processes
+        .iter()
+        .map(|p| Game {
+            chinese: p.name == CHINESE_CLIENT,
+            started_ms: p.started_ms,
+            pid: p.pid,
+        })
+        .min_by_key(|game| {
+            (
+                Some(*game) != current,
+                game.started_ms.unwrap_or(u64::MAX),
+                game.pid,
+            )
+        })
+}
+
+/// Whether a login read at `login_at` from the Chinese client, or not, is
+/// `game`'s: with two clients running, not always the followed one's.
+fn login_is_of(game: Game, login_at: Option<u64>, chinese: Option<bool>) -> bool {
+    chinese == Some(game.chinese)
+        && login_at.is_some_and(|at| game.started_ms.is_none_or(|started| at >= started))
 }
 
 /// What a running sync holds; gone when sync is off.
@@ -1303,7 +1334,7 @@ impl Supervisor {
     fn tick(&mut self) {
         self.wishes.tick(&self.app);
         let now = Instant::now();
-        if self.run.is_some() && now >= self.next_scan {
+        if (cfg!(windows) || self.run.is_some()) && now >= self.next_scan {
             self.next_scan = now + GAME_SCAN;
             self.scan_game();
         }
@@ -1351,35 +1382,56 @@ impl Supervisor {
     }
 
     fn scan_game(&mut self) {
-        let found = crate::win::find_process(&GAME_PROCESSES, &mut self.processes);
-        match (&self.game, found) {
-            (None, Some(found)) => {
-                self.game = Some(Game {
-                    chinese: found.name == CHINESE_CLIENT,
-                });
-                // Also for a game started long before sync: the client seeds
-                // its key generator once per process, after this, and the key
-                // search starts here.
-                if let Some(input) = self.run.as_ref().and_then(|run| run.decoder.as_ref()) {
-                    let _ = input.send(Input::GameStarted(found.started_ms));
-                }
+        #[cfg(windows)]
+        let found = {
+            let processes =
+                crate::win::capture::find_processes(&GAME_PROCESSES, &mut self.processes);
+            crate::launcher::observe(&self.app, processes.as_deref());
+            // Keep the last sync state on scan failure. The launcher sees both
+            // clients, while auto sync still follows one session at a time.
+            let Some(processes) = processes.filter(|_| self.run.is_some()) else {
+                return;
+            };
+            sync_game(self.game, &processes)
+        };
+        #[cfg(target_os = "linux")]
+        let found = crate::win::find_process(&GAME_PROCESSES, &mut self.processes).map(|p| {
+            self.game.unwrap_or(Game {
+                chinese: p.name == CHINESE_CLIENT,
+                started_ms: p.started_ms,
+            })
+        });
+        if self.game == found {
+            return;
+        }
+        // A login of the client that goes on running goes on too.
+        let goes_on =
+            found.is_some_and(|game| login_is_of(game, self.status.login_at, self.chinese_client));
+        if self.game.is_some() && !goes_on {
+            // The game closed: keep what changed in this session. One started
+            // again between two scans closed as well.
+            self.save(true);
+            // The next game starts at the title screen, not mid-login.
+            self.raw_grace = RAW_GRACE;
+            self.key = None;
+            self.connection_at = None;
+            self.chinese_client = None;
+            self.status.login_at = None;
+            if let Some(run) = &mut self.run {
+                run.frames_from_ms = now_ms();
+                run.first_frame_ms = None;
             }
-            (Some(_), None) => {
-                // The game closed: keep what changed in this session.
-                self.save(true);
-                self.game = None;
-                // The next game starts at the title screen, not mid-login.
-                self.raw_grace = RAW_GRACE;
-                self.key = None;
-                self.connection_at = None;
-                self.chinese_client = None;
-                self.status.login_at = None;
-                if let Some(run) = &mut self.run {
-                    run.frames_from_ms = now_ms();
-                    run.first_frame_ms = None;
-                }
+            if found.is_some() {
+                self.clear_login();
             }
-            _ => {}
+        }
+        self.game = found;
+        // Also for a game started long before sync: the client seeds its key
+        // generator once per process, after this, and the key search starts here.
+        if let Some(game) = found
+            && let Some(input) = self.run.as_ref().and_then(|run| run.decoder.as_ref())
+        {
+            let _ = input.send(Input::GameStarted(game.started_ms));
         }
     }
 
@@ -1567,6 +1619,50 @@ fn taken_at(export: &Export) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn sync_follows_the_same_process_until_exit_then_hands_over() {
+        use crate::win::capture::Running;
+        let mut clients = [
+            Running {
+                pid: 1,
+                name: CHINESE_CLIENT.into(),
+                started_ms: Some(200),
+            },
+            Running {
+                pid: 2,
+                name: GAME_PROCESSES[1].into(),
+                started_ms: Some(100),
+            },
+        ];
+        let selected = sync_game(None, &clients);
+        assert!(!selected.unwrap().chinese);
+        clients.swap(0, 1);
+        assert_eq!(sync_game(selected, &clients), selected);
+        let other = sync_game(selected, &clients[1..]);
+        assert!(other.unwrap().chinese);
+        assert_eq!(sync_game(other, &clients), other);
+        clients[1].started_ms = Some(300);
+        assert_ne!(sync_game(other, &clients[1..]), other);
+        assert_eq!(sync_game(other, &[]), None);
+    }
+
+    #[test]
+    fn a_login_goes_on_only_with_the_client_it_was_read_from() {
+        let game = Game {
+            chinese: true,
+            started_ms: Some(1_000),
+            #[cfg(windows)]
+            pid: 1,
+        };
+        assert!(login_is_of(game, Some(2_000), Some(true)));
+        // The other client's, the closed run's of the same client, none read.
+        assert!(!login_is_of(game, Some(2_000), Some(false)));
+        assert!(!login_is_of(game, Some(500), Some(true)));
+        assert!(!login_is_of(game, None, Some(true)));
+        assert!(!login_is_of(game, Some(2_000), None));
+    }
 
     #[test]
     fn a_login_is_lost_to_missed_writes_only_when_unread_after_them() {

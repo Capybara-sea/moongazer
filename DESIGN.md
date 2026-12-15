@@ -191,6 +191,8 @@ controls 36, centered. Switches are 44 x 24. Progress bars are 6 high.
 
 - The shell is a custom title bar (window buttons from tauri-plugin-decorum, which keep their
   system glyphs) and a sidebar; the page area scrolls beside them.
+- Sidebar items are 36 high, 32 in windows under 740 high and 28 under 650, so that the account
+  block and the launch button (size L, full width) below them still fit the smallest window.
 - A page has an `h1` outside any card, then blocks. A block is one card (`Panel`) with its title
   inside, top left, through `CardHeader`: one line, title on the left, a gray note or buttons on
   the right, nothing on a line of its own under the title. A block made of many small tiles
@@ -307,6 +309,8 @@ In JS, read these through `timingOf` in `lib/motion.ts` and call `el.animate` di
 - Switch knobs spring across and widen while held. Checkboxes scale their fill in from .7
   (300 ms `--mg-ease-fill`), then draw the check (300 ms `ease-out`, 200 ms later); unchecking
   takes the check away at once.
+- The launch button's looks (launch, launching, running) cross-fade their fills in place, the new
+  label rising in and the old one leaving upwards; its height glides when it appears or goes.
 - Content and icon swaps cross-fade with scale and blur; a select's new value rises from below.
 - Rolling numbers: live numbers shown on their own (overview cards, stat cards, "Showing N /
   total", pity counters, planner totals) roll digit by digit, up when growing, down when
@@ -327,8 +331,9 @@ In JS, read these through `timingOf` in `lib/motion.ts` and call `el.animate` di
   `filter: blur()`, `stroke-dashoffset`, and `@property`-registered custom properties.
 - Width and height only in these places: the held switch knob, a button's changing text, the
   selected block's width, the menu highlight's height, the tab frame's height, a toast's height
-  when its content changes, fold height, rolling number digits appearing, and the sync panel
-  summary's height. Everything else leaves layout properties alone.
+  when its content changes, fold height, rolling number digits appearing, the sync panel
+  summary's height, and the launch button's when it appears or goes. Everything else leaves
+  layout properties alone.
 - Positions of highlights and selected blocks are measured in JS and written as `translate`.
 - SVG details (stars, water glints, mist, logo parts) fade only through `fill-opacity` /
   `stroke-opacity`. Logo movement uses SMIL, never CSS transforms.

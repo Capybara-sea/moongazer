@@ -234,6 +234,11 @@ export function knownFaces(accounts: readonly AccountGroup[], entries: Entries, 
   )
 }
 
+/** The pages keep showing the previous account while the next export loads. */
+export function shownGroup(state: AccountState) {
+  return state.accounts.find(group => group.token === state.shownAccount)
+}
+
 /** An account's nickname or, until one is read, a stand-in numbered by its place in the order. */
 export function accountName(accounts: readonly AccountGroup[], names: Names, token: number) {
   const index = accounts.findIndex(g => g.token === token)

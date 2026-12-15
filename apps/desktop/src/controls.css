@@ -326,6 +326,33 @@
         animation: mg-val-out 400ms var(--mg-ease-soft) forwards;
       }
 
+      /* The launch button's looks (features/launcher): the fills cross-fade in
+         place, and each one's label rises in or leaves upwards like a select's value. */
+      .mg-face {
+        transition: opacity 250ms var(--mg-ease-soft);
+      }
+      .mg-face__in {
+        transition:
+          translate 400ms var(--mg-ease-soft),
+          filter 200ms var(--mg-ease-soft);
+      }
+      .mg-face.is-leaving {
+        opacity: 0;
+      }
+      .mg-face.is-leaving .mg-face__in {
+        translate: 0 -6px;
+        filter: blur(4px);
+      }
+      @starting-style {
+        .mg-face {
+          opacity: 0;
+        }
+        .mg-face__in {
+          translate: 0 6px;
+          filter: blur(4px);
+        }
+      }
+
       .mg-tip {
         animation:
           mg-fade-in var(--mg-spring-pop) backwards,

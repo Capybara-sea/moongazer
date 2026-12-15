@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 //! Windows calls for auto sync: starting the capture mode elevated, the two
-//! pipes to it, and finding the game without opening it.
+//! pipes to it, and finding the game without opening it. Also starts the game.
 
 use std::ffi::{OsStr, OsString};
 use std::io;
@@ -16,10 +16,11 @@ use windows_sys::Wdk::System::SystemInformation::{
 };
 use windows_sys::Win32::Foundation::{
     ERROR_CANCELLED, ERROR_PIPE_CONNECTED, INVALID_HANDLE_VALUE, STATUS_INFO_LENGTH_MISMATCH,
-    WAIT_OBJECT_0,
+    UNICODE_STRING, WAIT_OBJECT_0,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND,
+    FILE_FLAG_FIRST_PIPE_INSTANCE, GetBinaryTypeW, GetLogicalDrives, PIPE_ACCESS_INBOUND,
+    PIPE_ACCESS_OUTBOUND, QueryDosDeviceW,
 };
 use windows_sys::Win32::System::IO::CancelIoEx;
 use windows_sys::Win32::System::LibraryLoader::{
@@ -33,7 +34,9 @@ use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::System::Threading::{
     CreateMutexW, GetExitCodeProcess, GetProcessId, WaitForSingleObject,
 };
-use windows_sys::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
+use windows_sys::Win32::System::WindowsProgramming::{
+    SCS_64BIT_BINARY, SYSTEM_PROCESS_INFORMATION,
+};
 use windows_sys::Win32::UI::Shell::{
     SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
 };
@@ -132,21 +135,42 @@ pub fn run_elevated(
     parameters: &str,
     owner: Option<isize>,
 ) -> Result<Elevated, ElevateError> {
-    runas(exe, parameters, owner, SW_HIDE)
+    execute(exe, parameters, owner, SW_HIDE, "runas", None)
 }
 
 /// Runs an installer elevated, with its window shown.
 pub fn run_installer(exe: &Path, owner: Option<isize>) -> Result<Elevated, ElevateError> {
-    runas(exe, "", owner, SW_SHOWNORMAL)
+    execute(exe, "", owner, SW_SHOWNORMAL, "runas", None)
 }
 
-fn runas(
+/// Let the game's own manifest decide whether Windows needs to show UAC.
+pub fn open_game(exe: &Path, owner: Option<isize>) -> Result<u32, ElevateError> {
+    execute(exe, "", owner, SW_SHOWNORMAL, "open", exe.parent()).map(|game| game.pid)
+}
+
+pub fn is_game_binary(exe: &Path) -> bool {
+    let file: Vec<u16> = exe.as_os_str().encode_wide().chain(Some(0)).collect();
+    let mut kind = 0;
+    // SAFETY: the terminated path and writable result outlive this call.
+    let ok = unsafe { GetBinaryTypeW(file.as_ptr(), &raw mut kind) };
+    ok != 0 && kind == SCS_64BIT_BINARY
+}
+
+fn execute(
     exe: &Path,
     parameters: &str,
     owner: Option<isize>,
     show: SHOW_WINDOW_CMD,
+    verb: &str,
+    directory: Option<&Path>,
 ) -> Result<Elevated, ElevateError> {
-    let verb = wide("runas");
+    let verb = wide(verb);
+    let dir = directory.map(|p| {
+        p.as_os_str()
+            .encode_wide()
+            .chain(Some(0))
+            .collect::<Vec<_>>()
+    });
     let file: Vec<u16> = OsStr::new(exe).encode_wide().chain(Some(0)).collect();
     let parameters = wide(parameters);
     let mut info = SHELLEXECUTEINFOW {
@@ -159,6 +183,7 @@ fn runas(
         lpVerb: verb.as_ptr(),
         lpFile: file.as_ptr(),
         lpParameters: parameters.as_ptr(),
+        lpDirectory: dir.as_ref().map_or(std::ptr::null(), Vec::as_ptr),
         nShow: show,
         ..SHELLEXECUTEINFOW::default()
     };
@@ -234,19 +259,21 @@ pub fn named_mutex(name: &str) -> Option<OwnedHandle> {
     Some(unsafe { OwnedHandle::from_raw_handle(handle) })
 }
 
-/// A process [`find_process`] found.
+/// A process [`find_processes`] found.
 pub struct Running {
+    pub pid: u32,
     /// The name it was asked for under.
     pub name: String,
     /// When it started, in Unix milliseconds.
     pub started_ms: Option<u64>,
 }
 
-/// The first running process named one of the ASCII `names`
+/// All running processes named one of the ASCII `names`
 /// (case-insensitive), read from the system's process list: no process is
 /// opened. `list` holds the list (some 1 MB), kept to be read into again.
-pub fn find_process(names: &[&str], list: &mut Vec<u64>) -> Option<Running> {
+pub fn find_processes(names: &[&str], list: &mut Vec<u64>) -> Option<Vec<Running>> {
     read_process_list(list)?;
+    let mut matches = Vec::new();
     let bytes = list.len() * size_of::<u64>();
     let mut offset = 0;
     while offset + size_of::<SYSTEM_PROCESS_INFORMATION>() <= bytes {
@@ -265,7 +292,8 @@ pub fn find_process(names: &[&str], list: &mut Vec<u64>) -> Option<Running> {
             let units =
                 unsafe { std::slice::from_raw_parts(image.Buffer, usize::from(image.Length) / 2) };
             if let Some(found) = names.iter().find(|wanted| same_name(units, wanted)) {
-                return Some(Running {
+                matches.push(Running {
+                    pid: entry.UniqueProcessId as usize as u32,
                     name: (*found).to_owned(),
                     started_ms: started_ms(entry),
                 });
@@ -276,7 +304,7 @@ pub fn find_process(names: &[&str], list: &mut Vec<u64>) -> Option<Running> {
         }
         offset += entry.NextEntryOffset as usize;
     }
-    None
+    Some(matches)
 }
 
 /// Whether `units` (UTF-16) spell the ASCII `name`, case aside.
@@ -314,6 +342,71 @@ fn read_process_list(list: &mut Vec<u64>) -> Option<()> {
     None
 }
 
+/// The exe process `pid` runs, asked of the system by ID: no process is
+/// opened. None when it is gone, or its volume has no drive letter.
+pub fn image_path(pid: u32) -> Option<PathBuf> {
+    drive_path(&nt_image_path(pid)?)
+}
+
+/// The same as a native path: `\Device\HarddiskVolume3\...`.
+fn nt_image_path(pid: u32) -> Option<Vec<u16>> {
+    /// Neither the class nor its structure is in the SDK.
+    const SYSTEM_PROCESS_ID_INFORMATION: i32 = 88;
+    #[repr(C)]
+    struct SystemProcessIdInformation {
+        process_id: usize,
+        image_name: UNICODE_STRING,
+    }
+    // The longest a UNICODE_STRING can hold.
+    let mut buffer = vec![0u16; 0x7fff];
+    let mut info = SystemProcessIdInformation {
+        process_id: pid as usize,
+        image_name: UNICODE_STRING {
+            Length: 0,
+            MaximumLength: 0xfffe,
+            Buffer: buffer.as_mut_ptr(),
+        },
+    };
+    // SAFETY: `info` is writable for the size given, and its string points to
+    // a buffer of `MaximumLength` bytes that outlives the call.
+    let status = unsafe {
+        NtQuerySystemInformation(
+            SYSTEM_PROCESS_ID_INFORMATION,
+            (&raw mut info).cast(),
+            u32::try_from(size_of_val(&info)).ok()?,
+            std::ptr::null_mut(),
+        )
+    };
+    if status < 0 {
+        return None;
+    }
+    buffer.truncate(usize::from(info.image_name.Length) / 2);
+    Some(buffer)
+}
+
+/// A native path under the drive letter of its volume.
+fn drive_path(native: &[u16]) -> Option<PathBuf> {
+    // SAFETY: takes no arguments.
+    let drives = unsafe { GetLogicalDrives() };
+    (b'A'..=b'Z')
+        .filter(|letter| drives & (1 << (letter - b'A')) != 0)
+        .find_map(|letter| {
+            let drive = [u16::from(letter), u16::from(b':')];
+            let name = [drive[0], drive[1], 0];
+            let mut device = [0u16; 512];
+            // SAFETY: `name` is NUL-terminated and `device` holds 512 units.
+            let length = unsafe { QueryDosDeviceW(name.as_ptr(), device.as_mut_ptr(), 512) };
+            if length == 0 {
+                return None;
+            }
+            let device = device.split(|&unit| unit == 0).next()?;
+            let rest = native.strip_prefix(device)?;
+            // Volume1 is not Volume12.
+            rest.starts_with(&[u16::from(b'\\')])
+                .then(|| OsString::from_wide(&[&drive, rest].concat()).into())
+        })
+}
+
 /// The entry's `CreateTime` as Unix milliseconds. The SDK hides it in
 /// `Reserved1`, at byte 24: after the private working set, the hard fault
 /// count, the thread high-water mark and the cycle time.
@@ -330,10 +423,32 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
+    fn the_system_tells_which_exe_a_process_runs() {
+        let found = super::image_path(std::process::id()).unwrap();
+        let this = std::env::current_exe().unwrap();
+        assert!(found.as_os_str().eq_ignore_ascii_case(this.as_os_str()));
+        // Process IDs are multiples of 4.
+        assert!(super::image_path(u32::MAX).is_none());
+    }
+
+    #[test]
+    fn a_path_on_no_known_volume_has_no_drive_letter() {
+        let native: Vec<u16> = r"\Device\NoSuchVolume\YuanShen.exe"
+            .encode_utf16()
+            .collect();
+        assert!(super::drive_path(&native).is_none());
+    }
+
+    #[test]
     fn finds_this_process_and_when_it_started() {
         let exe = std::env::current_exe().unwrap();
         let name = exe.file_name().unwrap().to_str().unwrap().to_uppercase();
-        let found = super::find_process(&["no-such-process.exe", &name], &mut Vec::new()).unwrap();
+        let matches =
+            super::find_processes(&["no-such-process.exe", &name], &mut Vec::new()).unwrap();
+        let found = matches
+            .iter()
+            .find(|p| p.pid == std::process::id())
+            .unwrap();
         assert_eq!(found.name, name);
         let started = found.started_ms.unwrap();
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();

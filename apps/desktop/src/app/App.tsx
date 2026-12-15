@@ -11,6 +11,7 @@ import { ArtifactsPage } from "@/features/artifacts/ArtifactsPage"
 import { CharactersPage } from "@/features/characters/CharactersPage"
 import { CollectionPage } from "@/features/collection/CollectionPage"
 import { HomePage } from "@/features/home/HomePage"
+import { LauncherEvents } from "@/features/launcher/LauncherEvents"
 import { MaterialsPage } from "@/features/materials/MaterialsPage"
 import { BackgroundEvents } from "@/features/messages/BackgroundEvents"
 import { OverviewPage } from "@/features/overview/OverviewPage"
@@ -24,6 +25,7 @@ import { WeaponsPage } from "@/features/weapons/WeaponsPage"
 import { WelcomeGuide } from "@/features/welcome/WelcomeGuide"
 import { WishEvents } from "@/features/wishes/WishEvents"
 import { WishesPage } from "@/features/wishes/WishesPage"
+import { WINDOWS } from "@/lib/platform"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { AppShell } from "./AppShell"
 import { RestartDialog } from "./RestartDialog"
@@ -55,6 +57,7 @@ export function App() {
       <AutoStartDialog />
       <WhatsNewDialog />
       <WelcomeGuide />
+      {WINDOWS && <LauncherEvents />}
       <ReminderTimer />
       <BackgroundEvents />
       <SyncEvents />

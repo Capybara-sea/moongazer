@@ -113,6 +113,10 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 
 Moongazer starts in English, or in Chinese when Windows is set to Chinese; change it under Settings › General › Language. The labels in brackets are the Chinese ones.
 
+On Windows, Moongazer asks to save the game path when it first detects Genshin Impact. After the game exits, use **Launch** at the bottom left, even with auto sync off. Under **Settings › Game launch**, you can choose the China (`YuanShen.exe`) and Global (`GenshinImpact.exe`) clients separately or turn prompts back on. With both configured, the main button follows the account on screen. Use the arrow to launch the other client. If the region is unknown, **Launch** asks you to choose.
+
+When the [Starward](https://github.com/Scighost/Starward) protocol is available, Moongazer sends the client region and game process ID to Starward to track playtime by default. Turn this off under **Settings › Game launch**. Moongazer remembers your choice and only requests tracking for games it launches.
+
 1. Open Moongazer and click **Start sync** (开始同步) on the home page (首页).
 2. Windows asks "Do you want to allow this app from an unknown publisher to make changes to your device?"; click **Yes**. Reading network data requires administrator rights, which only the separate sync helper (同步助手) started by Moongazer uses. The prompt is yellow, again because there is no digital signature. After one yes, sync no longer asks when it starts; after Moongazer updates, it asks once more.
 3. Start Genshin Impact and enter Teyvat. Moongazer reads the account data automatically and records changes during play as they happen.\
@@ -203,6 +207,7 @@ Requirements: Windows 10/11 x64, Rust stable (1.100+), Node.js 24, pnpm (the ver
 ```sh
 pnpm install --frozen-lockfile   # also installs the Git hooks
 cargo xtask gen-data             # game data and the UI font the frontend imports (not in git)
+cargo xtask pack                 # embed auto sync data on the next build. Rerun after game data or capture dependency updates.
 cargo xtask check                # everything CI runs
 pnpm --filter @moongazer/desktop tauri dev
 ```

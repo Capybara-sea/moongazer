@@ -13,7 +13,7 @@ import { text } from "@/i18n"
 import { isHead, toBackendError } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { formatDateTime, maskUid } from "@/lib/format"
-import { accountName, useAccountStore } from "@/stores/accountStore"
+import { accountName, shownGroup, useAccountStore } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { syncOn, useCaptureStore } from "@/stores/captureStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
@@ -36,7 +36,7 @@ function useUidText() {
 /** The account the pages show: its name, and its UID for a line under it. */
 export function useShownAccount() {
   const accounts = useAccountStore(s => s.accounts)
-  const group = useAccountStore(s => s.group)
+  const group = useAccountStore(shownGroup)
   const names = useAccountStore(s => s.names)
   const uidText = useUidText()
   if (!group) return null

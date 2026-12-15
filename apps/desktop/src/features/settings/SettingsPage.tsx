@@ -23,6 +23,7 @@ import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
 import { CaptureMethodRows } from "./CaptureMethod"
 import { HutaoImportRow } from "./HutaoImport"
+import { LauncherSettings } from "./LauncherSettings"
 import { ROW_BUTTON, Row, Section, Segments } from "./parts"
 import {
   AutoStartRow,
@@ -70,6 +71,7 @@ export function SettingsPage() {
       <h1 className="font-semibold text-[20px] leading-[1.3]">{text.settings.title}</h1>
       <GeneralPanel />
       <AppearancePanel />
+      {WINDOWS && <LauncherSettings />}
       <SyncSection />
       <WishSection />
       <DataPanel />

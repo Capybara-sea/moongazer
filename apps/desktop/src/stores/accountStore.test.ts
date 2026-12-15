@@ -15,6 +15,7 @@ import {
   knownNames,
   nextShown,
   olderThan,
+  shownGroup,
   useAccountStore,
   withoutUnlisted,
 } from "./accountStore"
@@ -290,10 +291,12 @@ describe("the account the pages show", () => {
     expect(state().group?.uid).toBe(A)
     expect(state().shown).toBe(b4)
     expect(state().shownAccount).toBe(2)
+    expect(shownGroup(state())?.uid).toBe(B)
 
     release()
     await vi.waitFor(() => expect(state().shown).toBe(a3))
     expect(state().shownAccount).toBe(1)
+    expect(shownGroup(state())?.uid).toBe(A)
   })
 
   it("starts another account at its newest snapshot and keeps the other's exports", async () => {

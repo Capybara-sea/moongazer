@@ -22,6 +22,7 @@ import { characterChanges } from "./changes"
 import { DetailHeader } from "./DetailHeader"
 import { comparedAccount, detailOrder, neighbors } from "./detail"
 import { InfoCard } from "./InfoCard"
+import { PlanButton } from "./PlanButton"
 import { StatsCard } from "./StatsCard"
 import { ConstellationCard, TalentsCard } from "./TalentCards"
 import { WeaponCard } from "./WeaponCard"
@@ -58,7 +59,12 @@ export function CharacterDetail({ characterKey }: { characterKey: string }) {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       {account && character ? (
-        <Detail account={account} character={character} previous={compared} />
+        <Detail
+          account={account}
+          uid={snapshot?.uid ?? undefined}
+          character={character}
+          previous={compared}
+        />
       ) : (
         <>
           <DetailHeader />
@@ -71,6 +77,7 @@ export function CharacterDetail({ characterKey }: { characterKey: string }) {
 
 type Props = {
   account: Account
+  uid: number | undefined
   character: Character
   /** The account to compare with; undefined while it is read, null when there is none. */
   previous: Account | null | undefined
@@ -78,7 +85,7 @@ type Props = {
 
 const ID_BASE = "character-detail"
 
-function Detail({ account, character, previous }: Props) {
+function Detail({ account, uid, character, previous }: Props) {
   const view = useCharacterListStore(s => s.detailView)
   const element = useCharacterListStore(s => s.element)
   const rarity = useCharacterListStore(s => s.rarity)
@@ -117,6 +124,11 @@ function Detail({ account, character, previous }: Props) {
               options={DETAIL_VIEWS.map(value => ({ value, label: t.views[value] }))}
               onPick={useCharacterListStore.getState().setDetailView}
             />
+            {uid !== undefined && (
+              <div className="ml-auto">
+                <PlanButton account={account} uid={uid} characterKey={key} />
+              </div>
+            )}
           </div>
           <TabFrame
             value={view}

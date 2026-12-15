@@ -3,7 +3,7 @@
 
 import { AlertDialog, Button } from "@heroui/react"
 import { GripVertical } from "lucide-react"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { Tip } from "@/components/Tip"
 import { type Card, type Goal, goalName, isWeaponGoal, talentOrder } from "@/domain/plan"
@@ -34,10 +34,12 @@ type Props = {
   onClose: () => void
   /** Given for a goal not in the plan yet: adds it. Closing in any other way leaves it out. */
   onAdd?: () => void
+  /** Under the goal's own settings: what else adding it does. */
+  children?: ReactNode
 }
 
 /** Changes a goal, one in the plan or one about to be added. */
-export function GoalEditor({ card, update, onClose, onAdd }: Props) {
+export function GoalEditor({ card, update, onClose, onAdd, children }: Props) {
   // The last one stays rendered while the dialog fades out, with its buttons.
   const [shown, setShown] = useState(card)
   const [adding, setAdding] = useState(onAdd !== undefined)
@@ -85,6 +87,7 @@ export function GoalEditor({ card, update, onClose, onAdd }: Props) {
                       </div>
                     )}
                   </div>
+                  {children}
                 </AlertDialog.Body>
                 <AlertDialog.Footer>
                   {adding && (

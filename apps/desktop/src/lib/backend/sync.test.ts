@@ -119,14 +119,19 @@ describe("auto sync responses", () => {
   })
 
   it("reads how the sync helper's grant stands", () => {
-    expect(parseSyncGrant({ available: true, state: "outdated" })).toEqual({
-      available: true,
-      state: "outdated",
-    })
-    expect(parseSyncGrant({ available: false, state: null })).toEqual({
-      available: false,
-      state: null,
-    })
-    expect(() => parseSyncGrant({ available: true, state: "granted" })).toThrow(BackendError)
+    for (const grant of [
+      { available: true, state: "ready", failure: null },
+      { available: true, state: "outdated", failure: { kind: "folder", path: "D:\\Moongazer" } },
+      { available: true, state: "missing", failure: { kind: "other" } },
+      { available: false, state: null, failure: null },
+    ]) {
+      expect(parseSyncGrant(grant)).toEqual(grant)
+    }
+    expect(() => parseSyncGrant({ available: true, state: "granted", failure: null })).toThrow(
+      BackendError,
+    )
+    expect(() =>
+      parseSyncGrant({ available: true, state: "missing", failure: { kind: "folder" } }),
+    ).toThrow(BackendError)
   })
 })

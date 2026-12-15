@@ -922,6 +922,10 @@ export const en: Text = {
       outdated: "Moongazer was updated; confirm once more the next time sync turns on.",
       ready: "Allowed.",
     },
+    grantFolder: (folder: string) =>
+      `Cannot be set up, so Windows still asks each time sync turns on. The folder "${folder}" holds other files; move them out, then turn sync on again.`,
+    grantNotSetUp:
+      "Setup failed, so Windows still asks each time sync turns on. Moongazer will try again the next time.",
     grantUnavailable:
       "Not available for this Windows account: it must be an administrator with User Account Control on.",
     grantSyncOn: "Stop auto sync first.",

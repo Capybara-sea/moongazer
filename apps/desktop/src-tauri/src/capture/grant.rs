@@ -127,6 +127,12 @@ impl Grant {
         Ok(if same { State::Ready } else { State::Outdated })
     }
 
+    /// The folder whose other files keep [`authorize`] from using it.
+    pub fn foreign_folder(&self) -> Result<Option<PathBuf>> {
+        let [root, _, _] = self.folders()?;
+        foreign(&root, 0)
+    }
+
     /// Starts the task, which returns as soon as it is started.
     pub fn run_task(&self) -> Result<()> {
         schtasks(&["/Run", "/TN", &self.task_name()]).context("starting the task")
@@ -173,7 +179,7 @@ pub fn authorize(identifier: &str) -> Result<()> {
     // From the top down: once a folder is locked, only an administrator can
     // swap the one checked in it next.
     ensure!(
-        only_ours(&folders[0], 0)?,
+        foreign(&folders[0], 0)?.is_none(),
         "a folder for the copy holds files that are not the grant's"
     );
     for folder in &folders {
@@ -208,31 +214,36 @@ pub fn authorize(identifier: &str) -> Result<()> {
     registered.context("registering the task")
 }
 
-/// Whether `folder`, at `depth` in [`Grant::folders`], is missing or holds,
-/// all the way down, only what grants put there. Program FilesMoongazer can be the app's own
-/// folder, which the lock would make read-only for the user, when Program
-/// Files is where the user keeps their apps (one PC's was on D:, 2026-12-08).
-fn only_ours(folder: &Path, depth: usize) -> Result<bool> {
+/// The folder, from `folder` at `depth` in [`Grant::folders`] down, that holds
+/// anything but what grants put there, the topmost when there are several.
+/// Program Files\Moongazer can be the app's own folder, which the lock would
+/// make read-only for the user, when Program Files is where the user keeps
+/// their apps (one PC's was on D:, 2026-12-08).
+fn foreign(folder: &Path, depth: usize) -> Result<Option<PathBuf>> {
     let entries = match fs::read_dir(folder) {
         Ok(entries) => entries,
-        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(true),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(err) => return Err(anyhow::Error::from(err).context("reading a folder for the copy")),
     };
+    let mut below = None;
     for entry in entries {
         let entry = entry.context("reading a folder for the copy")?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
         let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir());
         let ours = match depth {
-            0 => is_dir && valid_identifier(&name) && only_ours(&entry.path(), 1)?,
-            1 => is_dir && name.starts_with("S-1-") && only_ours(&entry.path(), 2)?,
+            0 => is_dir && valid_identifier(&name),
+            1 => is_dir && name.starts_with("S-1-"),
             _ => !is_dir && [EXE, &format!("{EXE}.new"), "task.xml"].contains(&&*name),
         };
         if !ours {
-            return Ok(false);
+            return Ok(Some(folder.to_path_buf()));
+        }
+        if is_dir && below.is_none() {
+            below = foreign(&entry.path(), depth + 1)?;
         }
     }
-    Ok(true)
+    Ok(below)
 }
 
 /// Creates `folder` when missing and locks it (`win::grant::lock_folder`),
@@ -377,23 +388,26 @@ mod tests {
     fn folders_with_anything_but_grants_in_them_are_not_locked() {
         let root = tempfile::tempdir().unwrap();
         let top = root.path().join("Moongazer");
-        assert!(only_ours(&top, 0).unwrap());
-        let user = top.join("io.example.test").join("S-1-5-21-1-2-3-1001");
+        assert_eq!(foreign(&top, 0).unwrap(), None);
+        let app = top.join("io.example.test");
+        let user = app.join("S-1-5-21-1-2-3-1001");
         fs::create_dir_all(&user).unwrap();
         fs::write(user.join(EXE), b"").unwrap();
-        assert!(only_ours(&top, 0).unwrap());
-        assert!(only_ours(&top.join("io.example.test"), 1).unwrap());
-        assert!(only_ours(&user, 2).unwrap());
-        // The app installed or unzipped into Program FilesMoongazer.
-        fs::write(top.join(EXE), b"").unwrap();
-        assert!(!only_ours(&top, 0).unwrap());
-        fs::remove_file(top.join(EXE)).unwrap();
+        assert_eq!(foreign(&top, 0).unwrap(), None);
+        // A copy right in the app's folder, not in a user's.
+        fs::write(app.join(EXE), b"").unwrap();
+        assert_eq!(foreign(&top, 0).unwrap(), Some(app.clone()));
+        fs::remove_file(app.join(EXE)).unwrap();
+        fs::write(user.join("portable"), b"").unwrap();
+        assert_eq!(foreign(&top, 0).unwrap(), Some(user.clone()));
+        fs::remove_file(user.join("portable")).unwrap();
+        // The app unzipped into Program Files\Moongazer: its folder is named,
+        // not the data folder in it, though that comes first.
         fs::create_dir(top.join("app-data")).unwrap();
         fs::write(top.join("app-data").join("moongazer.db"), b"").unwrap();
-        assert!(!only_ours(&top, 0).unwrap());
-        fs::remove_dir_all(top.join("app-data")).unwrap();
-        fs::write(user.join("portable"), b"").unwrap();
-        assert!(!only_ours(&top, 0).unwrap());
+        assert_eq!(foreign(&top, 0).unwrap(), Some(top.join("app-data")));
+        fs::write(top.join(EXE), b"").unwrap();
+        assert_eq!(foreign(&top, 0).unwrap(), Some(top));
     }
 
     #[test]

@@ -152,7 +152,10 @@ fn run(name: &str, authorize: Option<&str>) -> Result<(), Failure> {
     if let Some(identifier) = authorize {
         match grant::authorize(identifier) {
             Ok(()) => tracing::info!("sync helper authorized"),
-            Err(err) => tracing::warn!(error = %format!("{err:#}"), "authorizing failed"),
+            Err(err) => {
+                tracing::warn!(error = %format!("{err:#}"), "authorizing failed");
+                let _ = send(&up, &Report::NotAuthorized);
+            }
         }
     }
 

@@ -726,6 +726,8 @@ impl Supervisor {
             }
         };
         self.starting = false;
+        // A failure to authorize is only reported after this.
+        settings::set_grant_failed(&self.app, false);
         let started = link.send(&self.start_command());
         self.run = Some(Run {
             id,
@@ -888,6 +890,7 @@ impl Supervisor {
                     self.widen();
                 }
             }
+            Report::NotAuthorized => settings::set_grant_failed(&self.app, true),
             Report::Hello { .. } | Report::Frame(_) | Report::Log(_) => {}
         }
     }

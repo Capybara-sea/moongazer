@@ -234,7 +234,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => {
         set({ grantInfo: await getSyncGrant() })
       } catch {
         // Shown as not read; the switch still works.
-        set({ grantInfo: { available: true, state: null } })
+        set({ grantInfo: { available: true, state: null, failure: null } })
       }
     },
 

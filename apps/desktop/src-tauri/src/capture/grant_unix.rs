@@ -44,6 +44,10 @@ impl Grant {
         Ok(State::Missing)
     }
 
+    pub fn foreign_folder(&self) -> Result<Option<PathBuf>> {
+        Ok(None)
+    }
+
     pub fn revoke_elevated(&self, _owner: Option<isize>) -> Result<(), ElevateError> {
         Ok(())
     }

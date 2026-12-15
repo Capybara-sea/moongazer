@@ -135,13 +135,16 @@ export function GrantRow() {
   }, [helper])
   const t = text.settings
   const available = info?.available !== false
+  const failure = grant && available ? info?.failure : null
   let detail: string | null = null
   if (!available) detail = t.grantUnavailable
-  else if (grant && info?.state) detail = t.grantStates[info.state]
+  else if (grant && !failure && info?.state) detail = t.grantStates[info.state]
   let failed: string | null = null
   if (error?.kind === "syncOn") failed = t.grantSyncOn
   else if (error?.kind === "declined") failed = t.grantDeclined
   else if (error) failed = text.withReason(t.grantFailed, error.message)
+  else if (failure?.kind === "folder") failed = t.grantFolder(failure.path)
+  else if (failure) failed = t.grantNotSetUp
   return (
     <Row title={t.grant} hint={t.grantHint} detail={detail} error={failed}>
       <Switch

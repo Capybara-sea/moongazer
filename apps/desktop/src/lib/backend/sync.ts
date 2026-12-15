@@ -209,8 +209,23 @@ export function parseSyncSettings(value: unknown): SyncSettings {
 const GRANT_STATES = ["missing", "outdated", "ready"] as const
 /** The sync helper's task and its copy: none, from another build, or in use. */
 export type GrantState = (typeof GRANT_STATES)[number]
+/** Why starts keep asking: other files in the copy's folder, or the last try failed. */
+export type GrantFailure = { kind: "folder"; path: string } | { kind: "other" }
 /** `available` is false when this Windows user cannot have the task. */
-export type SyncGrant = { available: boolean; state: GrantState | null }
+export type SyncGrant = {
+  available: boolean
+  state: GrantState | null
+  failure: GrantFailure | null
+}
+
+function parseGrantFailure(value: unknown): GrantFailure | null {
+  if (value === null) return null
+  if (isRecord(value) && value.kind === "other") return { kind: "other" }
+  if (isRecord(value) && value.kind === "folder" && typeof value.path === "string") {
+    return { kind: "folder", path: value.path }
+  }
+  throw protocolError("sync grant failure")
+}
 
 export function parseSyncGrant(value: unknown): SyncGrant {
   if (
@@ -218,7 +233,11 @@ export function parseSyncGrant(value: unknown): SyncGrant {
     typeof value.available === "boolean" &&
     (value.state === null || isOneOf(GRANT_STATES, value.state))
   ) {
-    return { available: value.available, state: value.state }
+    return {
+      available: value.available,
+      state: value.state,
+      failure: parseGrantFailure(value.failure),
+    }
   }
   throw protocolError("sync grant")
 }

@@ -882,6 +882,9 @@ export const zh = {
       outdated: "望月已更新，下次开启同步时需再确认一次。",
       ready: "已授权。",
     },
+    grantFolder: (folder: string) =>
+      `无法授权，每次开启同步仍需确认。文件夹“${folder}”中有其他文件，请移走后重新开启同步。`,
+    grantNotSetUp: "授权失败，每次开启同步仍需确认。下次开启时将重新尝试授权。",
     grantUnavailable: "当前 Windows 账户无法使用此功能，需为开启了用户账户控制的管理员账户。",
     grantSyncOn: "请先停止自动同步。",
     grantDeclined: "未获得管理员权限，授权未删除。",

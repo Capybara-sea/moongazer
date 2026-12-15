@@ -4,6 +4,8 @@
 //! Auto sync's settings, kept in the database because the app reads them
 //! before the page loads. Stored as JSON values.
 
+use std::path::PathBuf;
+
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
@@ -17,6 +19,8 @@ const AUTO_START: &str = "sync.autoStart";
 /// Starts the sync helper through its task (see `grant`). On by default: the
 /// first start's elevation prompt then allows it, as the settings say.
 const GRANT: &str = "sync.grant";
+/// The last start asked for the grant and could not set it up.
+const GRANT_FAILED: &str = "sync.grantFailed";
 /// Captures with raw sockets, set once a PC turned out to need it.
 const COMPATIBLE: &str = "sync.compatibleCapture";
 /// Has pktmon capture on the network interfaces only, set once a PC lost a
@@ -79,6 +83,15 @@ pub fn grant(app: &AppHandle) -> Option<Grant> {
     Grant::for_user(&app.config().identifier)
 }
 
+pub fn set_grant_failed(app: &AppHandle, failed: bool) {
+    if let Err(err) = app
+        .state::<Storage>()
+        .set_setting(GRANT_FAILED, &failed.to_string())
+    {
+        tracing::error!(error = ?err, "saving whether the grant failed failed");
+    }
+}
+
 pub fn auto_start(app: &AppHandle) -> bool {
     flag(app, AUTO_START)
 }
@@ -138,18 +151,51 @@ pub struct GrantInfo {
     available: bool,
     /// Null when it could not be read.
     state: Option<grant::State>,
+    failure: Option<GrantFailure>,
+}
+
+/// Why starts keep asking for elevation.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum GrantFailure {
+    /// This folder for the copy holds files that are not the grant's.
+    Folder { path: String },
+    /// The last start could not set the grant up.
+    Other,
+}
+
+fn grant_failure(
+    state: Option<grant::State>,
+    failed: bool,
+    foreign: Option<PathBuf>,
+) -> Option<GrantFailure> {
+    if state == Some(grant::State::Ready) && !failed {
+        return None;
+    }
+    match foreign {
+        Some(folder) => Some(GrantFailure::Folder {
+            path: folder.display().to_string(),
+        }),
+        None => failed.then_some(GrantFailure::Other),
+    }
 }
 
 #[tauri::command]
 pub async fn sync_grant(app: AppHandle) -> GrantInfo {
     let read = move || match Grant::for_user(&app.config().identifier) {
-        Some(grant) => GrantInfo {
-            available: true,
-            state: grant.state().ok(),
-        },
+        Some(grant) => {
+            let state = grant.state().ok();
+            let foreign = grant.foreign_folder().ok().flatten();
+            GrantInfo {
+                available: true,
+                state,
+                failure: grant_failure(state, flag(&app, GRANT_FAILED), foreign),
+            }
+        }
         None => GrantInfo {
             available: false,
             state: None,
+            failure: None,
         },
     };
     // Compares two copies of the exe, tens of MB.
@@ -158,6 +204,7 @@ pub async fn sync_grant(app: AppHandle) -> GrantInfo {
         .unwrap_or(GrantInfo {
             available: false,
             state: None,
+            failure: None,
         })
 }
 
@@ -226,4 +273,42 @@ pub fn set_wish_auto_read(
     storage.set_setting(WISH_AUTO_READ, &on.to_string())?;
     sync.set_wish_auto_read(on);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::capture::grant::State;
+
+    #[test]
+    fn a_grant_in_use_has_no_failure_unless_the_last_start_failed() {
+        let folder = || Some(PathBuf::from("Moongazer"));
+        let named = Some(GrantFailure::Folder {
+            path: "Moongazer".to_owned(),
+        });
+        assert_eq!(grant_failure(Some(State::Ready), false, folder()), None);
+        // The copy is there, the task is not.
+        assert_eq!(
+            grant_failure(Some(State::Ready), true, None),
+            Some(GrantFailure::Other)
+        );
+        assert_eq!(grant_failure(Some(State::Ready), true, folder()), named);
+        assert_eq!(grant_failure(Some(State::Outdated), false, None), None);
+        assert_eq!(grant_failure(Some(State::Outdated), false, folder()), named);
+        assert_eq!(grant_failure(Some(State::Missing), true, folder()), named);
+        assert_eq!(grant_failure(None, true, None), Some(GrantFailure::Other));
+    }
+
+    #[test]
+    fn grant_failures_serialize_as_the_page_reads_them() {
+        let folder = GrantFailure::Folder {
+            path: "Moongazer".to_owned(),
+        };
+        assert_eq!(
+            serde_json::to_value([folder, GrantFailure::Other]).unwrap(),
+            json!([{ "kind": "folder", "path": "Moongazer" }, { "kind": "other" }])
+        );
+    }
 }

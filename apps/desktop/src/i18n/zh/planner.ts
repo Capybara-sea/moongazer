@@ -143,6 +143,7 @@ export const planner = {
   resetOrder: "恢复默认",
   talentNeeds: (phase: number) => `需突破 ${phase} 次`,
   keep: "不升",
+  add: "添加",
   done: "完成",
   addTitle: { character: "添加角色", weapon: "添加武器" },
   addCustom: { character: "自定义角色", weapon: "自定义武器" },

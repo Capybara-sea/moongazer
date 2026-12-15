@@ -3,8 +3,9 @@
 
 import { Button } from "@heroui/react"
 import { Plus } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
+import { type Goal, planCards } from "@/domain/plan"
 import { moveGoal, replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
 import { domainDay } from "@/domain/planner"
 import { text } from "@/i18n"
@@ -16,7 +17,7 @@ import { useNow } from "@/lib/useNow"
 import { usePlannerStore } from "@/stores/plannerStore"
 import { AddGoal, type Adding } from "./AddGoal"
 import { GoalCard } from "./GoalCard"
-import { GoalEditor } from "./GoalEditor"
+import { GoalEditor, type Update } from "./GoalEditor"
 import { PlannerSettings } from "./PlannerSettings"
 import { SummaryPanel, TodayPanel } from "./SidePanels"
 import { UpgradePanel } from "./UpgradePanel"
@@ -55,6 +56,9 @@ function useJump(ready: boolean) {
   return flash
 }
 
+/** A goal picked to add to an account's plan, with the weapon the character wields. */
+type Draft = { uid: number | null; goal: Goal; weapon?: Goal }
+
 /** Goals for raising characters and weapons, against the current account's bag. */
 export function PlannerPage() {
   const { snapshot, account, uid, plan, ready, failed, cards, totals } = usePlannerCards()
@@ -67,8 +71,24 @@ export function PlannerPage() {
   )
   const [adding, setAdding] = useState<Adding | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
-  /** The goals just added, the one being edited first, which cancelling takes out again. */
-  const [added, setAdded] = useState<readonly string[]>([])
+  /** Kept out of the plan till the editor's Add. */
+  const [drafted, setDraft] = useState<Draft | null>(null)
+  const draft = drafted?.uid === uid ? drafted : null
+  const draftGoal = draft?.goal
+  const draftCard = useMemo(
+    () =>
+      account && draftGoal
+        ? planCards({ goals: [draftGoal], focus: plan.focus }, account, new Map())[0]
+        : undefined,
+    [account, draftGoal, plan.focus],
+  )
+  const update: Update = edit => {
+    if (draft) return setDraft(d => d && { ...d, goal: edit(d.goal) })
+    usePlannerStore.getState().change(p => ({
+      ...p,
+      goals: p.goals.map(goal => (goal.id === editing ? edit(goal) : goal)),
+    }))
+  }
   const when = snapshot && (snapshot.live ? t.live : formatDateTime(snapshot.takenAt))
   return (
     <div className="flex flex-col gap-4 p-6">
@@ -127,10 +147,7 @@ export function PlannerPage() {
                         }
                       : undefined
                   }
-                  onEdit={() => {
-                    setAdded([])
-                    setEditing(card.goal.id)
-                  }}
+                  onEdit={() => setEditing(card.goal.id)}
                   onReplace={() =>
                     setAdding({
                       kind: card.goal.kind === "customWeapon" ? "weapon" : "character",
@@ -149,7 +166,7 @@ export function PlannerPage() {
           account={account}
           plan={plan}
           onClose={() => setAdding(null)}
-          onAdd={(goal, weapon) => {
+          onPick={(goal, weapon) => {
             setAdding(null)
             const { change } = usePlannerStore.getState()
             const replacing = adding?.replacing
@@ -160,25 +177,28 @@ export function PlannerPage() {
               }
               return
             }
-            const id = crypto.randomUUID()
-            const withIt = weapon ? [{ ...weapon, id: crypto.randomUUID() }] : []
-            change(p => ({ ...p, goals: [...p.goals, { ...goal, id }, ...withIt] }))
-            setAdded([id, ...withIt.map(g => g.id)])
-            setEditing(id)
+            setDraft({
+              uid,
+              goal: { ...goal, id: crypto.randomUUID() },
+              weapon: weapon && { ...weapon, id: crypto.randomUUID() },
+            })
           }}
         />
       )}
       <GoalEditor
-        card={cards.find(card => card.goal.id === editing)}
-        onClose={() => setEditing(null)}
-        onCancel={
-          editing !== null && added[0] === editing
+        card={draftCard ?? cards.find(card => card.goal.id === editing)}
+        update={update}
+        onClose={() => {
+          setDraft(null)
+          setEditing(null)
+        }}
+        onAdd={
+          draft
             ? () => {
-                const out = new Set(added)
-                usePlannerStore
-                  .getState()
-                  .change(p => ({ ...p, goals: p.goals.filter(g => !out.has(g.id)) }))
-                setEditing(null)
+                const { goal, weapon } = draft
+                const added = weapon ? [goal, weapon] : [goal]
+                usePlannerStore.getState().change(p => ({ ...p, goals: [...p.goals, ...added] }))
+                setDraft(null)
               }
             : undefined
         }

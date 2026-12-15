@@ -168,6 +168,7 @@ export const planner: Text["planner"] = {
   resetOrder: "Reset",
   talentNeeds: (phase: number) => `Needs ${counted(phase, "ascension")}`,
   keep: "Keep current level",
+  add: "Add",
   done: "Done",
   addTitle: { character: "Add character", weapon: "Add weapon" },
   addCustom: { character: "Custom character", weapon: "Custom weapon" },

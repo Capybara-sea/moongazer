@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goal cards in the planner have an edit button for the goal and, for custom characters and weapons, their materials.
 - Moongazer can launch Genshin Impact: once the game's path is saved, a button at the bottom left starts it and then shows how long it has been running. With Starward installed, Starward can track the playtime.
 
+### Changed
+
+- In the planner, a new character or weapon joins the plan only after you click Add; clicking outside the dialog closes it without adding anything.
+
 ### Fixed
 
 - On the home page, wishes and events announced before a version update now start at the update instead of when they were announced.

@@ -20,7 +20,6 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { moveItem } from "@/lib/dragGeometry"
 import { useDragOrder } from "@/lib/useDragOrder"
-import { usePlannerStore } from "@/stores/plannerStore"
 import { Choice } from "./Choice"
 import { CustomFields } from "./CustomFields"
 import { rankedOrder, stageLabel } from "./GoalCard"
@@ -30,28 +29,25 @@ const t = text.planner
 
 type Props = {
   card: Card | undefined
+  /** Takes each pick as it is made. */
+  update: Update
   onClose: () => void
-  /** Given for a goal just added: cancelling takes it out again, and the backdrop does not close. */
-  onCancel?: () => void
+  /** Given for a goal not in the plan yet: adds it. Closing in any other way leaves it out. */
+  onAdd?: () => void
 }
 
-/** Changes a goal; every pick is saved at once. */
-export function GoalEditor({ card, onClose, onCancel }: Props) {
-  // The last one stays rendered while the dialog fades out, with its Cancel button.
+/** Changes a goal, one in the plan or one about to be added. */
+export function GoalEditor({ card, update, onClose, onAdd }: Props) {
+  // The last one stays rendered while the dialog fades out, with its buttons.
   const [shown, setShown] = useState(card)
-  const [cancellable, setCancellable] = useState(onCancel !== undefined)
+  const [adding, setAdding] = useState(onAdd !== undefined)
   if (card && card !== shown) {
     setShown(card)
-    setCancellable(onCancel !== undefined)
+    setAdding(onAdd !== undefined)
   }
-  const update = (edit: (goal: Goal) => Goal) =>
-    usePlannerStore.getState().change(plan => ({
-      ...plan,
-      goals: plan.goals.map(goal => (goal.id === card?.goal.id ? edit(goal) : goal)),
-    }))
   return (
-    <AlertDialog isOpen={card !== undefined} onOpenChange={open => open || (onCancel ?? onClose)()}>
-      <AlertDialog.Backdrop isDismissable={!onCancel} isKeyboardDismissDisabled={false}>
+    <AlertDialog isOpen={card !== undefined} onOpenChange={open => open || onClose()}>
+      <AlertDialog.Backdrop isDismissable isKeyboardDismissDisabled={false}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className={width(shown?.goal)}>
             {shown && (
@@ -91,13 +87,13 @@ export function GoalEditor({ card, onClose, onCancel }: Props) {
                   </div>
                 </AlertDialog.Body>
                 <AlertDialog.Footer>
-                  {cancellable && (
+                  {adding && (
                     <Button slot="close" variant="tertiary">
                       {t.cancel}
                     </Button>
                   )}
-                  <Button variant="primary" onPress={onClose}>
-                    {t.done}
+                  <Button variant="primary" onPress={onAdd ?? onClose}>
+                    {adding ? t.add : t.done}
                   </Button>
                 </AlertDialog.Footer>
               </>

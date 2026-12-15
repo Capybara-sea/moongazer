@@ -31,8 +31,8 @@ type Props = {
   account: Account
   plan: Plan
   onClose: () => void
-  /** `weapon`: the one the character wields, added after it. */
-  onAdd: (goal: NewGoal, weapon?: NewGoal) => void
+  /** `weapon`: the one the character wields, to go after it. */
+  onPick: (goal: NewGoal, weapon?: NewGoal) => void
 }
 
 /**
@@ -42,7 +42,7 @@ type Props = {
  * custom goal keeps its EXP boost when it turns into a real one, so the boost
  * is offered only for a new weapon.
  */
-export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
+export function AddGoal({ adding, account, plan, onClose, onPick }: Props) {
   const [query, setQuery] = useState("")
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [boost, setBoost] = useState(false)
@@ -68,7 +68,7 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
       withWeapon && !replacing && goal.kind === "character"
         ? wieldedWeapon(account, plan, goal.key)
         : undefined
-    onAdd(withExpBoost(goal, boost), weapon)
+    onPick(withExpBoost(goal, boost), weapon)
   }
   return (
     <AlertDialog

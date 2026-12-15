@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plans can be exported to a file and imported into another account.
 - In the planner, you can add several characters or weapons at once, and move, disable, enable or delete several goals together.
 - The planner has a compact view that fits more goals on the screen.
+- Game data for version 7.3: the characters Anastasya and Danica, and the new weapons, artifacts, quests, achievements, recipes and furnishing sets.
 
 ### Changed
 

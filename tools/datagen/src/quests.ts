@@ -36,13 +36,13 @@ type QuestEntry = {
 export type Quests = { quests: QuestEntry[] }
 
 /** ChapterExcelConfigData's style field, an obfuscated name that changes between versions. */
-const STYLE = "FOGHOPGBDML"
+const STYLE = "HBFFDCCKNMK"
 /**
  * MainQuestExcelConfigData's mark of a world quest that comes back to be played again and never
  * needs finishing: the schedules of a series' daily visits and the tea party re-invitations. An
  * obfuscated name; it is the boolean only those quests carry.
  */
-const REPLAYED = "BKCLEODJHJA"
+const REPLAYED = "GHLBEJALIGG"
 const STYLES: Record<string, QuestKind> = {
   CHAPTER_STYLE_TYPE_AQ: "archon",
   CHAPTER_STYLE_TYPE_PERSONALLINE: "story",

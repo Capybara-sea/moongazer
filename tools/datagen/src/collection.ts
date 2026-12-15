@@ -70,7 +70,7 @@ export type Collection = {
 const PRIMOGEM = 201
 
 /**
- * The anecdote table's fields have obfuscated names that change between game versions, so these
+ * Most of the anecdote table's fields have obfuscated names that change between versions, so these
  * are read by name and the counts checked below fail the run when they move. The new names are
  * the fields that hold the same values: AnecdoteExcelConfigData's id (100001 and up), area id,
  * text hashes of the title ("character·title"), hint and summary, the hidden flag (true on 34
@@ -78,20 +78,20 @@ const PRIMOGEM = 201
  * and the time condition (QUEST_COND_IS_DAYTIME).
  */
 const ANECDOTE = {
-  id: "EPKOBMEGGPJ",
-  area: "KGJDBEKMDEE",
-  title: "DEKFJBEENEP",
-  hint: "MGMDAJLHNKJ",
-  summary: "MPDLGALMBIA",
-  hidden: "GBBHHGKCGAF",
-  test: "HFABDGALPNB",
-  variantOf: "FEONHPFBAKO",
-  after: "COFJMMANOEA",
-  npc: "PGAPDBFFKAA",
-  conditions: "ECOGMLHFBFB",
+  id: "GNLFNPFBMFG",
+  area: "AOCMPGLNACP",
+  title: "HMCHFNGJEOF",
+  hint: "IDFMGGHDBAG",
+  summary: "LPJLECHHHGF",
+  hidden: "isHide",
+  test: "KBPAKNNNMAN",
+  variantOf: "KLBMDGKIPGN",
+  after: "FFGJCDDBIDO",
+  npc: "JDCNKBADLFF",
+  conditions: "BKNLCLKBPLK",
 } as const
 /** AnecdoteExtraExcelConfigData: the NPC id and its name's text hash. */
-const ANECDOTE_EXTRA = { npc: "npcId", name: "DPMAEGABPOM" } as const
+const ANECDOTE_EXTRA = { npc: "npcId", name: "NCCDHOCONLJ" } as const
 /** Counts as of 7.2; fewer means a field moved or the format changed. */
 const ANECDOTE_MINIMUM = { entries: 156, hidden: 32, areas: 8, characters: 69 }
 /** Between the NPC's name and the title: "character·title" in Chinese, "character: title" in

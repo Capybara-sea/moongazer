@@ -59,6 +59,21 @@ const PRIMOGEM = 201
 const REALM_SHOP = 1048
 const REALM_CURRENCY = 204
 const OUTDOOR = [771, 772]
+/**
+ * Suites whose layout file AnimeGameData has only under a hash of its name. Each is the file whose
+ * npcSpawnPoints are the suite's transStr: x, z and the turn of each companion's place.
+ */
+const HASHED_LAYOUTS: Record<string, string> = {
+  Home_Suite_Interior_Zd_Room_Juyuan: "5504518725234707616",
+  Home_Suite_Interior_Zd_Room_Huali: "13930448539121595600",
+  Home_Suite_Interior_Zd_Room_Huanggong: "5760417629338242409",
+  Home_Suite_Interior_Zd_Room_Pusu: "1779326353880907309",
+  Home_Suite_Exterior_Zd_Build_Zdbao: "7239658446326292371",
+  Home_Suite_Exterior_Zd_Field_Nature: "17554007633746898451",
+  Home_Suite_Exterior_Zd_Build_Niangjiu: "18079563576172398829",
+  Home_Suite_Exterior_Zd_Build_Gongchang: "2835480212959382459",
+  Home_Suite_Exterior_Zd_Build_Ninglu: "15940049179372336469",
+}
 /** Counts as of 7.2; fewer means a field moved or the format changed. */
 const MINIMUM = { sets: 70, companions: 220, spincrystals: 200, hints: 200, prices: 300 }
 
@@ -122,7 +137,8 @@ export async function buildFurnishings(
     const id = num(row, "suiteID")
     const companions = companionsOf.get(id)
     if (!companions) continue
-    const path = `BinOutput/HomeworldFurnitureSuit/${str(row, "jsonName")}.json`
+    const layout = str(row, "jsonName")
+    const path = `BinOutput/HomeworldFurnitureSuit/${HASHED_LAYOUTS[layout] ?? layout}.json`
     const json = await download(agd.repo, agd.commit, path)
     const counts = new Map<number, number>()
     for (const unit of list(JSON.parse(json).furnitureUnits, `furnitureUnits of suite ${id}`)) {

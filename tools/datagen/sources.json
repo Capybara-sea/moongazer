@@ -2,16 +2,16 @@
   "snapMetadata": {
     "repo": "SnapHutaoRemasteringProject/Snap.Metadata",
     "branch": "main",
-    "commit": "5acafba64ecff932bd4130bb9d546b9c5f434dac"
+    "commit": "71c5591462228cb99c58e33f9134fc7cbc7b6add"
   },
   "genshinOptimizer": {
     "repo": "frzyc/genshin-optimizer",
     "branch": "master",
-    "commit": "f52264cbbf7248ab4e055adc1e96af879ea93036"
+    "commit": "39eccbe92791c5ca4f43d52dbfc91c93378f6bd0"
   },
   "animeGameData": {
     "repo": "DimbreathBot/AnimeGameData",
     "branch": "main",
-    "commit": "a311cd77d7dafbd2bedc7d3cac4e986c6125b586"
+    "commit": "ea9e30934a772cd8c63c4dd7ddb5620e2f63ab72"
   }
 }

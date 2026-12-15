@@ -22,8 +22,8 @@ export const MANEKINS: Record<string, number> = { Manekin: 10000117, Manekina: 1
  * names are obfuscated and change between game versions; when they are gone, the new ones are the
  * two fields that give Neuvillette (10000087) a name each.
  */
-const LOCKED = "BAJACJHKNEG"
-const UNLOCKED = "KLNLFBBEFCA"
+const LOCKED = "KDLGKIDOFBC"
+const UNLOCKED = "OKGNAAAPNLP"
 
 /** The maps are tens of MB, so a run reads each language once and passes the lookup around. */
 export async function textMap({ repo, commit }: Pin, language: string): Promise<Text> {

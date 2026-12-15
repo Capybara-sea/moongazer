@@ -42,7 +42,7 @@ disagree, fix whichever is wrong in the same change. Coding rules are in [AGENTS
 | `--surface-secondary`      | `rgb(170 195 245 / .11)`               | `rgb(22 104 220 / .06)`  | Segmented track, inset boxes, tag fill, row hover       |
 | `--overlay`                | `#1f2c4b`                              | `#fff`                   | Popovers, dialogs, toasts, tips                         |
 | `--muted`                  | `#93a2c3`                              | `#55617c`                | Secondary text and icons                                |
-| `--default`                | `#2a3b62`                              | HeroUI's                 | Gray button fill, chip and pager hover                  |
+| `--default`                | `#2a3b62`                              | `#deebff`                | Secondary button fill, chip and pager hover             |
 | `--field-background`       | `rgb(15 22 40 / .75)`                  | `#fff`                   | Inputs, selects, view toggle                            |
 | `--field-border`           | `#3a4f7e`                              | `#c9d4ea`                | Their borders, switch off, progress track               |
 | `--field-hover`            | field border mixed with 18% foreground | same                     | Input hover border                                      |
@@ -70,7 +70,7 @@ With glass on, these change:
 | `--separator`         | `rgb(160 185 235 / .14)` | `rgb(110 130 180 / .18)` |
 | `--overlay-glass`     | `rgb(31 44 75 / .72)`    | `rgb(255 255 255 / .78)` |
 
-Watch the naming: our `--muted` is gray **text**, `--default` is the gray **fill**, and
+Watch the naming: our `--muted` is gray **text**, `--default` is the pale blue **fill**, and
 `--accent` is the brand blue.
 
 ### Status
@@ -217,7 +217,7 @@ Use these instead of writing the look at the call site.
 | Result count                                                           | `components/ShownCount.tsx` at the right end of the toolbar: "Showing N / total"                                                                                                                                                                                                                                                                              |
 | Search                                                                 | `components/SearchBox.tsx`: width 180 (only dialogs may stretch it), clear button and Esc built in; case-insensitive, current UI language only; placeholder "Search" + the object                                                                                                                                                                             |
 | Other text inputs                                                      | the `mg-field` class (`controls.css`): border, hover and focus ring; errors through `aria-invalid="true"`, with the message in 12 px `--err`                                                                                                                                                                                                                  |
-| Filter chips                                                           | `components/FilterChip.tsx`: surface fill and border, gray fill (`--default`) on hover, solid accent with white semibold text when selected. A group is single-choice with an "All" chip; the character list's rarity chips are the exception, toggles that clear when pressed again. A chip's number is collection progress x / y only, never a result count |
+| Filter chips                                                           | `components/FilterChip.tsx`: surface fill and border, blue fill (`--default`) on hover, solid accent with white semibold text when selected. A group is single-choice with an "All" chip; the character list's rarity chips are the exception, toggles that clear when pressed again. A chip's number is collection progress x / y only, never a result count |
 | Segments and tabs                                                      | `components/Segmented.tsx`; tab content in `components/TabFrame.tsx` (`mode="tab"`, `idBase`)                                                                                                                                                                                                                                                                 |
 | Collapsible rows                                                       | `components/Fold.tsx`; the row's arrow is a right chevron with `mg-fold-arrow` that turns 90 degrees when open; padding and text size follow the list's density; no glass inside                                                                                                                                                                              |
 | Live numbers                                                           | `components/RollingNumber.tsx`                                                                                                                                                                                                                                                                                                                                |

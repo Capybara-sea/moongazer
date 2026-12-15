@@ -39,6 +39,7 @@
     --surface-foreground: var(--foreground);
     --surface-secondary: rgb(22 104 220 / 0.06);
     --muted: #55617c;
+    --default: #deebff;
     --field-background: #ffffff;
     --field-border: #c9d4ea;
     --border: #d3dcee;

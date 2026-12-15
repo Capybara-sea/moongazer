@@ -7,7 +7,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { useTip } from "@/components/Tip"
 import { isConvertCost } from "@/domain/convert"
-import { unknownSlot } from "@/domain/customCharacter"
+import { UNKNOWN_ICON, unknownSlot } from "@/domain/customCharacter"
 import { type Drop, materialData } from "@/domain/names"
 import { type Goal, knownLike } from "@/domain/plan"
 import {
@@ -60,11 +60,11 @@ export function lineView(key: string) {
 
 type IconProps = { view: ReturnType<typeof lineView>; className: string }
 
-/** A material's icon in its rarity's color; "?" for one not known yet. */
+/** A material's icon in its rarity's color; the game's question mark for one not known yet. */
 export function MaterialIcon({ view, className }: IconProps) {
   return (
     <GameIcon
-      icon={view.icon}
+      icon={view.unknown ? UNKNOWN_ICON : view.icon}
       label={view.name}
       placeholder={view.unknown ? "?" : undefined}
       className={cn(className, iconTone(view.rarity))}

@@ -14,6 +14,9 @@ import { planner as data } from "@/domain/gameData"
 import { type CharacterState, type Cost, type Need, raiseNeed } from "@/domain/planner"
 import { isOneOf } from "@/lib/backend/shared"
 
+/** The game's white question mark, for what is not out or not known yet. */
+export const UNKNOWN_ICON = "UI_ItemIcon_None"
+
 /** A custom character's material kinds, in the order the planner lists them. */
 export type Slot = "common" | "specialty" | "boss" | "gem" | "book" | "weekly"
 export const SLOTS: readonly Slot[] = ["common", "specialty", "boss", "gem", "book", "weekly"]

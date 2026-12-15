@@ -241,6 +241,8 @@ fn main() {
             snapshots::open_arcana_exchange,
             planner::planner_data,
             planner::save_planner_data,
+            planner::read_plan_file,
+            planner::export_plan_file,
             tasks::tasks_data,
             tasks::save_tasks_data,
             reminders::reminders_data,

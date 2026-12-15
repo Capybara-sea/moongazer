@@ -378,8 +378,10 @@ impl Host {
 /// `/meta.json` lists them, or `None` for the kinds it does not have:
 /// furnishings, element and profile frame icons among them.
 fn snap_dir(name: &str) -> Option<&'static str> {
-    const DIRS: [(&str, &str); 15] = [
+    const DIRS: [(&str, &str); 16] = [
         ("UI_AvatarIcon_", "AvatarIcon"),
+        // The game's question mark, apart from the other items' icons.
+        ("UI_ItemIcon_None", "Bg"),
         ("UI_ItemIcon_", "ItemIcon"),
         ("UI_Talent_", "Talent"),
         ("UI_RelicIcon_", "RelicIcon"),
@@ -608,6 +610,10 @@ mod tests {
         assert_eq!(
             Host::Snap.url("Skill_A_00"),
             "https://static-tiny.snapgenshin.cn/Skill/Skill_A_00.png"
+        );
+        assert_eq!(
+            Host::Snap.url("UI_ItemIcon_None"),
+            "https://static-tiny.snapgenshin.cn/Bg/UI_ItemIcon_None.png"
         );
         assert_eq!(
             Host::Snap.url("UI_RoleCombat_Tarot_11"),

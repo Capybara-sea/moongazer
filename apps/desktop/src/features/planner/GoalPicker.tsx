@@ -2,12 +2,14 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { ReactNode } from "react"
+import { TickBox } from "@/components/CheckboxField"
 import { ClearFilters } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { GlyphIcon } from "@/components/GlyphIcon"
 import { iconTone } from "@/components/RarityChip"
 import { useTip } from "@/components/Tip"
+import { UNKNOWN_ICON } from "@/domain/customCharacter"
 import { ELEMENT_ICONS, ELEMENTS, WEAPON_TYPE_ICONS, WEAPON_TYPES } from "@/domain/elements"
 import { characterData, lookup } from "@/domain/names"
 import { text } from "@/i18n"
@@ -25,12 +27,14 @@ type Props = {
   onClear?: () => void
   /** The tile for one not out yet, first whatever the filters; none when replacing one. */
   onCustom?: () => void
+  /** The ids picked so far, when several can be; a pick then only marks its tile. */
+  picked?: ReadonlySet<string>
   onPick: (option: Option) => void
 }
 
 /** The filters, then a tile per character or weapon. */
 export function GoalPicker(props: Props) {
-  const { kind, options, filters, onFilters, onClear, onCustom, onPick } = props
+  const { kind, options, filters, onFilters, onClear, onCustom, picked, onPick } = props
   const set = (change: Partial<Filters>) => onFilters({ ...filters, ...change })
   return (
     <>
@@ -71,6 +75,7 @@ export function GoalPicker(props: Props) {
         {onCustom && (
           <Tile
             name={t.addCustom[kind]}
+            icon={UNKNOWN_ICON}
             placeholder="?"
             talents={kind === "character" ? "" : undefined}
             onPick={onCustom}
@@ -92,6 +97,7 @@ export function GoalPicker(props: Props) {
             detail={option.detail}
             talents={option.talents}
             badge={option.wielder ? <Wielder wielder={option.wielder} /> : undefined}
+            picked={picked?.has(option.id)}
             onPick={() => onPick(option)}
           />
         ))}
@@ -163,11 +169,13 @@ type TileProps = {
   /** A line under the note, kept empty so tiles line up; none for weapons. */
   talents?: string
   badge?: ReactNode
+  /** Whether it is picked, when several can be. */
+  picked?: boolean
   onPick: () => void
 }
 
 function Tile(props: TileProps) {
-  const { name, icon, placeholder, rarity, note, detail, talents, badge, onPick } = props
+  const { name, icon, placeholder, rarity, note, detail, talents, badge, picked, onPick } = props
   const more = [detail ?? note, talents].filter(Boolean).join(" · ")
   const tip = useTip<HTMLLIElement>(
     <>
@@ -180,8 +188,12 @@ function Tile(props: TileProps) {
       <button
         type="button"
         aria-description={detail}
+        aria-pressed={picked}
         onClick={onPick}
-        className="flex w-full cursor-pointer flex-col items-center gap-1 rounded-[12px] p-1.5 transition-colors duration-150 hover:bg-default/50 motion-reduce:transition-none"
+        className={cn(
+          "group flex w-full cursor-pointer flex-col items-center gap-1 rounded-[12px] p-1.5 transition-colors duration-150 motion-reduce:transition-none",
+          picked ? "bg-(--accent-soft)" : "hover:bg-default/50",
+        )}
       >
         <span className="relative w-full">
           <GameIcon
@@ -191,6 +203,9 @@ function Tile(props: TileProps) {
             className={cn("aspect-square w-full rounded-[12px] text-[22px]", iconTone(rarity))}
           />
           {badge}
+          {picked !== undefined && (
+            <TickBox checked={picked} className="absolute! top-1 left-1 bg-(--overlay)" />
+          )}
         </span>
         <span className="w-full truncate text-center text-[13px] leading-tight">{name}</span>
         <span className="h-4 w-full truncate text-center text-[11px] text-muted leading-4">
@@ -208,7 +223,7 @@ function Tile(props: TileProps) {
 }
 
 /** Who wields an owned weapon, on the weapon's icon. */
-function Wielder({ wielder }: { wielder: string }) {
+export function Wielder({ wielder, className }: { wielder: string; className?: string }) {
   const data = characterData(wielder)
   const name = wielder === "Traveler" ? lookup("characters", "Traveler").name : data.name
   return (
@@ -216,7 +231,10 @@ function Wielder({ wielder }: { wielder: string }) {
       <GameIcon
         icon={data.icon}
         label={name}
-        className="size-6 rounded-full border border-border bg-surface-secondary text-[10px]"
+        className={cn(
+          "size-6 rounded-full border border-border bg-surface-secondary text-[10px]",
+          className,
+        )}
       />
     </span>
   )

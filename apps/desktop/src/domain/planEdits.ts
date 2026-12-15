@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 /**
- * Changes to a plan past a goal's own targets: moving a goal or a summary
- * group, switching a goal off, and turning a custom goal into the released
+ * Changes to a plan past a goal's own targets: moving, switching off and
+ * deleting goals, moving a summary group, and turning a custom goal into the released
  * character's or weapon's.
  */
 
@@ -43,12 +43,24 @@ export function moveSummaryGroup(
   return { ...plan, summaryOrder: order }
 }
 
-/** The plan with a goal switched off, or back on. */
-export function setGoalOff(plan: Plan, id: string, off: boolean): Plan {
+/** The plan with the goals `ids` first or last, each side in the order it had. */
+export function moveGoals(plan: Plan, ids: ReadonlySet<string>, to: "first" | "last"): Plan {
+  const picked = plan.goals.filter(goal => ids.has(goal.id))
+  const rest = plan.goals.filter(goal => !ids.has(goal.id))
+  return { ...plan, goals: to === "first" ? [...picked, ...rest] : [...rest, ...picked] }
+}
+
+/** The plan with the goals `ids` switched off, or back on. */
+export function setGoalsOff(plan: Plan, ids: ReadonlySet<string>, off: boolean): Plan {
   const goals = plan.goals.map(
-    (goal): Goal => (goal.id === id ? { ...goal, off: off || undefined } : goal),
+    (goal): Goal => (ids.has(goal.id) ? { ...goal, off: off || undefined } : goal),
   )
   return { ...plan, goals }
+}
+
+/** The plan without the goals `ids`. */
+export function removeGoals(plan: Plan, ids: ReadonlySet<string>): Plan {
+  return { ...plan, goals: plan.goals.filter(goal => !ids.has(goal.id)) }
 }
 
 /**

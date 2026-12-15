@@ -10,8 +10,10 @@ import {
   type CustomGoal,
   type CustomWeaponGoal,
   characterFrom,
+  type Goal,
   type Plan,
   type WeaponGoal,
+  weaponPick,
   weaponPlanned,
 } from "@/domain/plan"
 import { characterTarget, type Defaults, weaponTarget } from "@/domain/planDefaults"
@@ -142,17 +144,16 @@ export function weaponOptions(account: Account, plan: Plan): Option[] {
   const plannable = new Set(plannableKeys("weapon"))
   const owned = account.weapons
     .filter(w => plannable.has(w.key))
-    .map((w, i, list): Option => {
+    .map((w, i): Option => {
       const data = weaponData(w.key)
-      const copy = list.slice(0, i).filter(o => o.key === w.key && o.location === w.location).length
-      // The wielder and copy find the weapon in files without ids, such as imports.
-      const pick = { key: w.key, guid: w.guid, wielder: w.location, copy }
+      const pick = weaponPick(account, w)
       const holder =
         w.location === "" ? t.unequipped : t.wielder(lookup("characters", w.location).name)
       const from = { level: w.level, phase: w.ascension }
       const note = `Lv.${w.level} · ${text.characters.refinement(w.refinement)}`
       return {
-        id: `own-${i}`,
+        // By the game's id, so a pick stays on its weapon when auto sync brings a new list.
+        id: `own-${w.guid ?? i}`,
         name: data.name,
         icon: data.icon,
         rarity: data.rarity,
@@ -203,6 +204,30 @@ export function wieldedWeapon(account: Account, plan: Plan, characterKey: string
   return weaponOptions(account, plan)
     .find(o => o.owned && o.wielder === wielder && !o.planned)
     ?.goal()
+}
+
+/**
+ * The goals for characters or weapons picked together, in that order, each
+ * character's weapon after it when `withWeapon`, and weapons' EXP boosted
+ * when `boost`.
+ */
+export function batchGoals(
+  account: Account,
+  plan: Plan,
+  picked: readonly Option[],
+  { withWeapon, boost }: { withWeapon: boolean; boost: boolean },
+): Goal[] {
+  const goals: Goal[] = []
+  for (const option of picked) {
+    const goal = withExpBoost(option.goal(), boost)
+    goals.push({ ...goal, id: crypto.randomUUID() })
+    if (!withWeapon || goal.kind !== "character") continue
+    // With those added so far, as the Traveler's elements share one weapon.
+    const added = { ...plan, goals: [...plan.goals, ...goals] }
+    const weapon = wieldedWeapon(account, added, goal.key)
+    if (weapon) goals.push({ ...weapon, id: crypto.randomUUID() })
+  }
+  return goals
 }
 
 /** The options not planned yet that the search and the filters leave. */

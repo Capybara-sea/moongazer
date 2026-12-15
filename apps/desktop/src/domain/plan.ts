@@ -166,6 +166,16 @@ export function findWeapon(account: Account, goal: WeaponPick): Weapon | undefin
   return copies[goal.copy ?? 0]
 }
 
+/**
+ * An owned weapon as a goal names it. The wielder and copy find it in files
+ * without ids, such as imports.
+ */
+export function weaponPick(account: Account, weapon: Weapon): WeaponPick {
+  const { key, guid, location } = weapon
+  const copies = account.weapons.filter(w => w.key === key && w.location === location)
+  return { key, guid, wielder: location, copy: copies.indexOf(weapon) }
+}
+
 /** Whether a weapon goal is for `pick`: the same owned weapon, or the same unowned one. */
 export function weaponPlanned(plan: Plan, account: Account, pick: WeaponPick) {
   const goals = plan.goals.filter(goal => goal.kind === "weapon")

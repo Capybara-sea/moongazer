@@ -4,8 +4,6 @@
 import { ArrowRight, ChevronRight, Plus } from "lucide-react"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
-import { iconTone } from "@/components/RarityChip"
-import { characterData, weaponData } from "@/domain/names"
 import { type Card, type Goal, goalName } from "@/domain/plan"
 import {
   type Amount,
@@ -18,6 +16,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatAmount } from "@/lib/format"
 import { navigate } from "@/lib/route"
+import { goalFace } from "./FaceGroup"
 import { lineView, MaterialIcon } from "./MaterialCell"
 import { targetText } from "./upgradeText"
 
@@ -126,18 +125,13 @@ function RecipeAmount({ amount: [key, count] }: { amount: Amount }) {
 }
 
 function Avatar({ goal }: { goal: Goal }) {
-  const custom = goal.kind === "custom" || goal.kind === "customWeapon"
-  const data = custom
-    ? { icon: undefined, name: goal.name, rarity: goal.rarity }
-    : goal.kind === "weapon"
-      ? weaponData(goal.key)
-      : characterData(goal.key)
+  const face = goalFace(goal)
   return (
     <GameIcon
-      icon={data.icon}
-      label={data.name}
-      placeholder={custom ? "?" : undefined}
-      className={cn("size-9 flex-none rounded-[10px] text-[14px]", iconTone(data.rarity))}
+      icon={face.icon}
+      label={face.label}
+      placeholder={face.placeholder}
+      className={cn("size-9 flex-none rounded-[10px] text-[14px]", face.tone)}
     />
   )
 }

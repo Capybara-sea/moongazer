@@ -444,6 +444,20 @@ export async function savePlannerData(uid: number, data: unknown) {
   await call("save_planner_data", { uid, data: JSON.stringify(data) })
 }
 
+/** Asks for a plan file: its text, unchecked; null when the user cancels. */
+export async function readPlanFile(): Promise<string | null> {
+  const value = await call("read_plan_file")
+  if (isNullableString(value)) return value
+  throw protocolError("plan file")
+}
+
+/** Saves a plan file where the user picks: its path, or null when they cancel. */
+export async function exportPlanFile(data: string, fileName: string): Promise<string | null> {
+  const value = await call("export_plan_file", { data, fileName })
+  if (isNullableString(value)) return value
+  throw protocolError("plan export")
+}
+
 /** The account's tasks as saved, unparsed; null before the first save. */
 export async function getTasksData(uid: number): Promise<string | null> {
   const value = await call("tasks_data", { uid })

@@ -3,6 +3,7 @@
 
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { UNKNOWN_ICON } from "@/domain/customCharacter"
 import { characterData, weaponData } from "@/domain/names"
 import type { Goal } from "@/domain/plan"
 import { text } from "@/i18n"
@@ -21,10 +22,16 @@ export type Face = {
   placeholder?: string
 }
 
-/** A goal's icon: a custom goal has none and shows "?". */
+/** A goal's icon: a custom goal has the game's question mark. */
 export function goalFace(goal: Goal): Face {
   if (goal.kind === "custom" || goal.kind === "customWeapon") {
-    return { key: goal.id, label: goal.name, tone: iconTone(goal.rarity), placeholder: "?" }
+    return {
+      key: goal.id,
+      icon: UNKNOWN_ICON,
+      label: goal.name,
+      tone: iconTone(goal.rarity),
+      placeholder: "?",
+    }
   }
   const data = goal.kind === "weapon" ? weaponData(goal.key) : characterData(goal.key)
   return { key: goal.id, icon: data.icon, label: data.name, tone: iconTone(data.rarity) }

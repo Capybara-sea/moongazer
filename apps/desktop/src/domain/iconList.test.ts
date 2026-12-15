@@ -26,6 +26,10 @@ describe("allIcons", () => {
     expect(icons).toContain("UI_Bg_RoleCombat_Tarot_01")
   })
 
+  it("has the question mark for what is not known yet", () => {
+    expect(icons).toContain("UI_ItemIcon_None")
+  })
+
   it("leaves out name cards, which only show for the account's own", () => {
     expect([...icons].some(icon => icon.startsWith("UI_NameCardPic_"))).toBe(false)
   })

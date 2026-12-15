@@ -98,7 +98,8 @@ function parseCustom(id: string, value: Record<string, unknown>): Goal | undefin
   return { id, kind: "custom", name, rarity, slots, to, order: parseOrder(value.order) }
 }
 
-function parseGoal(value: unknown): Goal | undefined {
+/** A saved goal, or undefined when it no longer checks out. */
+export function parseGoal(value: unknown): Goal | undefined {
   if (!isRecord(value)) return undefined
   const goal = parseKind(value)
   return goal && flag(value.off) ? { ...goal, off: true } : goal

@@ -11,13 +11,13 @@ type Action = { label: string; primary?: boolean; onPress?: () => void }
 /** A toast that stays until closed, with its buttons under the text as in the design; its id. */
 export function notice(
   Icon: LucideIcon,
-  tone: "info" | "danger",
+  tone: "info" | "success" | "danger",
   title: string,
   body: ReactNode,
   actions: Action[],
 ) {
   const id: string = toast(title, {
-    variant: tone === "danger" ? "danger" : "default",
+    variant: tone === "info" ? "default" : tone,
     indicator: <Icon aria-hidden className="size-[18px]" />,
     description: (
       <>

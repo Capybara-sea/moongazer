@@ -235,6 +235,11 @@ is "only unfinished / unequipped / claimable"). Every new filter is added to its
 `reset`: category, search, status and checkboxes go back to default; sort, view and display
 settings stay.
 
+Selecting several cards (the planner): each card shows a `TickBox` (`components/CheckboxField.tsx`)
+where its drag grip was, as wide as the grip, and a click anywhere on it picks it; a picked card
+has an `--accent` border, and the controls inside are hidden with their room kept. The actions are
+in a glass bar like the pager's, sticky at the top of the cards, which slide to make room for it.
+
 ### Toasts
 
 HeroUI's `toast` with our styling in `index.css` (`.toast`). Solid, bottom right, close button

@@ -12,11 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Goal cards in the planner have an edit button for the goal and, for custom characters and weapons, their materials.
 - Moongazer can launch Genshin Impact: once the game's path is saved, a button at the bottom left starts it and then shows how long it has been running. With Starward installed, Starward can track the playtime.
+- Plans can be exported to a file and imported into another account.
+- In the planner, you can add several characters or weapons at once, and move, disable, enable or delete several goals together.
+- The planner has a compact view that fits more goals on the screen.
 
 ### Changed
 
 - In the planner, a new character or weapon joins the plan only after you click Add; clicking outside the dialog closes it without adding anything.
 - "Open exchange site" on the Lunar Arcana page now opens the new address, lunar.bettergi.com.
+- Custom characters and weapons and unknown materials in the planner now show the game's question mark icon.
 - Secondary buttons are now pale blue in the light theme.
 
 ### Fixed

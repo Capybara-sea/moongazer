@@ -58,6 +58,11 @@ export type Artifact = {
   unactivatedSubstats: Substat[]
   /** Missing in files older than GOOD v3. */
   totalRolls?: number
+  /**
+   * Leyline's gi_rolls: each appearance and upgrade of a substat in order, two digits each, the
+   * substat's index and its tier (1 the lowest). Missing where the game data could not tell.
+   */
+  rolls?: string
   astralMark: boolean
   elixirCrafted: boolean
 }
@@ -137,6 +142,7 @@ export function artifacts(value: unknown): Artifact[] {
         substats: substats(raw.substats),
         unactivatedSubstats: substats(raw.unactivatedSubstats),
         totalRolls: num(raw.totalRolls),
+        rolls: str(raw.gi_rolls),
         astralMark: raw.astralMark === true,
         // Capture before 1.17.18 spelled it elixerCrafted.
         elixirCrafted: raw.elixirCrafted === true || raw.elixerCrafted === true,

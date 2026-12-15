@@ -120,6 +120,43 @@ describe("characterStats", () => {
     expect(stats?.enerRech_).toBeCloseTo(152)
   })
 
+  it("adds what a weapon's passive always gives, by refinement", () => {
+    const hero = character("RaidenShogun", 90, 6)
+    const passive = (key: string, refinement: number) =>
+      characterStats(hero, { ...weapon(key, 90, 6), refinement }, [])
+    const base = characterStats(hero, undefined, [])?.hp.base ?? Number.NaN
+    expect(passive("StaffOfHoma", 1)?.hp.total).toBeCloseTo(base * 1.2)
+    expect(passive("StaffOfHoma", 5)?.hp.total).toBeCloseTo(base * 1.4)
+    // Listed only in its text.
+    expect(passive("MistsplitterReforged", 2)?.electro_dmg_).toBeCloseTo(15)
+    // All DMG is not on the panel.
+    expect(passive("SkywardPride", 1)?.electro_dmg_).toBe(0)
+  })
+
+  it("adds what passives and constellations always give, once unlocked", () => {
+    const xingqiu = (ascension: number) =>
+      characterStats(character("Xingqiu", 60, ascension), undefined, [])?.hydro_dmg_
+    expect([xingqiu(3), xingqiu(4)]).toEqual([0, 20])
+    const traveler = (constellation: number) =>
+      characterStats({ ...character("TravelerAnemo", 90, 6), constellation }, undefined, [])
+        ?.enerRech_
+    expect([traveler(1), traveler(2)]).toEqual([100, 116])
+    expect(characterStats(character("Lauma", 1, 0), undefined, [])?.eleMas).toBe(200)
+    // Below zero, as the game shows it.
+    const kokomi = characterStats(character("SangonomiyaKokomi", 90, 6), undefined, [])
+    expect(shown("critRate_", kokomi?.critRate_)).toBe("-95.0%")
+  })
+
+  it("adds substats up by their rolls, which the game does not round", () => {
+    // Three lowest CRIT Rate rolls are 8.16%, which a piece shows as 8.2%.
+    const flower = {
+      ...artifact("FakeSet", "flower", "hp", [{ key: "critRate_", value: 8.2 }]),
+      rolls: "010101",
+    }
+    const stats = characterStats(character("RaidenShogun", 90, 6), undefined, [flower])
+    expect(stats?.critRate_).toBeCloseTo(5 + 8.16)
+  })
+
   it("has no stats for characters the data has no numbers for", () => {
     expect(characterStats(character("Manekin", 90, 6), undefined, [])).toBeUndefined()
     expect(characterStats(character("NoSuchFakeHero", 90, 6), undefined, [])).toBeUndefined()

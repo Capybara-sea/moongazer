@@ -594,7 +594,7 @@ export const zh = {
     unlockDefault: "默认解锁",
     passiveLocked: "未解锁",
     stats: "属性",
-    statsHint: "按游戏数据推算，不含武器被动、天赋、命座和 4 件套带来的加成",
+    statsHint: "按游戏数据推算，不含触发后才生效的加成",
     noStats: "暂无该角色的属性数据",
     statBonus: (value: string) => `+${value}`,
     talents: "天赋",

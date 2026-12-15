@@ -4,15 +4,17 @@
 /**
  * Character panel stats computed from game data, since exports do not
  * carry them: the character's base stats and ascension stat, the weapon's
- * base ATK and substat, artifact main stats and substats, and the stats of
- * active 2-piece set bonuses. Weapon passives, talents, constellations and
- * 4-piece effects are left out. Values are in GOOD's units (percent for keys
- * ending in _) and unrounded; formatStat rounds them as the game does.
+ * base ATK and substat, artifact main stats and substats, active 2-piece set
+ * bonuses, and what passives and constellations always give. Effects with a
+ * condition are left out, as is what quests give the Traveler. Values are in
+ * GOOD's units (percent for keys ending in _) and unrounded; formatStat rounds
+ * them as the game does.
  */
 
 import { builds as data } from "@/domain/gameData"
 import { mainStatValue } from "./builds"
 import type { Artifact, Character, Weapon } from "./good"
+import { exactSubstats } from "./rolls"
 
 /** `base` times the curve's value at the level, plus the amount for the ascension phase. */
 type Grow = { base: number; curve: number | string; ascension?: readonly number[] }
@@ -27,6 +29,12 @@ type Table = {
   weaponStats: Record<string, { atk: Grow; sub?: Grow & { key: string } }>
   weaponCurves: Curves
   setBonuses: Record<string, Record<string, number>>
+  /** One value per refinement. */
+  weaponBonuses: Record<string, Record<string, readonly number[]>>
+  characterBonuses: Record<
+    string,
+    readonly { stats: Record<string, number>; ascension?: number; constellation?: number }[]
+  >
 }
 
 const table: Table = data
@@ -123,11 +131,23 @@ export function characterStats(
   add(own.stat.key, phases[clamp(ascension, 0, phases.length - 1)] ?? 0)
   const gear = weapon && weaponStats(weapon)
   if (gear?.sub) add(gear.sub.key, gear.sub.value)
+  if (weapon && Object.hasOwn(table.weaponBonuses, weapon.key)) {
+    for (const [key, values] of Object.entries(table.weaponBonuses[weapon.key] ?? {})) {
+      add(key, values[clamp(weapon.refinement, 1, values.length) - 1] ?? 0)
+    }
+  }
+  const bonuses = Object.hasOwn(table.characterBonuses, character.key)
+    ? table.characterBonuses[character.key]
+    : undefined
+  for (const { stats, ascension: phase = 0, constellation = 0 } of bonuses ?? []) {
+    if (ascension < phase || character.constellation < constellation) continue
+    for (const [key, value] of Object.entries(stats)) add(key, value)
+  }
   const pieces = new Map<string, number>()
   for (const artifact of artifacts) {
     const { mainStatKey, rarity } = artifact
     add(mainStatKey, mainStatValue(rarity, mainStatKey, artifact.level) ?? 0)
-    for (const substat of artifact.substats) add(substat.key, substat.value)
+    for (const substat of exactSubstats(artifact)) add(substat.key, substat.value)
     pieces.set(artifact.setKey, (pieces.get(artifact.setKey) ?? 0) + 1)
   }
   for (const [setKey, count] of pieces) {

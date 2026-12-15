@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the first week of new wishes (Overflowing Abundance), the planner's Today panel now says that all talent and weapon Domains are open.
 - Secondary buttons are now pale blue in the light theme.
 - Auto sync now links Teyvat.me Capture v1.18.11.
+- Characters' stats now match the game's own panel.
 
 ### Fixed
 

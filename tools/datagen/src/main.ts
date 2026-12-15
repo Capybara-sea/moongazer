@@ -58,11 +58,14 @@ const MINIMUM: Record<keyof Tables, number> = {
 const BUILDS_MINIMUM: Record<keyof Builds, number> = {
   talentBoosts: 100,
   mainStats: 5,
+  substatRolls: 5,
   characterStats: 100,
   characterCurves: 4,
   weaponStats: 200,
   weaponCurves: 10,
   setBonuses: 30,
+  weaponBonuses: 35,
+  characterBonuses: 5,
 }
 const COLLECTION_MINIMUM: Record<string, number> = {
   achievementGoals: 70,

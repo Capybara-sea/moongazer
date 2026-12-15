@@ -41,7 +41,10 @@ export const questPage = {
   all: "全部",
   other: "其他",
   columns: { name: "名称", city: "地区", progress: "进度", status: "状态" },
-  status: { done: "已完成", progress: "进行中", todo: "未完成" } as Record<string, string>,
+  status: { done: "已完成", progress: "进行中", todo: "未完成", missed: "已错过" } as Record<
+    string,
+    string
+  >,
   statusNotRead: "未读取到",
   choice: "互斥任务，完成其中一个即可",
   notChosen: "未选择",

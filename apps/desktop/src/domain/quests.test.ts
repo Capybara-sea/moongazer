@@ -118,4 +118,52 @@ describe("questView", () => {
       choice.map(q => [q === taken ? "done" : "todo", "done"]),
     )
   })
+
+  it.each([
+    [20602, 20603],
+    [76126, 76138],
+  ])("counts the choice of %i and %i done by either", (...ids) => {
+    const world = (finished: number[]) => questView(account({ quests: { finished } }))?.kinds.world
+    const none = world([])
+    for (const id of ids) expect(world([id])).toEqual({ done: 1, total: none?.total })
+    expect(world(ids)).toEqual({ done: 1, total: none?.total })
+  })
+
+  it("counts The Chasm Delvers done without its optional guide", () => {
+    const chasm = QUESTS.find(q => q.quests.includes(71037))
+    expect(chasm?.quests.length).toBe(7)
+    expect(chasm?.quests.some(id => id === 71048 || id === 71049)).toBe(false)
+  })
+
+  it.each([
+    { id: 75169, after: 75148, underWay: "progress" },
+    { id: 76125, after: 6016, underWay: "missed" },
+  ])("marks $id missed after $after unless it was done", ({ id, after, underWay }) => {
+    const statusOf = (finished: number[], active: number[] = []) =>
+      questView(account({ quests: { finished, active } }))?.rows.find(r => r.info.quests[0] === id)
+        ?.status
+    expect(statusOf([])).toBe("todo")
+    expect(statusOf([], [id])).toBe("progress")
+    expect(statusOf([after])).toBe("missed")
+    expect(statusOf([after], [id])).toBe(underWay)
+    expect(statusOf([after, id])).toBe("done")
+  })
+
+  it("leaves a missed quest out of the counts and the status filters, but lists it", () => {
+    const of = (finished: number[]) => {
+      const view = questView(account({ quests: { finished } }))
+      if (!view) throw new Error("no view")
+      return view
+    }
+    const view = of([75148])
+    expect(of([]).kinds.world?.done).toBe(0)
+    expect(view.kinds.world).toEqual({ done: 1, total: (of([]).kinds.world?.total ?? 0) - 1 })
+    expect(of([75148, 75169]).kinds.world).toEqual({ done: 2, total: of([]).kinds.world?.total })
+    const listed = (status: QuestFilters["status"]) =>
+      listedQuests(view, { kind: "world", city: "all", status, query: "" }).some(
+        r => r.info.quests[0] === 75169,
+      )
+    expect(listed("all")).toBe(true)
+    for (const status of ["todo", "progress", "done"] as const) expect(listed(status)).toBe(false)
+  })
 })

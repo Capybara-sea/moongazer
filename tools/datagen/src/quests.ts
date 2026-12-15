@@ -28,6 +28,10 @@ type QuestEntry = {
   icon: string
   /** The first main quest of the world quests it is a choice between, one of which an account can do. */
   choice?: number
+  /** The main quest after which it can no longer be accepted, missed unless under way by then. */
+  missedAfter?: number
+  /** True when that quest also removes it while under way. */
+  missedActive?: boolean
 }
 export type Quests = { quests: QuestEntry[] }
 
@@ -96,17 +100,37 @@ const cityIcon = (city: number | undefined) =>
 const KIND_ORDER: QuestKind[] = ["archon", "story", "world", "hangout"]
 /**
  * World quests listed on their own that no one can play or that repeat another: unplayed ones
- * (310, 423, 73044, 73046), steps of 418 (419, 420, 422) and a second id of a chapter's quest
- * (73248).
+ * (310, 423, 73044, 73046), steps of 418 (419, 420, 422), a second id of a chapter's quest
+ * (73248), and those of ended events that the tables mark as plain world quests: the 1.2
+ * treasure-seeker (70652), the 1.3 Lantern Rite (71033, 71815-71824), the 2.1 Moonchase Festival
+ * (70501, 71500) and the 6.4 fungus reunion (73355).
  */
-const DROPPED = new Set([310, 419, 420, 422, 423, 73044, 73046, 73248])
-/** World quests of which an account can only do one: a missable one and the one replacing it, branches and endings. */
+const DROPPED = new Set([
+  310, 419, 420, 422, 423, 70501, 70652, 71033, 71500, 71815, 71816, 71817, 71818, 71819, 71820,
+  71821, 71822, 71823, 71824, 73044, 73046, 73248, 73355,
+])
+/**
+ * Quests left out of a world quest chapter, by the chapter's lowest quest id. The Chasm Delvers'
+ * two are one optional guide under two ids, of which an account does one or neither.
+ */
+const CHAPTER_DROPPED: Record<number, number[]> = { 71037: [71048, 71049] }
+/**
+ * World quests of which an account can only do one: a missable one and the one replacing it, the
+ * same one from either of two characters, branches and endings.
+ */
 const CHOICES = [
   [20601, 70816],
+  [20602, 20603],
   [70102, 75197],
   [72184, 72185],
   [76047, 76139, 76153],
+  [76126, 76138],
 ]
+/** World quests that can be missed, with the main quest after which they are; see QuestEntry. */
+const MISSABLE: Record<number, Pick<QuestEntry, "missedAfter" | "missedActive">> = {
+  75169: { missedAfter: 75148 },
+  76125: { missedAfter: 6016, missedActive: true },
+}
 /**
  * Cities of world quest entries, by their lowest quest id, that the game's tables give wrong or
  * none, from the wiki. The Temple of Space, in the sky over Mondstadt, counts as Mondstadt.
@@ -120,7 +144,6 @@ const QUEST_CITIES: Record<number, number> = {
   23035: 4,
   70050: 2,
   70066: 2,
-  70652: 2,
   70814: 2,
   70815: 2,
   70822: 2,
@@ -346,6 +369,18 @@ export async function buildQuests(g: Game): Promise<Quests> {
   const firsts = new Set(entries.flatMap(e => (e.kind === "world" ? [Math.min(...e.quests)] : [])))
   for (const id of Object.keys(QUEST_CITIES).map(Number))
     if (!firsts.has(id)) throw new Error(`world quest ${id} of a city does not start an entry`)
+  for (const [first, ids] of Object.entries(CHAPTER_DROPPED)) {
+    const e = entries.find(e => e.kind === "world" && Math.min(...e.quests) === Number(first))
+    if (!e || !ids.every(id => e.quests.includes(id)))
+      throw new Error(`world quests ${ids} are not in the chapter of ${first}`)
+    e.quests = e.quests.filter(id => !ids.includes(id))
+  }
+  for (const [id, missed] of Object.entries(MISSABLE)) {
+    const e = single.get(Number(id))
+    if (!e || e.series || !entries.some(a => a.quests.includes(missed.missedAfter ?? 0)))
+      throw new Error(`missable world quest ${id} is not a single quest after a listed one`)
+    Object.assign(e, missed)
+  }
   for (const ids of CHOICES) {
     const members = ids.map(id => single.get(id))
     const [first] = members

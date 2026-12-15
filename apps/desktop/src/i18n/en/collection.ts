@@ -53,10 +53,12 @@ export const questPage: Text["questPage"] = {
     progress: "Progress",
     status: "Status",
   },
-  status: { done: "Completed", progress: "In progress", todo: "Not completed" } as Record<
-    string,
-    string
-  >,
+  status: {
+    done: "Completed",
+    progress: "In progress",
+    todo: "Not completed",
+    missed: "Missed",
+  } as Record<string, string>,
   statusNotRead: "Not read",
   choice: "Mutually exclusive: completing any one counts",
   notChosen: "Not chosen",

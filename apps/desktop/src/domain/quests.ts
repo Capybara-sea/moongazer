@@ -30,6 +30,10 @@ export type QuestInfo = {
   icon: string
   /** The first quest of the world quests it is a choice between, one of which an account can do. */
   choice?: number
+  /** The main quest after which it can no longer be accepted, missed unless under way by then. */
+  missedAfter?: number
+  /** True when that quest also removes it while under way. */
+  missedActive?: boolean
 }
 
 const isKind = (kind: string): kind is QuestKind => QUEST_KINDS.some(k => k === kind)
@@ -38,7 +42,7 @@ export const QUESTS: QuestInfo[] = data.quests.flatMap(q =>
   isKind(q.kind) ? [{ ...q, kind: q.kind }] : [],
 )
 
-export type QuestStatus = "done" | "progress" | "todo"
+export type QuestStatus = "done" | "progress" | "todo" | "missed"
 
 export type QuestRow = {
   info: QuestInfo
@@ -56,7 +60,7 @@ const statusOf = (r: QuestRow) => r.chosen ?? r.status
 
 export type QuestView = {
   rows: QuestRow[]
-  /** Done of all, by kind; hangouts missing when the snapshot has none. */
+  /** Done of all but the missed, by kind; hangouts missing when the snapshot has none. */
   kinds: Partial<Record<QuestKind, { done: number; total: number }>>
   /** All hangout endings claimed of all. */
   endings?: { claimed: number; total: number }
@@ -65,8 +69,8 @@ export type QuestView = {
 /**
  * An act or world quest is done when all its main quests are, under way when one is done or
  * accepted; a hangout act is done when all its endings are claimed, under way when one is.
- * A choice counts once, done when one of its quests is. Undefined when the snapshot has no quest
- * list.
+ * A choice counts once, done when one of its quests is. A quest that can no longer be done is
+ * missed and not counted. Undefined when the snapshot has no quest list.
  */
 export function questView(account: Account): QuestView | undefined {
   const finished = account.collections?.quests
@@ -82,8 +86,13 @@ export function questView(account: Account): QuestView | undefined {
     }
     const done = info.quests.filter(id => finished.has(id)).length
     const total = info.quests.length
-    const started = done > 0 || info.quests.some(id => active?.has(id))
-    return { info, status: done === total ? "done" : started ? "progress" : "todo", done, total }
+    const accepted = info.quests.some(id => active?.has(id))
+    const missed =
+      info.missedAfter !== undefined &&
+      finished.has(info.missedAfter) &&
+      (info.missedActive || !accepted)
+    const open = missed ? "missed" : done > 0 || accepted ? "progress" : "todo"
+    return { info, status: done === total ? "done" : open, done, total }
   })
   const choices = new Map<number, QuestRow[]>()
   for (const r of rows)
@@ -102,7 +111,10 @@ export function questView(account: Account): QuestView | undefined {
     if (kind === "hangout" && !endings) continue
     // A choice by its first quest.
     const of = rows.filter(
-      r => r.info.kind === kind && (!r.info.choice || r.info.choice === r.info.quests[0]),
+      r =>
+        r.info.kind === kind &&
+        r.status !== "missed" &&
+        (!r.info.choice || r.info.choice === r.info.quests[0]),
     )
     kinds[kind] = { done: of.filter(r => statusOf(r) === "done").length, total: of.length }
   }

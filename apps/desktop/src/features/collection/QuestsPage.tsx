@@ -33,12 +33,13 @@ import { type QuestSortKey, useQuestListStore } from "@/stores/questListStore"
 import { AccountNotices, BackLink, ChipCount, PageHead } from "./parts"
 
 const t = text.questPage
+/** The statuses to filter and sort by; a missed quest only shows under all, and sorts last. */
 const STATUSES: QuestStatus[] = ["todo", "progress", "done"]
 const SORT_VALUES: SortValues<QuestItem, QuestSortKey> = {
   name: i => i.series ?? i.rows[0]?.info.title,
   city: i => i.city,
   progress: i => (i.total > 0 ? i.done / i.total : undefined),
-  status: i => (i.status ? STATUSES.indexOf(i.status) : undefined),
+  status: i => (i.status && i.status !== "missed" ? STATUSES.indexOf(i.status) : undefined),
 }
 /** Arrow, name, city, progress and status. */
 const GRID = "grid grid-cols-[14px_minmax(0,1fr)_96px_72px_96px] items-center gap-x-3"
@@ -46,6 +47,7 @@ const STATUS_TONES: Record<QuestStatus, string> = {
   done: "text-(--ok)",
   progress: "text-(--warn)",
   todo: "text-muted",
+  missed: "text-muted",
 }
 const cityName = (id: number | undefined) =>
   CITIES.find(city => city.id === id)?.name ?? text.number.missing
@@ -265,7 +267,7 @@ function QuestLine({ row, tagged = false, nested = false, choice = false }: Line
       className={cn(
         GRID,
         "border-border border-t px-2.5 py-1.5",
-        (row.status === "done" || passed) && "text-muted",
+        (row.status === "done" || row.status === "missed" || passed) && "text-muted",
       )}
     >
       <span />

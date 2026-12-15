@@ -122,7 +122,11 @@ export function furnishingView(account: Account): FurnishingView {
     const units = info.units.flatMap(([id = 0, need = 0]): UnitRow[] => {
       const unit = furnishingInfo(id)
       if (!unit) return []
-      const getting: Getting = !unit.recipe ? "buy" : blueprints.has(id) ? "craft" : "blueprint"
+      const getting: Getting = !hasBlueprint(unit)
+        ? "buy"
+        : blueprints.has(id)
+          ? "craft"
+          : "blueprint"
       if (!bag) return [{ id, info: unit, need, getting }]
       const have = bag.get(id) ?? 0
       return [{ id, info: unit, need, getting, have, short: Math.max(0, need - have) }]

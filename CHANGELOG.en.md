@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Quests page no longer counts repeatable schedules and tea party re-invitations, which never need finishing.
 - The Quests page no longer lists quests of ended events, and quests you can no longer accept show as Missed and are not counted.
 - Two more pairs of quests of which you can only do one now count as one on the Quests page, and The Chasm Delvers no longer stays in progress forever.
+- Fixed how some furnishings on the Furnishing Sets page are obtained.
 
 ## [0.6.6] - 2026-12-15
 

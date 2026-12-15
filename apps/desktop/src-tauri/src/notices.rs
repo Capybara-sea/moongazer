@@ -35,6 +35,7 @@ const EVENTS_GROUP: i64 = 1;
 const WISH_TAGS: [&str; 2] = ["\u{626d}\u{86cb}", "2"];
 /// Any UID gives the same list; the board leaves the event group empty without one.
 const PLACEHOLDER_UID: &str = "100000000";
+const DAY: i64 = 86_400_000;
 
 /// The server a list is for, as the board names it.
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -353,7 +354,8 @@ fn parse(list: &Value, content: &Value) -> Result<Cached> {
             ))
         })
         .collect();
-    let version_start = groups
+    // The running version's update notice is listed from its update until the next.
+    let version = groups
         .iter()
         .flat_map(items)
         .find(|item| {
@@ -361,7 +363,12 @@ fn parse(list: &Value, content: &Value) -> Result<Cached> {
             name.contains("\u{7248}\u{672c}\u{66f4}\u{65b0}\u{8bf4}\u{660e}")
                 || name.contains("Update Details")
         })
-        .and_then(|item| list_time(str_of(item, "start_time"), offset));
+        .and_then(|item| {
+            Some((
+                list_time(str_of(item, "start_time"), offset)?,
+                list_time(str_of(item, "end_time"), offset)?,
+            ))
+        });
     let mut cached = Cached::default();
     for group in groups {
         if group.get("type_id").and_then(Value::as_i64) != Some(EVENTS_GROUP) {
@@ -379,9 +386,14 @@ fn parse(list: &Value, content: &Value) -> Result<Cached> {
             };
             let body = bodies.get(&id).copied().unwrap_or_default();
             let period = period(&tokens(body), offset);
-            let fallback_start = version_start
-                .filter(|&v| v < hidden)
-                .map_or(shown, |v| v.max(shown));
+            let fallback_start = match version {
+                // Listed during this version and kept past the next one's first day: the next
+                // version's, listed ahead of its update. This version's own are hidden an hour
+                // or so after that update.
+                Some((from, to)) if (from..to).contains(&shown) && hidden - to > DAY => to,
+                Some((from, _)) if from < hidden => from.max(shown),
+                _ => shown,
+            };
             let (start, end) = match period {
                 Some((start, end)) => (start.unwrap_or(fallback_start), end),
                 None => (fallback_start, hidden),
@@ -769,6 +781,33 @@ mod tests {
         assert_eq!(notices[0].title, "Wish A event");
         assert_eq!(notices[0].image.as_deref(), Some("10_a.png"));
         assert_eq!(cached.images.len(), 3);
+    }
+
+    #[test]
+    fn the_next_versions_notices_listed_before_its_update_start_at_the_update() {
+        let list = json!({ "retcode": 0, "data": { "timezone": 8, "list": [
+            { "type_id": 2, "list": [
+                item(1, "x", "Version 7.2 Update Details", "2026-11-04 07:00:00", "2026-12-16 06:00:00"),
+            ] },
+            { "type_id": 1, "list": [
+                item(20, "2", "Wish D", "2026-12-14 12:00:00", "2027-01-05 17:59:00"),
+                item(21, "x", "E", "2026-12-14 12:00:00", "2027-01-27 07:00:00"),
+                item(22, "x", "F", "2026-11-20 12:00:00", "2026-12-16 07:00:00"),
+            ] },
+        ] } });
+        let content = json!({ "retcode": 0, "data": { "list": [
+            { "ann_id": 20, "content": format!("<p>After the Version 7.3 update ~ {}</p>", t("2027/01/05 17:59")) },
+        ] } });
+        let notices = parse(&list, &content).unwrap().notices;
+        assert_eq!(
+            (notices[0].start, notices[0].end),
+            (at("2026/12/16 06:00"), at("2027/01/05 17:59"))
+        );
+        assert_eq!(notices[1].start, at("2026/12/16 06:00"));
+        assert_eq!(
+            (notices[2].start, notices[2].end),
+            (at("2026/11/20 12:00"), at("2026/12/16 07:00"))
+        );
     }
 
     #[test]

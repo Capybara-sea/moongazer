@@ -4,6 +4,13 @@
 import type { Game } from "./agdItems.ts"
 import type { Text } from "./animeGameData.ts"
 import { download } from "./download.ts"
+import {
+  type Furnishing,
+  type FurnishingType,
+  furnishingTable,
+  priced,
+  realmPrices,
+} from "./furnishingTable.ts"
 import { goodKey, list, num, plain, type Raw, str } from "./tables.ts"
 
 type Pin = { repo: string; commit: string }
@@ -22,18 +29,6 @@ type FurnishingSet = {
   /** The characters whose reward for this set gives primogems, with the reward's event id. */
   companions: { character: string; event: number }[]
 }
-type Furnishing = {
-  name: string
-  rarity: number
-  icon?: string
-  /** Where the game says it comes from. */
-  source?: string[]
-  /** What making one costs, by material key. */
-  recipe?: Record<string, number>
-  /** What Tubby sells one, or its blueprint, for in Realm Currency. */
-  price?: number
-  blueprintPrice?: number
-}
 type Spincrystal = {
   id: number
   /** The GOOD key a crystal still in the bag goes by. */
@@ -49,15 +44,13 @@ type Spincrystal = {
 export type Furnishings = {
   furnishingSets: FurnishingSet[]
   furnishings: Record<string, Furnishing>
+  furnishingTypes: Record<string, FurnishingType>
   companionPrimogems: number
   spincrystals: Spincrystal[]
   spincrystalAreas: Record<string, string>
 }
 
 const PRIMOGEM = 201
-/** Tubby's shop, and the Realm Currency it takes. */
-const REALM_SHOP = 1048
-const REALM_CURRENCY = 204
 const OUTDOOR = [771, 772]
 /**
  * Suites whose layout file AnimeGameData has only under a hash of its name. Each is the file whose
@@ -75,7 +68,7 @@ const HASHED_LAYOUTS: Record<string, string> = {
   Home_Suite_Exterior_Zd_Build_Ninglu: "15940049179372336469",
 }
 /** Counts as of 7.2; fewer means a field moved or the format changed. */
-const MINIMUM = { sets: 70, companions: 220, spincrystals: 200, hints: 200, prices: 300 }
+const MINIMUM = { sets: 70, companions: 220, spincrystals: 200, hints: 200 }
 
 /**
  * `characters` gives each playable character's GOOD key by id; `materials` holds the material
@@ -170,28 +163,10 @@ export async function buildFurnishings(
     if (num(row, "count") !== 1) throw new Error(`furnishing recipe ${row.configID} makes several`)
     recipeOf.set(num(row, "furnitureItemID"), recipe)
   }
-  const furnitureById = new Map(furniture.map(row => [num(row, "id"), row]))
-  const furnishings: Record<string, Furnishing> = {}
+  const { furnishings, furnishingTypes } = await furnishingTable(g, furniture, recipeOf, prices)
   for (const set of sets) {
     for (const [id] of set.units) {
-      const row = furnitureById.get(id)
-      if (!row) throw new Error(`suite ${set.id} needs ${id}, not a furnishing`)
-      const name = plain(g.text(row.nameTextMapHash))
-      if (!name) throw new Error(`furnishing ${id} has no name`)
-      const source = (Array.isArray(row.sourceTextList) ? row.sourceTextList : [])
-        .filter(hash => plain(g.chs(hash)) !== "")
-        .map(hash => plain(g.text(hash)))
-      const icon = row.itemIcon
-      const recipe = recipeOf.get(id)
-      furnishings[id] = {
-        name,
-        rarity: num(row, "rankLevel"),
-        ...(typeof icon === "string" && icon ? { icon } : {}),
-        ...(source.length > 0 ? { source } : {}),
-        ...(recipe ? { recipe } : {}),
-        ...priced("price", prices.item.get(id)),
-        ...priced("blueprintPrice", prices.blueprint.get(id)),
-      }
+      if (!furnishings[id]) throw new Error(`suite ${set.id} needs ${id}, not a furnishing`)
     }
   }
 
@@ -201,52 +176,20 @@ export async function buildFurnishings(
     companions: sets.reduce((sum, set) => sum + set.companions.length, 0),
     spincrystals: spincrystals.length,
     hints: spincrystals.filter(c => c.hint).length,
-    prices: Object.values(furnishings).filter(f => f.price || f.blueprintPrice).length,
   }
   for (const [what, least] of Object.entries(MINIMUM)) {
     const found = counts[what as keyof typeof counts]
     if (found < least) throw new Error(`only ${found} ${what}, expected at least ${least}`)
   }
   const [companionPrimogems = 0] = paid
-  return { furnishingSets: sets, furnishings, companionPrimogems, spincrystals, spincrystalAreas }
-}
-
-const priced = <K extends string>(key: K, price: number | undefined) =>
-  price === undefined ? {} : ({ [key]: price } as Record<K, number>)
-
-/**
- * What Tubby sells for Realm Currency: furnishings, their blueprints and set blueprints, by the
- * furnishing or suite id. A blueprint item names what it teaches in its use.
- */
-function realmPrices(items: Raw[], goods: Raw[], furniture: Set<number>) {
-  const teaches = new Map<number, { kind: "blueprint" | "suite"; id: number }>()
-  for (const row of items) {
-    for (const use of list(row.itemUse ?? [], "itemUse")) {
-      const kind =
-        use.useOp === "ITEM_USE_UNLOCK_FURNITURE_FORMULA"
-          ? "blueprint"
-          : use.useOp === "ITEM_USE_UNLOCK_FURNITURE_SUITE"
-            ? "suite"
-            : undefined
-      if (kind) teaches.set(num(row, "id"), { kind, id: Number((use.useParam as unknown[])[0]) })
-    }
+  return {
+    furnishingSets: sets,
+    furnishings,
+    furnishingTypes,
+    companionPrimogems,
+    spincrystals,
+    spincrystalAreas,
   }
-  const prices = { item: new Map<number, number>(), blueprint: new Map(), suite: new Map() }
-  for (const row of goods) {
-    if (row.shopType !== REALM_SHOP) continue
-    const item = num(row, "itemId")
-    const taught = teaches.get(item)
-    if (!taught && !furniture.has(item)) continue
-    const costs = list(row.costItems ?? [], "costItems").filter(c => c.id !== undefined)
-    const [cost] = costs
-    if (costs.length !== 1 || cost?.id !== REALM_CURRENCY || num(row, "itemCount") !== 1)
-      throw new Error(`Tubby sells ${item} for something besides one price in Realm Currency`)
-    const map = prices[taught?.kind ?? "item"]
-    const id = taught?.id ?? item
-    if (map.has(id)) throw new Error(`Tubby sells ${id} twice`)
-    map.set(id, num(cost, "count"))
-  }
-  return prices
 }
 
 /**

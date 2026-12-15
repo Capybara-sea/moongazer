@@ -8,6 +8,7 @@ import {
   arcanaPage,
   collection,
   cookingPage,
+  furnishingCodexPage,
   furnishingPage,
   questPage,
   spincrystalPage,
@@ -394,6 +395,7 @@ export const en: Text = {
   achievementPage,
   arcanaPage,
   anecdotePage,
+  furnishingCodexPage,
   furnishingPage,
   spincrystalPage,
   cookingPage,
@@ -1016,7 +1018,7 @@ export const en: Text = {
     snapshotsHint:
       "Saved after each login, and again when you leave the game if anything changed. The latest 100 of each account keep full data; older ones keep a summary.",
     icons: "Download icons ahead",
-    iconsHint: "Downloads every icon ahead (about 120 MB), so pages do not wait for them.",
+    iconsHint: "Downloads every icon ahead (about 145 MB), so pages do not wait for them.",
     iconsProgress: (done: string, total: string) => `Downloading: ${done} / ${total}`,
     iconsPartial: (done: string, total: string) =>
       `${done} of ${total} downloaded; the rest are tried again at the next start.`,

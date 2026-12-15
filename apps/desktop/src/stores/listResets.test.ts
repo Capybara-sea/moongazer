@@ -7,6 +7,7 @@ import { useAnecdoteListStore } from "./anecdoteListStore"
 import { useArtifactListStore } from "./artifactListStore"
 import { useCharacterListStore } from "./characterListStore"
 import { useCookingListStore } from "./cookingListStore"
+import { useFurnishingCodexStore } from "./furnishingCodexStore"
 import { useMaterialListStore } from "./materialListStore"
 import { useQuestListStore } from "./questListStore"
 import { useRealmListStore } from "./realmListStore"
@@ -112,6 +113,23 @@ describe("clearing a list's filters", () => {
     })
     realm.getState().resetCrystals()
     expect(realm.getState()).toMatchObject({ area: null, filter: "all", crystalQuery: "" })
+  })
+
+  it("puts the furnishing archive's filters back and keeps the sort", () => {
+    const codex = useFurnishingCodexStore
+    const sort = { key: "have", desc: true } as const
+    codex.setState({ category: "x", place: "indoor", rarity: 4, query: "x", sort })
+    codex.getState().setFilters({ origin: "tubby", blueprint: "none" })
+    codex.getState().reset()
+    expect(codex.getState()).toMatchObject({
+      category: null,
+      place: "all",
+      rarity: 0,
+      origin: "all",
+      blueprint: "all",
+      query: "",
+      sort,
+    })
   })
 
   it("puts the quests' filters back and keeps the sort and the open series", () => {

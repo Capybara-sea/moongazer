@@ -8,6 +8,7 @@ import { AnecdotesPage } from "./AnecdotesPage"
 import { ArcanaPage } from "./ArcanaPage"
 import { CollectionHome } from "./CollectionHome"
 import { CookingPage } from "./CookingPage"
+import { FurnishingCodexPage } from "./FurnishingCodexPage"
 import { FurnishingPage } from "./FurnishingPage"
 import { PARTS } from "./parts"
 import { QuestsPage } from "./QuestsPage"
@@ -27,6 +28,7 @@ export function CollectionPage() {
   if (part === PARTS.furnishings) return <FurnishingPage />
   if (part === PARTS.spincrystals) return <SpincrystalsPage />
   if (part === PARTS.cooking) return <CookingPage />
+  if (part === PARTS.furnishingCodex) return <FurnishingCodexPage />
   if (part === PARTS.arcana) return <ArcanaPage />
   if (part === PARTS.quests) return <QuestsPage />
   return <CollectionHome />

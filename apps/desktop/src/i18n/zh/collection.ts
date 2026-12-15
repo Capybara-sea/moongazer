@@ -18,6 +18,7 @@ export const collection = {
   cookingLine: (mastered: number, specials: string) =>
     `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
   arcanaLine: (copies: number, spare: number) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`,
+  codexLine: (held: string) => `背包持有种类 ${held}`,
 }
 
 export const questPage = {
@@ -133,6 +134,44 @@ export const furnishingPage = {
   noneCharacters: "无符合条件的角色",
   allClaimed: "暂无可领取的伙伴原石（已领完，或尚未拥有对应角色）",
   notRead: "此快照未读取到摆设套装。",
+}
+
+export const furnishingCodexPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
+  title: "摆设图鉴",
+  placedNote: "已摆放在洞天中的摆设无法读取，不计入背包数量",
+  learned: "已学会图纸",
+  learnedLine: "仅统计可以通过图纸制作的摆设",
+  held: "背包持有",
+  heldLine: "不含已摆放在洞天中的摆设",
+  kinds: "种",
+  noBlueprints: "此快照未读取到已学会的摆设图纸。",
+  noBag: "此快照未读取到背包中的摆设数量。使用望月的自动同步登录游戏后即可读取。",
+  notRead: "此快照未读取到摆设图纸和背包中的摆设。",
+  categories: "分类",
+  all: "全部",
+  search: "搜索摆设",
+  allRarities: "全部星级",
+  columns: { item: "摆设", origin: "获取", have: "背包", status: "状态" },
+  placeLabel: "摆放位置",
+  places: { all: "全部", indoor: "室内", outdoor: "室外" },
+  /** The category, the types, then the place, unless the types' names say it. */
+  kindLine: (of: { types: string[]; category: string; indoor: boolean; outdoor: boolean }) => {
+    const types = of.types.join("、")
+    const place = [...(of.indoor ? ["室内"] : []), ...(of.outdoor ? ["室外"] : [])].join("、")
+    return [of.category, types, ...(/室[内外]/.test(types) ? [] : [place])].join(" · ")
+  },
+  origins: { all: "全部", craft: "可制作", tubby: "壶灵出售", other: "其他" },
+  blueprints: {
+    all: "全部",
+    learned: "已学会图纸",
+    notLearned: "未学会图纸",
+    none: "无图纸",
+    notRead: "图纸未读取到",
+  },
+  bagNotRead: "背包数量未读取到",
+  maybePlaced: "背包中暂无，可能已摆放",
+  noMatch: "无符合条件的摆设",
 }
 
 export const spincrystalPage = {

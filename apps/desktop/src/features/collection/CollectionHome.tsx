@@ -9,6 +9,7 @@ import {
   type LucideIcon,
   MoonStar,
   ScrollText,
+  Sofa,
   Trophy,
 } from "lucide-react"
 import { useMemo } from "react"
@@ -20,6 +21,7 @@ import { anecdoteView } from "@/domain/anecdotes"
 import { ARCANA, arcanaView } from "@/domain/arcana"
 import { cookingView, SPECIAL_DISHES } from "@/domain/cooking"
 import { COMPANION_PRIMOGEMS, FURNISHING_SETS, furnishingView } from "@/domain/furnishing"
+import { BLUEPRINT_TOTAL, codexView } from "@/domain/furnishingCodex"
 import { QUEST_KINDS, questView } from "@/domain/quests"
 import { SPINCRYSTALS, spincrystalView } from "@/domain/spincrystals"
 import { text } from "@/i18n"
@@ -51,6 +53,7 @@ export function CollectionHome() {
     () => (account ? cookingView(account, recipesShown) : undefined),
     [account, recipesShown],
   )
+  const codex = useMemo(() => (account ? codexView(account) : undefined), [account])
   const arcana = useMemo(() => (account ? arcanaView(account) : undefined), [account])
   const quests = useMemo(() => (account ? questView(account) : undefined), [account])
   const questKinds = QUEST_KINDS.flatMap(kind => {
@@ -152,6 +155,22 @@ export function CollectionHome() {
                 cooking.specialsHad === undefined
                   ? text.cookingPage.specialsNotRead
                   : `${formatNumber(cooking.specialsHad)} / ${formatNumber(SPECIAL_DISHES)}`,
+              )
+            }
+          />
+          <PartCard
+            icon={Sofa}
+            title={text.furnishingCodexPage.title}
+            part={PARTS.furnishingCodex}
+            progress={
+              codex?.learned === undefined
+                ? undefined
+                : { done: codex.learned, total: BLUEPRINT_TOTAL }
+            }
+            line={
+              codex &&
+              t.codexLine(
+                codex.held === undefined ? text.snapshot.notRead : formatNumber(codex.held),
               )
             }
           />

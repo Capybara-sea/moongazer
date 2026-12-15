@@ -14,6 +14,7 @@ import {
   arcanaPage,
   collection,
   cookingPage,
+  furnishingCodexPage,
   furnishingPage,
   questPage,
   spincrystalPage,
@@ -371,6 +372,7 @@ export const zh = {
   achievementPage,
   arcanaPage,
   anecdotePage,
+  furnishingCodexPage,
   furnishingPage,
   spincrystalPage,
   cookingPage,
@@ -965,7 +967,7 @@ export const zh = {
     snapshotsHint:
       "登录后自动保存，退出游戏时如有变化会再保存一份。每个账号最近 100 份保留完整数据，更早的仅保留概要。",
     icons: "提前下载图标",
-    iconsHint: "提前下载全部图标（约 120 MB），浏览时无需等待。",
+    iconsHint: "提前下载全部图标（约 145 MB），浏览时无需等待。",
     iconsProgress: (done: string, total: string) => `正在下载：${done} / ${total}`,
     iconsPartial: (done: string, total: string) =>
       `已下载 ${done} / ${total}，其余将在下次启动时重试。`,

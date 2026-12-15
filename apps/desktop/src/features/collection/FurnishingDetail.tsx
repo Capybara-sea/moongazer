@@ -6,7 +6,7 @@ import { CopyLink } from "@/components/CopyLink"
 import { DoneBadge } from "@/components/DoneBadge"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
-import type { NeedRow, RealmCost, SetRow, UnitRow } from "@/domain/furnishing"
+import type { FurnishingInfo, NeedRow, RealmCost, SetRow, UnitRow } from "@/domain/furnishing"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -167,7 +167,7 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
             {t.getting[unit.getting]}
           </span>
           <span className="text-[12px] text-muted">
-            {unit.getting === "buy" ? t.sources(unit.info.source ?? []) : recipeText(unit)}
+            {unit.getting === "buy" ? t.sources(unit.info.source ?? []) : recipeText(unit.info)}
           </span>
           <Price unit={unit} />
         </span>
@@ -197,8 +197,9 @@ function Price({ unit }: { unit: UnitRow }) {
   )
 }
 
-function recipeText(unit: UnitRow) {
-  const parts = Object.entries(unit.info.recipe ?? {}).map(
+/** "Recipe: ...", the materials making one takes. */
+export function recipeText(info: FurnishingInfo) {
+  const parts = Object.entries(info.recipe ?? {}).map(
     ([key, count]) => `${lookup("materials", key).name} ×${formatNumber(count)}`,
   )
   return parts.length > 0 ? t.recipe(parts) : undefined

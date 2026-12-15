@@ -67,7 +67,8 @@ const BUILDS_MINIMUM: Record<keyof Builds, number> = {
 const COLLECTION_MINIMUM: Record<string, number> = {
   achievementGoals: 70,
   achievements: 1800,
-  furnishings: 500,
+  furnishings: 2200,
+  furnishingTypes: 60,
   spincrystalAreas: 9,
   recipes: 280,
   arcana: 22,

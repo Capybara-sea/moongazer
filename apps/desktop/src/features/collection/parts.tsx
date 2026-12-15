@@ -24,6 +24,7 @@ export const PARTS = {
   arcana: "arcana",
   spincrystals: "spincrystals",
   cooking: "cooking",
+  furnishingCodex: "furnishing-codex",
 } as const
 
 type HeadProps = {

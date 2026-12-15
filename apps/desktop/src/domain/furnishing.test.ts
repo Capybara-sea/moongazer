@@ -126,7 +126,7 @@ describe("byCharacter", () => {
 describe("setsNeed", () => {
   const unit = (id: number, need: number, have: number): UnitRow => ({
     id,
-    info: { name: "", rarity: 1 },
+    info: { name: "", rarity: 1, types: [] },
     need,
     getting: "craft",
     have,
@@ -159,7 +159,7 @@ describe("setsNeed", () => {
     const made = (id: number, need: number, have: number, getting: UnitRow["getting"]) => ({
       ...unit(id, need, have),
       getting,
-      info: { name: "", rarity: 1, recipe: { FakeWood: 2, FakeDye: 1 } },
+      info: { name: "", rarity: 1, types: [], recipe: { FakeWood: 2, FakeDye: 1 } },
     })
     const rows = [row([made(1, 3, 1, "craft"), made(2, 1, 1, "craft"), made(3, 4, 0, "blueprint")])]
     const bag = new Map([
@@ -176,7 +176,7 @@ describe("setsNeed", () => {
     const sold = (id: number, need: number, have: number, getting: UnitRow["getting"]) => ({
       ...unit(id, need, have),
       getting,
-      info: { name: "", rarity: 1, price: 20, blueprintPrice: 100 },
+      info: { name: "", rarity: 1, types: [], price: 20, blueprintPrice: 100 },
     })
     const rows = [
       row([

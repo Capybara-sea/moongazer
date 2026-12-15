@@ -531,11 +531,27 @@ export const recipeSources: Record<number, string> = {
   5101: "庆云顶上空浮岛的华丽的宝箱获得",
   5502: "纳塔六个部族的部族声望均达到 4 级获得",
 }
+
+/**
+ * Where furnishings are obtained that the game data names no source for, by furnishing id: only
+ * those known to have been given out.
+ */
+export const furnishingSources: Record<number, string> = {
+  362220: "必胜客联动活动获取",
+  363105: "Google Play 礼品卡活动获取",
+  371129: "购买 3.3 版本纪行·珍珠之歌获取",
+  374203: "Google Play 礼品卡活动获取",
+  374311: "Google Play 礼品卡活动获取",
+}
+
 /**
  * The English of each Chinese text above that is written out, for generated/en/. The game's own
  * English where the game has the same text or its parts.
  */
 export const translations: Record<string, string> = {
+  "Google Play 礼品卡活动获取": "Obtained from the Google Play gift card promotion",
+  必胜客联动活动获取: "Obtained from the Pizza Hut collaboration",
+  "购买 3.3 版本纪行·珍珠之歌获取": "Obtained by purchasing the Gnostic Chorus in Version 3.3",
   "旅行者（风元素）": "Traveler (Anemo)",
   "旅行者（岩元素）": "Traveler (Geo)",
   "旅行者（雷元素）": "Traveler (Electro)",

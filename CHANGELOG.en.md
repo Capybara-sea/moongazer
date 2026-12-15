@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom characters and weapons and unknown materials in the planner now show the game's question mark icon.
 - In the first week of new wishes (Overflowing Abundance), the planner's Today panel now says that all talent and weapon Domains are open.
 - Secondary buttons are now pale blue in the light theme.
+- Auto sync now links Teyvat.me Capture v1.18.11.
 
 ### Fixed
 

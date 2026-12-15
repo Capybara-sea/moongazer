@@ -2292,7 +2292,7 @@ dependencies = [
 [[package]]
 name = "kcp"
 version = "0.6.0"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.10#99f0687b3195a3bfcab012984ec82783d99ac085"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.11#0ec8112114f0a2a922eac228e82a100c04a1b947"
 dependencies = [
  "bytes",
  "log",
@@ -3305,7 +3305,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "pktmon"
 version = "0.6.2"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.10#99f0687b3195a3bfcab012984ec82783d99ac085"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.11#0ec8112114f0a2a922eac228e82a100c04a1b947"
 dependencies = [
  "async-stream",
  "cidr",
@@ -5068,7 +5068,7 @@ dependencies = [
 [[package]]
 name = "teyvatme-core"
 version = "0.0.0"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.10#99f0687b3195a3bfcab012984ec82783d99ac085"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.11#0ec8112114f0a2a922eac228e82a100c04a1b947"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5089,7 +5089,7 @@ dependencies = [
 [[package]]
 name = "teyvatme-game-data"
 version = "0.1.0"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.10#99f0687b3195a3bfcab012984ec82783d99ac085"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.11#0ec8112114f0a2a922eac228e82a100c04a1b947"
 dependencies = [
  "anyhow",
  "flate2",
@@ -5101,7 +5101,7 @@ dependencies = [
 [[package]]
 name = "teyvatme-protocol"
 version = "1.4.0"
-source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.10#99f0687b3195a3bfcab012984ec82783d99ac085"
+source = "git+https://github.com/tawan475/teyvat.me-capture?tag=v1.18.11#0ec8112114f0a2a922eac228e82a100c04a1b947"
 dependencies = [
  "base64 0.22.1",
  "etherparse",

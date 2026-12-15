@@ -422,7 +422,8 @@ impl Decoder {
         }
         // Upstream's live_export, but the keyed form only when asked: it
         // writes out and parses the whole export once more. Without
-        // `gi_chests` (upstream 1.18.8): tracker uploads only, never saved.
+        // `gi_chests` and `gi_objects`, both left out by `chests`: tracker
+        // uploads only, never saved.
         let settings = ExportSettings {
             chests: false,
             ..ExportSettings::for_tracker()

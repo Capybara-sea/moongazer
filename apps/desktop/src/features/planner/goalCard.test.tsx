@@ -273,6 +273,22 @@ describe("the summary", () => {
   })
 })
 
+describe("today's panel", () => {
+  const panel = (allOpen?: number) =>
+    renderToStaticMarkup(<TodayPanel totals={new Map()} day={{ weekday: 0, allOpen }} />)
+
+  it("says every domain is open in place of the weekdays while they are", () => {
+    const open = panel(Date.UTC(2026, 0, 1))
+    expect(open).toContain(t.allOpen)
+    expect(open).toContain(t.abundance)
+    expect(open).not.toContain("<ol")
+    const usual = panel()
+    expect(usual).not.toContain(t.allOpen)
+    expect(usual).not.toContain(t.abundance)
+    expect(usual).toContain("<ol")
+  })
+})
+
 describe("a card switched off", () => {
   it("fades, lists no materials and says so, its switch on", () => {
     const off = render(cardOf({ ...sword, off: true }))

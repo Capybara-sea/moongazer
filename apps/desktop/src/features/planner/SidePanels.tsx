@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { GripVertical } from "lucide-react"
+import { DoorOpen, GripVertical } from "lucide-react"
 import { useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { Panel } from "@/components/Panel"
@@ -144,36 +144,23 @@ export function TotalCell({ total }: { total: MaterialTotal }) {
   )
 }
 
-/** Today's weekday, and the domain materials still short that drop today. */
+/**
+ * Today's weekday, or that every domain is open while they all are, and the
+ * domain materials still short that drop today.
+ */
 export function TodayPanel({ totals, day }: { totals: Totals; day: DomainDay }) {
   const { weekday, allOpen } = day
   const open = farmToday(totals, day)
   return (
     <Panel>
       <h2 className="font-semibold text-[15px]">{t.today(weekday)}</h2>
-      <ol aria-hidden className="grid grid-cols-7 gap-1">
-        {t.weekdays.map((day, i) => (
-          <li
-            key={day}
-            className={cn(
-              "rounded-[6px] py-0.5 text-center text-[12px]",
-              i === weekday ? "bg-accent text-accent-foreground" : "bg-default/40 text-muted",
-            )}
-          >
-            {day}
-          </li>
-        ))}
-      </ol>
+      {allOpen === undefined ? <Weekdays today={weekday} /> : <AllOpen until={allOpen} />}
       <p className="text-[12px] text-muted">
-        {allOpen !== undefined ? (
-          <FirstWeek until={allOpen} />
-        ) : weekday === 6 ? (
-          t.sunday
-        ) : open.length > 0 ? (
-          t.todayHint
-        ) : (
-          t.todayNone
-        )}
+        {allOpen === undefined && weekday === 6
+          ? t.sunday
+          : open.length > 0
+            ? t.todayHint
+            : t.todayNone}
       </p>
       {open.length > 0 && (
         <ul className={CELLS}>
@@ -182,21 +169,44 @@ export function TodayPanel({ totals, day }: { totals: Totals; day: DomainDay }) 
           ))}
         </ul>
       )}
-      <p className="text-[11px] text-muted">{t.abundance}</p>
     </Panel>
   )
 }
 
-/** The first-week note, its end time kept on one line: a date breaks at its hyphen. */
-function FirstWeek({ until }: { until: number }) {
-  const when = `${formatMonthDay(until)} ${formatTime(until)}`
-  const [lead, ...rest] = t.firstWeek(when).split(when)
+function Weekdays({ today }: { today: number }) {
   return (
-    <>
-      {lead}
-      <span className="whitespace-nowrap">{when}</span>
-      {rest.join(when)}
-    </>
+    <ol aria-hidden className="grid grid-cols-7 gap-1">
+      {t.weekdays.map((day, i) => (
+        <li
+          key={day}
+          className={cn(
+            "rounded-[6px] py-0.5 text-center text-[12px]",
+            i === today ? "bg-accent text-accent-foreground" : "bg-default/40 text-muted",
+          )}
+        >
+          {day}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** In the weekdays' place while every domain is open, when the weekday does not matter. */
+function AllOpen({ until }: { until: number }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-[12px] bg-(--accent-soft) px-3 py-2">
+      <DoorOpen aria-hidden size={20} className="flex-none text-(--accent-text)" />
+      <div className="flex min-w-0 flex-col">
+        <span className="font-semibold text-[13px]">{t.allOpen}</span>
+        <span className="flex flex-wrap gap-x-1.5 text-[12px] text-muted">
+          <span>{t.abundance}</span>
+          {/* On one line: a date breaks at its hyphen. */}
+          <span className="whitespace-nowrap tabular">
+            {t.until(`${formatMonthDay(until)} ${formatTime(until)}`)}
+          </span>
+        </span>
+      </div>
+    </div>
   )
 }
 

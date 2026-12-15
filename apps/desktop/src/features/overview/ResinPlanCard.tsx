@@ -177,7 +177,9 @@ function PlanRows({ short, totals, now }: PlanRowsProps) {
         label={r.places.domains}
         tip={
           day.allOpen !== undefined
-            ? text.planner.firstWeek(`${formatMonthDay(day.allOpen)} ${formatTime(day.allOpen)}`)
+            ? text.planner.abundanceUntil(
+                `${formatMonthDay(day.allOpen)} ${formatTime(day.allOpen)}`,
+              )
             : day.weekday === SUNDAY
               ? text.planner.sunday
               : undefined

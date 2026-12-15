@@ -61,8 +61,8 @@ export function CardFooter({ card, day }: { card: Card; day: DomainDay }) {
           <Tip
             content={
               day.allOpen === undefined
-                ? t.abundance
-                : t.firstWeek(`${formatMonthDay(day.allOpen)} ${formatTime(day.allOpen)}`)
+                ? undefined
+                : t.abundanceUntil(`${formatMonthDay(day.allOpen)} ${formatTime(day.allOpen)}`)
             }
             className={today ? "text-(--accent-text)" : "text-muted"}
           >

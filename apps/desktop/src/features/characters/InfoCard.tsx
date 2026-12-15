@@ -52,7 +52,7 @@ export function InfoCard({ character, info }: Props) {
           </div>
           {profile?.title && <span className="text-[13px] text-muted">{profile.title}</span>}
           {traits.length > 0 && (
-            <span className="flex gap-x-3 whitespace-nowrap text-[12px] text-muted">
+            <span className="flex flex-wrap gap-x-3 whitespace-nowrap text-[12px] text-muted">
               {traits.map(part => (
                 <span key={part}>{part}</span>
               ))}

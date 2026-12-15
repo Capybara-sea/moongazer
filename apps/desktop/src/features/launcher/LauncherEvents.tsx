@@ -14,11 +14,15 @@ import { useWelcomeStore } from "@/stores/welcomeStore"
 const t = text.launcher
 
 export function LauncherEvents() {
-  const { status, repair, error, refresh, starwardWarning } = useLauncherStore()
+  const status = useLauncherStore(s => s.status)
+  const repair = useLauncherStore(s => s.repair)
+  const error = useLauncherStore(s => s.error)
+  const starwardWarning = useLauncherStore(s => s.starwardWarning)
   const welcome = useWelcomeStore(s => s.open)
   const autoStart = useCaptureStore(s => s.askAutoStart)
   const ready = useSnapshotStore(s => s.snapshots !== null || !!s.loadError)
   useEffect(() => {
+    const { refresh } = useLauncherStore.getState()
     let active = true
     const check = () => void refresh()
     // Reconcile changes missed while the webview was hidden, on any page.
@@ -41,7 +45,7 @@ export function LauncherEvents() {
         () => {},
       )
     }
-  }, [refresh])
+  }, [])
 
   useEffect(() => {
     if (starwardWarning) {
@@ -53,15 +57,24 @@ export function LauncherEvents() {
   const detected = status && CLIENTS.find(client => status[client].candidate)
   useEffect(() => {
     if (error && !repair && !detected) {
-      toast(error, { variant: "danger" })
+      toast(error, { variant: "danger", timeout: 0 })
       useLauncherStore.setState({ error: null })
     }
   }, [error, repair, detected])
-  if (!status) return null
-  if (repair) return <PathDialog key={repair} client={repair} candidate={null} />
-  if (!ready || welcome || autoStart || !detected) return null
-  const candidate = status[detected].candidate
-  return candidate ? <PathDialog key={candidate} client={detected} candidate={candidate} /> : null
+  const client = repair ?? (ready && !welcome && !autoStart ? detected : null)
+  return (
+    <PathDialog
+      question={
+        status && client
+          ? {
+              client,
+              candidate: repair ? null : status[client].candidate,
+              previous: status.prefs[client].path,
+            }
+          : null
+      }
+    />
+  )
 }
 
 function FilePath({ label, path }: { label: string; path: string }) {
@@ -75,20 +88,33 @@ function FilePath({ label, path }: { label: string; path: string }) {
   )
 }
 
-/** A null candidate means repairing a launch, not a discovery prompt. */
-function PathDialog({ client, candidate }: { client: Client; candidate: string | null }) {
-  const { status, editing, error, configure, closeRepair, launch } = useLauncherStore()
+type Question = {
+  client: Client
+  /** Null when repairing a launch, not asking about a detected game. */
+  candidate: string | null
+  previous: string | null
+}
+
+/** Open while there is a question. */
+function PathDialog({ question }: { question: Question | null }) {
+  const editing = useLauncherStore(s => s.editing)
+  const error = useLauncherStore(s => s.error)
   const [silent, setSilent] = useState(false)
   const [open, setOpen] = useState(false)
-  const previous = status?.prefs[client].path
-  const repair = candidate === null
-  // Let other dialogs (e.g. release notes on startup) finish first.
+  // The last one stays rendered while the dialog fades out.
+  const [shown, setShown] = useState<Question | null>(null)
+  const client = question?.client
+  const candidate = question?.candidate ?? null
+  const previous = question?.previous ?? null
   useEffect(() => {
+    if (!client) return
+    // Let other dialogs (e.g. release notes on startup) finish first.
     const show = () => {
-      if (!document.querySelector(".alert-dialog__backdrop")) {
-        observer.disconnect()
-        setOpen(true)
-      }
+      if (document.querySelector(".alert-dialog__backdrop")) return
+      observer.disconnect()
+      setShown({ client, candidate, previous })
+      setSilent(false)
+      setOpen(true)
     }
     const observer = new MutationObserver(show)
     observer.observe(document.body, { childList: true, subtree: true })
@@ -96,11 +122,16 @@ function PathDialog({ client, candidate }: { client: Client; candidate: string |
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
+      setOpen(false)
     }
-  }, [])
+  }, [client, candidate, previous])
 
+  const repair = shown?.candidate === null
+  const replaces = !!shown?.previous
   async function answer(save: boolean) {
-    if (editing) return
+    const { configure, closeRepair, launch } = useLauncherStore.getState()
+    if (editing || !shown) return
+    const { client, candidate } = shown
     if (candidate !== null) {
       await configure(client, { kind: "answer", candidate, save, silent: !save && silent })
     } else if (!save) {
@@ -123,13 +154,13 @@ function PathDialog({ client, candidate }: { client: Client; candidate: string |
             <AlertDialog.Header>
               <AlertDialog.Icon status={repair ? "warning" : "accent"} />
               <AlertDialog.Heading>
-                {repair ? t.missing(t[client]) : t.prompt(t[client])}
+                {shown && (repair ? t.missing : t.prompt)(t[shown.client])}
               </AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto text-[13px]">
-              <p>{repair ? t.missingDetail : previous ? t.moved : t.ask}</p>
-              {previous && <FilePath label={t.previous} path={previous} />}
-              {candidate && <FilePath label={t.detected} path={candidate} />}
+              <p>{repair ? t.missingDetail : replaces ? t.moved : t.ask}</p>
+              {shown?.previous && <FilePath label={t.previous} path={shown.previous} />}
+              {shown?.candidate && <FilePath label={t.detected} path={shown.candidate} />}
               {!repair && (
                 <div className="flex">
                   <CheckboxField checked={silent} label={t.silent} onChange={setSilent} />
@@ -143,10 +174,10 @@ function PathDialog({ client, candidate }: { client: Client; candidate: string |
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button isDisabled={editing} variant="tertiary" onPress={() => void answer(false)}>
-                {repair ? t.cancel : previous ? t.keep : t.skip}
+                {repair ? t.cancel : replaces ? t.keep : t.skip}
               </Button>
               <Button isDisabled={editing} variant="primary" onPress={() => void answer(true)}>
-                {repair ? t.repair : previous ? t.replace : t.save}
+                {repair ? t.repair : replaces ? t.replace : t.save}
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

@@ -715,7 +715,7 @@ export const zh = {
       helperStarting: ["同步助手正在启动", "等待游戏启动"],
       waitingGame: ["同步助手已就绪", "等待游戏启动"],
       retrying: ["无法读取网络数据", "正在重试"],
-      waitingLogin: ["进入提瓦特后开始同步", "如已在游戏中，请返回标题界面重新进入"],
+      waitingLogin: ["游戏已启动", "等待进入提瓦特"],
       relogin: ["未读取到本次登录", "返回标题界面重新进入"],
       outdated: ["还没读到这次登录", "点这里查看原因"],
       look: "点击查看",

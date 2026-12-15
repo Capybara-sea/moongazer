@@ -448,6 +448,13 @@ fn sync_game(current: Option<Game>, processes: &[crate::win::capture::Running]) 
         })
 }
 
+/// Whether a login read at `login_at` from the Chinese client, or not, is
+/// `game`'s: with two clients running, not always the followed one's.
+fn login_is_of(game: Game, login_at: Option<u64>, chinese: Option<bool>) -> bool {
+    chinese == Some(game.chinese)
+        && login_at.is_some_and(|at| game.started_ms.is_none_or(|started| at >= started))
+}
+
 /// What a running sync holds; gone when sync is off.
 struct Run {
     id: u64,
@@ -1397,9 +1404,14 @@ impl Supervisor {
         if self.game == found {
             return;
         }
-        if self.game.is_some() {
-            // A replacement between scans closes the previous session too.
+        // A login of the client that goes on running goes on too.
+        let goes_on =
+            found.is_some_and(|game| login_is_of(game, self.status.login_at, self.chinese_client));
+        if self.game.is_some() && !goes_on {
+            // The game closed: keep what changed in this session. One started
+            // again between two scans closed as well.
             self.save(true);
+            // The next game starts at the title screen, not mid-login.
             self.raw_grace = RAW_GRACE;
             self.key = None;
             self.connection_at = None;
@@ -1414,6 +1426,8 @@ impl Supervisor {
             }
         }
         self.game = found;
+        // Also for a game started long before sync: the client seeds its key
+        // generator once per process, after this, and the key search starts here.
         if let Some(game) = found
             && let Some(input) = self.run.as_ref().and_then(|run| run.decoder.as_ref())
         {
@@ -1632,6 +1646,22 @@ mod tests {
         clients[1].started_ms = Some(300);
         assert_ne!(sync_game(other, &clients[1..]), other);
         assert_eq!(sync_game(other, &[]), None);
+    }
+
+    #[test]
+    fn a_login_goes_on_only_with_the_client_it_was_read_from() {
+        let game = Game {
+            chinese: true,
+            started_ms: Some(1_000),
+            #[cfg(windows)]
+            pid: 1,
+        };
+        assert!(login_is_of(game, Some(2_000), Some(true)));
+        // The other client's, the closed run's of the same client, none read.
+        assert!(!login_is_of(game, Some(2_000), Some(false)));
+        assert!(!login_is_of(game, Some(500), Some(true)));
+        assert!(!login_is_of(game, None, Some(true)));
+        assert!(!login_is_of(game, Some(2_000), None));
     }
 
     #[test]

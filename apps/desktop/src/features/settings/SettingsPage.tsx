@@ -5,7 +5,6 @@ import { Button } from "@heroui/react"
 import { FolderInput, FolderOpen, RotateCcw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Switch } from "@/components/Switch"
-import { LauncherSettings } from "@/features/launcher/LauncherSettings"
 import { lang, text } from "@/i18n"
 import {
   type DataDir,
@@ -24,6 +23,7 @@ import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
 import { CaptureMethodRows } from "./CaptureMethod"
 import { HutaoImportRow } from "./HutaoImport"
+import { LauncherSettings } from "./LauncherSettings"
 import { ROW_BUTTON, Row, Section, Segments } from "./parts"
 import {
   AutoStartRow,

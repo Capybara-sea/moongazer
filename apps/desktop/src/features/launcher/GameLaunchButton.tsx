@@ -3,11 +3,14 @@
 
 import { Button, ButtonGroup, Dropdown } from "@heroui/react"
 import { ChevronDown, Clock, LoaderCircle, Play } from "lucide-react"
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { MenuHighlight } from "@/components/MenuHighlight"
 import { launchButtonState } from "@/domain/gameClient"
 import { text } from "@/i18n"
 import { CLIENTS } from "@/lib/backend/launcher"
 import { formatElapsed } from "@/lib/format"
+import { motionAllowed } from "@/lib/motion"
+import { useHeightGlide } from "@/lib/useHeightGlide"
 import { useNow } from "@/lib/useNow"
 import { shownGroup, useAccountStore } from "@/stores/accountStore"
 import { useLauncherStore } from "@/stores/launcherStore"
@@ -28,48 +31,106 @@ function GameClock({ startedAt }: { startedAt: number }) {
   )
 }
 
+/** In the order they stay mounted in: an element moved in the page would replay its way in. */
+const KINDS = ["launch", "starting", "running"] as const
+type Face = { kind: (typeof KINDS)[number] | null; node: ReactNode }
+/** As long as the way out in controls.css. */
+const LEAVE_MS = 400
+
+/**
+ * The button's looks in one place: one fades in over the one before, which
+ * stays on until it has faded out. Back to it on the way, it turns back from
+ * where it is. The height slides when the button appears or goes.
+ */
+function Faces({ kind, node }: Face) {
+  const frame = useRef<HTMLDivElement>(null)
+  const last = useRef(node)
+  const [shown, setShown] = useState(kind)
+  const [leaving, setLeaving] = useState<Face | null>(null)
+  if (kind !== shown) {
+    setShown(kind)
+    setLeaving(motionAllowed() ? { kind: shown, node: last.current } : null)
+  }
+  useLayoutEffect(() => {
+    last.current = node
+  }, [node])
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => setLeaving(null), LEAVE_MS)
+    return () => clearTimeout(timer)
+  }, [leaving])
+  useHeightGlide(frame, kind === null)
+  return (
+    <div ref={frame} className="relative w-full flex-none">
+      {KINDS.map(k => {
+        if (k === kind) {
+          return (
+            <div key={k} className="mg-face pt-2">
+              {node}
+            </div>
+          )
+        }
+        return leaving?.kind === k ? (
+          <div key={k} inert className="mg-face is-leaving absolute inset-x-0 top-0 pt-2">
+            {leaving.node}
+          </div>
+        ) : null
+      })}
+    </div>
+  )
+}
+
 /** A sibling of the account popover trigger, including in the compact sidebar. */
 export function GameLaunchButton() {
   const uid = useAccountStore(s => shownGroup(s)?.uid ?? null)
-  const { status, launching, editing, launch, loadError } = useLauncherStore()
-  if (!status || loadError) return null
-  const target = launchButtonState(status, uid, launching)
-  if (!target) return null
+  const status = useLauncherStore(s => s.status)
+  const launching = useLauncherStore(s => s.launching)
+  const editing = useLauncherStore(s => s.editing)
+  const loadError = useLauncherStore(s => s.loadError)
+  const { launch } = useLauncherStore.getState()
+  const target = status && !loadError && launchButtonState(status, uid, launching)
+  if (!target) return <Faces kind={null} node={null} />
   if (target === "running") {
-    return (
+    const face = (
       <Button
         isDisabled
-        className="btn-own-bg mt-2 w-full flex-none gap-1.5 rounded-[10px] border border-[color-mix(in_srgb,var(--ok)_18%,transparent)] bg-[color-mix(in_srgb,var(--ok)_8%,transparent)] px-2.5 text-(--ok) text-[12px] leading-none disabled:opacity-100"
+        className="btn-own-bg w-full border border-[color-mix(in_srgb,var(--ok)_18%,transparent)] bg-[color-mix(in_srgb,var(--ok)_8%,transparent)] px-2.5 text-(--ok) text-[12px] leading-none disabled:opacity-100"
       >
-        <Clock aria-hidden className="size-3.5 shrink-0" />
-        {status.startedAt === null ? (
-          t.gameRunning
-        ) : (
-          <>
-            <span aria-hidden className="mr-auto">
-              {t.runningLabel}
-            </span>
-            <GameClock startedAt={status.startedAt} />
-          </>
-        )}
+        <span className="mg-face__in flex w-full items-center justify-center gap-1.5">
+          <Clock aria-hidden className="size-3.5 shrink-0" />
+          {status.startedAt === null ? (
+            t.gameRunning
+          ) : (
+            <>
+              <span aria-hidden className="mr-auto">
+                {t.runningLabel}
+              </span>
+              <GameClock startedAt={status.startedAt} />
+            </>
+          )}
+        </span>
       </Button>
     )
+    return <Faces kind="running" node={face} />
   }
   if (target === "starting") {
-    return (
+    const face = (
       <Button
         isDisabled
         variant="secondary"
-        className="btn-own-bg mt-2 w-full flex-none gap-2 rounded-[10px] bg-(--accent-soft) text-[13px] text-(--info) leading-none disabled:opacity-100"
+        className="btn-own-bg w-full bg-(--accent-soft) text-[13px] text-(--info) leading-none disabled:opacity-100"
       >
-        <LoaderCircle aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
-        {t.starting}
+        <span className="mg-face__in inline-flex items-center gap-2">
+          <LoaderCircle aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
+          {t.starting}
+        </span>
       </Button>
     )
+    return <Faces kind="starting" node={face} />
   }
   const both = !!(status.prefs.cn.path && status.prefs.global.path)
   const label = (
-    <span className="inline-flex items-center gap-1.5 text-[13px] leading-none">
+    <span className="mg-face__in inline-flex items-center gap-1.5 text-[13px] leading-none">
       <Play aria-hidden className="size-3.5 -translate-y-[0.5px] fill-current" />
       <span>{both && target !== "choose" ? t.playClient(t[target]) : t.play}</span>
     </span>
@@ -80,9 +141,7 @@ export function GameLaunchButton() {
         isDisabled={editing}
         isIconOnly={target !== "choose"}
         aria-label={t.choose}
-        className={
-          target === "choose" ? "w-full gap-2 rounded-[10px]" : "w-8 min-w-8 [--btn-r:10px]"
-        }
+        className={target === "choose" ? "w-full gap-2" : "w-8 min-w-8"}
       >
         {target === "choose" && label}
         <ChevronDown aria-hidden className="mg-chev size-4 in-aria-expanded:rotate-180" />
@@ -104,29 +163,23 @@ export function GameLaunchButton() {
       </Dropdown.Popover>
     </Dropdown>
   )
-  return (
-    <div className="mt-2 flex w-full flex-none">
+  const face = (
+    <div className="flex">
       {target === "choose" ? (
         menu
       ) : both ? (
         <ButtonGroup variant="primary" className="w-full" isDisabled={editing}>
-          <Button
-            className="min-w-0 flex-1 px-1 [--btn-r:10px]"
-            onPress={() => void launch(target)}
-          >
+          <Button className="min-w-0 flex-1 px-1" onPress={() => void launch(target)}>
             {label}
           </Button>
           {menu}
         </ButtonGroup>
       ) : (
-        <Button
-          isDisabled={editing}
-          className="w-full rounded-[10px]"
-          onPress={() => void launch(target)}
-        >
+        <Button isDisabled={editing} className="w-full" onPress={() => void launch(target)}>
           {label}
         </Button>
       )}
     </div>
   )
+  return <Faces kind="launch" node={face} />
 }

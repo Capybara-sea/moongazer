@@ -366,7 +366,7 @@ pub fn observe(app: &AppHandle, processes: Option<&[Running]>) {
     };
     let changed = state
         .as_mut()
-        .is_some_and(|s| s.observe(processes, |pid| win::grant::image_path(pid).ok()));
+        .is_some_and(|s| s.observe(processes, win::capture::image_path));
     drop(state);
     launcher.notify(changed, || app.emit(CHANGED, ()));
 }

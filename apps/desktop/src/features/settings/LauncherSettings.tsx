@@ -6,29 +6,22 @@ import { FolderOpen } from "lucide-react"
 import { useEffect, useState } from "react"
 import { ConfirmDelete } from "@/components/ConfirmDelete"
 import { Switch } from "@/components/Switch"
-import { ROW_BUTTON, Row, Section } from "@/features/settings/parts"
 import { text } from "@/i18n"
 import { CLIENTS, GAME_FILES } from "@/lib/backend/launcher"
 import { useLauncherStore } from "@/stores/launcherStore"
+import { ROW_BUTTON, Row, Section } from "./parts"
 
 const t = text.launcher
 
 export function LauncherSettings() {
-  const {
-    status,
-    editing,
-    launching,
-    configure,
-    loadError,
-    refresh,
-    resetCorrupt,
-    toggleStarward,
-  } = useLauncherStore()
+  const status = useLauncherStore(s => s.status)
+  const loadError = useLauncherStore(s => s.loadError)
+  const busy = useLauncherStore(s => s.editing || s.launching !== null)
+  const { configure, refresh, resetCorrupt, toggleStarward } = useLauncherStore.getState()
   const [confirmReset, setConfirmReset] = useState(false)
   useEffect(() => {
     void refresh()
   }, [refresh])
-  const busy = editing || !!launching
   return (
     <Section title={t.title} link="launcher">
       {loadError ? (

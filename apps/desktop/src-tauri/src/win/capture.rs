@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Windows calls for auto sync's helper and pipes, process listing and game launch.
+//! Windows calls for auto sync: starting the capture mode elevated, the two
+//! pipes to it, and finding the game without opening it. Also starts the game.
 
 use std::ffi::{OsStr, OsString};
 use std::io;
@@ -15,10 +16,11 @@ use windows_sys::Wdk::System::SystemInformation::{
 };
 use windows_sys::Win32::Foundation::{
     ERROR_CANCELLED, ERROR_PIPE_CONNECTED, INVALID_HANDLE_VALUE, STATUS_INFO_LENGTH_MISMATCH,
-    WAIT_OBJECT_0,
+    UNICODE_STRING, WAIT_OBJECT_0,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    FILE_FLAG_FIRST_PIPE_INSTANCE, GetBinaryTypeW, PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND,
+    FILE_FLAG_FIRST_PIPE_INSTANCE, GetBinaryTypeW, GetLogicalDrives, PIPE_ACCESS_INBOUND,
+    PIPE_ACCESS_OUTBOUND, QueryDosDeviceW,
 };
 use windows_sys::Win32::System::IO::CancelIoEx;
 use windows_sys::Win32::System::LibraryLoader::{
@@ -340,6 +342,71 @@ fn read_process_list(list: &mut Vec<u64>) -> Option<()> {
     None
 }
 
+/// The exe process `pid` runs, asked of the system by ID: no process is
+/// opened. None when it is gone, or its volume has no drive letter.
+pub fn image_path(pid: u32) -> Option<PathBuf> {
+    drive_path(&nt_image_path(pid)?)
+}
+
+/// The same as a native path: `\Device\HarddiskVolume3\...`.
+fn nt_image_path(pid: u32) -> Option<Vec<u16>> {
+    /// Neither the class nor its structure is in the SDK.
+    const SYSTEM_PROCESS_ID_INFORMATION: i32 = 88;
+    #[repr(C)]
+    struct SystemProcessIdInformation {
+        process_id: usize,
+        image_name: UNICODE_STRING,
+    }
+    // The longest a UNICODE_STRING can hold.
+    let mut buffer = vec![0u16; 0x7fff];
+    let mut info = SystemProcessIdInformation {
+        process_id: pid as usize,
+        image_name: UNICODE_STRING {
+            Length: 0,
+            MaximumLength: 0xfffe,
+            Buffer: buffer.as_mut_ptr(),
+        },
+    };
+    // SAFETY: `info` is writable for the size given, and its string points to
+    // a buffer of `MaximumLength` bytes that outlives the call.
+    let status = unsafe {
+        NtQuerySystemInformation(
+            SYSTEM_PROCESS_ID_INFORMATION,
+            (&raw mut info).cast(),
+            u32::try_from(size_of_val(&info)).ok()?,
+            std::ptr::null_mut(),
+        )
+    };
+    if status < 0 {
+        return None;
+    }
+    buffer.truncate(usize::from(info.image_name.Length) / 2);
+    Some(buffer)
+}
+
+/// A native path under the drive letter of its volume.
+fn drive_path(native: &[u16]) -> Option<PathBuf> {
+    // SAFETY: takes no arguments.
+    let drives = unsafe { GetLogicalDrives() };
+    (b'A'..=b'Z')
+        .filter(|letter| drives & (1 << (letter - b'A')) != 0)
+        .find_map(|letter| {
+            let drive = [u16::from(letter), u16::from(b':')];
+            let name = [drive[0], drive[1], 0];
+            let mut device = [0u16; 512];
+            // SAFETY: `name` is NUL-terminated and `device` holds 512 units.
+            let length = unsafe { QueryDosDeviceW(name.as_ptr(), device.as_mut_ptr(), 512) };
+            if length == 0 {
+                return None;
+            }
+            let device = device.split(|&unit| unit == 0).next()?;
+            let rest = native.strip_prefix(device)?;
+            // Volume1 is not Volume12.
+            rest.starts_with(&[u16::from(b'\\')])
+                .then(|| OsString::from_wide(&[&drive, rest].concat()).into())
+        })
+}
+
 /// The entry's `CreateTime` as Unix milliseconds. The SDK hides it in
 /// `Reserved1`, at byte 24: after the private working set, the hard fault
 /// count, the thread high-water mark and the cycle time.
@@ -354,6 +421,23 @@ fn started_ms(entry: &SYSTEM_PROCESS_INFORMATION) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn the_system_tells_which_exe_a_process_runs() {
+        let found = super::image_path(std::process::id()).unwrap();
+        let this = std::env::current_exe().unwrap();
+        assert!(found.as_os_str().eq_ignore_ascii_case(this.as_os_str()));
+        // Process IDs are multiples of 4.
+        assert!(super::image_path(u32::MAX).is_none());
+    }
+
+    #[test]
+    fn a_path_on_no_known_volume_has_no_drive_letter() {
+        let native: Vec<u16> = r"\Device\NoSuchVolume\YuanShen.exe"
+            .encode_utf16()
+            .collect();
+        assert!(super::drive_path(&native).is_none());
+    }
 
     #[test]
     fn finds_this_process_and_when_it_started() {

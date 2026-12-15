@@ -19,7 +19,7 @@ const TALENTS: readonly TalentKey[] = ["auto", "skill", "burst"]
 /** Exports cap base talent levels at 10. */
 const MAX_TALENT = 10
 const TILE =
-  "glass-inset flex min-w-0 items-center gap-2.5 rounded-[10px] bg-surface-secondary px-2 py-2"
+  "glass-inset flex min-w-0 items-center gap-2.5 rounded-[12px] bg-surface-secondary px-2 py-2"
 /**
  * The game's constellation and talent icons are white; the light theme inverts them. The
  * placeholder is hidden under an icon, or it shows through a faded one.

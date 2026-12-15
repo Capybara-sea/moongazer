@@ -70,7 +70,7 @@ export function UpdateCard() {
       </div>
       {message && <StatusDot tone={TONE[status]}>{message}</StatusDot>}
       {update?.notes && (status === "available" || status === "ready") && (
-        <p className="glass-inset whitespace-pre-wrap rounded-[10px] bg-surface-secondary px-3 py-2.5 text-[12px]">
+        <p className="glass-inset whitespace-pre-wrap rounded-[12px] bg-surface-secondary px-3 py-2.5 text-[12px]">
           {update.notes}
         </p>
       )}

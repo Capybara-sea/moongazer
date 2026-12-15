@@ -263,17 +263,17 @@
 
       .mg-tick::before {
         transition:
-          opacity 200ms var(--mg-ease-fill),
-          scale 200ms var(--mg-ease-fill);
+          opacity 300ms var(--mg-ease-fill),
+          scale 300ms var(--mg-ease-fill);
       }
       .mg-tick-mark {
         transition:
-          stroke-dashoffset 150ms ease-out,
-          opacity 150ms ease-out;
+          stroke-dashoffset 300ms ease-out,
+          opacity 300ms ease-out;
       }
       /* Drawn once the fill is in; taken away at once. */
       .mg-tick[data-checked] .mg-tick-mark {
-        transition-delay: 100ms;
+        transition-delay: 200ms;
       }
 
       /* Segmented's and ViewToggle's selection, and the side menu's highlight. */
@@ -342,9 +342,10 @@
 
       /* The parts of a tab panel, as TabFrame's PARTS: blur settles before the slide. */
       :is(
-          [data-tab-panel][data-entering] > :not(:has(.glass)),
-          [data-tab-panel][data-entering] > :has(.glass) > :not(:has(.glass)),
-          [data-tab-panel][data-entering] > :has(.glass) .glass
+          [data-tab-panel][data-entering] > :is(.glass, :not(:has(.glass))),
+          [data-tab-panel][data-entering]
+            :not(.glass, .glass *):has(.glass)
+            > :is(.glass, :not(:has(.glass)))
         ) {
         --mg-b: 5px;
         animation:
@@ -352,9 +353,10 @@
           mg-blur-in 160ms var(--mg-ease-enter) backwards;
       }
       :is(
-          [data-tab-panel][data-leaving] > :not(:has(.glass)),
-          [data-tab-panel][data-leaving] > :has(.glass) > :not(:has(.glass)),
-          [data-tab-panel][data-leaving] > :has(.glass) .glass
+          [data-tab-panel][data-leaving] > :is(.glass, :not(:has(.glass))),
+          [data-tab-panel][data-leaving]
+            :not(.glass, .glass *):has(.glass)
+            > :is(.glass, :not(:has(.glass)))
         ) {
         pointer-events: none;
         animation: mg-panel-out 150ms ease-out forwards;

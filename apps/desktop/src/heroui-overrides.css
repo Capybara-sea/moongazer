@@ -27,15 +27,21 @@
 @layer components {
   /*
    * Buttons are rectangles in four heights: 36 (HeroUI's default), 32
-   * (size="sm"), and btn-s 28 and btn-xs 24 here. Height and corners come from
-   * these, not from the call site.
+   * (size="sm"), and btn-s 28 and btn-xs 24 here. Height, padding, corners and
+   * the 13px text of every other control come from these, not from the call site.
    */
   .button {
     --btn-r: 9px;
     border-radius: var(--btn-r);
+    padding-inline: 14px;
+    font-size: 13px;
   }
   .button--sm {
     --btn-r: 8px;
+    padding-inline: 12px;
+  }
+  .button--icon-only {
+    padding: 0;
   }
   .button.btn-s {
     --btn-r: 8px;

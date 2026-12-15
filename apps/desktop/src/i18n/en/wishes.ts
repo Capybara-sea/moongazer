@@ -377,7 +377,7 @@ export const wishes: Text["wishes"] = {
       share >= 0.9995 ? "100%" : share < 0.001 ? "< 0.1%" : `${(share * 100).toFixed(1)}%`,
   },
   banners: {
-    subtitle: "Each banner's featured items, and what you wished and got on it",
+    subtitle: "Featured items of each banner and the wishes made during it",
     filters: {
       all: "All",
       character: "Character Event",
@@ -395,16 +395,19 @@ export const wishes: Text["wishes"] = {
     fours: (count: number) => `4-star ${count}`,
     carried: (count: number) => `Pity ${count} carried on`,
     noFive: "No 5-star",
-    notPulled: "Not wished on",
     up5: (name: string) => `${name} (featured 5-star)`,
     up4: (name: string) => `${name} (featured 4-star)`,
+    four: (name: string, count: number, up: boolean) =>
+      `${up ? `${name} (featured 4-star)` : name} × ${count}`,
+    featured: (fives: number, fours: number) =>
+      `${fives} featured 5-star · ${fours} featured 4-star`,
     more: (from: string, to: string) => `Show earlier versions (${from} … ${to})`,
     empty: "No matching banners",
     emptyRecent: "No matching banners in recent versions",
     version: (version: string) => `Version ${version}`,
   },
   history: {
-    subtitle: "When each character and weapon was featured, and how long since the last rerun",
+    subtitle: "Featured versions of each character and weapon, and time since the last rerun",
     kinds: { characters: "Characters", weapons: "Weapons" },
     kindLabel: "Kind",
     stars: { 5: "5-star", 4: "4-star" },

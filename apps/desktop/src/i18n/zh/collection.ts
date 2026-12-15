@@ -8,7 +8,6 @@ const n = (value: number) => value.toLocaleString("en-US")
 export const collection = {
   title: "收集",
   back: "‹ 收集",
-  hint: "点击卡片进入",
   percent: (done: number, total: number) => `${total > 0 ? Math.floor((done / total) * 100) : 0}%`,
   achievementsLeft: (primogems: number) => `尚可获得原石 ${n(primogems)}`,
   anecdotesLine: (earned: string, total: number, days: string) =>
@@ -21,11 +20,39 @@ export const collection = {
   arcanaLine: (copies: number, spare: number) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`,
 }
 
+export const questPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
+  title: "任务",
+  summary: (total: number) => `共 ${n(total)} 项`,
+  kinds: {
+    archon: "魔神任务",
+    story: "传说任务",
+    world: "世界任务",
+    hangout: "邀约事件",
+  } as Record<string, string>,
+  short: { archon: "魔神", story: "传说", world: "世界", hangout: "邀约" } as Record<
+    string,
+    string
+  >,
+  progress: (done: number, total: number) => `${n(done)}/${n(total)}`,
+  endings: (claimed: number, total: number) => `邀约结局 ${n(claimed)} / ${n(total)}`,
+  notRead: "此快照未读取到任务。",
+  kindLabel: "任务类型",
+  all: "全部",
+  other: "其他",
+  columns: { name: "名称", city: "地区", progress: "进度", status: "状态" },
+  status: { done: "已完成", progress: "进行中", todo: "未完成" } as Record<string, string>,
+  statusNotRead: "未读取到",
+  choice: "互斥任务，完成其中一个即可",
+  notChosen: "未选择",
+  noMatch: "无符合条件的任务",
+  search: "搜索任务",
+}
+
 export const furnishingPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "摆设套装",
-  summary: (total: number, indoor: number, outdoor: number) =>
-    `共 ${n(total)} 套（室内 ${n(indoor)}、室外 ${n(outdoor)}）`,
+  scope: "仅统计有伙伴原石的赠礼套装",
   views: { sets: "按套装", characters: "按角色", furnishings: "所需摆设" },
   viewLabel: "查看方式",
   setFilters: { claimable: "可领原石", all: "全部", notLearned: "未学习图纸" },
@@ -108,14 +135,11 @@ export const furnishingPage = {
 export const spincrystalPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "旋曜玉帛",
-  summary: (total: number) => `共 ${n(total)} 个`,
-  stats: "统计",
   had: "已获得",
   placed: "已拥有",
   placedLine: "已放入尘歌壶",
   bag: "在背包",
   bagLine: "放入尘歌壶后即可播放",
-  none: "未拥有",
   notPlacedRead: "未读取到",
   realmNote: "此快照中没有已放入尘歌壶的旋曜玉帛列表（一个都未放入时游戏不会发送），仅按背包计算。",
   areas: "地区",
@@ -133,13 +157,9 @@ export const spincrystalPage = {
 export const cookingPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "料理",
-  summary: (total: number, specials: number) =>
-    `共 ${n(total)} 道，其中 ${n(specials)} 道有角色特色料理`,
-  stats: "统计",
   learned: "已学会",
   mastered: "熟练度已满",
   masteredLine: "可自动烹饪",
-  unlearned: "未学会",
   specials: "特色料理",
   specialsLine: "已收录于图鉴",
   specialsNotRead: "未读取到",
@@ -207,8 +227,6 @@ export const cookingPage = {
 
 export const achievementPage = {
   title: "成就",
-  summary: (done: number, total: number, earned: number, primogems: number) =>
-    `已完成 ${n(done)} / ${n(total)} · 原石已得 ${n(earned)} / ${n(primogems)}`,
   todo: "未完成",
   todoValue: (count: number) => `${n(count)} 个`,
   primogemsLeft: "尚可获得原石",
@@ -242,8 +260,6 @@ export const anecdotePage = {
   /** An anecdote named where the character is not shown beside it. */
   named: (character: string, title: string) => `${character}·${title}`,
   summary: (total: number, hidden: number) => `共 ${n(total)} 条（含 ${n(hidden)} 条隐藏）`,
-  hasLauma: "已拥有菈乌玛",
-  noLauma: "未拥有菈乌玛",
   lastWish: (at: string) => `上次许愿 ${at}`,
   laumaChip: { yes: "已有菈乌玛", no: "没有菈乌玛" },
   laumaTip: { yes: "点击查看两种情况的区别", no: "点击查看两种情况的区别" },
@@ -385,11 +401,8 @@ export const anecdotePage = {
 export const arcanaPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "月谕圣牌",
-  summary: (kinds: number, total: number, copies: number) =>
-    `已收集 ${n(kinds)} / ${n(total)} 种 · 共 ${n(copies)} 张`,
-  notRead: "此快照未读取到月谕圣牌",
+  notRead: "此快照未读取到月谕圣牌。",
   notReadDetail: "返回标题界面并重新进入即可读取。",
-  stats: "统计",
   kinds: "已收集",
   kindsOf: (total: number) => `/ ${n(total)} 种`,
   copies: "共持有",

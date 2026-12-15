@@ -57,7 +57,7 @@ export function MonthTable({ snapshots }: { snapshots: Snapshot[] }) {
             <div
               className={cn(
                 COLUMNS,
-                "glass-inset rounded-[8px] bg-surface-secondary px-2.5 py-2 text-[12px] text-muted",
+                "glass-inset rounded-[12px] bg-surface-secondary px-2.5 py-2 text-[12px] text-muted",
               )}
             >
               <span>{text.month.date}</span>

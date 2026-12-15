@@ -66,7 +66,7 @@ function About() {
             <dt className="text-muted">{text.about.license}</dt>
             <dd>{text.about.licenseValue}</dd>
           </dl>
-          <p className="glass-inset rounded-[10px] bg-surface-secondary px-3 py-2 text-[12px] text-muted">
+          <p className="glass-inset rounded-[12px] bg-surface-secondary px-3 py-2 text-[12px] text-muted">
             {text.about.disclaimer}
           </p>
         </div>
@@ -175,7 +175,7 @@ function Credits() {
         {text.about.creditList.map(credit => (
           <li
             key={credit.name}
-            className="glass-inset flex flex-col gap-px rounded-[10px] bg-surface-secondary px-3 py-2.5"
+            className="glass-inset flex flex-col gap-px rounded-[12px] bg-surface-secondary px-3 py-2.5"
           >
             <span className="break-words font-medium">{credit.name}</span>
             <span className="text-[12px] text-muted">{credit.what}</span>

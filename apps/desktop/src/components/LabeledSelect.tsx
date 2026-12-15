@@ -97,6 +97,7 @@ export function LabeledSelect({
       </Select.Trigger>
       <Select.Popover
         placement="bottom end"
+        offset={6}
         maxHeight={360}
         className={cn(
           "pop pop--menu",

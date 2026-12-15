@@ -173,6 +173,17 @@ describe("wish pools", () => {
     expect(own?.carried).toBe(31)
     expect(own?.gotUp).toBe(false)
   })
+
+  it("counts a banner's four-stars by item, the featured first", () => {
+    const up4 = banner.up4[0] ?? 0
+    const records = [...wishes(3, 4, 11401), ...wishes(3, 4, up4), ...wishes(3, 4, 11401)]
+    const own = bannerPulls(records).find(b => b.banner === banner)
+    expect(own?.fours).toBe(3)
+    expect(own?.fourItems.map(i => [i.itemId, i.count, i.up])).toEqual([
+      [up4, 1, true],
+      [11401, 2, false],
+    ])
+  })
 })
 
 describe("banner data", () => {

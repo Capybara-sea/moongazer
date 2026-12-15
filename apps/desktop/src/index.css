@@ -325,9 +325,8 @@ body {
  * Soft glows behind everything, as in the design: blue at the top right,
  * violet at the bottom left. Each is on its own fixed layer, oversized so its
  * edges never show (so 71.5% 14.6% of the layer is the design's 78% 4% of the
- * window), and drifts, swells and breathes on its own slow cycle; only
- * transform and opacity change. Fainter in the light theme, and kept faint
- * enough that text over them stays easy to read.
+ * window). Fainter in the light theme, and kept faint enough that text over
+ * them stays easy to read.
  */
 :root,
 .light,
@@ -599,9 +598,11 @@ button#decorum-tb-close:hover {
  * back before it is done turns around from where it is.
  *
  * A block that holds glass panels (a row or grid of cards) stays put and its
- * panels and other parts move instead: blur and opacity on an ancestor would
- * cut the panels off from the glow behind them. They share their block's
- * delay through --rise-delay.
+ * panels and other parts move instead, as deep as the panels lie (under a tab
+ * frame, a column, a row): blur and opacity on an ancestor would cut the
+ * panels off from the glow behind them. A panel moves whole with the glass in
+ * it, which shows its own fill only. The parts share their block's delay
+ * through --rise-delay.
  *
  * Size and blur settle in 160 ms, the blur linearly, which keeps it close to
  * the 480 ms curve while it shows, and the block still slides on: Chromium
@@ -612,9 +613,10 @@ button#decorum-tb-close:hover {
  */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]) {
-    [data-page] > * > :not(:has(.glass)),
-    [data-page] > * > :has(.glass) > :not(:has(.glass)),
-    [data-page] > * > :has(.glass) .glass {
+    :is(
+        [data-page] > * > :is(.glass, :not(:has(.glass))),
+        [data-page] :not(.glass, .glass *):has(.glass) > :is(.glass, :not(:has(.glass)))
+      ) {
       /* The border and fill too, quick and at once: this replaces a card's own hover transition. */
       transition-property: opacity, transform, scale, filter, border-color, background-color;
       transition-duration: 480ms, 480ms, 160ms, 160ms, 150ms, 150ms;
@@ -634,9 +636,13 @@ button#decorum-tb-close:hover {
     [data-page] > * > :nth-child(n + 4) {
       --rise-delay: 210ms;
     }
-    [data-page][data-leaving] > * > :not(:has(.glass)),
-    [data-page][data-leaving] > * > :has(.glass) > :not(:has(.glass)),
-    [data-page][data-leaving] > * > :has(.glass) .glass {
+    /* As one selector, which outweighs the one above for every part. */
+    :is(
+        [data-page][data-leaving] > * > :is(.glass, :not(:has(.glass))),
+        [data-page][data-leaving]
+          :not(.glass, .glass *):has(.glass)
+          > :is(.glass, :not(:has(.glass)))
+      ) {
       opacity: 0;
       transform: scale(0.96);
       filter: blur(10px);
@@ -648,9 +654,10 @@ button#decorum-tb-close:hover {
   /* Not on an item a reorder moves in the page (lib/useDragOrder.ts): it is styled as if new. */
   @starting-style {
     :root:not([data-reduce-motion="true"]) {
-      [data-page] > * > :not(:has(.glass)):not([data-moved], [data-moved] *),
-      [data-page] > * > :has(.glass) > :not(:has(.glass)):not([data-moved], [data-moved] *),
-      [data-page] > * > :has(.glass) .glass:not([data-moved], [data-moved] *) {
+      :is(
+          [data-page] > * > :is(.glass, :not(:has(.glass))),
+          [data-page] :not(.glass, .glass *):has(.glass) > :is(.glass, :not(:has(.glass)))
+        ):not([data-moved], [data-moved] *) {
         opacity: 0;
         transform: translateY(var(--page-shift, 12px));
         scale: 0.985;
@@ -1112,6 +1119,20 @@ button#decorum-tb-close:hover {
   syntax: "<angle>";
   inherits: false;
   initial-value: 0deg;
+}
+
+/*
+ * Here, not in calcParts.css: a stylesheet a page imports is bundled ahead of
+ * this one, and a layer it names first becomes the lowest, below Tailwind's base.
+ */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) .chance-fill {
+      transition:
+        scale 450ms var(--mg-ease-resize),
+        background-color 300ms var(--mg-ease-soft);
+    }
+  }
 }
 
 @layer components {

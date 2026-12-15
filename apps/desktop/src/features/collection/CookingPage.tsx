@@ -10,7 +10,6 @@ import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
-import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import { Switch } from "@/components/Switch"
@@ -20,7 +19,6 @@ import {
   cookingView,
   listedRecipes,
   RECIPE_TYPES,
-  RECIPES,
   type RecipeInfo,
   type RecipeRow,
   type RecipeStatus,
@@ -31,7 +29,6 @@ import {
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime, formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
 import {
@@ -40,7 +37,7 @@ import {
   type SpecialFilter,
   useCookingListStore,
 } from "@/stores/cookingListStore"
-import { AccountNotices, BackLink } from "./parts"
+import { AccountNotices, BackLink, HeadStat, PageHead } from "./parts"
 
 const t = text.cookingPage
 const FILTERS: RecipeFilter[] = ["all", "unlearned", "learning", "mastered"]
@@ -67,71 +64,52 @@ function useListed(view: CookingView) {
 
 /** The recipes: which are learned, how far each is cooked and whose special dishes are had. */
 export function CookingPage() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const shown = useCookingListStore(s => s.shown)
   const view = useMemo(() => (account ? cookingView(account, shown) : undefined), [account, shown])
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <div className="flex flex-col gap-0.5">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {snapshot && (
-          <span className="text-[12px] text-muted tabular">
-            {[
-              t.summary(RECIPES.length, SPECIAL_DISHES),
-              text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-            ].join(" · ")}
-          </span>
-        )}
-      </div>
+      <PageHead title={t.title}>{view && <Stats view={view} />}</PageHead>
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
-      {view && <Stats view={view} />}
       {view && <Toolbar view={view} />}
       {view && <Table view={view} />}
     </div>
   )
 }
 
+const share = (part: number, of: number) => (of > 0 ? part / of : 0)
+
 function Stats({ view }: { view: CookingView }) {
   const total = view.rows.length
   return (
-    <Panel
-      aria-label={t.stats}
-      className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4 p-4"
-    >
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] text-muted">{t.learned}</span>
-        <span className="font-semibold text-[20px] tabular">
-          <RollingNumber value={view.learned} />{" "}
-          <span className="font-normal text-[14px] text-muted">/ {formatNumber(total)}</span>
-        </span>
-        <Bar value={total > 0 ? view.learned / total : 0} className="h-1.5" />
-      </div>
-      <Count label={t.mastered} value={formatNumber(view.mastered)} line={t.masteredLine} />
-      <Count label={t.unlearned} value={formatNumber(total - view.learned)} />
-      <Count
-        label={t.specials}
-        value={
-          view.specialsHad === undefined
-            ? t.specialsNotRead
-            : `${formatNumber(view.specialsHad)} / ${formatNumber(SPECIAL_DISHES)}`
-        }
-        line={t.specialsLine}
+    <>
+      <HeadStat
+        label={t.learned}
+        value={view.learned}
+        of={total}
+        bar={share(view.learned, total)}
       />
-    </Panel>
-  )
-}
-
-function Count({ label, value, line }: { label: string; value: string; line?: string }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-semibold text-[20px] tabular">
-        <RollingNumber text={value} />
-      </span>
-      {line && <span className="text-[12px] text-muted">{line}</span>}
-    </div>
+      <HeadStat
+        label={t.mastered}
+        value={view.mastered}
+        of={view.learned}
+        bar={share(view.mastered, view.learned)}
+        tip={t.masteredLine}
+      />
+      {view.specialsHad === undefined ? (
+        <HeadStat label={t.specials} value={t.specialsNotRead} />
+      ) : (
+        <HeadStat
+          label={t.specials}
+          value={view.specialsHad}
+          of={SPECIAL_DISHES}
+          bar={share(view.specialsHad, SPECIAL_DISHES)}
+          tip={t.specialsLine}
+        />
+      )}
+    </>
   )
 }
 
@@ -374,10 +352,7 @@ function ShownMenu({ hidden }: { hidden: number }) {
   ]
   return (
     <Popover>
-      <Button
-        variant="secondary"
-        className="btn-s h-[30px] min-w-0 gap-1 px-3 font-normal text-[13px]"
-      >
+      <Button variant="secondary" className="btn-s min-w-0 gap-1 font-normal">
         {hidden > 0 ? t.shownHidden(hidden) : t.shownMenu}
         <ChevronDown aria-hidden size={14} className="text-muted" />
       </Button>

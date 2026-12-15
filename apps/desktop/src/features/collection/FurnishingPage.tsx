@@ -20,16 +20,15 @@ import {
   furnishingView,
 } from "@/domain/furnishing"
 import { text } from "@/i18n"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useRealmListStore } from "@/stores/realmListStore"
 import { NeedList } from "./FurnishingNeed"
 import { CharacterList, SetList } from "./FurnishingSets"
 import { listedCount, viewTotals } from "./furnishingLists"
-import { AccountNotices, BackLink } from "./parts"
+import { AccountNotices, BackLink, PageHead } from "./parts"
 
 const t = text.furnishingPage
-const OUTDOOR = FURNISHING_SETS.filter(s => s.outdoor).length
 const VIEWS = ["sets", "characters", "furnishings"] as const
 const FILTERS = ["all", "notLearned", "claimable"] as const
 const ID_BASE = "furnishing-view"
@@ -40,7 +39,7 @@ const ID_BASE = "furnishing-view"
  * the views show those by set, by character or as the furnishings they need.
  */
 export function FurnishingPage() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const read = account?.collections?.furnishingSets !== undefined
   const view = useMemo(
     () => (account && read ? furnishingView(account) : undefined),
@@ -50,17 +49,7 @@ export function FurnishingPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <div className="flex flex-col gap-0.5">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {snapshot && (
-          <span className="text-[12px] text-muted tabular">
-            {[
-              t.summary(FURNISHING_SETS.length, FURNISHING_SETS.length - OUTDOOR, OUTDOOR),
-              text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-            ].join(" · ")}
-          </span>
-        )}
-      </div>
+      <PageHead title={t.title} line={[t.scope]} />
       <AccountNotices />
       {account && !read && <EmptyState>{t.notRead}</EmptyState>}
       {view && !view.bag && <Notice title={t.noBag} />}

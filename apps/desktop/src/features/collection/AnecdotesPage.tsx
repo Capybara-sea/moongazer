@@ -24,12 +24,12 @@ import {
 } from "@/domain/anecdotes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime, formatMonthDay, formatNumber, formatTime } from "@/lib/format"
+import { formatMonthDay, formatNumber, formatTime } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useAnecdoteListStore } from "@/stores/anecdoteListStore"
 import { AnecdoteBody } from "./AnecdoteBody"
 import { AnecdoteRules } from "./AnecdoteRules"
-import { AccountNotices, BackLink, InfoPopover } from "./parts"
+import { AccountNotices, BackLink, ChipCount, InfoPopover, PageHead } from "./parts"
 
 const t = text.anecdotePage
 
@@ -40,34 +40,31 @@ const t = text.anecdotePage
  * they rise in one after another.
  */
 export function AnecdotesPage() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const view = useMemo(() => (account ? anecdoteView(account) : undefined), [account])
   const lastWish = account?.anecdotes?.lastWish
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
+      <PageHead
+        title={t.title}
+        extra={
+          <>
             {view && <LaumaChip hasLauma={view.hasLauma} />}
             <AnecdoteRules />
-          </div>
-          {view && snapshot && (
-            <span className="text-[12px] text-muted tabular">
-              {[
-                t.summary(view.total, view.hidden),
-                view.hasLauma ? t.hasLauma : t.noLauma,
-                ...(lastWish
-                  ? [t.lastWish(`${formatMonthDay(lastWish)} ${formatTime(lastWish)}`)]
-                  : []),
-                text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-              ].join(" · ")}
-            </span>
-          )}
-        </div>
+          </>
+        }
+        line={
+          view && [
+            t.summary(view.total, view.hidden),
+            ...(lastWish
+              ? [t.lastWish(`${formatMonthDay(lastWish)} ${formatTime(lastWish)}`)]
+              : []),
+          ]
+        }
+      >
         {view && <Toolbar />}
-      </div>
+      </PageHead>
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
@@ -87,7 +84,7 @@ function Toolbar() {
   const query = useAnecdoteListStore(s => s.query)
   const { setOnlyTodo, setOnlyHidden, setQuery } = useAnecdoteListStore.getState()
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex flex-wrap items-center gap-3">
       <CheckboxField checked={onlyTodo} label={t.onlyTodo} onChange={setOnlyTodo} />
       <CheckboxField checked={onlyHidden} label={t.onlyHidden} onChange={setOnlyHidden} />
       <SearchBox value={query} label={t.search} onChange={setQuery} />
@@ -277,8 +274,6 @@ function Areas({ view }: { view: AnecdoteView }) {
   return (
     <fieldset aria-label={t.areas} className="flex flex-wrap gap-1.5">
       {chips.map(chip => {
-        const done = chip.rows.filter(r => r.recorded).length
-        const total = chip.rows.length
         const locked = chip.id !== null && unlocked !== null && !unlocked.has(chip.id)
         return (
           <FilterChip
@@ -288,18 +283,13 @@ function Areas({ view }: { view: AnecdoteView }) {
             className={cn(locked && area !== chip.id && "opacity-50")}
           >
             {chip.name}
-            <span
-              className={cn(
-                "font-normal text-[12px] tabular",
-                area === chip.id
-                  ? "text-accent-foreground/92"
-                  : done === total && total > 0
-                    ? "text-(--ok)"
-                    : "text-muted",
-              )}
-            >
-              {formatNumber(done)}/{formatNumber(total)}
-            </span>
+            {chip.id !== null && (
+              <ChipCount
+                done={chip.rows.filter(r => r.recorded).length}
+                total={chip.rows.length}
+                pressed={area === chip.id}
+              />
+            )}
           </FilterChip>
         )
       })}

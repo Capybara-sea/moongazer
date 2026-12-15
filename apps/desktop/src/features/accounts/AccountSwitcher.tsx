@@ -195,7 +195,9 @@ function DeleteButton({ name, syncing, onPress }: DeleteProps) {
     <button
       {...tip.props}
       type="button"
-      aria-label={t.deleteLabel(name)}
+      aria-label={
+        syncing ? text.withReason(t.deleteLabel(name), t.deleteSyncing) : t.deleteLabel(name)
+      }
       aria-disabled={syncing || undefined}
       onClick={() => {
         if (!syncing) onPress()

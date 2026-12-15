@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Capybara_sea
+ */
+/* A chance bar's fill spans the track and is scaled to the chance, so a new chance slides it there. */
+.chance-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}

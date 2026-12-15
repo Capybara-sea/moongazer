@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronDown } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { DoneBadge } from "@/components/DoneBadge"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
@@ -101,10 +101,10 @@ export function SetList({ view }: { view: FurnishingView }) {
               >
                 {row.claimable > 0 && t.claimable(row.claimable * COMPANION_PRIMOGEMS)}
               </span>
-              <ChevronDown
+              <ChevronRight
                 size={16}
                 aria-hidden
-                className={cn("mg-fold-arrow text-muted", opened && "rotate-180")}
+                className={cn("mg-fold-arrow text-muted", opened && "rotate-90")}
               />
             </button>
             <Fold open={opened} id={`set-${row.info.id}`}>

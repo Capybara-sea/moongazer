@@ -15,6 +15,7 @@ import {
   collection,
   cookingPage,
   furnishingPage,
+  questPage,
   spincrystalPage,
 } from "./collection"
 import { faq } from "./faq"
@@ -373,6 +374,7 @@ export const zh = {
   furnishingPage,
   spincrystalPage,
   cookingPage,
+  questPage,
   planner,
   tasks,
   reminders,

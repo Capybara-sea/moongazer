@@ -8,6 +8,7 @@ import { useArtifactListStore } from "./artifactListStore"
 import { useCharacterListStore } from "./characterListStore"
 import { useCookingListStore } from "./cookingListStore"
 import { useMaterialListStore } from "./materialListStore"
+import { useQuestListStore } from "./questListStore"
 import { useRealmListStore } from "./realmListStore"
 import { useWeaponListStore } from "./weaponListStore"
 import { useWishViewsStore } from "./wishViewsStore"
@@ -111,6 +112,22 @@ describe("clearing a list's filters", () => {
     })
     realm.getState().resetCrystals()
     expect(realm.getState()).toMatchObject({ area: null, filter: "all", crystalQuery: "" })
+  })
+
+  it("puts the quests' filters back and keeps the sort and the open series", () => {
+    const quests = useQuestListStore
+    const sort = { key: "status", desc: true } as const
+    quests.setState({ kind: "world", city: "3", status: "todo", query: "x", sort })
+    quests.getState().toggle("archon:x")
+    quests.getState().reset()
+    expect(quests.getState()).toMatchObject({
+      kind: "all",
+      city: "all",
+      status: "all",
+      query: "",
+      sort,
+    })
+    expect([...quests.getState().open]).toEqual(["archon:x"])
   })
 
   it("clears each wish view on its own, the sorts kept", () => {

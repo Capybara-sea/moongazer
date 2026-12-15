@@ -1,0 +1,225 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+/**
+ * The quests page's data: the Archon Quests' and story quests' acts, the world quests and the
+ * hangouts from the table `cargo xtask gen-data` builds, and which of them an account has done.
+ */
+
+import { collection as data } from "@/domain/gameData"
+import type { Account } from "./account"
+
+export const QUEST_KINDS = ["archon", "story", "world", "hangout"] as const
+export type QuestKind = (typeof QUEST_KINDS)[number]
+
+export type QuestInfo = {
+  kind: QuestKind
+  act?: string
+  title: string
+  /** A city of the overview's cities; missing for hangouts and a few world quests. */
+  city?: number
+  /** Main quest ids that finish it; none for a hangout. */
+  quests: number[]
+  /** A hangout's chapter id. */
+  hangout?: number
+  /** The series it belongs to with other entries of its kind, such as "Chapter I". */
+  series?: string
+  /** The game's summary of its first quest. */
+  desc?: string
+  /** Its chapter's icon in the game's quest menu, a white glyph. */
+  icon: string
+  /** The first quest of the world quests it is a choice between, one of which an account can do. */
+  choice?: number
+}
+
+const isKind = (kind: string): kind is QuestKind => QUEST_KINDS.some(k => k === kind)
+
+export const QUESTS: QuestInfo[] = data.quests.flatMap(q =>
+  isKind(q.kind) ? [{ ...q, kind: q.kind }] : [],
+)
+
+export type QuestStatus = "done" | "progress" | "todo"
+
+export type QuestRow = {
+  info: QuestInfo
+  /** Missing for a hangout when the snapshot has no hangouts. */
+  status?: QuestStatus
+  /** Main quests finished of all, or a hangout's endings claimed of all; total 0 when unknown. */
+  done: number
+  total: number
+  /** Its choice's status: done when one of the quests is, under way when one is. */
+  chosen?: QuestStatus
+}
+
+/** The status the table filters and counts by: a choice's for its quests. */
+const statusOf = (r: QuestRow) => r.chosen ?? r.status
+
+export type QuestView = {
+  rows: QuestRow[]
+  /** Done of all, by kind; hangouts missing when the snapshot has none. */
+  kinds: Partial<Record<QuestKind, { done: number; total: number }>>
+  /** All hangout endings claimed of all. */
+  endings?: { claimed: number; total: number }
+}
+
+/**
+ * An act or world quest is done when all its main quests are, under way when one is done or
+ * accepted; a hangout act is done when all its endings are claimed, under way when one is.
+ * A choice counts once, done when one of its quests is. Undefined when the snapshot has no quest
+ * list.
+ */
+export function questView(account: Account): QuestView | undefined {
+  const finished = account.collections?.quests
+  if (!finished) return undefined
+  const active = account.collections?.activeQuests
+  const endings = account.collections?.hangoutEndings
+  const rows = QUESTS.map((info): QuestRow => {
+    if (info.kind === "hangout") {
+      if (!endings) return { info, done: 0, total: 0 }
+      const { claimed, total } = endings.get(info.hangout ?? 0) ?? { claimed: 0, total: 0 }
+      const status = total > 0 && claimed === total ? "done" : claimed > 0 ? "progress" : "todo"
+      return { info, status, done: claimed, total }
+    }
+    const done = info.quests.filter(id => finished.has(id)).length
+    const total = info.quests.length
+    const started = done > 0 || info.quests.some(id => active?.has(id))
+    return { info, status: done === total ? "done" : started ? "progress" : "todo", done, total }
+  })
+  const choices = new Map<number, QuestRow[]>()
+  for (const r of rows)
+    if (r.info.choice) choices.set(r.info.choice, [...(choices.get(r.info.choice) ?? []), r])
+  for (const members of choices.values()) {
+    const statuses = members.map(r => r.status)
+    const chosen = statuses.includes("done")
+      ? "done"
+      : statuses.includes("progress")
+        ? "progress"
+        : "todo"
+    for (const r of members) r.chosen = chosen
+  }
+  const kinds: QuestView["kinds"] = {}
+  for (const kind of QUEST_KINDS) {
+    if (kind === "hangout" && !endings) continue
+    // A choice by its first quest.
+    const of = rows.filter(
+      r => r.info.kind === kind && (!r.info.choice || r.info.choice === r.info.quests[0]),
+    )
+    kinds[kind] = { done: of.filter(r => statusOf(r) === "done").length, total: of.length }
+  }
+  return { rows, kinds, endings: account.collections?.hangouts }
+}
+
+export type QuestFilters = {
+  kind: "all" | QuestKind
+  /** A city id, "other" for none, or "all". */
+  city: string
+  status: "all" | QuestStatus
+  query: string
+}
+
+/** The rows the table shows for a kind, a city, a status and a search in the names and summary. */
+export function listedQuests(view: QuestView, { kind, city, status, query }: QuestFilters) {
+  const q = query.trim().toLowerCase()
+  return view.rows.filter(
+    r =>
+      (kind === "all" || r.info.kind === kind) &&
+      (city === "all" || String(r.info.city ?? "other") === city) &&
+      (status === "all" || statusOf(r) === status) &&
+      (q === "" ||
+        [r.info.series, r.info.act, r.info.title, r.info.desc].some(text =>
+          text?.toLowerCase().includes(q),
+        )),
+  )
+}
+
+/** A series or a choice with the entries of it the table lists, or an entry of neither. */
+export type QuestItem = {
+  key: string
+  kind: QuestKind
+  /** Missing for an entry of no series. */
+  series?: string
+  /** True for the world quests of a choice, which has no progress. */
+  choice?: boolean
+  /** The entries listed; a series' others are left out by the filters. */
+  rows: QuestRow[]
+  /** The city all its entries share. */
+  city?: number
+  /** For a series, made of its entries' as one entry's is of its quests. */
+  status?: QuestStatus
+  /** A series' entries done of all; an entry's quests or endings. */
+  done: number
+  total: number
+}
+
+/** The listed rows, each series' and each choice's together where its first listed entry is. */
+export function questItems(view: QuestView, filters: QuestFilters): QuestItem[] {
+  const members = new Map<string, QuestRow[]>()
+  for (const r of view.rows) {
+    if (!r.info.series) continue
+    const key = `${r.info.kind}:${r.info.series}`
+    members.set(key, [...(members.get(key) ?? []), r])
+  }
+  const items = new Map<string, QuestItem>()
+  for (const r of listedQuests(view, filters)) {
+    if (r.info.choice) {
+      const key = `choice-${r.info.choice}`
+      const item = items.get(key)
+      if (item) item.rows.push(r)
+      else {
+        const all = view.rows.filter(m => m.info.choice === r.info.choice)
+        const cities = new Set(all.map(m => m.info.city))
+        items.set(key, {
+          key,
+          kind: r.info.kind,
+          choice: true,
+          rows: [r],
+          ...(cities.size === 1 ? { city: r.info.city } : {}),
+          status: r.chosen,
+          done: 0,
+          total: 0,
+        })
+      }
+      continue
+    }
+    const all = r.info.series ? members.get(`${r.info.kind}:${r.info.series}`) : undefined
+    if (!all) {
+      const key = `${r.info.kind}-${r.info.hangout ?? r.info.quests[0]}`
+      items.set(key, {
+        key,
+        kind: r.info.kind,
+        rows: [r],
+        city: r.info.city,
+        status: r.status,
+        done: r.done,
+        total: r.total,
+      })
+      continue
+    }
+    const key = `${r.info.kind}:${r.info.series}`
+    const item = items.get(key)
+    if (item) {
+      item.rows.push(r)
+      continue
+    }
+    const cities = new Set(all.map(m => m.info.city))
+    const done = all.filter(m => m.status === "done").length
+    const status = all.some(m => !m.status)
+      ? undefined
+      : done === all.length
+        ? "done"
+        : all.some(m => m.status !== "todo")
+          ? "progress"
+          : "todo"
+    items.set(key, {
+      key,
+      kind: r.info.kind,
+      series: r.info.series,
+      rows: [r],
+      ...(cities.size === 1 ? { city: all[0]?.info.city } : {}),
+      status,
+      done,
+      total: all.length,
+    })
+  }
+  return [...items.values()]
+}

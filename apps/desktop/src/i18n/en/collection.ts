@@ -491,9 +491,9 @@ export const arcanaPage: Text["arcanaPage"] = {
     "In Co-Op Mode with friends (outside the Serenitea Pot), use the Lunar Arcana Case to exchange Lunar Arcana.",
   close: "Close",
   siteTitle: "Open the Lunar Arcana exchange site?",
-  siteBody: "las.bettergi.com opens in your browser.",
+  siteBody: "lunar.bettergi.com opens in your browser.",
   siteSends: (kinds: number, copies: number, uid: boolean) =>
-    `las.bettergi.com opens in your browser with your card counts (${counted(kinds, "kind")}, ${counted(copies, "card")})${uid ? " and UID" : ""}. Confirm on the site to import them.`,
+    `lunar.bettergi.com opens in your browser with your card counts (${counted(kinds, "kind")}, ${counted(copies, "card")})${uid ? " and UID" : ""}. Confirm on the site to import them.`,
   siteCapped: (kinds: number) => `${counted(kinds, "kind")} held more than 9 times: imported as 9.`,
   siteNote: "The exchange site is run by BetterGI.",
   cancel: "Cancel",

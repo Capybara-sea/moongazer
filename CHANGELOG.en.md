@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - In the planner, a new character or weapon joins the plan only after you click Add; clicking outside the dialog closes it without adding anything.
+- "Open exchange site" on the Lunar Arcana page now opens the new address, lunar.bettergi.com.
 
 ### Fixed
 

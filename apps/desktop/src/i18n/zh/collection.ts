@@ -437,9 +437,9 @@ export const arcanaPage = {
   tradeBody: "与好友联机时（尘歌壶以外），可通过「月谕之匣」交换。",
   close: "关闭",
   siteTitle: "打开月谕圣牌交换站？",
-  siteBody: "将在浏览器中打开 las.bettergi.com。",
+  siteBody: "将在浏览器中打开 lunar.bettergi.com。",
   siteSends: (kinds: number, copies: number, uid: boolean) =>
-    `将在浏览器中打开 las.bettergi.com，并带上圣牌数量（${n(kinds)} 种 ${n(copies)} 张）${uid ? "和 UID" : ""}，在网站上确认后即可导入。`,
+    `将在浏览器中打开 lunar.bettergi.com，并带上圣牌数量（${n(kinds)} 种 ${n(copies)} 张）${uid ? "和 UID" : ""}，在网站上确认后即可导入。`,
   siteCapped: (kinds: number) => `其中 ${n(kinds)} 种超过 9 张，按 9 张导入。`,
   siteNote: "交换站由 BetterGI 提供。",
   cancel: "取消",

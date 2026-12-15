@@ -542,7 +542,7 @@ pub fn open_travelers_tales() -> Result<(), SnapshotError> {
 }
 
 /// The Lunar Arcana exchange site (BetterGI's); fixed here like the homepage.
-const ARCANA_EXCHANGE: &str = "https://las.bettergi.com/";
+const ARCANA_EXCHANGE: &str = "https://lunar.bettergi.com/";
 
 /// Opens the exchange site with the Box code and UID after `#`, which the
 /// browser keeps from the site's server; the site fills its import with them.
@@ -691,11 +691,11 @@ mod tests {
         assert_eq!(arcana_exchange_url(None, Some(1)).unwrap(), ARCANA_EXCHANGE);
         assert_eq!(
             arcana_exchange_url(Some("J7BG8AK4AALH4"), Some(112_345_678)).unwrap(),
-            "https://las.bettergi.com/#import=J7BG8AK4AALH4&uid=112345678&from=moongazer"
+            "https://lunar.bettergi.com/#import=J7BG8AK4AALH4&uid=112345678&from=moongazer"
         );
         assert_eq!(
             arcana_exchange_url(Some("J7BG"), None).unwrap(),
-            "https://las.bettergi.com/#import=J7BG&from=moongazer"
+            "https://lunar.bettergi.com/#import=J7BG&from=moongazer"
         );
         for bad in ["", "J7BG&uid=1", "j7bg", "J7B0", &"2".repeat(65)] {
             assert_eq!(arcana_exchange_url(Some(bad), None), None, "{bad}");

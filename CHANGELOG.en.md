@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The planner has a compact view that fits more goals on the screen.
 - Game data for version 7.3: the characters Anastasya and Danica, and the new weapons, artifacts, quests, achievements, recipes and furnishing sets.
 - A new Furnishing Archive page under Collection.
-- Characters now have artifact scores, and can be added to the planner from their page.
+- Characters now have artifact scores and wish records, and can be added to the planner from their page.
 
 ### Changed
 

@@ -95,6 +95,12 @@ export function itemOf(
   return { kind: item.startsWith("c:") ? "characters" : "weapons", key: item.slice(2) }
 }
 
+/** The item id of a character or weapon by its GOOD key; undefined for one no record can name. */
+export function itemIdOf(kind: "characters" | "weapons", key: string) {
+  const item = `${kind === "characters" ? "c" : "w"}:${key}`
+  return ITEM_IDS.find(id => ITEMS[id] === item)
+}
+
 export const isStandard = (itemId: number) => STANDARD.has(itemId)
 
 const RARITIES: Record<"characters" | "weapons", Record<string, { rarity?: number }>> = names
@@ -404,6 +410,22 @@ export function featuredHistory(): Featured[] {
     }
   }
   return [...byItem.values()]
+}
+
+/** The version and half an item was last featured in, the chronicled wish aside; undefined if never. */
+export function lastFeatured(itemId: number): { version: string; half: 0 | 1 } | undefined {
+  const banner = BANNERS.findLast(
+    b => b.type !== 500 && (b.up5.includes(itemId) || b.up4.includes(itemId)),
+  )
+  return banner && { version: banner.version, half: banner.phase >= 2 ? 1 : 0 }
+}
+
+/** Every pull of one item, newest first. */
+export function itemPulls(records: readonly WishRecord[], itemId: number): Pull[] {
+  return Object.values(pullsByPool(records))
+    .flat()
+    .filter(pull => pull.itemId === itemId)
+    .sort((a, b) => b.time - a.time || compareIds(b.id, a.id))
 }
 
 /** How many of each character or weapon the records hold, rarest and most first. */

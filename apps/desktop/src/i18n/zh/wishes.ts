@@ -34,6 +34,11 @@ export const wishes = {
     more: (count: number) => `另有更早的 ${n(count)} 次，点击查看全部`,
     total: (count: number) => `共抽到 ${n(count)} 次`,
   },
+  /** The character page's card. */
+  character: {
+    lastUp: (version: string, second: boolean) => `最近 UP：${version} ${second ? "下半" : "上半"}`,
+    none: "祈愿记录中暂无该角色。",
+  },
   viewLabel: "祈愿",
   noAccount: "请先导入或同步账号数据。祈愿记录按账号保存，望月需要先识别此账号。",
   noUid: "此快照中没有 UID，无法保存祈愿记录。",

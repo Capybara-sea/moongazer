@@ -23,6 +23,12 @@ export const wishes: Text["wishes"] = {
     banners: "Past banners",
     history: "Banner history",
   },
+  /** The character page's card. */
+  character: {
+    lastUp: (version: string, second: boolean) =>
+      `Last featured: ${version}, ${second ? "second half" : "first half"}`,
+    none: "The wish records do not hold this character.",
+  },
   viewLabel: "Wishes",
   summary: {
     kindLabel: "Type",

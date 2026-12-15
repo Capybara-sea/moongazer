@@ -8,7 +8,10 @@ import {
   bannerPulls,
   featuredHistory,
   isStandard,
+  itemIdOf,
   itemOf,
+  itemPulls,
+  lastFeatured,
   latestVersion,
   misfiledIds,
   pullsByPool,
@@ -183,6 +186,27 @@ describe("wish pools", () => {
       [up4, 1, true],
       [11401, 2, false],
     ])
+  })
+})
+
+describe("one item's pulls", () => {
+  it("lists them newest first with their pity, across pools", () => {
+    const id = itemIdOf("characters", "Xiangling")
+    if (id === undefined) throw new Error("no item id for Xiangling")
+    const records = [...wishes(3, 4, id), ...wishes(5, 4, 11401), ...wishes(2, 4, id, 200)].map(
+      (record, index) => ({ ...record, id: String(index + 1), time: index }),
+    )
+    const pulls = itemPulls(records, id)
+    expect(pulls.map(pull => pull.pool)).toEqual(["standard", "character"])
+    expect(pulls.every(pull => pull.itemId === id)).toBe(true)
+    expect(itemPulls(records, 0)).toEqual([])
+  })
+
+  it("has no item for characters wishes do not give, and knows the last banner", () => {
+    expect(itemIdOf("characters", "TravelerAnemo")).toBeUndefined()
+    const banner = BANNERS.findLast(b => b.type !== 500 && b.up5.length > 0)
+    expect(lastFeatured(banner?.up5[0] ?? 0)?.version).toBe(banner?.version)
+    expect(lastFeatured(0)).toBeUndefined()
   })
 })
 

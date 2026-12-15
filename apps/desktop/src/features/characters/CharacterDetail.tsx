@@ -26,6 +26,7 @@ import { PlanButton } from "./PlanButton"
 import { StatsCard } from "./StatsCard"
 import { ConstellationCard, TalentsCard } from "./TalentCards"
 import { WeaponCard } from "./WeaponCard"
+import { WishesCard } from "./WishesCard"
 
 const t = text.characterDetail
 
@@ -140,6 +141,7 @@ function Detail({ account, uid, character, previous }: Props) {
                   <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
                     <ConstellationCard character={character} />
                     <TalentsCard character={character} />
+                    {uid !== undefined && <WishesCard uid={uid} characterKey={key} />}
                   </div>
                   <div className="flex min-w-0 flex-[1.5_1_480px] flex-col gap-4">
                     <StatsCard character={character} weapon={weapon} artifacts={artifacts} />

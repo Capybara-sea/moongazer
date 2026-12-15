@@ -158,6 +158,15 @@ export function timelineRows(notices: readonly ShownNotice[]): ShownNotice[][] {
 export const followedBy = (notice: ShownNotice, next: ShownNotice | undefined) =>
   next !== undefined && Math.abs(next.start - notice.end) < FOLLOWS
 
+/**
+ * Whether the time until `notice` starts fits before it, after `prev` in its
+ * row. A running `prev` writes its time left in the same gap and goes first,
+ * so the gap has to hold both.
+ */
+export const startFits = (notice: ShownNotice, prev: ShownNotice | undefined, now: number) =>
+  prev === undefined ||
+  (!followedBy(prev, notice) && (prev.start > now || notice.start - prev.end >= 2 * ROOM))
+
 /** The days the timeline spans: from the day before the earliest start to two days past the latest end. */
 export function timelineDays(notices: readonly ShownNotice[], now: number) {
   const from = serverMidnight(Math.min(now, ...notices.map(n => n.start))) - DAY

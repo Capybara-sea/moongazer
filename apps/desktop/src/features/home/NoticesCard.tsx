@@ -18,6 +18,7 @@ import {
   followedBy,
   type ShownNotice,
   shownNotices,
+  startFits,
   timelineDays,
   timelineRows,
 } from "@/domain/notices"
@@ -158,6 +159,7 @@ function Timeline({ notices, now, board }: TimelineProps) {
               <TimelineBar
                 key={notice.id}
                 notice={notice}
+                prev={row[i - 1]}
                 next={row[i + 1]}
                 now={now}
                 left={x(notice.start, from)}
@@ -244,6 +246,7 @@ function months(from: number, days: number) {
 
 type BarProps = {
   notice: ShownNotice
+  prev: ShownNotice | undefined
   next: ShownNotice | undefined
   now: number
   left: number
@@ -257,10 +260,10 @@ type BarProps = {
 /**
  * One wish or event from its start to its end; its name keeps in view while
  * the bar scrolls past. The time left follows the bar, or the time until it
- * starts leads it. An event on the to-do is marked done or not; one that
- * asks for an adventure rank says which.
+ * starts leads it where the row has room. An event on the to-do is marked
+ * done or not; one that asks for an adventure rank says which.
  */
-function TimelineBar({ notice, next, now, left, width, top, rows, onOpen }: BarProps) {
+function TimelineBar({ notice, prev, next, now, left, width, top, rows, onOpen }: BarProps) {
   const started = notice.start <= now
   const pool = notice.banner ? poolOf(notice.banner.type) : undefined
   const rank = arGate(notice)
@@ -279,7 +282,9 @@ function TimelineBar({ notice, next, now, left, width, top, rows, onOpen }: BarP
     ? followedBy(notice, next)
       ? null
       : t.endsIn(formatCountdown(notice.end - now))
-    : t.startsIn(formatCountdown(notice.start - now))
+    : startFits(notice, prev, now)
+      ? t.startsIn(formatCountdown(notice.start - now))
+      : null
   return (
     <>
       <Tip

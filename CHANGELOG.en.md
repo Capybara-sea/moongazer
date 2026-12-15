@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two more pairs of quests of which you can only do one now count as one on the Quests page, and The Chasm Delvers no longer stays in progress forever.
 - Fixed how some furnishings on the Furnishing Sets page are obtained.
 - Fixed overlapping text on a character's page in English.
+- Fixed overlapping text on the event timeline of the home page.
 
 ## [0.6.6] - 2026-12-15
 

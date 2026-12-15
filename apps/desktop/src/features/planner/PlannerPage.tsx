@@ -60,7 +60,8 @@ type Draft = { uid: number | null; goal: Goal; weapon?: Goal }
 /** Goals for raising characters and weapons, against the current account's bag. */
 export function PlannerPage() {
   const { snapshot, account, uid, plan, ready, failed, cards, totals } = usePlannerCards()
-  const day = domainDay(useNow())
+  const now = useNow()
+  const day = useMemo(() => domainDay(now), [now])
   const error = usePlannerStore(s => s.error)
   const saveError = usePlannerStore(s => s.saveError)
   const flash = useJump(ready)
@@ -86,6 +87,39 @@ export function PlannerPage() {
     }))
   }
   const when = snapshot && (snapshot.live ? t.live : formatDateTime(snapshot.takenAt))
+  // Most of the page, left as it is while a dialog opens, closes or edits a draft.
+  const board = useMemo(
+    () => (
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[304px_1fr]">
+        {/* Under the cards in a narrow window, where they would push the cards out of view. */}
+        <div className="order-last flex flex-col gap-4 lg:order-first">
+          {cards.length > 0 && <UpgradePanel cards={cards} />}
+          <TodayPanel totals={totals} day={day} />
+          <SummaryPanel totals={totals} order={plan.summaryOrder} />
+        </div>
+        {cards.length === 0 ? (
+          <Notice title={t.empty} detail={t.emptyDetail} />
+        ) : (
+          <GoalBoard
+            plan={plan}
+            cards={cards}
+            totals={totals}
+            day={day}
+            flash={flash}
+            selecting={selecting}
+            onEdit={setEditing}
+            onReplace={({ goal }) =>
+              setAdding({
+                kind: goal.kind === "customWeapon" ? "weapon" : "character",
+                replacing: goal.id,
+              })
+            }
+          />
+        )}
+      </div>
+    ),
+    [cards, totals, plan, day, flash, selecting],
+  )
   return (
     <div className="flex flex-col gap-4 p-6">
       <header className="flex flex-wrap items-end gap-3">
@@ -111,35 +145,7 @@ export function PlannerPage() {
       {snapshot && uid === null && <Notice title={t.noUid} detail={t.noUidDetail} />}
       {failed && <Notice tone="err" title={t.loadFailed} detail={error ?? ""} />}
       {saveError && <Notice tone="err" title={t.saveFailed} detail={saveError} />}
-      {account && ready && (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[304px_1fr]">
-          {/* Under the cards in a narrow window, where they would push the cards out of view. */}
-          <div className="order-last flex flex-col gap-4 lg:order-first">
-            {cards.length > 0 && <UpgradePanel cards={cards} />}
-            <TodayPanel totals={totals} day={day} />
-            <SummaryPanel totals={totals} order={plan.summaryOrder} />
-          </div>
-          {cards.length === 0 ? (
-            <Notice title={t.empty} detail={t.emptyDetail} />
-          ) : (
-            <GoalBoard
-              plan={plan}
-              cards={cards}
-              totals={totals}
-              day={day}
-              flash={flash}
-              selecting={selecting}
-              onEdit={setEditing}
-              onReplace={({ goal }) =>
-                setAdding({
-                  kind: goal.kind === "customWeapon" ? "weapon" : "character",
-                  replacing: goal.id,
-                })
-              }
-            />
-          )}
-        </div>
-      )}
+      {account && ready && board}
       {account && ready && (
         <AddGoal
           adding={adding}

@@ -26,17 +26,22 @@ export function useSelecting(uid: number | null, plan: Plan) {
     // Without those deleted since.
     return new Set(plan.goals.flatMap(({ id }) => (state.ids.has(id) ? [id] : [])))
   }, [state, uid, plan.goals])
-  const select = (ids: ReadonlySet<string>) => setState({ uid, ids })
-  const start = () => drag.rearrange(() => select(new Set()))
-  const stop = async () => {
-    if (motionAllowed()) {
-      const fade = bar.current?.animate({ opacity: 0 }, { duration: BAR_OUT_MS, fill: "forwards" })
-      // Cancelled when the bar went away by itself.
-      await fade?.finished.catch(() => undefined)
+  return useMemo(() => {
+    const select = (ids: ReadonlySet<string>) => setState({ uid, ids })
+    const start = () => drag.rearrange(() => select(new Set()))
+    const stop = async () => {
+      if (motionAllowed()) {
+        const fade = bar.current?.animate(
+          { opacity: 0 },
+          { duration: BAR_OUT_MS, fill: "forwards" },
+        )
+        // Cancelled when the bar went away by itself.
+        await fade?.finished.catch(() => undefined)
+      }
+      drag.rearrange(() => setState(null))
     }
-    drag.rearrange(() => setState(null))
-  }
-  return { drag, bar, selected, select, start, stop }
+    return { drag, bar, selected, select, start, stop }
+  }, [drag, selected, uid])
 }
 
 export type Selecting = ReturnType<typeof useSelecting>

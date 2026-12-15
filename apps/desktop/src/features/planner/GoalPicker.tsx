@@ -184,7 +184,16 @@ function Tile(props: TileProps) {
     </>,
   )
   return (
-    <li {...tip.props}>
+    <li
+      {...tip.props}
+      // Not drawn out of view; the margin keeps the focus ring, which that would cut off.
+      className={cn(
+        "[content-visibility:auto] [overflow-clip-margin:4px]",
+        talents === undefined
+          ? "[contain-intrinsic-size:auto_145px]"
+          : "[contain-intrinsic-size:auto_165px]",
+      )}
+    >
       <button
         type="button"
         aria-description={detail}

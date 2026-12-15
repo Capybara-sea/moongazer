@@ -2,7 +2,34 @@
 /* Copyright (c) 2026 Capybara_sea */
 
 @import "tailwindcss";
-@import "@heroui/styles";
+/*
+ * @heroui/styles, file by file: only the components the app uses, in the order of its own
+ * components/index.css. Others (radio, checkbox, switch ...) have :has() rules on data-hovered and
+ * the like, which make every hover and press restyle the whole page; menu-item.css has one that
+ * does it for every element added or removed, so heroui-overrides.css lays the menu rows out
+ * instead. A component used for the first time needs its stylesheet here.
+ */
+@import "@heroui/styles/base/base.css" layer(base);
+@import "@heroui/styles/base/scrollbar.css" layer(base);
+@import "@heroui/styles/components/close-button.css" layer(components);
+@import "@heroui/styles/components/link.css" layer(components);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/button-group.css" layer(components);
+@import "@heroui/styles/components/dropdown.css" layer(components);
+@import "@heroui/styles/components/list-box-item.css" layer(components);
+@import "@heroui/styles/components/list-box-section.css" layer(components);
+@import "@heroui/styles/components/list-box.css" layer(components);
+@import "@heroui/styles/components/menu-section.css" layer(components);
+@import "@heroui/styles/components/menu.css" layer(components);
+@import "@heroui/styles/components/spinner.css" layer(components);
+@import "@heroui/styles/components/toast.css" layer(components);
+@import "@heroui/styles/components/header.css" layer(components);
+@import "@heroui/styles/components/alert-dialog.css" layer(components);
+@import "@heroui/styles/components/popover.css" layer(components);
+@import "@heroui/styles/components/select.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
 @import "./heroui-overrides.css";
 @import "./controls.css";
 
@@ -1103,7 +1130,8 @@ button#decorum-tb-close:hover {
  * property, drawn on the main thread: a compositor scale ends a pixel off.
  * Both images draw the same frame at the same pixel size, so the art starts
  * with its frame on the face's frame, then grows a little.
- * Its card stays above the others until the art has faded.
+ * Its card stays above the others until the art has faded. Only a held card has
+ * the art, which is how the rules below tell one.
  */
 @property --arcana-scale {
   syntax: "<number>";
@@ -1141,7 +1169,7 @@ button#decorum-tb-close:hover {
     position: relative;
     z-index: 1;
   }
-  .arcana-card:has(.arcana-face[data-held]:hover),
+  .arcana-card:has(.arcana-face:hover > .arcana-art),
   .arcana-card:focus-visible {
     z-index: 10;
   }
@@ -1151,7 +1179,10 @@ button#decorum-tb-close:hover {
     width: 120px;
     height: 310px;
   }
-  .arcana-grid:is(:has(.arcana-face[data-held]:hover), :has(.arcana-card:focus-visible [data-held]))
+  .arcana-grid:is(
+      :has(.arcana-face:hover > .arcana-art),
+      :has(.arcana-card:focus-visible .arcana-art)
+    )
     .arcana-face:not(:hover, .arcana-card:focus-visible > *) {
     opacity: 0.45;
   }
@@ -1190,7 +1221,7 @@ button#decorum-tb-close:hover {
       .arcana-card {
         transition: z-index 300ms linear;
       }
-      .arcana-card:has(.arcana-face[data-held]:hover),
+      .arcana-card:has(.arcana-face:hover > .arcana-art),
       .arcana-card:focus-visible {
         transition: z-index 0s;
       }
@@ -1199,8 +1230,8 @@ button#decorum-tb-close:hover {
         transition: opacity 220ms var(--mg-ease-soft) 120ms;
       }
       .arcana-grid:is(
-          :has(.arcana-face[data-held]:hover),
-          :has(.arcana-card:focus-visible [data-held])
+          :has(.arcana-face:hover > .arcana-art),
+          :has(.arcana-card:focus-visible .arcana-art)
         )
         .arcana-face:not(:hover, .arcana-card:focus-visible > *) {
         transition-delay: 0s;

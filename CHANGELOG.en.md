@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Auto sync now links Teyvat.me Capture v1.18.11.
 - Parts of the characters page are reworked.
 - Characters' stats now match the game's own panel.
+- The interface responds more smoothly.
 
 ### Fixed
 

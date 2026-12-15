@@ -25,7 +25,7 @@ const TILE =
  * placeholder is hidden under an icon, or it shows through a faded one.
  */
 const ICON =
-  "size-8 flex-none rounded-full border text-[12px] [&:has(img)>span]:invisible [.light_&]:[&_img]:invert"
+  "size-8 flex-none rounded-full border text-[12px] [&[data-image]>span]:invisible [.light_&]:[&_img]:invert"
 const FADED = "border-border [&_img]:opacity-40"
 
 /**

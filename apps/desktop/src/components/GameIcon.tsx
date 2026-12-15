@@ -33,6 +33,7 @@ export function GameIcon({ icon, label, placeholder, className, glyph = false }:
   return (
     <span
       {...tip.props}
+      data-image={show || undefined}
       className={cn(
         "relative flex flex-none select-none items-center justify-center overflow-hidden font-semibold text-muted",
         glyph && "glyph",

@@ -196,7 +196,6 @@ function Card({ row, onOpen }: { row: ArcanumRow; onOpen: () => void }) {
     >
       <span
         className="arcana-face"
-        data-held={held || undefined}
         onPointerMove={held ? tilt : undefined}
         onPointerLeave={held ? untilt : undefined}
       >

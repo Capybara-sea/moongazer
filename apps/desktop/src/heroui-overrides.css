@@ -200,6 +200,23 @@
     box-shadow: none;
     transform: none;
   }
+  /* In place of HeroUI's menu-item.css, which index.css leaves out. */
+  .menu-item {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    outline: none;
+    cursor: var(--cursor-interactive);
+  }
+  .menu-item__indicator {
+    display: flex;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    align-items: center;
+    justify-content: center;
+  }
   .pop--menu .pop-row:focus-visible {
     outline: none;
   }
@@ -210,10 +227,6 @@
   /* Outranks HeroUI's room for a tick at the edge; ours is in the row. */
   .pop--menu [data-slot="list-box-item"][role="option"]:has(.list-box-item__indicator) {
     padding-inline-end: 8px;
-  }
-  /* Outranks HeroUI's room for a tick at the start of a menu row; ours is at the end. */
-  .pop--menu .menu-item[role]:has(.menu-item__indicator) {
-    padding-inline: 8px;
   }
   .pop--menu .list-box-item__indicator,
   .pop--menu .menu-item__indicator {

@@ -92,7 +92,7 @@ function Form({ task, isNew, onClose }: Editing & { onClose: () => void }) {
             />
           ))}
           {repeat === "days" && (
-            <label className={FIELD}>
+            <label className={FIELD} data-invalid={!daysValid || undefined}>
               <span className="sr-only">{t.days}</span>
               <input
                 type="number"

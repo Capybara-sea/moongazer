@@ -33,18 +33,16 @@ export function ViewToggle<T extends string>({ label, value, options, onChange }
       aria-label={label}
       className="mg-segments relative flex h-9 flex-none gap-0.5 rounded-[9px] border border-(--field-border) bg-(--field-background) p-0.5"
     >
-      {box && (
-        <span
-          aria-hidden
-          className="mg-selection absolute inset-y-0.5 left-0 rounded-[7px] bg-(--accent-soft)"
-          style={{ width: box.width, translate: `${box.x}px 0` }}
-        />
-      )}
       {options.map((option, index) => {
         const Icon = option.icon
         const on = option.value === value
         return (
-          <Tip key={option.value} content={option.label} className="contents">
+          <Tip
+            key={option.value}
+            data-picked={on || undefined}
+            content={option.label}
+            className="contents"
+          >
             {/* biome-ignore lint/a11y/useSemanticElements: a button that reads as a radio, picked with the arrows (arrowPick) */}
             <button
               data-item
@@ -65,6 +63,13 @@ export function ViewToggle<T extends string>({ label, value, options, onChange }
           </Tip>
         )
       })}
+      {box && (
+        <span
+          aria-hidden
+          className="mg-selection absolute inset-y-0.5 left-0 rounded-[7px] bg-(--accent-soft)"
+          style={{ width: box.width, translate: `${box.x}px 0` }}
+        />
+      )}
     </div>
   )
 }

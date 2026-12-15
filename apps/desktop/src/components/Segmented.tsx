@@ -54,13 +54,6 @@ export function Segmented<T extends string>(props: Props<T>) {
         className,
       )}
     >
-      {box && (
-        <span
-          aria-hidden
-          className="mg-selection absolute inset-y-0.5 left-0 rounded-[7px] bg-(--segment) shadow-(--seg-shadow)"
-          style={{ width: box.width, translate: `${box.x}px 0` }}
-        />
-      )}
       {options.map((option, index) => {
         const on = option.value === value
         const ids = tabs === undefined ? undefined : tabIds(tabs, option.value)
@@ -69,6 +62,7 @@ export function Segmented<T extends string>(props: Props<T>) {
           <button
             key={option.value}
             data-item
+            data-picked={on || undefined}
             type="button"
             disabled={disabled}
             role={ids ? "tab" : "radio"}
@@ -88,6 +82,13 @@ export function Segmented<T extends string>(props: Props<T>) {
           </button>
         )
       })}
+      {box && (
+        <span
+          aria-hidden
+          className="mg-selection absolute inset-y-0.5 left-0 rounded-[7px] bg-(--segment) shadow-(--seg-shadow)"
+          style={{ width: box.width, translate: `${box.x}px 0` }}
+        />
+      )}
     </div>
   )
 }

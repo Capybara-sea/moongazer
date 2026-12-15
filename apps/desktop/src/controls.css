@@ -68,8 +68,16 @@
     opacity: 1;
   }
 
-  /* Segmented's and ViewToggle's selection, which presses in with the picked item. */
+  /*
+   * Segmented's and ViewToggle's selection, which presses in with the picked item. It comes after
+   * the items, so that ~ reaches it without a :has() (DESIGN.md, Implementation), and lies under
+   * them.
+   */
+  .mg-segments {
+    isolation: isolate;
+  }
   .mg-segments > .mg-selection {
+    z-index: -1;
     scale: var(--mg-press);
   }
 
@@ -89,8 +97,11 @@
     box-shadow: 0 0 0 1px var(--accent);
     outline: none;
   }
-  /* A field holding something it cannot take: a red border, no ring, focused or not. */
-  .mg-field:is([aria-invalid="true"], :has([aria-invalid="true"])) {
+  /*
+   * A field holding something it cannot take: a red border, no ring, focused or not. A frame
+   * around an input takes data-invalid.
+   */
+  .mg-field:is([aria-invalid="true"], [data-invalid]) {
     border-color: var(--err);
     box-shadow: none;
   }
@@ -288,11 +299,7 @@
           width var(--mg-spring-selection),
           --mg-press var(--mg-spring-press);
       }
-      .mg-segments:has(
-          [data-item][aria-checked="true"]:not(:disabled):active,
-          [data-item][aria-selected="true"]:not(:disabled):active
-        )
-        > .mg-selection {
+      .mg-segments > [data-picked]:not(:disabled):active ~ .mg-selection {
         --mg-press: 0.97;
       }
 

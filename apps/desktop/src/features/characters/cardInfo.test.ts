@@ -54,6 +54,12 @@ function infoOf(
 }
 
 describe("cardInfos", () => {
+  it("scores the equipped artifacts, and gives no score without any", () => {
+    expect(infoOf("HuTao", [], [])?.mark).toBeUndefined()
+    const piece = { ...artifact("FakeSet", "HuTao"), substats: [{ key: "critRate_", value: 10 }] }
+    expect(infoOf("HuTao", [], [piece])?.mark?.total).toBeGreaterThan(0)
+  })
+
   it("gives the talents in the order normal attack, skill, burst", () => {
     const info = infoOf("FakeHeroA", [], [])
     expect(info?.talents.map(talent => [talent.key, talent.total, talent.boosted])).toEqual([

@@ -2,16 +2,20 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Notice } from "@/components/Notice"
+import { Segmented } from "@/components/Segmented"
+import { TabFrame } from "@/components/TabFrame"
 import type { Account } from "@/domain/account"
+import { artifactMarks } from "@/domain/artifactMark"
 import { wielderKey } from "@/domain/builds"
 import type { Character } from "@/domain/good"
 import { characterData } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { useCurrentAccount, usePreviousAccount } from "@/stores/accountStore"
-import { useCharacterListStore } from "@/stores/characterListStore"
+import { DETAIL_VIEWS, useCharacterListStore } from "@/stores/characterListStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
-import { ArtifactsCard } from "./ArtifactsCard"
+import { ArtifactsSummary } from "./ArtifactsSummary"
+import { ArtifactsView } from "./ArtifactsView"
 import { ChangesCard } from "./ChangesCard"
 import { CharacterRail } from "./CharacterRail"
 import { characterChanges } from "./changes"
@@ -21,6 +25,8 @@ import { InfoCard } from "./InfoCard"
 import { StatsCard } from "./StatsCard"
 import { ConstellationCard, TalentsCard } from "./TalentCards"
 import { WeaponCard } from "./WeaponCard"
+
+const t = text.characterDetail
 
 /**
  * One character's details, as in the design: the way back and the previous
@@ -70,7 +76,10 @@ type Props = {
   previous: Account | null | undefined
 }
 
+const ID_BASE = "character-detail"
+
 function Detail({ account, character, previous }: Props) {
+  const view = useCharacterListStore(s => s.detailView)
   const element = useCharacterListStore(s => s.element)
   const rarity = useCharacterListStore(s => s.rarity)
   const query = useCharacterListStore(s => s.query)
@@ -80,6 +89,7 @@ function Detail({ account, character, previous }: Props) {
   const wielder = wielderKey(key)
   const weapon = account.weapons.find(w => w.location === wielder)
   const artifacts = account.artifacts.filter(a => a.location === wielder)
+  const marks = artifactMarks(character, weapon, artifacts)
   const changes = previous && characterChanges(account, previous, key)
 
   return (
@@ -98,18 +108,39 @@ function Detail({ account, character, previous }: Props) {
             opacity on an ancestor would cut them off from the glow behind. */}
         <div key={key} className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           <InfoCard character={character} info={account.characterInfo.get(key)} />
-          <div className="flex flex-wrap items-start gap-4">
-            <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
-              <ConstellationCard character={character} />
-              <TalentsCard character={character} />
-              <WeaponCard weapon={weapon} />
-            </div>
-            <div className="flex min-w-0 flex-[1.5_1_480px] flex-col gap-4">
-              <StatsCard character={character} weapon={weapon} artifacts={artifacts} />
-              <ArtifactsCard artifacts={artifacts} />
-              {changes !== undefined && <ChangesCard changes={changes} />}
-            </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              mode="tab"
+              idBase={ID_BASE}
+              label={t.viewLabel}
+              value={view}
+              options={DETAIL_VIEWS.map(value => ({ value, label: t.views[value] }))}
+              onPick={useCharacterListStore.getState().setDetailView}
+            />
           </div>
+          <TabFrame
+            value={view}
+            order={DETAIL_VIEWS}
+            idBase={ID_BASE}
+            render={of =>
+              of === "overview" ? (
+                <div className="flex flex-wrap items-start gap-4">
+                  <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
+                    <ConstellationCard character={character} />
+                    <TalentsCard character={character} />
+                  </div>
+                  <div className="flex min-w-0 flex-[1.5_1_480px] flex-col gap-4">
+                    <StatsCard character={character} weapon={weapon} artifacts={artifacts} />
+                    <WeaponCard weapon={weapon} />
+                    <ArtifactsSummary artifacts={artifacts} marks={marks} />
+                    {changes !== undefined && <ChangesCard changes={changes} />}
+                  </div>
+                </div>
+              ) : (
+                <ArtifactsView characterKey={key} artifacts={artifacts} marks={marks} />
+              )
+            }
+          />
         </div>
       </div>
     </>

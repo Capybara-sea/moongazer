@@ -13,6 +13,7 @@ import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { navigate } from "@/lib/route"
+import { gradeTone } from "./ArtifactsCard"
 import { CharacterAvatar } from "./CharacterAvatar"
 import { type CardInfo, type CardSet, traits } from "./cardInfo"
 
@@ -75,8 +76,9 @@ export function CharacterCard({ character, info }: { character: Character; info:
         {info.sets === undefined ? (
           <span className="truncate text-muted">{t.noArtifacts}</span>
         ) : (
-          info.sets.length > 0 && (
-            <span className="flex min-w-0 items-center gap-3">
+          (info.sets.length > 0 || info.mark) && (
+            <span className="flex min-h-6 min-w-0 items-center gap-3">
+              {info.sets.length === 0 && <span className="text-muted">{t.artifacts}</span>}
               {info.sets.map(set => (
                 <span key={set.key} className="flex min-w-0 items-center gap-2">
                   <SetIcon set={set} className="size-6" />
@@ -84,6 +86,7 @@ export function CharacterCard({ character, info }: { character: Character; info:
                   <span className="flex-none text-muted tabular">{t.pieces(set.count)}</span>
                 </span>
               ))}
+              {info.mark && <Mark mark={info.mark} className="ml-auto" />}
             </span>
           )
         )}
@@ -100,6 +103,19 @@ export function Talents({ talents }: { talents: CardInfo["talents"] }) {
       <span className={cn(talent.boosted && "text-(--accent-text)")}>{talent.total}</span>
     </Fragment>
   ))
+}
+
+type MarkProps = { mark: NonNullable<CardInfo["mark"]>; className?: string }
+
+/** The artifacts' total score and its grade. */
+export function Mark({ mark, className }: MarkProps) {
+  return (
+    <span className={cn("flex flex-none items-baseline gap-1.5 font-semibold", className)}>
+      <span className="sr-only">{text.characterDetail.mark}</span>
+      <span className="tabular">{mark.total.toFixed(1)}</span>
+      <span className={gradeTone(mark.grade)}>{mark.grade}</span>
+    </span>
+  )
 }
 
 type IconProps = { icon?: string; label: string; rarity?: number; className: string }

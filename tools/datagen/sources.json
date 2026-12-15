@@ -13,5 +13,10 @@
     "repo": "DimbreathBot/AnimeGameData",
     "branch": "main",
     "commit": "ea9e30934a772cd8c63c4dd7ddb5620e2f63ab72"
+  },
+  "miaoPlugin": {
+    "repo": "yoimiya-kokomi/miao-plugin",
+    "branch": "master",
+    "commit": "af93a8fe6d1aa1c1b74efa7ee94c6832068d8178"
   }
 }

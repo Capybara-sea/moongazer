@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The planner has a compact view that fits more goals on the screen.
 - Game data for version 7.3: the characters Anastasya and Danica, and the new weapons, artifacts, quests, achievements, recipes and furnishing sets.
 - A new Furnishing Archive page under Collection.
+- Characters now have artifact scores.
 
 ### Changed
 
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the first week of new wishes (Overflowing Abundance), the planner's Today panel now says that all talent and weapon Domains are open.
 - Secondary buttons are now pale blue in the light theme.
 - Auto sync now links Teyvat.me Capture v1.18.11.
+- Parts of the characters page are reworked.
 - Characters' stats now match the game's own panel.
 
 ### Fixed

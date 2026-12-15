@@ -10,13 +10,13 @@ import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { navigate } from "@/lib/route"
-import { SetIcon, Talents, WeaponIcon } from "./CharacterCard"
+import { Mark, SetIcon, Talents, WeaponIcon } from "./CharacterCard"
 import { type CardInfo, traits } from "./cardInfo"
 import { ELEMENT_TINT } from "./elementStyles"
 
 const t = text.characters
 const GRID =
-  "grid grid-cols-[minmax(190px,1.5fr)_52px_48px_48px_92px_minmax(170px,1.3fr)_minmax(210px,1.6fr)_16px] gap-3"
+  "grid grid-cols-[minmax(190px,1.5fr)_52px_48px_48px_92px_minmax(170px,1.3fr)_minmax(210px,1.6fr)_84px_16px] gap-3"
 const COLUMNS = [
   t.character,
   t.level,
@@ -25,6 +25,7 @@ const COLUMNS = [
   t.talents,
   t.weapon,
   t.artifacts,
+  text.characterDetail.mark,
   "",
 ]
 
@@ -40,7 +41,7 @@ export function CharacterTable({ characters, infos }: Props) {
       aria-label={t.list}
       className="glass overflow-x-auto rounded-[14px] border border-border bg-surface"
     >
-      <div className="min-w-[960px]">
+      <div className="min-w-[1050px]">
         <div
           className={cn(GRID, "border-(--separator) border-b px-4 py-2.5 text-[12px] text-muted")}
         >
@@ -136,6 +137,7 @@ function Row({ character, info }: { character: Character; info: CardInfo }) {
             ))}
           </span>
         )}
+        <span>{info.mark && <Mark mark={info.mark} />}</span>
         <ChevronRight aria-hidden size={16} className="text-muted" />
       </button>
     </div>

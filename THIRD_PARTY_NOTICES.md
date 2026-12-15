@@ -28,6 +28,9 @@ Capture's crates:
 - [mhy-kcp](https://github.com/hashblen/mhy-kcp): Copyright (c) 2017 Zhang
   Cheng
 - [pktmon](https://github.com/emmachase/pktmon): Copyright (c) 2025 emmachase
+- [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin): Copyright (c) 2023
+  Yoimiya; the artifact score is adapted from its code, with its stat weights and
+  base stats generated into the program's data
 
 ## Font
 

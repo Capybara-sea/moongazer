@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { Account } from "@/domain/account"
+import { type ArtifactMarks, artifactMarks } from "@/domain/artifactMark"
 import { type TalentKey, type TalentLevel, talentLevels, wielderKey } from "@/domain/builds"
 import type { Artifact, Weapon } from "@/domain/good"
 import { type CharacterData, lookup, weaponData } from "@/domain/names"
@@ -20,6 +21,8 @@ export type CardInfo = {
   weapon?: { key: string; name: string; icon?: string; rarity?: number; refinement: number }
   /** Sets with two or more equipped pieces, most first; undefined when no artifact is equipped. */
   sets?: CardSet[]
+  /** The score of the equipped artifacts; none without any. */
+  mark?: Pick<ArtifactMarks, "total" | "grade">
 }
 
 /** The weapon type: the element already shows as an icon on the avatar. */
@@ -49,6 +52,7 @@ export function cardInfos({
     characters.map((character): [string, CardInfo] => {
       const wielder = wielderKey(character.key)
       const weapon = weaponOf.get(wielder)
+      const pieces = piecesOf.get(wielder)
       const levels = talentLevels(character)
       return [
         character.key,
@@ -56,7 +60,8 @@ export function cardInfos({
           talents: TALENTS.map(key => ({ key, ...levels[key] })),
           friendship: characterInfo.get(character.key)?.friendship,
           weapon: weapon && weaponInfo(weapon),
-          sets: equippedSets(piecesOf.get(wielder)),
+          sets: equippedSets(pieces),
+          mark: pieces && artifactMarks(character, weapon, pieces),
         },
       ]
     }),

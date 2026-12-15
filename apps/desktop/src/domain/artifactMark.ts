@@ -1,0 +1,344 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2023 Yoimiya
+// Changes copyright (c) 2026 Capybara_sea
+// Modified from models/artis/ArtisMark.js, models/artis/ArtisMarkCfg.js and
+// resources/meta-gs/artifact/extra.js of https://github.com/yoimiya-kokomi/miao-plugin at
+// af93a8fe6d1aa1c1b74efa7ee94c6832068d8178. See THIRD_PARTY_NOTICES.md.
+
+/**
+ * miao-plugin's artifact score: each stat weighted 0 to 100 for the character, a piece scored
+ * against the best piece its slot can roll (66), the set as the sum of its pieces. The weights
+ * are the character's own, changed by its particular rule (artifactMarkCharacters.ts) and then by
+ * the rules for everyone (some weapons and Emblem of Severed Fate).
+ */
+
+import { builds as data } from "@/domain/gameData"
+import { type Cause, characterWeights, type Stat, type Weights } from "./artifactMarkCharacters"
+import { mainStatValue } from "./builds"
+import type { Artifact, Character, SlotKey, Weapon } from "./good"
+import { characterData } from "./names"
+import { characterStats, weaponStats } from "./stats"
+
+type Rule = {
+  base: { hp: number; atk: number; def: number }
+  weights?: Weights
+}
+
+const table: Record<string, Rule> = data.markRules
+
+/** The highest roll of each substat (and the same scale for the rest), in GOOD's units. */
+const BASIC = 3.885
+const ROLL: Record<Stat, number> = {
+  atk: BASIC * 1.5,
+  atkPlus: BASIC * 5,
+  def: BASIC * 1.875,
+  defPlus: BASIC * 6,
+  hp: BASIC * 1.5,
+  hpPlus: BASIC * 1.875 * 41,
+  cpct: BASIC,
+  cdmg: BASIC * 2,
+  mastery: BASIC * 6,
+  recharge: BASIC / 0.6,
+  dmg: BASIC * 1.5,
+  phy: BASIC * 1.875,
+  heal: (BASIC * 1.5) / 1.3,
+}
+const FLAT: readonly [Stat, "hp" | "atk" | "def"][] = [
+  ["hpPlus", "hp"],
+  ["atkPlus", "atk"],
+  ["defPlus", "def"],
+]
+/** The stats with a weight of their own. */
+const WEIGHTED: readonly Stat[] = [
+  "hp",
+  "atk",
+  "def",
+  "cpct",
+  "cdmg",
+  "mastery",
+  "recharge",
+  "dmg",
+  "phy",
+  "heal",
+]
+const SUBSTATS: readonly Stat[] = [
+  "atk",
+  "atkPlus",
+  "def",
+  "defPlus",
+  "hp",
+  "hpPlus",
+  "mastery",
+  "recharge",
+  "cpct",
+  "cdmg",
+]
+/** The main stats sands, goblet and circlet can have. */
+const MAIN_STATS: Partial<Record<SlotKey, readonly Stat[]>> = {
+  sands: ["atk", "def", "hp", "mastery", "recharge"],
+  goblet: ["atk", "def", "hp", "mastery", "dmg", "phy"],
+  circlet: ["atk", "def", "hp", "mastery", "heal", "cpct", "cdmg"],
+}
+/** The fixed main stats, never also substats. */
+const FIXED_MAIN: Partial<Record<SlotKey, Stat>> = { flower: "hpPlus", plume: "atkPlus" }
+const DEFAULT_WEIGHTS: Weights = {
+  atk: 75,
+  cpct: 100,
+  cdmg: 100,
+  dmg: 100,
+  phy: 100,
+}
+const DEFAULT_BASE = { hp: 14000, atk: 230, def: 700 }
+/** The piece score of the best piece a slot can roll, and the cap. */
+const PIECE_BEST = 66
+const PIECE_CAP = 70
+const GRADES: readonly [string, number][] = [
+  ["D", 7],
+  ["C", 14],
+  ["B", 21],
+  ["A", 28],
+  ["S", 35],
+  ["SS", 42],
+  ["SSS", 49],
+  ["ACE", 56],
+]
+
+/** Weapons that make their stat count for characters that value ATK: R1 and R5 additions. */
+const WEAPON_BOOSTS: Record<string, { stat: Stat; low: number; high: number }> = {
+  PrimordialJadeCutter: { stat: "hp", low: 15, high: 30 },
+  HuntersPath: { stat: "mastery", low: 10, high: 20 },
+  EngulfingLightning: { stat: "recharge", low: 10, high: 20 },
+  StaffOfHoma: { stat: "hp", low: 10, high: 18 },
+}
+const FAVONIUS = /^Favonius(Sword|Greatsword|Lance|Warbow|Codex)$/
+const EMBLEM = "EmblemOfSeveredFate"
+
+/** What a stat is worth: points per unit of the stat, and its weight on miao-plugin's scale. */
+type Valued = { points: number; weight: number }
+
+export type MarkRules = {
+  /** The weights scored by, 0 to 100, by miao-plugin's stat name; zero weights left out. */
+  weights: Weights
+  /** What changed them from the character's usual ones. */
+  applied: Cause[]
+  /** miao-plugin has no weights for the character yet: its defaults, for ATK and crit, are used. */
+  generic: boolean
+}
+
+/** rolls: of the highest tier, as average ones (85%); effective: those rolls times the weight. */
+export type SubstatMark = {
+  key: string
+  /** 0 to 100; a flat stat's is its share of the percentage's. */
+  weight: number
+  points: number
+  rolls: number
+  effective: number
+}
+export type PieceMark = {
+  slotKey: SlotKey
+  score: number
+  grade: string
+  substats: SubstatMark[]
+  /** Whether the main stat is worth at least two thirds of the slot's best for the character. */
+  mainFits: boolean
+}
+export type ArtifactMarks = {
+  rules: MarkRules
+  pieces: PieceMark[]
+  total: number
+  grade: string
+}
+
+/** The weights a character's artifacts are scored by, with every rule applied. */
+export function markRules(
+  character: Character,
+  weapon: Weapon | undefined,
+  artifacts: readonly Artifact[],
+): MarkRules {
+  const rule = Object.hasOwn(table, character.key) ? table[character.key] : undefined
+  const own = rule?.weights ?? DEFAULT_WEIGHTS
+  const generic = !rule?.weights
+  const stats = characterStats(character, weapon, artifacts)
+  const counts = new Map<string, number>()
+  for (const { setKey } of artifacts) counts.set(setKey, (counts.get(setKey) ?? 0) + 1)
+  const fours = new Set([...counts].filter(([, count]) => count >= 4).map(([key]) => key))
+  const change = stats
+    ? characterWeights(character.key, own, {
+        constellation: character.constellation,
+        stats,
+        weapon: weapon?.key,
+        weaponStat: weapon && weaponStats(weapon)?.sub?.key,
+        fours,
+        mains: Object.fromEntries(artifacts.map(a => [a.slotKey, a.mainStatKey])),
+      })
+    : { weights: own, causes: [] }
+  if (change.fixed) return { weights: change.weights, applied: change.causes, generic }
+  const weights = { ...change.weights }
+  const applied = [...change.causes]
+  const refinement = weapon?.refinement ?? 1
+  const boost = weapon && WEAPON_BOOSTS[weapon.key]
+  if (boost && (weights.atk ?? 0) > 0 && (weights[boost.stat] ?? 0) !== 100) {
+    const plus = boost.low + ((boost.high - boost.low) * (refinement - 1)) / 4
+    weights[boost.stat] = Math.min(Math.round((weights[boost.stat] ?? 0) + plus), 100)
+    applied.push({ weapon: weapon.key })
+  }
+  const top = Math.max(weights.atk ?? 0, weights.hp ?? 0, weights.def ?? 0, weights.mastery ?? 0)
+  if (fours.has(EMBLEM) && (weights.recharge ?? 0) < top) {
+    weights.recharge = Math.min(Math.round((weights.recharge ?? 0) + 75), top)
+    applied.push({ set: EMBLEM })
+  }
+  if (weapon && FAVONIUS.test(weapon.key) && (weights.cpct ?? 0) < 100) {
+    weights.cpct = 100
+    applied.push({ weapon: weapon.key })
+  }
+  return { weights, applied, generic }
+}
+
+/** Scores a character's artifacts; none for the Manekins, whom miao-plugin does not score. */
+export function artifactMarks(
+  character: Character,
+  weapon: Weapon | undefined,
+  artifacts: readonly Artifact[],
+): ArtifactMarks | undefined {
+  const { key: characterKey } = character
+  if (characterKey.startsWith("Manekin")) return undefined
+  const rules = markRules(character, weapon, artifacts)
+  const base =
+    (Object.hasOwn(table, characterKey) ? table[characterKey]?.base : undefined) ?? DEFAULT_BASE
+  const element = characterData(characterKey).element
+  const valued = new Map<Stat, Valued>()
+  for (const stat of WEIGHTED) {
+    const weight = rules.weights[stat]
+    if (weight) valued.set(stat, { points: weight / ROLL[stat], weight })
+  }
+  for (const [flat, of] of FLAT) {
+    const weight = rules.weights[of]
+    if (!weight) continue
+    // A flat stat counts as that share of the base, ATK's with a weapon's taken as 520.
+    const baseStat = base[of] + (of === "atk" ? 520 : 0)
+    valued.set(flat, {
+      points: (weight / ROLL[of] / baseStat) * 100,
+      weight: ((weight * ROLL[flat]) / ROLL[of] / baseStat) * 100,
+    })
+  }
+  const weightOf = (stat: Stat | undefined) => (stat && valued.get(stat)?.weight) || 0
+  const pieces = artifacts.map(artifact =>
+    pieceMark(artifact, stat => goodToStat(stat, element, characterKey), valued, weightOf),
+  )
+  const total = pieces.reduce((sum, piece) => sum + piece.score, 0)
+  return { rules, pieces, total, grade: gradeOf(total / 5) }
+}
+
+function pieceMark(
+  artifact: Artifact,
+  statOf: (key: string) => Stat | undefined,
+  valued: Map<Stat, Valued>,
+  weightOf: (stat: Stat | undefined) => number,
+): PieceMark {
+  const { slotKey, mainStatKey } = artifact
+  const main = statOf(mainStatKey)
+  const options = MAIN_STATS[slotKey]
+  let points = 0
+  let fit = 1
+  let mainFits = true
+  let best = bestPiece(slotKey, valued, weightOf)
+  if (options) {
+    const top = Math.max(0, ...options.map(weightOf))
+    mainFits = weightOf(main) * 3 >= top * 2
+    if (main !== "recharge" && top > 0) {
+      fit = Math.max(0, Math.min(1, weightOf(main) / top))
+      if ((main === "atk" || main === "hp" || main === "def") && weightOf(main) >= 75) fit = 1
+    }
+    const value = mainStatValue(artifact.rarity, mainStatKey, artifact.level) ?? 0
+    points += ((main && valued.get(main)?.points) || 0) * (value / 4)
+    best = Math.max(best, mainBest(main, valued, weightOf))
+  }
+  const substats = artifact.substats.map(({ key, value }) => {
+    const stat = statOf(key)
+    const subPoints = ((stat && valued.get(stat)?.points) || 0) * value
+    points += subPoints
+    return {
+      key,
+      weight: weightOf(stat),
+      points: subPoints,
+      rolls: stat ? value / ROLL[stat] / 0.85 : 0,
+      effective: subPoints / 85,
+    }
+  })
+  const score = best > 0 ? Math.min(((points * (1 + fit)) / 2 / best) * PIECE_BEST, PIECE_CAP) : 0
+  return { slotKey, score, grade: gradeOf(score), substats, mainFits }
+}
+
+/** The raw points of the best piece for a slot, with the best main stat it can have. */
+function bestPiece(slotKey: SlotKey, valued: Map<Stat, Valued>, weightOf: (s?: Stat) => number) {
+  const options = MAIN_STATS[slotKey]
+  if (!options) return bestSubstats(valued, FIXED_MAIN[slotKey])
+  // Among equal weights miao-plugin picks the one listed last.
+  const main = [...options]
+    .reverse()
+    .filter(stat => valued.has(stat))
+    .sort((a, b) => weightOf(b) - weightOf(a))[0]
+  return (main ? weightOf(main) * 2 : 0) + bestSubstats(valued, main ?? options[0])
+}
+
+/** As bestPiece, with this main stat: one off the slot's best can free a better substat. */
+function mainBest(
+  main: Stat | undefined,
+  valued: Map<Stat, Valued>,
+  weightOf: (s?: Stat) => number,
+) {
+  return weightOf(main) * 2 + bestSubstats(valued, main)
+}
+
+/** The four most valued substats other than the main stat: the first rolled six times. */
+function bestSubstats(valued: Map<Stat, Valued>, main: Stat | undefined) {
+  return SUBSTATS.filter(stat => stat !== main && valued.has(stat))
+    .map(stat => valued.get(stat)?.weight ?? 0)
+    .sort((a, b) => b - a)
+    .slice(0, 4)
+    .reduce((sum, weight, index) => sum + weight * (index === 0 ? 6 : 1), 0)
+}
+
+const GOOD_STATS: Record<string, Stat> = {
+  hp_: "hp",
+  hp: "hpPlus",
+  atk_: "atk",
+  atk: "atkPlus",
+  def_: "def",
+  def: "defPlus",
+  critRate_: "cpct",
+  critDMG_: "cdmg",
+  eleMas: "mastery",
+  enerRech_: "recharge",
+  physical_dmg_: "phy",
+  heal_: "heal",
+}
+
+/** A GOOD stat key as miao-plugin's; elemental DMG counts only for the character's element, any for Varka. */
+function goodToStat(
+  key: string,
+  element: string | undefined,
+  characterKey: string,
+): Stat | undefined {
+  if (element && key === `${element}_dmg_`) return "dmg"
+  if (characterKey === "Varka" && key.endsWith("_dmg_") && key !== "physical_dmg_") return "dmg"
+  return GOOD_STATS[key]
+}
+
+export function gradeOf(score: number) {
+  return GRADES.find(([, below]) => score < below)?.[0] ?? "MAX"
+}
+
+/** The weights as GOOD stat keys, heaviest first, for showing which stats count. */
+export function weightedStats(rules: MarkRules, characterKey: string) {
+  const element = characterData(characterKey).element
+  return WEIGHTED.flatMap(stat => {
+    const weight = rules.weights[stat]
+    const key = stat === "dmg" ? element && `${element}_dmg_` : STAT_KEYS[stat]
+    return weight && key ? [{ key, weight }] : []
+  }).sort((a, b) => b.weight - a.weight)
+}
+
+const STAT_KEYS: Partial<Record<Stat, string>> = Object.fromEntries(
+  Object.entries(GOOD_STATS).map(([key, stat]) => [stat, key]),
+)

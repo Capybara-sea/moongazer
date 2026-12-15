@@ -4,8 +4,9 @@
 // Writes apps/desktop/src/generated/names.json, the names, rarities, icons, set effects,
 // material types, constellations and weapon passives of game items by GOOD key; overview.json, the
 // game data the overview page needs; builds.json, constellation talent boosts, artifact main stat
-// values and what character stats are computed from; collection.json, the achievements,
-// anecdotes, furnishing sets, spincrystals, recipes, Lunar Arcana and quests; planner.json, what raising
+// values, what character stats are computed from, and what artifacts are scored by;
+// collection.json, the achievements, anecdotes, furnishing sets, spincrystals, recipes, Lunar
+// Arcana and quests; planner.json, what raising
 // characters and weapons costs; activities.json, the names and types of the game's events; and
 // wishes.json, the event wish banners and wish item ids; from the commits pinned in sources.json.
 // Those with text are written in English too, under en/, with the same entries.
@@ -33,6 +34,7 @@ import { latestCommit } from "./download.ts"
 import { buildDrops } from "./drops.ts"
 import { buildFurnishings } from "./furnishing.ts"
 import { cities, offerings, standardFiveStars, theaterLevels, travelerNames } from "./manual.ts"
+import { buildMarkRules } from "./miao.ts"
 import { crossCheck } from "./optimizer.ts"
 import { buildOverview, type Overview } from "./overview.ts"
 import { buildPlanner, type Planner } from "./planner.ts"
@@ -42,7 +44,12 @@ import { buildTables, type Tables } from "./tables.ts"
 import { buildUgcItems, buildWishes, standardIds } from "./wishes.ts"
 
 type Source = { repo: string; branch: string; commit: string }
-type Sources = { snapMetadata: Source; genshinOptimizer: Source; animeGameData: Source }
+type Sources = {
+  snapMetadata: Source
+  genshinOptimizer: Source
+  animeGameData: Source
+  miaoPlugin: Source
+}
 
 const ROOT = join(import.meta.dirname, "..", "..", "..")
 const SOURCES = join(import.meta.dirname, "..", "sources.json")
@@ -55,7 +62,7 @@ const MINIMUM: Record<keyof Tables, number> = {
   materials: 1000,
   materialTypes: 20,
 }
-const BUILDS_MINIMUM: Record<keyof Builds, number> = {
+const BUILDS_MINIMUM: Record<keyof Builds | "markRules", number> = {
   talentBoosts: 100,
   mainStats: 5,
   substatRolls: 5,
@@ -66,6 +73,7 @@ const BUILDS_MINIMUM: Record<keyof Builds, number> = {
   setBonuses: 30,
   weaponBonuses: 35,
   characterBonuses: 5,
+  markRules: 100,
 }
 const COLLECTION_MINIMUM: Record<string, number> = {
   achievementGoals: 70,
@@ -113,7 +121,12 @@ if (args.length > 1 || (args.length === 1 && args[0] !== "--update")) {
 }
 
 const sources = JSON.parse(await readFile(SOURCES, "utf8")) as Sources
-const pins = [sources.snapMetadata, sources.genshinOptimizer, sources.animeGameData]
+const pins = [
+  sources.snapMetadata,
+  sources.genshinOptimizer,
+  sources.animeGameData,
+  sources.miaoPlugin,
+]
 for (const source of pins) {
   if (!/^[0-9a-f]{40}$/.test(source.commit)) throw new Error(`bad commit for ${source.repo}`)
 }
@@ -146,7 +159,11 @@ await crossCheck(optimizer.repo, optimizer.commit, zhItems.tables)
 const keys = characterKeys(zhItems.tables)
 const materialKeys = new Set(Object.keys(zhItems.tables.materials))
 // Neither has text, so one file serves every language.
-const builds = await buildBuilds(zh, zhItems.ids)
+const gameBuilds = await buildBuilds(zh, zhItems.ids)
+const builds = {
+  ...gameBuilds,
+  markRules: await buildMarkRules(sources.miaoPlugin, zhItems.ids.characters),
+}
 const planner = await buildPlanner(zh, zhItems.ids, materialKeys)
 /** What raising characters and weapons spends, whose drops the planner names. */
 const spent = new Set(planner.costs.flat().flatMap(cost => Object.keys(cost)))

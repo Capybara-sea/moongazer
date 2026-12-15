@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Windows calls for auto sync: starting the capture mode elevated, the two
-//! pipes to it, and finding the game without opening it.
+//! Windows calls for auto sync's helper and pipes, process listing and game launch.
 
 use std::ffi::{OsStr, OsString};
 use std::io;
@@ -19,7 +18,7 @@ use windows_sys::Win32::Foundation::{
     WAIT_OBJECT_0,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND,
+    FILE_FLAG_FIRST_PIPE_INSTANCE, GetBinaryTypeW, PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND,
 };
 use windows_sys::Win32::System::IO::CancelIoEx;
 use windows_sys::Win32::System::LibraryLoader::{
@@ -33,7 +32,9 @@ use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::System::Threading::{
     CreateMutexW, GetExitCodeProcess, GetProcessId, WaitForSingleObject,
 };
-use windows_sys::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
+use windows_sys::Win32::System::WindowsProgramming::{
+    SCS_64BIT_BINARY, SYSTEM_PROCESS_INFORMATION,
+};
 use windows_sys::Win32::UI::Shell::{
     SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
 };
@@ -132,21 +133,42 @@ pub fn run_elevated(
     parameters: &str,
     owner: Option<isize>,
 ) -> Result<Elevated, ElevateError> {
-    runas(exe, parameters, owner, SW_HIDE)
+    execute(exe, parameters, owner, SW_HIDE, "runas", None)
 }
 
 /// Runs an installer elevated, with its window shown.
 pub fn run_installer(exe: &Path, owner: Option<isize>) -> Result<Elevated, ElevateError> {
-    runas(exe, "", owner, SW_SHOWNORMAL)
+    execute(exe, "", owner, SW_SHOWNORMAL, "runas", None)
 }
 
-fn runas(
+/// Let the game's own manifest decide whether Windows needs to show UAC.
+pub fn open_game(exe: &Path, owner: Option<isize>) -> Result<u32, ElevateError> {
+    execute(exe, "", owner, SW_SHOWNORMAL, "open", exe.parent()).map(|game| game.pid)
+}
+
+pub fn is_game_binary(exe: &Path) -> bool {
+    let file: Vec<u16> = exe.as_os_str().encode_wide().chain(Some(0)).collect();
+    let mut kind = 0;
+    // SAFETY: the terminated path and writable result outlive this call.
+    let ok = unsafe { GetBinaryTypeW(file.as_ptr(), &raw mut kind) };
+    ok != 0 && kind == SCS_64BIT_BINARY
+}
+
+fn execute(
     exe: &Path,
     parameters: &str,
     owner: Option<isize>,
     show: SHOW_WINDOW_CMD,
+    verb: &str,
+    directory: Option<&Path>,
 ) -> Result<Elevated, ElevateError> {
-    let verb = wide("runas");
+    let verb = wide(verb);
+    let dir = directory.map(|p| {
+        p.as_os_str()
+            .encode_wide()
+            .chain(Some(0))
+            .collect::<Vec<_>>()
+    });
     let file: Vec<u16> = OsStr::new(exe).encode_wide().chain(Some(0)).collect();
     let parameters = wide(parameters);
     let mut info = SHELLEXECUTEINFOW {
@@ -159,6 +181,7 @@ fn runas(
         lpVerb: verb.as_ptr(),
         lpFile: file.as_ptr(),
         lpParameters: parameters.as_ptr(),
+        lpDirectory: dir.as_ref().map_or(std::ptr::null(), Vec::as_ptr),
         nShow: show,
         ..SHELLEXECUTEINFOW::default()
     };
@@ -234,19 +257,21 @@ pub fn named_mutex(name: &str) -> Option<OwnedHandle> {
     Some(unsafe { OwnedHandle::from_raw_handle(handle) })
 }
 
-/// A process [`find_process`] found.
+/// A process [`find_processes`] found.
 pub struct Running {
+    pub pid: u32,
     /// The name it was asked for under.
     pub name: String,
     /// When it started, in Unix milliseconds.
     pub started_ms: Option<u64>,
 }
 
-/// The first running process named one of the ASCII `names`
+/// All running processes named one of the ASCII `names`
 /// (case-insensitive), read from the system's process list: no process is
 /// opened. `list` holds the list (some 1 MB), kept to be read into again.
-pub fn find_process(names: &[&str], list: &mut Vec<u64>) -> Option<Running> {
+pub fn find_processes(names: &[&str], list: &mut Vec<u64>) -> Option<Vec<Running>> {
     read_process_list(list)?;
+    let mut matches = Vec::new();
     let bytes = list.len() * size_of::<u64>();
     let mut offset = 0;
     while offset + size_of::<SYSTEM_PROCESS_INFORMATION>() <= bytes {
@@ -265,7 +290,8 @@ pub fn find_process(names: &[&str], list: &mut Vec<u64>) -> Option<Running> {
             let units =
                 unsafe { std::slice::from_raw_parts(image.Buffer, usize::from(image.Length) / 2) };
             if let Some(found) = names.iter().find(|wanted| same_name(units, wanted)) {
-                return Some(Running {
+                matches.push(Running {
+                    pid: entry.UniqueProcessId as usize as u32,
                     name: (*found).to_owned(),
                     started_ms: started_ms(entry),
                 });
@@ -276,7 +302,7 @@ pub fn find_process(names: &[&str], list: &mut Vec<u64>) -> Option<Running> {
         }
         offset += entry.NextEntryOffset as usize;
     }
-    None
+    Some(matches)
 }
 
 /// Whether `units` (UTF-16) spell the ASCII `name`, case aside.
@@ -333,7 +359,12 @@ mod tests {
     fn finds_this_process_and_when_it_started() {
         let exe = std::env::current_exe().unwrap();
         let name = exe.file_name().unwrap().to_str().unwrap().to_uppercase();
-        let found = super::find_process(&["no-such-process.exe", &name], &mut Vec::new()).unwrap();
+        let matches =
+            super::find_processes(&["no-such-process.exe", &name], &mut Vec::new()).unwrap();
+        let found = matches
+            .iter()
+            .find(|p| p.pid == std::process::id())
+            .unwrap();
         assert_eq!(found.name, name);
         let started = found.started_ms.unwrap();
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();

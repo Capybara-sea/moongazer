@@ -239,14 +239,17 @@ fn apply_descriptor(dir: &Path, descriptor: PSECURITY_DESCRIPTOR) -> io::Result<
 /// Opens process `pid` to wait for it and read its exit code, and tells
 /// which exe it runs. Works on an elevated process too.
 pub fn open_process(pid: u32) -> io::Result<(OwnedHandle, PathBuf)> {
+    query_process(pid, PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE)
+}
+
+/// The launcher needs only the image path, never a wait or memory access.
+pub fn image_path(pid: u32) -> io::Result<PathBuf> {
+    query_process(pid, PROCESS_QUERY_LIMITED_INFORMATION).map(|(_, path)| path)
+}
+
+fn query_process(pid: u32, access: u32) -> io::Result<(OwnedHandle, PathBuf)> {
     // SAFETY: plain arguments; a null result is checked.
-    let handle = unsafe {
-        OpenProcess(
-            PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
-            0,
-            pid,
-        )
-    };
+    let handle = unsafe { OpenProcess(access, 0, pid) };
     if handle.is_null() {
         return Err(io::Error::last_os_error());
     }
@@ -294,6 +297,7 @@ mod tests {
     #[test]
     fn a_process_tells_which_exe_it_runs() {
         let (_, image) = open_process(std::process::id()).unwrap();
+        assert_eq!(image_path(std::process::id()).unwrap(), image);
         let this = std::env::current_exe().unwrap();
         assert!(image.as_os_str().eq_ignore_ascii_case(this.as_os_str()));
     }

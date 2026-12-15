@@ -101,9 +101,11 @@ describe("a notice's detail", () => {
 })
 
 describe("the board's server", () => {
-  it("follows a nine-digit UID's leading digit", () => {
+  it("follows the server prefix before the last eight digits", () => {
     expect(regionOf(null)).toBe("cn_gf01")
     expect(regionOf(100000001)).toBe("cn_gf01")
+    expect(regionOf(180000001)).toBe("cn_gf01")
+    expect(regionOf(1800000001)).toBe("os_asia")
     expect(regionOf(600000001)).toBe("os_usa")
     expect(regionOf(800000001)).toBe("os_asia")
     expect(regionOf(900000001)).toBe("os_cht")

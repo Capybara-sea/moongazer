@@ -11,6 +11,7 @@ import {
   formatDateTime,
   formatDelta,
   formatDuration,
+  formatElapsed,
   formatMonthDay,
   formatNumber,
   formatTime,
@@ -29,6 +30,14 @@ afterEach(() => setNumberStyle("wan"))
 const now = new Date(2026, 10, 17, 12, 0).getTime()
 const at = (month: number, day: number, hour: number, minute = 0, year = 2026) =>
   new Date(year, month - 1, day, hour, minute).getTime()
+
+it("shows elapsed game time without negative values or a midnight rollover", () => {
+  expect(formatElapsed(-500)).toBe("00:00:00")
+  expect(formatElapsed(59_999)).toBe("00:00:59")
+  expect(formatElapsed(60_000)).toBe("00:01:00")
+  expect(formatElapsed(3_661_500)).toBe("01:01:01")
+  expect(formatElapsed(100 * 3_600_000)).toBe("100:00:00")
+})
 
 describe("formatWhen", () => {
   it("counts minutes and hours within a day", () => {

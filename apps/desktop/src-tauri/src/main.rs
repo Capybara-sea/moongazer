@@ -13,6 +13,8 @@ mod capture;
 mod data_location;
 mod hutao;
 mod icons;
+#[cfg(windows)]
+mod launcher;
 mod logging;
 mod notices;
 mod planner;
@@ -150,6 +152,8 @@ fn main() {
                 location.unwrap_or_else(|| data_location::DataLocation::fixed(data.clone())),
             );
             app.manage(snapshots::Storage::open(data));
+            #[cfg(windows)]
+            app.manage(launcher::Launcher::new(&app.state::<snapshots::Storage>()));
             let window = app
                 .get_webview_window("main")
                 .context("the main window is missing")?;
@@ -194,6 +198,16 @@ fn main() {
         .on_window_event(background::on_window_event)
         .invoke_handler(tauri::generate_handler![
             background::notify,
+            #[cfg(windows)]
+            launcher::launcher_status,
+            #[cfg(windows)]
+            launcher::reset_corrupt_launcher,
+            #[cfg(windows)]
+            launcher::configure_game,
+            #[cfg(windows)]
+            launcher::set_starward,
+            #[cfg(windows)]
+            launcher::launch_game,
             background::set_language,
             background::set_close_quits,
             startup::start_with_windows,

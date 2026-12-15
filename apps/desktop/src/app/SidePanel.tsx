@@ -17,6 +17,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useAccountStore } from "@/stores/accountStore"
 import { useCaptureStore } from "@/stores/captureStore"
+import { hasGameClock, useLauncherStore } from "@/stores/launcherStore"
 
 const BLOCK =
   "btn-own-bg glass-inset flex h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1.5 whitespace-normal rounded-[10px] border px-2.5 py-2.5 text-left font-normal text-foreground shadow-none transition-colors duration-200 motion-reduce:transition-none"
@@ -36,7 +37,10 @@ export function SidePanel() {
   const open = useCaptureStore(s => s.panelOpen)
   const accounts = useAccountStore(s => s.accounts)
   const shown = useShownAccount()
-  const { side, now } = useSyncSide(shown?.group.uid ?? null)
+  const gameClock = useLauncherStore(hasGameClock)
+  const { side: summary, now } = useSyncSide(shown?.group.uid ?? null)
+  // Show only one clock in the sidebar. The popover always keeps the connection time.
+  const side = gameClock && summary ? { ...summary, duration: null } : summary
   const [deleting, setDeleting] = useState<AccountGroup | null>(null)
   const dialog = <DeleteAccountDialog account={deleting} onClose={() => setDeleting(null)} />
   // Nothing to show yet while auto sync's state is read, with one account.

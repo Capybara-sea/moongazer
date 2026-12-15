@@ -186,6 +186,22 @@ mod tests {
 
     const KEYS: &str = r#"{"1":"AAEC","2":"AwQF"}"#;
 
+    // CI also tests builds without a pack. For a local build that will run
+    // auto sync, exercise the same embedded data and loader as service::start.
+    #[test]
+    #[cfg_attr(
+        not(capture_pack),
+        ignore = "run cargo xtask pack before testing auto sync"
+    )]
+    fn embedded_pack_loads_for_auto_sync() {
+        let pack = Pack::built_in().expect("load the embedded auto sync pack");
+        assert!(!pack.keys.is_empty());
+        assert!(!pack.data_id.is_empty());
+        assert!(!pack.commission_cities.is_empty());
+        assert!(!pack.commission_rewards.is_empty());
+        assert!(!pack.item_names.is_empty());
+    }
+
     #[test]
     fn a_pack_from_another_upstream_version_is_refused() {
         let error = read_error(

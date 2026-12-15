@@ -5,6 +5,7 @@ import { Button } from "@heroui/react"
 import { FolderInput, FolderOpen, RotateCcw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Switch } from "@/components/Switch"
+import { LauncherSettings } from "@/features/launcher/LauncherSettings"
 import { lang, text } from "@/i18n"
 import {
   type DataDir,
@@ -70,6 +71,7 @@ export function SettingsPage() {
       <h1 className="font-semibold text-[20px] leading-[1.3]">{text.settings.title}</h1>
       <GeneralPanel />
       <AppearancePanel />
+      {WINDOWS && <LauncherSettings />}
       <SyncSection />
       <WishSection />
       <DataPanel />

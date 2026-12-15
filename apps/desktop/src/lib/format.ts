@@ -190,6 +190,12 @@ export const movedTo = (from: number, to: number): Signed => ({
   way: wayOf(to - from),
 })
 
+/** Elapsed time, without wrapping at midnight or after 24 hours. */
+export function formatElapsed(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`
+}
+
 /** Hours and zero-padded minutes, or minutes alone under an hour; never below zero. */
 export function formatDuration(ms: number) {
   const minutes = Math.max(0, Math.floor(ms / MINUTE))

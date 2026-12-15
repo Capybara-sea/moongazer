@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On the home page, wishes and events announced before a version update now start at the update instead of when they were announced.
+- The Quests page no longer counts repeatable schedules and tea party re-invitations, which never need finishing.
 
 ## [0.6.6] - 2026-12-15
 

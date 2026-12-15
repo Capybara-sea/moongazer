@@ -33,6 +33,12 @@ export type Quests = { quests: QuestEntry[] }
 
 /** ChapterExcelConfigData's style field, an obfuscated name that changes between versions. */
 const STYLE = "FOGHOPGBDML"
+/**
+ * MainQuestExcelConfigData's mark of a world quest that comes back to be played again and never
+ * needs finishing: the schedules of a series' daily visits and the tea party re-invitations. An
+ * obfuscated name; it is the boolean only those quests carry.
+ */
+const REPLAYED = "BKCLEODJHJA"
 const STYLES: Record<string, QuestKind> = {
   CHAPTER_STYLE_TYPE_AQ: "archon",
   CHAPTER_STYLE_TYPE_PERSONALLINE: "story",
@@ -90,10 +96,10 @@ const cityIcon = (city: number | undefined) =>
 const KIND_ORDER: QuestKind[] = ["archon", "story", "world", "hangout"]
 /**
  * World quests listed on their own that no one can play or that repeat another: unplayed ones
- * (310, 423, 73044, 73046), steps of 418 (419, 420, 422), a second id of a chapter's quest (73248)
- * and second and third ids of 74259 (74260, 74261).
+ * (310, 423, 73044, 73046), steps of 418 (419, 420, 422) and a second id of a chapter's quest
+ * (73248).
  */
-const DROPPED = new Set([310, 419, 420, 422, 423, 73044, 73046, 73248, 74260, 74261])
+const DROPPED = new Set([310, 419, 420, 422, 423, 73044, 73046, 73248])
 /** World quests of which an account can only do one: a missable one and the one replacing it, branches and endings. */
 const CHOICES = [
   [20601, 70816],
@@ -124,7 +130,6 @@ const QUEST_CITIES: Record<number, number> = {
   76148: 1,
   76182: 5,
   76210: 1,
-  76225: 5,
 }
 
 /** Some names have two spaces before the act. */
@@ -216,9 +221,17 @@ export async function buildQuests(g: Game): Promise<Quests> {
     ["MainQuestExcelConfigData.json", "ChapterExcelConfigData.json"].map(g.table),
   )
   if (!chapters.some(row => STYLE in row)) throw new Error("ChapterExcelConfigData's style moved")
+  if (!mainQuests.some(row => row[REPLAYED] === true))
+    throw new Error("MainQuestExcelConfigData's mark of replayed quests moved")
   const played = (row: Raw) => {
     const title = g.chs(row.titleTextMapHash)
-    return row.showType !== "QUEST_HIDDEN" && title !== "" && !UNUSED.test(title) && !row.repeatable
+    return (
+      row.showType !== "QUEST_HIDDEN" &&
+      title !== "" &&
+      !UNUSED.test(title) &&
+      !row.repeatable &&
+      row[REPLAYED] !== true
+    )
   }
   const byChapter = new Map<number, Raw[]>()
   for (const row of mainQuests) {

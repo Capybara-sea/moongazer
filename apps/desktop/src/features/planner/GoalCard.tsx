@@ -119,7 +119,7 @@ export function GoalCard({ card, flash, totals, day, drag, onEdit, onReplace }: 
       aria-labelledby={goalTitleId(goal.id)}
       className="glass flex flex-col outline-none gap-3 rounded-[16px] border border-border bg-surface px-4.5 py-4"
     >
-      <GoalHeader card={card} drag={drag} onReplace={onReplace} />
+      <GoalHeader card={card} drag={drag} onEdit={onEdit} onReplace={onReplace} />
       <div className={cn("flex items-center gap-3", dimmed(off))}>
         <Avatar card={card} />
         <button

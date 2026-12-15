@@ -5,10 +5,11 @@
  * Character panel stats computed from game data, since exports do not
  * carry them: the character's base stats and ascension stat, the weapon's
  * base ATK and substat, artifact main stats and substats, active 2-piece set
- * bonuses, and what passives and constellations always give. Effects with a
- * condition are left out, as is what quests give the Traveler. Values are in
- * GOOD's units (percent for keys ending in _) and unrounded; formatStat rounds
- * them as the game does.
+ * bonuses, and what passives and constellations add to the panel. As on the
+ * game's own, what works only in battle is left out, with or without a
+ * condition. What quests gave the Traveler is the account's, and passed in.
+ * Values are in GOOD's units (percent for keys ending in _) and unrounded;
+ * formatStat rounds them as the game does.
  */
 
 import { builds as data } from "@/domain/gameData"
@@ -81,6 +82,12 @@ const STARTING: Record<OtherStatKey, number> = {
 
 export type CharacterStats = Record<BaseStatKey, BaseStat> & Record<OtherStatKey, number>
 
+/** Stats kept from quests: `base` raises the base HP, ATK or DEF that percentages go by. */
+export type Gains = {
+  base?: Partial<Record<BaseStatKey, number>>
+  stats?: Record<string, number>
+}
+
 function clamp(value: number, low: number, high: number) {
   return Math.min(Math.max(value, low), high)
 }
@@ -117,6 +124,7 @@ export function characterStats(
   character: Character,
   weapon: Weapon | undefined,
   artifacts: readonly Artifact[],
+  gains: Gains = {},
 ): CharacterStats | undefined {
   const own = Object.hasOwn(table.characterStats, character.key)
     ? table.characterStats[character.key]
@@ -143,6 +151,7 @@ export function characterStats(
     if (ascension < phase || character.constellation < constellation) continue
     for (const [key, value] of Object.entries(stats)) add(key, value)
   }
+  for (const [key, value] of Object.entries(gains.stats ?? {})) add(key, value)
   const pieces = new Map<string, number>()
   for (const artifact of artifacts) {
     const { mainStatKey, rarity } = artifact
@@ -155,10 +164,10 @@ export function characterStats(
     if (count >= 2) for (const [key, value] of Object.entries(bonus ?? {})) add(key, value)
   }
 
-  const split = (key: BaseStatKey, base: number): BaseStat => ({
-    base,
-    total: base * (1 + sum(`${key}_`) / 100) + sum(key),
-  })
+  const split = (key: BaseStatKey, grownBase: number): BaseStat => {
+    const base = grownBase + (gains.base?.[key] ?? 0)
+    return { base, total: base * (1 + sum(`${key}_`) / 100) + sum(key) }
+  }
   const curves = table.characterCurves
   const other = { ...STARTING }
   for (const key of OTHER_STATS) other[key] += sum(key)

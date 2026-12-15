@@ -997,23 +997,6 @@ export const talentOrders: Record<string, ("auto" | "skill" | "burst")[]> = {
   TravelerDendro: ["burst", "skill", "auto"],
 }
 
-const ELEMENTAL_DMG = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"].map(
-  element => `${element}_dmg_`,
-)
-
-/**
- * By weapon id, the stats its passive always gives that the game's data does not list as added
- * stats, only as the first number of its text.
- */
-export const weaponConstants: Record<number, string[]> = {
-  11509: ELEMENTAL_DMG, // Mistsplitter Reforged
-  11510: ELEMENTAL_DMG, // Haran Geppaku Futsu
-  12516: ["atk_"], // A Teaspoon of Transcendence
-  13507: ELEMENTAL_DMG, // Calamity Queller
-  14501: ELEMENTAL_DMG, // Skyward Atlas
-  15511: ELEMENTAL_DMG, // Hunter's Path
-}
-
 /**
  * The five-star characters and weapons of the standard wish, by Chinese name. Written by hand: the
  * game's data has no wish pools. The wishes page shows these as "in the standard wish" in the

@@ -71,7 +71,7 @@ const BUILDS_MINIMUM: Record<keyof Builds | "markRules", number> = {
   weaponStats: 200,
   weaponCurves: 10,
   setBonuses: 30,
-  weaponBonuses: 35,
+  weaponBonuses: 30,
   characterBonuses: 5,
   markRules: 100,
 }

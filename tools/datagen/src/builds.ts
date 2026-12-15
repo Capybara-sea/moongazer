@@ -3,7 +3,6 @@
 
 import { affixes, type Game } from "./agdItems.ts"
 import { TWINS } from "./animeGameData.ts"
-import { weaponConstants } from "./manual.ts"
 import { type Ids, list, num, plain, type Raw, str } from "./tables.ts"
 
 export type Talent = "auto" | "skill" | "burst"
@@ -31,7 +30,7 @@ export type Builds = {
   weaponCurves: Curves
   /** The stats of each set's 2-piece bonus by GOOD keys, in GOOD's units. */
   setBonuses: Record<string, Stats>
-  /** The stats weapon passives give without a condition, by GOOD key: one value per refinement. */
+  /** The stats weapon passives add to the panel, by GOOD key: one value per refinement. */
   weaponBonuses: Record<string, Record<string, number[]>>
   characterBonuses: Record<string, CharacterBonus[]>
 }
@@ -315,16 +314,14 @@ function addedStats(row: Raw, what: string) {
   return stats
 }
 
-/** What a weapon's passive always gives, by stat: one value per refinement. */
+/**
+ * What a weapon's passive adds to the panel, by stat: one value per refinement. Only what the game
+ * lists as added stats: a constant bonus written in the text alone, as Mistsplitter Reforged's
+ * Elemental DMG, works in battle and is not on the game's panel either.
+ */
 function weaponBonus(weapon: Raw, effects: Map<number, Raw[]>) {
   const affix = Array.isArray(weapon.skillAffix) ? Number(weapon.skillAffix[0]) : 0
-  const constant = weaponConstants[Number(weapon.id)]
-  const refinements = (effects.get(affix) ?? []).map(row => {
-    const stats = addedStats(row, `weapon ${weapon.id}`)
-    const value = Array.isArray(row.paramList) ? Number(row.paramList[0]) : 0
-    for (const stat of constant ?? []) stats[stat] = inGoodUnits(stat, value)
-    return stats
-  })
+  const refinements = (effects.get(affix) ?? []).map(row => addedStats(row, `weapon ${weapon.id}`))
   const keys = Object.keys(refinements[0] ?? {})
   if (keys.length === 0) return undefined
   return Object.fromEntries(

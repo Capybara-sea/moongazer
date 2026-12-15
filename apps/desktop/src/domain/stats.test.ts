@@ -120,15 +120,15 @@ describe("characterStats", () => {
     expect(stats?.enerRech_).toBeCloseTo(152)
   })
 
-  it("adds what a weapon's passive always gives, by refinement", () => {
+  it("adds the stats a weapon's passive puts on the panel, by refinement", () => {
     const hero = character("RaidenShogun", 90, 6)
     const passive = (key: string, refinement: number) =>
       characterStats(hero, { ...weapon(key, 90, 6), refinement }, [])
     const base = characterStats(hero, undefined, [])?.hp.base ?? Number.NaN
     expect(passive("StaffOfHoma", 1)?.hp.total).toBeCloseTo(base * 1.2)
     expect(passive("StaffOfHoma", 5)?.hp.total).toBeCloseTo(base * 1.4)
-    // Listed only in its text.
-    expect(passive("MistsplitterReforged", 2)?.electro_dmg_).toBeCloseTo(15)
+    // Works in battle: the game's panel leaves it out too.
+    expect(passive("MistsplitterReforged", 1)?.electro_dmg_).toBe(0)
     // All DMG is not on the panel.
     expect(passive("SkywardPride", 1)?.electro_dmg_).toBe(0)
   })

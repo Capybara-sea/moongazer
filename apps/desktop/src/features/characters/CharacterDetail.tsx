@@ -9,6 +9,7 @@ import { artifactMarks } from "@/domain/artifactMark"
 import { wielderKey } from "@/domain/builds"
 import type { Character } from "@/domain/good"
 import { characterData } from "@/domain/names"
+import { travelerGains } from "@/domain/travelerGains"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { useCurrentAccount, usePreviousAccount } from "@/stores/accountStore"
@@ -98,6 +99,7 @@ function Detail({ account, uid, character, previous }: Props) {
   const weapon = account.weapons.find(w => w.location === wielder)
   const artifacts = account.artifacts.filter(a => a.location === wielder)
   const marks = artifactMarks(character, weapon, artifacts)
+  const gains = wielder === "Traveler" ? travelerGains(account) : undefined
   const changes = previous && characterChanges(account, previous, key)
 
   return (
@@ -144,7 +146,12 @@ function Detail({ account, uid, character, previous }: Props) {
                     {uid !== undefined && <WishesCard uid={uid} characterKey={key} />}
                   </div>
                   <div className="flex min-w-0 flex-[1.5_1_480px] flex-col gap-4">
-                    <StatsCard character={character} weapon={weapon} artifacts={artifacts} />
+                    <StatsCard
+                      character={character}
+                      weapon={weapon}
+                      artifacts={artifacts}
+                      gains={gains}
+                    />
                     <WeaponCard weapon={weapon} />
                     <ArtifactsSummary artifacts={artifacts} marks={marks} />
                     {changes !== undefined && <ChangesCard changes={changes} />}

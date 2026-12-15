@@ -618,7 +618,7 @@ export const en: Text = {
     unlockDefault: "Unlocked by default",
     passiveLocked: "Locked",
     stats: "Stats",
-    statsHint: "Calculated from game data; excludes bonuses that need a trigger",
+    statsHint: "Calculated from game data; excludes bonuses that work only in battle",
     noStats: "No stat data for this character",
     statBonus: (value: string) => `+${value}`,
     talents: "Talents",

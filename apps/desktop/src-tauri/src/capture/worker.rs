@@ -56,6 +56,9 @@ pub enum Output {
     ChineseClient(bool),
     /// The capture delivers only this PC's sends.
     OneWay,
+    /// The login went on without its later messages being readable (`true`),
+    /// or they are again.
+    Unreadable(bool),
     /// The login's data has settled: its first snapshot.
     Settled(Exported),
     /// The connection a settled login was read from ended: its export, kept
@@ -127,6 +130,7 @@ pub fn run(
 ) {
     let mut settle = Settle::default();
     let mut key = decoder.key();
+    let mut unreadable = false;
     // Whether this login has settled: batches come only after.
     let mut settled = false;
     // The last export a save took. Settled and Ended do not count: the
@@ -178,6 +182,10 @@ pub fn run(
                 if report != key {
                     key = report;
                     out(Output::Key(report));
+                }
+                if decoder.unreadable() != unreadable {
+                    unreadable = !unreadable;
+                    out(Output::Unreadable(unreadable));
                 }
                 if fed.session_traffic {
                     clocks.session_traffic.store(at_ms, Ordering::Relaxed);

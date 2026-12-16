@@ -109,6 +109,51 @@ fn a_recorded_login_is_a_burst_and_the_title_screen_is_not() {
     }
 }
 
+/// A packet the capture missed while playing costs no more than a short wait.
+#[test]
+#[ignore = "needs a recorded login in $MOONGAZER_REGRESSION"]
+fn a_packet_missed_while_playing_does_not_end_the_reading() {
+    for dir in recordings() {
+        let path = dir.join("login.pcapng");
+        let name = name_of(&dir);
+        let whole = read_after(&path, None);
+        // The first datagram with messages past the login's data.
+        let missed = *whole.first().expect("the recording goes on after a login");
+        let read = read_after(&path, Some(missed));
+        println!(
+            "{name}: {} datagrams with messages after the login, {} with one missed",
+            whole.len(),
+            read.len()
+        );
+        assert!(read.last() >= whole.last(), "{name} stopped reading");
+    }
+}
+
+/// The frames that brought messages from the server once the login's bag and
+/// characters were in, the frame `missed` left out.
+fn read_after(path: &Path, missed: Option<u64>) -> Vec<u64> {
+    let mut decoder = Decoder::new(Pack::built_in().unwrap());
+    let mut recording = Recording::open(path).unwrap();
+    let (mut number, mut read) = (0, Vec::new());
+    while let Some(frame) = recording.next_frame().unwrap() {
+        number += 1;
+        let at_ms = frame.timestamp_ns.expect("the recording has timestamps") / 1_000_000;
+        if missed == Some(number) {
+            continue;
+        }
+        let login = decoder.login_parts();
+        if let Some(data) = recording::as_ethernet(frame.link_type, frame.data)
+            && decoder.feed(data, at_ms).received
+            && login.items
+            && login.characters
+        {
+            read.push(number);
+        }
+    }
+    assert!(!decoder.unreadable());
+    read
+}
+
 /// Replays one recording and compares its export with Capture's; false when
 /// they differ beyond what is intended.
 fn matches_the_reference(dir: &Path) -> bool {

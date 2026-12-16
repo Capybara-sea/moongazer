@@ -52,6 +52,9 @@ url = "2"
 # Unpacks the portable zip on update; reading Deflated entries is enough.
 zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
 
+[dev-dependencies]
+teyvatme-protocol = { workspace = true, features = ["test-support"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 

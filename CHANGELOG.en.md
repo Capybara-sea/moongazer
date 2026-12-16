@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed planned weapons still showing as not owned after you get them.
 - Data no longer stops updating after auto sync misses something mid-game.
+- Fixed odes without records not being hidden.
 
 ## [0.6.7] - 2026-12-16
 

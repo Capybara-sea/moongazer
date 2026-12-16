@@ -4,7 +4,6 @@
 import { Check, CircleHelp, LoaderCircle, X } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 import { Tip } from "@/components/Tip"
-import { summarizeUgc, ugcPoolOf } from "@/domain/ugcWishes"
 import {
   POOLS,
   type PoolKey,
@@ -24,7 +23,7 @@ import { FullRecords } from "./FullRecords"
 import { poolHidden } from "./items"
 import { PoolDeck } from "./PoolDeck"
 import { PoolDisplay } from "./PoolDisplay"
-import { type CardKey, poolCard, ugcCard } from "./poolCards"
+import { type CardKey, poolCard, ugcCards } from "./poolCards"
 import { ReadMenu } from "./ReadMenu"
 import { bannerName } from "./readNotice"
 
@@ -49,14 +48,7 @@ export function RecordsView({ uid, name, records, pools }: Props) {
     const genshin = pools
       .filter(pool => !poolHidden(pool, hideEmpty, hideNovice))
       .map(pool => poolCard(pool, pulls[pool.key]))
-    if (ugc.length === 0) return genshin
-    const odes = summarizeUgc(ugc).map(pool =>
-      ugcCard(
-        pool,
-        ugc.filter(record => ugcPoolOf(record.op) === pool.key),
-      ),
-    )
-    return [...genshin, ...odes]
+    return [...genshin, ...ugcCards(ugc, hideEmpty)]
   }, [records, pools, hideEmpty, hideNovice, ugc])
   const onFull = useCallback((key: CardKey) => {
     const pool = POOLS.find(p => p === key)
@@ -70,7 +62,7 @@ export function RecordsView({ uid, name, records, pools }: Props) {
         onFull={onFull}
         tools={
           <>
-            <PoolDisplay pools={pools} uid={uid} name={name} records={records} />
+            <PoolDisplay pools={pools} ugc={ugc} uid={uid} name={name} records={records} />
             <ReadMenu uid={uid} />
           </>
         }

@@ -5,6 +5,7 @@ import { Button, Popover } from "@heroui/react"
 import { SlidersHorizontal, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { Switch } from "@/components/Switch"
+import type { UgcRecord } from "@/domain/ugcWishes"
 import type { PoolSummary, WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { useRoute } from "@/lib/route"
@@ -12,6 +13,7 @@ import { useAccountStore } from "@/stores/accountStore"
 import { useWishStore, type WishArchiveTarget, wishArchiveTarget } from "@/stores/wishStore"
 import { DeleteWishArchive } from "./DeleteWishArchive"
 import { ExportMenu, ImportButton } from "./ImportExport"
+import { emptyPoolNames } from "./poolCards"
 import { isShownWishArchive } from "./wishAccount"
 
 const t = text.wishes
@@ -19,6 +21,7 @@ const POPOVER_BUTTON = "flex-1 gap-1.5 px-3 font-normal text-[13px]"
 
 type Props = {
   pools: readonly PoolSummary[]
+  ugc: readonly UgcRecord[]
   uid: number
   name: string
   records: readonly WishRecord[]
@@ -28,7 +31,7 @@ type Props = {
  * The wishes page's settings: which pools the records show (the ones without
  * records and the novice wish can be hidden), and UIGF files in and out.
  */
-export function PoolDisplay({ pools, uid, name, records }: Props) {
+export function PoolDisplay({ pools, ugc, uid, name, records }: Props) {
   const open = useWishStore(s => s.displayOpen)
   const [target, setTarget] = useState<{
     archive: WishArchiveTarget
@@ -51,7 +54,7 @@ export function PoolDisplay({ pools, uid, name, records }: Props) {
   const hideEmpty = useWishStore(s => s.hideEmpty)
   const hideNovice = useWishStore(s => s.hideNovice)
   const store = useWishStore.getState
-  const empty = t.list(pools.filter(pool => pool.total === 0).map(pool => t.pools[pool.key]))
+  const empty = t.list(emptyPoolNames(pools, ugc))
   const options = [
     {
       label: t.display.hideEmpty,

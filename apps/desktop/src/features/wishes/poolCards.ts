@@ -2,12 +2,15 @@
 // Copyright (c) 2026 Capybara_sea
 
 import {
+  summarizeUgc,
   UGC_PITY,
   UGC_PITY4,
+  UGC_POOLS,
   type UgcPoolKey,
   type UgcRecord,
   type UgcSummary,
   ugcItem,
+  ugcPoolOf,
 } from "@/domain/ugcWishes"
 import {
   bannerOf,
@@ -179,4 +182,29 @@ export function ugcCard(pool: UgcSummary, records: readonly UgcRecord[]): PoolCa
     tops: pool.tops.map(pull => ugcPull(pull, pull.pity)),
     seconds: pool.seconds.map(pull => ugcPull(pull, pull.pity)),
   }
+}
+
+/** The odes' cards, from their records, oldest first; none for an account without any. */
+export function ugcCards(records: readonly UgcRecord[], hideEmpty: boolean): PoolCardModel[] {
+  if (records.length === 0) return []
+  return summarizeUgc(records)
+    .filter(pool => !hideEmpty || pool.total > 0)
+    .map(pool =>
+      ugcCard(
+        pool,
+        records.filter(record => ugcPoolOf(record.op) === pool.key),
+      ),
+    )
+}
+
+/** The names of the pools without records; the odes count only for an account with records of either. */
+export function emptyPoolNames(pools: readonly PoolSummary[], ugc: readonly UgcRecord[]): string[] {
+  const odes =
+    ugc.length === 0
+      ? []
+      : UGC_POOLS.filter(key => !ugc.some(record => ugcPoolOf(record.op) === key))
+  return [
+    ...pools.filter(pool => pool.total === 0).map(pool => t.pools[pool.key]),
+    ...odes.map(key => t.ugcPools[key]),
+  ]
 }

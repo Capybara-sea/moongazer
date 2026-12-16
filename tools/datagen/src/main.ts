@@ -6,8 +6,8 @@
 // game data the overview page needs; builds.json, constellation talent boosts, artifact main stat
 // values, what character stats are computed from, and what artifacts are scored by;
 // collection.json, the achievements, anecdotes, furnishing sets, spincrystals, recipes, Lunar
-// Arcana and quests; planner.json, what raising
-// characters and weapons costs; activities.json, the names and types of the game's events; and
+// Arcana, quests and what fish are exchanged for; planner.json, what raising characters and weapons
+// costs; activities.json, the names and types of the game's events; and
 // wishes.json, the event wish banners and wish item ids; from the commits pinned in sources.json.
 // Those with text are written in English too, under en/, with the same entries.
 // `--update` first moves the pins to the latest commits.
@@ -32,6 +32,7 @@ import { buildCollection } from "./collection.ts"
 import { buildCooking } from "./cooking.ts"
 import { latestCommit } from "./download.ts"
 import { buildDrops } from "./drops.ts"
+import { buildFishing } from "./fishing.ts"
 import { buildFurnishings } from "./furnishing.ts"
 import {
   cities,
@@ -208,6 +209,7 @@ const localized = async (
     ...(await buildCooking(g, ids.characters, materialKeys)),
     ...(await buildArcana(g)),
     ...(await buildQuests(g, new Set(keys.values()))),
+    ...(await buildFishing(g, ids.weapons, materialKeys)),
   }
   for (const [key, entry] of Object.entries(await manualCharacters(g, profiles, travelerNames))) {
     if (key in tables.characters) throw new Error(`manual character ${key} is also in the game's`)

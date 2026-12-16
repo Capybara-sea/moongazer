@@ -19,6 +19,7 @@ export const collection = {
     `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
   arcanaLine: (copies: number, spare: number) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`,
   codexLine: (held: string) => `背包持有种类 ${held}`,
+  fishingLine: (ready: number) => `可兑换 ${n(ready)} 件`,
   peek: "查看概要（可能剧透）",
   unpeek: "收起",
   searchVideo: (title: string) => `在 B 站搜索「${title}」`,
@@ -191,6 +192,31 @@ export const furnishingCodexPage = {
   bagNotRead: "背包数量未读取到",
   maybePlaced: "背包中暂无，可能已摆放",
   noMatch: "无符合条件的摆设",
+}
+
+export const fishingPage = {
+  title: "钓鱼兑换",
+  done: "已兑换",
+  ready: "可兑换",
+  readyLine: "每件物品分别计算，未扣除其他物品所需的鱼",
+  items: "件",
+  notRead: "此快照未读取到钓鱼兑换。",
+  someNotRead: (count: number) =>
+    `此快照未读取到其中 ${n(count)} 件物品的兑换情况，不计入还需要的鱼。`,
+  fish: "还需要的鱼",
+  fishNote: "按全部未兑换的物品计算",
+  noFish: "暂无需要的鱼",
+  filterLabel: "筛选物品",
+  filters: { all: "全部", todo: "未兑换", ready: "可兑换" },
+  search: "搜索物品或鱼",
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
+  everyRegion: "任一地区兑换",
+  progress: (done: number, total: number) => `已兑换 ${n(done)} / ${n(total)}`,
+  weapon: "武器",
+  cost: "所需的鱼",
+  status: { done: "已兑换", ready: "可兑换", short: "鱼不足", notRead: "未读取到" },
+  allDone: "所有物品均已兑换。",
+  noMatch: "无符合条件的物品",
 }
 
 export const spincrystalPage = {

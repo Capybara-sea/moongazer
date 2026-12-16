@@ -206,17 +206,18 @@ export function recipeText(info: FurnishingInfo) {
 }
 
 type MaterialListProps = {
-  title: string
+  /** None where a card's header has it. */
+  title?: string
   materials: { key: string; need: number; have: number }[]
   /** What an empty list says; by default that nothing lacking can be made. */
   empty?: string
 }
 
-/** Crafting materials, each with what the bag holds against what is needed. */
+/** Materials, each with what the bag holds against what is needed. */
 export function MaterialList({ title, materials, empty = t.noMaterials }: MaterialListProps) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="font-semibold text-[13px]">{title}</span>
+      {title && <span className="font-semibold text-[13px]">{title}</span>}
       {materials.length === 0 ? (
         <span className="text-[12px] text-muted">{empty}</span>
       ) : (

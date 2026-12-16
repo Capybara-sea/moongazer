@@ -101,6 +101,8 @@ export type Collections = {
   activeQuests?: ReadonlySet<number>
   /** Furnishing ids whose blueprint is learned; missing when the export has no list, as below. */
   blueprintIds?: ReadonlySet<number>
+  /** Crafting bench formulas learned, by id; the game sends them only at login. */
+  formulas?: ReadonlySet<number>
   /** Furnishing set (suite) ids learned. */
   furnishingSets?: ReadonlySet<number>
   /** The companions' rewards collected, by realm event id. */
@@ -308,6 +310,7 @@ function collections(raw: Json): Collections | undefined {
   const finished = list(quests?.finished)
   return {
     blueprintIds: ids(items?.blueprints),
+    formulas: ids(record(items?.crafting)?.crafting),
     furnishingSets: ids(items?.furnishingSets),
     companionRewards: ids(items?.companionRewards),
     spincrystals: ids(items?.spincrystals),

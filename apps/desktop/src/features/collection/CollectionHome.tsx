@@ -6,6 +6,7 @@ import {
   BookOpen,
   CookingPot,
   Disc3,
+  Fish,
   type LucideIcon,
   MoonStar,
   ScrollText,
@@ -20,6 +21,7 @@ import { achievementView } from "@/domain/achievements"
 import { anecdoteView } from "@/domain/anecdotes"
 import { ARCANA, arcanaView } from "@/domain/arcana"
 import { cookingView, SPECIAL_DISHES } from "@/domain/cooking"
+import { fishingView } from "@/domain/fishing"
 import { COMPANION_PRIMOGEMS, FURNISHING_SETS, furnishingView } from "@/domain/furnishing"
 import { BLUEPRINT_TOTAL, codexView } from "@/domain/furnishingCodex"
 import { QUEST_KINDS, questView } from "@/domain/quests"
@@ -54,6 +56,7 @@ export function CollectionHome() {
     [account, recipesShown],
   )
   const codex = useMemo(() => (account ? codexView(account) : undefined), [account])
+  const fishing = useMemo(() => (account ? fishingView(account) : undefined), [account])
   const arcana = useMemo(() => (account ? arcanaView(account) : undefined), [account])
   const quests = useMemo(() => (account ? questView(account) : undefined), [account])
   const questKinds = QUEST_KINDS.flatMap(kind => {
@@ -173,6 +176,13 @@ export function CollectionHome() {
                 codex.held === undefined ? text.snapshot.notRead : formatNumber(codex.held),
               )
             }
+          />
+          <PartCard
+            icon={Fish}
+            title={text.fishingPage.title}
+            part={PARTS.fishing}
+            progress={fishing && { done: fishing.done, total: fishing.rows.length }}
+            line={fishing && t.fishingLine(fishing.ready)}
           />
         </div>
       )}

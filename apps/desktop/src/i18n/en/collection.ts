@@ -26,6 +26,7 @@ export const collection: Text["collection"] = {
     `Proficiency complete: ${n(mastered)} · Special dishes: ${specials}`,
   arcanaLine: (copies: number, spare: number) => `${n(copies)} held · ${n(spare)} tradable`,
   codexLine: (held: string) => `Types in inventory: ${held}`,
+  fishingLine: (ready: number) => `${counted(ready, "item")} available to exchange`,
   peek: "Show summary (spoilers)",
   unpeek: "Hide",
   searchVideo: (title: string) => `Search YouTube for ${quoted(title)}`,
@@ -224,6 +225,31 @@ export const furnishingCodexPage: Text["furnishingCodexPage"] = {
   bagNotRead: "Inventory count not read",
   maybePlaced: "None in inventory, may be placed",
   noMatch: "No matching furnishings",
+}
+
+export const fishingPage: Text["fishingPage"] = {
+  title: "Fishing Exchange",
+  done: "Exchanged",
+  ready: "Available",
+  readyLine: "Each item is counted alone, without setting aside the fish others need",
+  items: "items",
+  notRead: "Fishing exchanges were not read in this snapshot.",
+  someNotRead: (count: number) =>
+    `Whether ${counted(count, "item")} ${count === 1 ? "was" : "were"} exchanged was not read in this snapshot; the fish still needed leave ${count === 1 ? "it" : "them"} out.`,
+  fish: "Fish still needed",
+  fishNote: "For all items not exchanged",
+  noFish: "No fish needed",
+  filterLabel: "Filter items",
+  filters: { all: "All", todo: "Not exchanged", ready: "Available" },
+  search: "Search items or fish",
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
+  everyRegion: "Any region",
+  progress: (done: number, total: number) => `Exchanged ${n(done)} / ${n(total)}`,
+  weapon: "Weapon",
+  cost: "Fish needed",
+  status: { done: "Exchanged", ready: "Available", short: "Not enough", notRead: "Not read" },
+  allDone: "All items are exchanged.",
+  noMatch: "No matching items",
 }
 
 export const spincrystalPage: Text["spincrystalPage"] = {

@@ -35,6 +35,14 @@ const table: Table = data
 
 export const ACHIEVEMENT_GOALS = table.achievementGoals
 
+/** The game versions that added achievements, newest first. */
+export const ACHIEVEMENT_VERSIONS = newestFirst(table.achievements.flatMap(a => a.version ?? []))
+
+/** Each version once, 7.10 before 7.9. */
+export function newestFirst(versions: string[]): string[] {
+  return [...new Set(versions)].sort((a, b) => b.localeCompare(a, "en", { numeric: true }))
+}
+
 /** One tier, with what the account has of it. */
 export type AchievementRow = {
   info: AchievementInfo
@@ -159,6 +167,8 @@ export type AchievementSort = "game" | "recent"
 type ListOptions = {
   goal: number | null
   filter: AchievementFilter
+  /** The game version that added the tier, or null for every version. */
+  version: string | null
   query: string
   hiddenShown: boolean
   sort: AchievementSort
@@ -171,7 +181,7 @@ type ListOptions = {
  */
 export function visibleSeries(
   view: AchievementView,
-  { goal, filter, query, hiddenShown, sort }: ListOptions,
+  { goal, filter, version, query, hiddenShown, sort }: ListOptions,
 ): AchievementSeries[] {
   const q = query.trim().toLowerCase()
   const matches = (row: AchievementRow) =>
@@ -182,6 +192,7 @@ export function visibleSeries(
     const rows = s.rows.filter(
       r =>
         (filter === "all" || r.done === (filter === "done")) &&
+        (version === null || r.info.version === version) &&
         (hiddenShown || q !== "" || !r.info.hidden || r.done),
     )
     return rows.length > 0 ? [{ goal: s.goal, rows }] : []

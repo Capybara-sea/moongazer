@@ -313,6 +313,8 @@ export const achievementPage: Text["achievementPage"] = {
   byState: "Completion",
   filters: { all: "All", done: "Completed", todo: "Incomplete" },
   search: "Search achievements",
+  byVersion: "Version",
+  allVersions: "All versions",
   sort: "Sort",
   sorts: { game: "Default", recent: "Completion time" },
   hiddenShown: "Hidden achievements",

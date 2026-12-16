@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A version filter on the achievements page.
+
 ### Fixed
 
 - Fixed planned weapons still showing as not owned after you get them.

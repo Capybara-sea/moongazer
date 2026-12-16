@@ -57,6 +57,7 @@ describe("clearing a list's filters", () => {
     achievements.setState({
       goal: 1,
       filter: "done",
+      version: "1.0",
       query: "x",
       hiddenShown: true,
       sort: "recent",
@@ -65,6 +66,7 @@ describe("clearing a list's filters", () => {
     expect(achievements.getState()).toMatchObject({
       goal: null,
       filter: "all",
+      version: null,
       query: "",
       hiddenShown: false,
       sort: "recent",

@@ -277,6 +277,8 @@ export const achievementPage = {
   byState: "完成状态",
   filters: { all: "全部", done: "已完成", todo: "未完成" },
   search: "搜索标题或描述",
+  byVersion: "版本",
+  allVersions: "全部版本",
   sort: "排序",
   sorts: { game: "默认", recent: "完成时间" },
   hiddenShown: "隐藏成就",

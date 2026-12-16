@@ -5,6 +5,7 @@ import type { Game } from "./agdItems.ts"
 import { download } from "./download.ts"
 import { anecdoteGuide, anecdoteRules, unobtainableAchievements } from "./manual.ts"
 import { list, num, plain, type Raw, str } from "./tables.ts"
+import { unlistedVersion } from "./versions.ts"
 
 type Pin = { repo: string; commit: string }
 
@@ -21,7 +22,7 @@ type Achievement = {
   hidden?: true
   /** The tier before it in a series. */
   previous?: number
-  /** The game version that added it, from Snap.Metadata. */
+  /** The game version that added it, from Snap.Metadata, or by `unlistedVersion` where it lacks it. */
   version?: string
   quest?: QuestKind
   /** How the game shows the count: only done or not, or in thousandths (seconds of gliding). */
@@ -98,9 +99,13 @@ const ANECDOTE_MINIMUM = { entries: 156, hidden: 32, areas: 8, characters: 69 }
  * English. */
 const TITLE_SEPARATORS = ["·", ": "]
 
-/** `characters` gives the GOOD key of each playable character's Chinese name. */
+/**
+ * `version` is the game version of `g`'s data, where known; `characters` gives the GOOD key of
+ * each playable character's Chinese name.
+ */
 export async function buildCollection(
   snap: Pin,
+  version: string | undefined,
   g: Game,
   characters: Map<string, string>,
 ): Promise<Collection> {
@@ -114,7 +119,8 @@ export async function buildCollection(
     ),
   ])
   const primogems = primogemRewards(rewards)
-  const versions = new Map(snapAchievements.map(row => [row.Id, row.Version]))
+  const versions = new Map(snapAchievements.map(row => [num(row, "Id"), str(row, "Version")]))
+  const unlisted = unlistedVersion(versions.values(), version)
   const questTypes = new Map(quests.map(row => [row.id, row.type]))
   for (const id of unobtainableAchievements) {
     if (!achievementRows.some(row => row.id === id))
@@ -124,7 +130,9 @@ export async function buildCollection(
     !row.isDisuse && !unobtainableAchievements.has(num(row, "id"))
   const achievements = achievementRows
     .filter(listed)
-    .map(row => achievement(g, row, primogems, versions, questTypes))
+    .map(row =>
+      achievement(g, row, primogems, versions.get(num(row, "id")) ?? unlisted, questTypes),
+    )
   const achievementsLeftOut = achievementRows
     .filter(row => !listed(row))
     .map(row => num(row, "id"))
@@ -173,7 +181,7 @@ function achievement(
   g: Game,
   row: Raw,
   primogems: Map<number, number>,
-  versions: Map<unknown, unknown>,
+  version: string | undefined,
   questTypes: Map<unknown, unknown>,
 ): Achievement {
   const id = num(row, "id")
@@ -181,7 +189,6 @@ function achievement(
   const show = row.progressShowType
   const thousandths = show === "PROGRESSTYPE_THOUSAND_TO_ONE"
   const shown = thousandths ? target / 1000 : target
-  const version = versions.get(id)
   const quest = questKind(row, questTypes)
   return {
     id,
@@ -194,7 +201,7 @@ function achievement(
     ...(typeof row.preStageAchievementId === "number"
       ? { previous: row.preStageAchievementId }
       : {}),
-    ...(typeof version === "string" && version !== "" ? { version } : {}),
+    ...(version ? { version } : {}),
     ...(quest ? { quest } : {}),
     ...(show === "PROGRESSTYPE_FINISH" ? { count: "none" as const } : {}),
     ...(thousandths ? { count: "thousandths" as const } : {}),

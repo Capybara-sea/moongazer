@@ -41,13 +41,15 @@ import { buildPlanner, type Planner } from "./planner.ts"
 import { buildQuests } from "./quests.ts"
 import { visionNames } from "./snap.ts"
 import { buildTables, type Tables } from "./tables.ts"
+import { gameVersion } from "./versions.ts"
 import { buildUgcItems, buildWishes, standardIds } from "./wishes.ts"
 
 type Source = { repo: string; branch: string; commit: string }
 type Sources = {
   snapMetadata: Source
   genshinOptimizer: Source
-  animeGameData: Source
+  /** With the game version it holds, where its commit message named one. */
+  animeGameData: Source & { version?: string }
   miaoPlugin: Source
 }
 
@@ -132,8 +134,13 @@ for (const source of pins) {
 }
 if (args[0] === "--update") {
   for (const source of pins) {
-    source.commit = await latestCommit(source.repo, source.branch)
-    console.log(`${source.repo}: ${source.branch} is at ${source.commit}`)
+    const { sha, message } = await latestCommit(source.repo, source.branch)
+    source.commit = sha
+    console.log(`${source.repo}: ${source.branch} is at ${sha}`)
+    if (source === sources.animeGameData) {
+      sources.animeGameData.version = gameVersion(message)
+      console.log(`game version: ${sources.animeGameData.version ?? "not in the commit message"}`)
+    }
   }
   await writeFile(SOURCES, `${JSON.stringify(sources, null, 2)}\n`)
 }
@@ -181,7 +188,7 @@ const localized = async (
   language: string,
 ): Promise<[string, string, object][]> => {
   const collection = {
-    ...(await buildCollection(snap, g, keys)),
+    ...(await buildCollection(snap, pin.version, g, keys)),
     ...(await buildFurnishings(pin, g, ids.characters, materialKeys)),
     ...(await buildCooking(g, ids.characters, materialKeys)),
     ...(await buildArcana(g)),

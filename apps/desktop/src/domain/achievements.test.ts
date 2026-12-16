@@ -10,6 +10,7 @@ import {
   type AchievementSort,
   achievementView,
   listedSeries,
+  newestFirst,
   visibleSeries,
 } from "./achievements"
 
@@ -114,6 +115,7 @@ describe("visibleSeries", () => {
   const base = {
     goal: null,
     filter: "all" as AchievementFilter,
+    version: null as string | null,
     query: "",
     hiddenShown: true,
     sort: "game" as AchievementSort,
@@ -181,7 +183,13 @@ describe("visibleSeries", () => {
 
 describe("listedSeries", () => {
   const view = achievementView(state([one.id], { [two.id]: 7 }))
-  const none = { goal: null, query: "", hiddenShown: true, sort: "game" as AchievementSort }
+  const none = {
+    goal: null,
+    version: null,
+    query: "",
+    hiddenShown: true,
+    sort: "game" as AchievementSort,
+  }
 
   it("lists every goal where the goal picked has nothing in that state", () => {
     const other = all.find(a => a.goal !== one.goal)?.goal
@@ -190,5 +198,66 @@ describe("listedSeries", () => {
     expect(done.goal).toBeNull()
     expect(done.series.map(s => s.rows.map(r => r.info.id))).toEqual([[one.id]])
     expect(listedSeries(view, { ...none, goal: other, filter: "todo" }).goal).toBe(other)
+  })
+})
+
+describe("the version filter", () => {
+  const base = {
+    goal: null as number | null,
+    filter: "all" as AchievementFilter,
+    version: null as string | null,
+    query: "",
+    hiddenShown: true,
+    sort: "game" as AchievementSort,
+  }
+  const tier = (id: number, version: string | undefined, goal = 1, rest = {}) => ({
+    info: { id, goal, title: `Title ${id}`, desc: "", target: 1, primogems: 5, version, ...rest },
+    done: false,
+  })
+  /** A series whose last tier came later, a hidden one, one without a version and another goal's. */
+  const view = {
+    ...achievementView(state([])),
+    goals: new Map([1, 2].map(goal => [goal, { done: 0, total: 1 }])),
+    series: [
+      { goal: 1, rows: [{ ...tier(1, "1.0"), done: true }, tier(2, "1.0"), tier(3, "7.10")] },
+      { goal: 1, rows: [tier(4, "7.10", 1, { hidden: true })] },
+      { goal: 1, rows: [tier(5, undefined)] },
+      { goal: 2, rows: [tier(6, "1.0", 2)] },
+    ],
+  }
+  const ids = (options: Partial<typeof base>) =>
+    listedSeries(view, { ...base, ...options }).series.map(s => s.rows.map(r => r.info.id))
+
+  it("goes by each tier's own version", () => {
+    expect(ids({})).toEqual([[1, 2, 3], [4], [5], [6]])
+    expect(ids({ version: "1.0" })).toEqual([[1, 2], [6]])
+    expect(ids({ version: "7.10" })).toEqual([[3], [4]])
+    expect(ids({ version: "7.1" })).toEqual([])
+  })
+
+  it("adds to the other filters", () => {
+    expect(ids({ version: "1.0", filter: "todo" })).toEqual([[2], [6]])
+    expect(ids({ version: "7.10", hiddenShown: false })).toEqual([[3]])
+    // A search finds unfinished hidden ones too.
+    expect(ids({ version: "7.10", hiddenShown: false, query: "title 4" })).toEqual([[4]])
+    expect(ids({ version: "1.0", query: "title 4" })).toEqual([])
+  })
+
+  it("lists only the goals it leaves something in, and every goal where the one picked has none", () => {
+    expect(ids({ version: "1.0", goal: 2 })).toEqual([[6]])
+    const listed = listedSeries(view, { ...base, version: "7.10", goal: 2 })
+    expect(listed.goal).toBeNull()
+    expect([...listed.hits]).toEqual([1])
+    expect(listed.series.length).toBe(2)
+  })
+
+  it("lists each version once, newest first", () => {
+    expect(newestFirst(["7.9", "1.0", "7.10", "7.1", "7.9", "6.8"])).toEqual([
+      "7.10",
+      "7.9",
+      "7.1",
+      "6.8",
+      "1.0",
+    ])
   })
 })

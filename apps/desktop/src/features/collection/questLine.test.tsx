@@ -167,6 +167,11 @@ describe("what an entry needs", () => {
       expect(render({ wait })).toContain(text.questPage.wait[wait])
   })
 
+  it("does not say how a missed one unlocks", () => {
+    const html = render({ wait: "sevenDays" }, { status: "missed" })
+    expect(html).not.toContain(text.questPage.wait.sevenDays)
+  })
+
   it("has text for every wait in the bundled table", () => {
     for (const { needs } of QUESTS)
       if (needs?.wait) expect(text.questPage.waitTip[needs.wait]).toBeTruthy()

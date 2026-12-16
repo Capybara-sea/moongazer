@@ -447,13 +447,13 @@ export const questNeeds: Record<number, QuestNeed> = {
   76138: { characters: ["Nefer"] },
   76139: { characters: ["Nefer"] },
   76153: { characters: ["Jahoda"] },
-  // Silvermoon Hall: Selenic Chronicles (both wikis; the order and the later visits, 76083-76085 and
+  // Silvermoon Hall: Selenic Chronicles (both wikis; the order and the later visits, 76083-76086 and
   // 76678, from FlowerLandReputationTaskExcelConfigData).
   ...waiting(
     "sevenDays",
     [
       76035, 76036, 76029, 76030, 76031, 76051, 76054, 76050, 76049, 76060, 76052, 76118, 76120,
-      76121, 76119, 76123, 76083, 76084, 76085, 76678,
+      76121, 76119, 76123, 76083, 76084, 76085, 76086, 76678,
     ],
   ),
   // Secret Tsarist Assignment (the game's text, Fandom; which quests are its, by their tag

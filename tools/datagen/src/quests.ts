@@ -139,9 +139,15 @@ const CHOICES = [
   [76047, 76139, 76153],
   [76126, 76138],
 ]
-/** World quests that can be missed, with the main quest after which they are; see QuestEntry. */
+/**
+ * World quests that can be missed, with the main quest after which they are; see QuestEntry. 76086,
+ * a later visit to the Silvermoon Hall, is offered only while 76122's quest variable is still 0
+ * (FlowerLandReputationTaskExcelConfigData), so from some step of 76122 on; nothing says that it is
+ * removed while under way.
+ */
 const MISSABLE: Record<number, Pick<QuestEntry, "missedAfter" | "missedActive">> = {
   75169: { missedAfter: 75148 },
+  76086: { missedAfter: 76122 },
   76125: { missedAfter: 6016, missedActive: true },
 }
 /**

@@ -18,10 +18,12 @@ type NeedsProps = {
   needs: QuestNeeds
   /** Whether the account lacks what it needs, while it is still to do. */
   missing: boolean
+  /** It no longer comes, so it waits for nothing. */
+  missed: boolean
 }
 
 /** The characters an entry needs, in the warning color while missing, or how long it waits. */
-export function NeedsTags({ needs, missing }: NeedsProps) {
+export function NeedsTags({ needs, missing, missed }: NeedsProps) {
   const { characters, any = false, level, wait } = needs
   const names = characters?.map(characterName)
   return (
@@ -34,7 +36,7 @@ export function NeedsTags({ needs, missing }: NeedsProps) {
           {t.needsTag(names, any, level)}
         </Tip>
       )}
-      {wait && (
+      {wait && !missed && (
         <Tip content={t.waitTip[wait]} className={cn(tagClass(), "relative")}>
           {t.wait[wait]}
         </Tip>

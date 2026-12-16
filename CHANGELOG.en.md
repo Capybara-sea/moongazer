@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Entries on the Quests page open to show which quests are missing, with a video search, related achievements and what they need.
 
+### Fixed
+
+- Fixed "The Moon Adorning the Night" counting as not completed once it can no longer be taken.
+
 ## [0.6.8] - 2026-12-16
 
 ### Added

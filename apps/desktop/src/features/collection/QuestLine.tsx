@@ -110,7 +110,11 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
               </span>
               {tagged && <KindTag kind={info.kind} />}
               {info.needs && (
-                <NeedsTags needs={info.needs} missing={row.needsMet === false && !settled} />
+                <NeedsTags
+                  needs={info.needs}
+                  missing={row.needsMet === false && !settled}
+                  missed={row.status === "missed"}
+                />
               )}
               {row.achievements && (
                 <AchievementsTag title={info.title} achievements={row.achievements} />

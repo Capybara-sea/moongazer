@@ -243,6 +243,7 @@ describe("questView", () => {
 
   it.each([
     { id: 75169, after: 75148, underWay: "progress" },
+    { id: 76086, after: 76122, underWay: "progress" },
     { id: 76125, after: 6016, underWay: "missed" },
   ])("marks $id missed after $after unless it was done", ({ id, after, underWay }) => {
     const statusOf = (finished: number[], active: number[] = []) =>

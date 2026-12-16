@@ -27,6 +27,8 @@ type AchievementListState = {
   setQuery: (query: string) => void
   setHiddenShown: (hiddenShown: boolean) => void
   setSort: (sort: AchievementSort) => void
+  /** Shows what a search finds, past every other filter. */
+  find: (query: string) => void
   /** Puts the goal, filters and search back, hidden ones unticked; the sort stays. */
   reset: () => void
 }
@@ -47,6 +49,7 @@ export const useAchievementListStore = create<AchievementListState>((set, get) =
     set({ hiddenShown })
   },
   setSort: sort => set({ sort }),
+  find: query => set({ goal: null, filter: "all", version: null, query }),
   reset: () => {
     get().setHiddenShown(false)
     set({ goal: null, filter: "all", version: null, query: "" })

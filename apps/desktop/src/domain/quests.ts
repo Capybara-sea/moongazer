@@ -8,6 +8,7 @@
 
 import { collection as data } from "@/domain/gameData"
 import type { Account } from "./account"
+import { type AchievementInfo, achievementInfo, inSnapshot } from "./achievements"
 
 export const QUEST_KINDS = ["archon", "story", "world", "hangout"] as const
 export type QuestKind = (typeof QUEST_KINDS)[number]
@@ -16,6 +17,8 @@ export type QuestInfo = {
   kind: QuestKind
   act?: string
   title: string
+  /** Ids of the achievements that finishing its quests, or a step of them, gives. */
+  achievements?: number[]
   /** A city of the overview's cities; missing for hangouts and a few world quests. */
   city?: number
   /** Main quest ids that finish it; none for a hangout. */
@@ -49,6 +52,9 @@ export type QuestStatus = "done" | "progress" | "todo" | "missed"
 /** One of an entry's main quests. */
 export type QuestPart = { id: number; name: string; status: "done" | "progress" | "todo" }
 
+/** An achievement an entry gives; `done` missing when the snapshot has no achievements. */
+export type QuestAchievement = { info: AchievementInfo; done?: boolean }
+
 export type QuestRow = {
   info: QuestInfo
   /** Missing for a hangout when the snapshot has no hangouts. */
@@ -58,6 +64,8 @@ export type QuestRow = {
   total: number
   /** Its main quests, where there are several. */
   parts?: QuestPart[]
+  /** The achievements it gives, those of the snapshot's game version. */
+  achievements?: QuestAchievement[]
   /** Its choice's status: done when one of the quests is, under way when one is. */
   chosen?: QuestStatus
 }
@@ -84,6 +92,15 @@ export function questView(account: Account): QuestView | undefined {
   if (!finished) return undefined
   const active = account.collections?.activeQuests
   const endings = account.collections?.hangoutEndings
+  const given = (info: QuestInfo) => {
+    const state = account.achievements
+    const achievements = info.achievements?.flatMap((id): QuestAchievement[] => {
+      const known = achievementInfo(id)
+      if (!known || (state && !inSnapshot(state, id))) return []
+      return [{ info: known, ...(state ? { done: state.done.has(id) } : {}) }]
+    })
+    return achievements?.length ? { achievements } : {}
+  }
   const rows = QUESTS.map((info): QuestRow => {
     if (info.kind === "hangout") {
       if (!endings) return { info, done: 0, total: 0 }
@@ -113,6 +130,7 @@ export function questView(account: Account): QuestView | undefined {
       done,
       total,
       ...(parts ? { parts } : {}),
+      ...given(info),
     }
   })
   const choices = new Map<number, QuestRow[]>()

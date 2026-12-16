@@ -29,11 +29,23 @@ type Table = {
   achievementGoals: { id: number; name: string; icon: string }[]
   achievements: AchievementInfo[]
   achievementsLeftOut: number[]
+  quests: { title: string; achievements?: number[] }[]
 }
 
 const table: Table = data
 
 export const ACHIEVEMENT_GOALS = table.achievementGoals
+
+const byId = new Map(table.achievements.map(a => [a.id, a]))
+export const achievementInfo = (id: number) => byId.get(id)
+
+/** The achievements each quest entry gives, by its title in lower case. */
+const BY_QUEST = new Map<string, Set<number>>()
+for (const { title, achievements = [] } of table.quests) {
+  const key = title.toLowerCase()
+  if (achievements.length > 0)
+    BY_QUEST.set(key, new Set([...(BY_QUEST.get(key) ?? []), ...achievements]))
+}
 
 /** The game versions that added achievements, newest first. */
 export const ACHIEVEMENT_VERSIONS = newestFirst(table.achievements.flatMap(a => a.version ?? []))
@@ -71,7 +83,6 @@ export type AchievementView = {
 
 /** The tiers by series, each series under its first tier, in the game's order. */
 const SERIES: AchievementInfo[][] = (() => {
-  const byId = new Map(table.achievements.map(a => [a.id, a]))
   const next = new Map<number, AchievementInfo>()
   for (const a of table.achievements) if (a.previous !== undefined) next.set(a.previous, a)
   const series: AchievementInfo[][] = []
@@ -83,6 +94,13 @@ const SERIES: AchievementInfo[][] = (() => {
   }
   return series
 })()
+
+/**
+ * Whether the snapshot's game version has the achievement: it lists it as finished or unfinished;
+ * without a list of the unfinished, every one counts.
+ */
+export const inSnapshot = ({ done, progress }: Achievements, id: number) =>
+  !progress || done.has(id) || progress.has(id)
 
 /** Counts in thousandths show in whole units, rounded down. */
 const scale = (info: AchievementInfo, n: number) =>
@@ -97,7 +115,6 @@ export function achievementView(state: Achievements | undefined): AchievementVie
   const done = state?.done ?? new Map<number, number | undefined>()
   const progress = state?.progress ?? null
   const known = new Set([...table.achievements.map(a => a.id), ...table.achievementsLeftOut])
-  const inSnapshot = (id: number) => !progress || done.has(id) || progress.has(id)
   const series: AchievementSeries[] = []
   const goals = new Map<number, { done: number; total: number }>()
   let finished = 0
@@ -105,7 +122,7 @@ export function achievementView(state: Achievements | undefined): AchievementVie
   let earned = 0
   let primogems = 0
   for (const tiers of SERIES) {
-    const listed = tiers.filter(t => inSnapshot(t.id))
+    const listed = tiers.filter(t => !state || inSnapshot(state, t.id))
     const [first] = listed
     if (!first) continue
     const rows = listed.map((info, i) => {
@@ -184,8 +201,12 @@ export function visibleSeries(
   { goal, filter, version, query, hiddenShown, sort }: ListOptions,
 ): AchievementSeries[] {
   const q = query.trim().toLowerCase()
+  // A quest's whole name, as its tag on the quests page searches for, finds what it gives too.
+  const given = BY_QUEST.get(q)
   const matches = (row: AchievementRow) =>
-    row.info.title.toLowerCase().includes(q) || row.info.desc.toLowerCase().includes(q)
+    row.info.title.toLowerCase().includes(q) ||
+    row.info.desc.toLowerCase().includes(q) ||
+    given?.has(row.info.id)
   const shown = view.series.flatMap(s => {
     if (goal !== null && s.goal !== goal) return []
     if (q && !s.rows.some(matches)) return []

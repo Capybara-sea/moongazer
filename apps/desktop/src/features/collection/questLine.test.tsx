@@ -92,3 +92,29 @@ describe("an entry of several main quests", () => {
     expect(html).not.toContain(label("First fake part"))
   })
 })
+
+describe("an entry's achievements", () => {
+  const info = { id: 999, goal: 1, title: "Fake feat", desc: "", target: 1, primogems: 5 }
+  const render = (done?: boolean) =>
+    renderToStaticMarkup(
+      <QuestLine
+        row={{
+          info: { kind: "world", title: "Fake quest", quests: [999001], icon: "FakeIcon" },
+          status: "todo",
+          done: 0,
+          total: 1,
+          achievements: [
+            { info, done: done === undefined ? undefined : true },
+            { info: { ...info, id: 998 }, done },
+          ],
+        }}
+      />,
+    )
+
+  it("are counted, or only numbered when not read", () => {
+    expect(render(false)).toContain(text.questPage.achievements(1, 2))
+    expect(render(true)).toContain(text.questPage.achievements(2, 2))
+    expect(render()).toContain(text.questPage.achievementCount(2))
+    expect(line("todo")).not.toContain(text.questPage.achievementCount(0))
+  })
+})

@@ -126,15 +126,13 @@ export async function buildCollection(
     if (!achievementRows.some(row => row.id === id))
       throw new Error(`no achievement ${id} to leave out`)
   }
-  const listed = (row: (typeof achievementRows)[number]) =>
-    !row.isDisuse && !unobtainableAchievements.has(num(row, "id"))
   const achievements = achievementRows
-    .filter(listed)
+    .filter(listedAchievement)
     .map(row =>
       achievement(g, row, primogems, versions.get(num(row, "id")) ?? unlisted, questTypes),
     )
   const achievementsLeftOut = achievementRows
-    .filter(row => !listed(row))
+    .filter(row => !listedAchievement(row))
     .map(row => num(row, "id"))
     .sort((a, b) => a - b)
   const used = new Set(achievements.map(a => a.goal))
@@ -165,6 +163,10 @@ export async function buildCollection(
     anecdoteRules,
   }
 }
+
+/** Whether the list has an achievement: not a retired or unobtainable one. */
+export const listedAchievement = (row: Raw) =>
+  !row.isDisuse && !unobtainableAchievements.has(num(row, "id"))
 
 /** Primogems by reward id, for rewards that give any. */
 function primogemRewards(rewards: Raw[]) {
@@ -209,39 +211,36 @@ function achievement(
 }
 
 /**
- * From the main quest the achievement's trigger names. Finish-quest triggers name subquests,
- * whose main quest is the id without its last two digits; a quest variable is a main quest's
- * likewise. The main quest table's type is WQ for world quests, LQ for hangouts, IQ for
- * commissions and none for Archon Quests; co-op and daily triggers have no quest to look up.
+ * The main quests the achievement's trigger names. Finish-quest triggers name subquests, whose
+ * main quest is the id without its last two digits; a quest variable is a main quest's likewise.
  */
-function questKind(row: Raw, types: Map<unknown, unknown>): QuestKind | undefined {
+export function triggerQuests(row: Raw): number[] {
   const trigger = row.triggerConfig as Raw | undefined
   const kind = trigger?.triggerType
   const params = (Array.isArray(trigger?.paramList) ? trigger.paramList : [])
     .filter((p): p is string => typeof p === "string" && p !== "")
     .flatMap(p => p.split(","))
     .map(Number)
-  let mains: number[]
-  if (kind === "TRIGGER_FINISH_QUEST_AND" || kind === "TRIGGER_FINISH_QUEST_OR") {
-    mains = params.map(id => Math.floor(id / 100))
-  } else if (
-    kind === "TRIGGER_FINISH_PARENT_QUEST_AND" ||
-    kind === "TRIGGER_FINISH_PARENT_QUEST_OR"
-  ) {
-    mains = params
-  } else if (kind === "TRIGGER_QUEST_GLOBAL_VAR_EQUAL") {
-    mains = params.slice(0, 1).map(id => Math.floor(id / 100))
-  } else if (kind === "TRIGGER_DAILY_TASK_VAR_EQUAL") {
-    return "commission"
-  } else if (
-    kind === "TRIGGER_MAIN_COOP_SAVE_POINT_AND" ||
-    kind === "TRIGGER_MAIN_COOP_VAR_EQUAL"
-  ) {
+  if (kind === "TRIGGER_FINISH_QUEST_AND" || kind === "TRIGGER_FINISH_QUEST_OR")
+    return params.map(id => Math.floor(id / 100))
+  if (kind === "TRIGGER_FINISH_PARENT_QUEST_AND" || kind === "TRIGGER_FINISH_PARENT_QUEST_OR")
+    return params
+  if (kind === "TRIGGER_QUEST_GLOBAL_VAR_EQUAL")
+    return params.slice(0, 1).map(id => Math.floor(id / 100))
+  return []
+}
+
+/**
+ * From the main quest the achievement's trigger names. The main quest table's type is WQ for world
+ * quests, LQ for hangouts, IQ for commissions and none for Archon Quests; co-op and daily triggers
+ * have no quest to look up.
+ */
+function questKind(row: Raw, types: Map<unknown, unknown>): QuestKind | undefined {
+  const kind = (row.triggerConfig as Raw | undefined)?.triggerType
+  if (kind === "TRIGGER_DAILY_TASK_VAR_EQUAL") return "commission"
+  if (kind === "TRIGGER_MAIN_COOP_SAVE_POINT_AND" || kind === "TRIGGER_MAIN_COOP_VAR_EQUAL")
     return "hangout"
-  } else {
-    return undefined
-  }
-  const main = mains.find(id => types.has(id))
+  const main = triggerQuests(row).find(id => types.has(id))
   if (main === undefined) return undefined
   const type = types.get(main)
   if (type === undefined) return "archon"

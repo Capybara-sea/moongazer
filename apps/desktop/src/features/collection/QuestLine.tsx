@@ -21,6 +21,7 @@ import { formatNumber } from "@/lib/format"
 import { useQuestListStore } from "@/stores/questListStore"
 import { PeekButton } from "./PeekButton"
 import { QuestParts } from "./QuestParts"
+import { AchievementsTag } from "./QuestTags"
 import { VideoSearchButton } from "./VideoSearchButton"
 
 const t = text.questPage
@@ -94,13 +95,19 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
           {nested && arrow}
           <ChapterIcon icon={info.icon} />
           <span className="flex min-w-0 flex-col">
-            <span className="flex flex-wrap items-center gap-x-1.5">
-              <span className={cn(passed && "line-through")}>
-                {info.act && <span className="mr-2 text-muted">{info.act}</span>}
-                {info.title}
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              {/* Together, so that only the tags go to a second line. */}
+              <span className="flex min-w-0 items-center gap-1">
+                <span className={cn("min-w-0", passed && "line-through")}>
+                  {info.act && <span className="mr-2 text-muted">{info.act}</span>}
+                  {info.title}
+                </span>
+                <VideoSearchButton title={info.title} keyword={name} />
               </span>
               {tagged && <KindTag kind={info.kind} />}
-              <VideoSearchButton title={info.title} keyword={name} />
+              {row.achievements && (
+                <AchievementsTag title={info.title} achievements={row.achievements} />
+              )}
             </span>
             {info.desc && (
               <span className="flex gap-2 text-[12px]">

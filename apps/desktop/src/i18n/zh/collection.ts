@@ -56,6 +56,9 @@ export const questPage = {
   notChosen: "未选择",
   noMatch: "无符合条件的任务",
   parts: (title: string) => `「${title}」包含的任务`,
+  achievements: (done: number, total: number) => `成就 ${n(done)} / ${n(total)}`,
+  achievementCount: (total: number) => `${n(total)} 个成就`,
+  openAchievements: "点击查看成就",
   search: "搜索任务",
 }
 

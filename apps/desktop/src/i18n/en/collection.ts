@@ -70,6 +70,9 @@ export const questPage: Text["questPage"] = {
   notChosen: "Not chosen",
   noMatch: "No matching quests",
   parts: (title: string) => `Quests in ${quoted(title)}`,
+  achievements: (done: number, total: number) => `Achievements ${n(done)} / ${n(total)}`,
+  achievementCount: (total: number) => counted(total, "achievement"),
+  openAchievements: "Click to see them",
   search: "Search quests",
 }
 

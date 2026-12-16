@@ -108,6 +108,33 @@ describe("questView", () => {
     expect(view?.rows.find(r => r.info === single)?.parts).toBeUndefined()
   })
 
+  it("says which of an entry's achievements are done, where the snapshot has them", () => {
+    const info = QUESTS.find(q => (q.achievements?.length ?? 0) > 2)
+    const [done = 0, todo = 0, later = 0] = info?.achievements ?? []
+    const given = (achievements: object) =>
+      questView(
+        parseAccount({
+          format: "GOOD",
+          gi_collections: { quests: { finished: [] } },
+          ...achievements,
+        }),
+      )
+        ?.rows.find(r => r.info === info)
+        ?.achievements?.map(a => [a.info.id, a.done])
+    expect(given({})).toEqual(info?.achievements?.map(id => [id, undefined]))
+    const read = given({
+      gi_achievements: [done],
+      gi_achievement_progress: { [todo]: { progress: 0, total: 1 } },
+    })
+    expect(read).toEqual([
+      [done, true],
+      [todo, false],
+    ])
+    expect(read?.some(([id]) => id === later)).toBe(false)
+    const none = questView(account({ quests: { finished: [] } }))
+    expect(none?.rows.find(r => !r.info.achievements)?.achievements).toBeUndefined()
+  })
+
   it("finds an entry by the name of a main quest, done or not", () => {
     const view = questView(account({ quests: { finished: [] } }))
     // Named like nothing of its entry's own.

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { Game } from "./agdItems.ts"
+import { listedAchievement, triggerQuests } from "./collection.ts"
 import { num, plain, type Raw } from "./tables.ts"
 
 export type QuestKind = "archon" | "story" | "world" | "hangout"
@@ -23,6 +24,8 @@ type QuestEntry = {
   quests: number[]
   /** Their names, in the same order, where there are several. */
   parts?: string[]
+  /** The achievements that finishing its quests, or a step of them, gives. */
+  achievements?: number[]
   /** The hangout's chapter id, which the export's hangout endings are keyed by. */
   hangout?: number
   /** The series it belongs to with other entries of its kind, such as "Chapter I". */
@@ -57,6 +60,8 @@ const STYLES: Record<string, QuestKind> = {
 }
 /** Counts as of 7.2; fewer means a field moved or the format changed. */
 const MINIMUM: Record<QuestKind, number> = { archon: 53, story: 80, world: 550, hangout: 19 }
+/** Entries with achievements; 239 as of 7.3. */
+const LINKED_MINIMUM = 230
 /** Titles of quests that are not played: tests, unreleased and unreferenced ones. */
 const UNUSED = /test|\u6d4b\u8bd5|\$UNRELEASED|\u65e0\u5f15\u7528|\u5e9f\u5f03/i
 /** Tags of world quests that are not story: events, reputation requests, guides, anecdotes. */
@@ -245,9 +250,11 @@ function orderSeries(entries: QuestEntry[], acts: Map<QuestEntry, string>) {
  * hangouts. Hidden, unplayed, repeatable and time-limited quests are left out.
  */
 export async function buildQuests(g: Game): Promise<Quests> {
-  const [mainQuests, chapters] = await Promise.all(
-    ["MainQuestExcelConfigData.json", "ChapterExcelConfigData.json"].map(g.table),
-  )
+  const [mainQuests, chapters, achievements] = await Promise.all([
+    g.table("MainQuestExcelConfigData.json"),
+    g.table("ChapterExcelConfigData.json"),
+    g.table("AchievementExcelConfigData.json"),
+  ])
   if (!chapters.some(row => STYLE in row)) throw new Error("ChapterExcelConfigData's style moved")
   if (!mainQuests.some(row => row[REPLAYED] === true))
     throw new Error("MainQuestExcelConfigData's mark of replayed quests moved")
@@ -416,6 +423,17 @@ export async function buildQuests(g: Game): Promise<Quests> {
       e.icon = first.icon
     }
   }
+
+  const given = achievements
+    .filter(listedAchievement)
+    .map(row => ({ id: num(row, "id"), quests: triggerQuests(row) }))
+  for (const e of entries) {
+    const ids = given.filter(a => a.quests.some(id => e.quests.includes(id))).map(a => a.id)
+    if (ids.length > 0) e.achievements = ids
+  }
+  const linked = entries.filter(e => e.achievements).length
+  if (linked < LINKED_MINIMUM)
+    throw new Error(`only ${linked} quests with achievements, expected ${LINKED_MINIMUM}`)
 
   for (const kind of Object.keys(MINIMUM) as QuestKind[]) {
     const found = entries.filter(e => e.kind === kind).length

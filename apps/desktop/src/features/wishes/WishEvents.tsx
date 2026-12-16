@@ -8,48 +8,51 @@ import { onWishProgress, onWishRead, type WishReadEnd } from "@/lib/backend/wish
 import { useWishStore } from "@/stores/wishStore"
 import { readingLine, readLines } from "./readNotice"
 
+type ToastOptions = NonNullable<Parameters<typeof toast>[1]>
+
 /**
  * Takes the wish history reads' events, wherever the user is: a bottom-right
- * toast spins while a read is under way and then says how it ended. Also
- * reads the auto read setting. Renders nothing.
+ * toast spins while a read is under way and then says how it
+ * ended. Also reads the auto read setting. Renders nothing.
  */
 export function WishEvents() {
   useEffect(() => {
     void useWishStore.getState().loadAutoRead()
-    let reading: string | null = null
-    // A failure's toast stays until closed; the next read turns it into its own.
-    let failure: string | null = null
+    // One toast at a time: a read takes over the last one's.
+    let shown: string | null = null
+    let reading = false
+    let closed = false
+    const show = (title: string, options: ToastOptions) => {
+      shown = shown === null ? toast(title, options) : toast.update(shown, title, options)
+    }
     const listening = [
       onWishProgress(progress => {
         useWishStore.getState().onProgress(progress)
-        const loading = { isLoading: true, timeout: 0, description: readingLine(progress) }
-        if (reading !== null) {
-          toast.update(reading, text.wishes.autoRead.reading, loading)
-          return
-        }
-        reading =
-          failure === null
-            ? toast(text.wishes.autoRead.reading, loading)
-            : toast.update(failure, text.wishes.autoRead.reading, {
-                ...loading,
-                variant: "default",
-              })
-        failure = null
+        if (!reading) closed = false
+        reading = true
+        // Closed by the user: only the read's end shows again.
+        if (closed) return
+        show(text.wishes.autoRead.reading, {
+          isLoading: true,
+          timeout: 0,
+          variant: "default",
+          description: readingLine(progress),
+          onClose: () => {
+            closed = true
+          },
+        })
       }),
       onWishRead(end => {
         useWishStore.getState().onRead(end)
-        const [title, detail] = readLines(end)
-        const options = {
+        const [title = "", detail] = readLines(end)
+        show(title, {
           description: detail,
           variant: readVariant(end.error),
           isLoading: false,
           // A failure stays until closed: it says what to do, and nothing else on the page does.
           timeout: end.error && end.error !== "stopped" ? 0 : 6000,
-        }
-        const target = reading ?? failure
-        const id = target === null ? toast(title, options) : toast.update(target, title, options)
-        failure = options.timeout === 0 ? id : null
-        reading = null
+        })
+        reading = false
       }),
     ]
     return () => {

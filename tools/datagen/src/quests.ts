@@ -3,7 +3,7 @@
 
 import type { Game } from "./agdItems.ts"
 import { listedAchievement, triggerQuests } from "./collection.ts"
-import { type QuestNeed, questNeeds } from "./manual.ts"
+import { type QuestNeed, questNeeds, questSeries } from "./manual.ts"
 import { num, plain, type Raw } from "./tables.ts"
 
 export type QuestKind = "archon" | "story" | "world" | "hangout"
@@ -63,6 +63,14 @@ const STYLES: Record<string, QuestKind> = {
 }
 /** Counts as of 7.2; fewer means a field moved or the format changed. */
 const MINIMUM: Record<QuestKind, number> = { archon: 53, story: 80, world: 550, hangout: 19 }
+/** World quests of each series the game marks with a tag, as of 7.3. */
+const TAGGED_MINIMUM: Record<string, number> = {
+  MAINQUEST_TAG_FLOWERLAND: 22,
+  MAINQUEST_TAG_SNEZ_QUEEN: 19,
+  MAINQUEST_TAG_THESPIA: 26,
+}
+/** World quests that only MainQuestExcelConfigData's series field puts together, as of 7.3. */
+const LINKED_SERIES_MINIMUM = 9
 /** Entries with achievements; 239 as of 7.3. */
 const LINKED_MINIMUM = 230
 /** Titles of quests that are not played: tests, unreleased and unreferenced ones. */
@@ -174,6 +182,16 @@ const QUEST_CITIES: Record<number, number> = {
   76210: 1,
 }
 
+/**
+ * The Meeting Points' quests, each place's together: the one that opens it, those it leads to and
+ * the one for its last level (OfferingQuestExcelConfigData, OfferingLevelUpExcelConfigData and the
+ * wiki). 77226 follows both 77227 and 77241.
+ */
+const MEETING_POINT_ORDER = [
+  76650, 76654, 76651, 76655, 76652, 76657, 76671, 76672, 76673, 76674, 76675, 76677, 76177, 76681,
+  77137, 77187, 77650, 77652, 77671, 77672, 77677, 77227, 77678, 77241, 77226, 77251,
+]
+
 /** Some names have two spaces before the act. */
 const tidy = (name: string) => name.replace(/\s+/g, " ").trim()
 
@@ -231,10 +249,28 @@ function nameSeries(entries: QuestEntry[], chinese: Map<QuestEntry, string>, inC
 }
 
 /**
- * Puts each series' entries in their acts' order, in the places they take in the list, where all
- * the acts have a number: world quest chapters come in id order, which a finale can come early in.
+ * Names the series of the world quests left without one that the main quests' series field puts
+ * together, after the first of them: the game has no name for these.
  */
-function orderSeries(entries: QuestEntry[], acts: Map<QuestEntry, string>) {
+function nameLinked(entries: QuestEntry[], mainById: Map<number, Raw>) {
+  const groups = new Map<unknown, QuestEntry[]>()
+  for (const e of entries) {
+    const link = mainById.get(e.quests[0] ?? 0)?.series
+    if (e.kind !== "world" || e.series || !link) continue
+    groups.set(link, [...(groups.get(link) ?? []), e])
+  }
+  const linked = [...groups.values()].filter(members => members.length > 1)
+  for (const members of linked) for (const e of members) e.series = members[0]?.title
+  const found = linked.flat().length
+  if (found < LINKED_SERIES_MINIMUM)
+    throw new Error(`only ${found} linked world quests, expected ${LINKED_SERIES_MINIMUM}`)
+}
+
+/**
+ * Puts each series' entries in their ranks' order, in the places they take in the list, where all
+ * of them have one: world quest chapters come in id order, which a finale can come early in.
+ */
+function orderSeries(entries: QuestEntry[], rankOf: (e: QuestEntry) => number | undefined) {
   const places = new Map<string, number[]>()
   entries.forEach((e, i) => {
     if (e.series)
@@ -243,7 +279,7 @@ function orderSeries(entries: QuestEntry[], acts: Map<QuestEntry, string>) {
   for (const at of places.values()) {
     const ranked = at.map(i => ({
       e: entries[i] as QuestEntry,
-      rank: actRank(acts.get(entries[i] as QuestEntry) ?? ""),
+      rank: rankOf(entries[i] as QuestEntry),
     }))
     if (ranked.some(r => r.rank === undefined)) continue
     ranked.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
@@ -260,10 +296,11 @@ function orderSeries(entries: QuestEntry[], acts: Map<QuestEntry, string>) {
  * playable ones' GOOD keys.
  */
 export async function buildQuests(g: Game, characters: Set<string>): Promise<Quests> {
-  const [mainQuests, chapters, achievements] = await Promise.all([
+  const [mainQuests, chapters, achievements, moonTasks] = await Promise.all([
     g.table("MainQuestExcelConfigData.json"),
     g.table("ChapterExcelConfigData.json"),
     g.table("AchievementExcelConfigData.json"),
+    g.table("FlowerLandReputationTaskExcelConfigData.json"),
   ])
   if (!chapters.some(row => STYLE in row)) throw new Error("ChapterExcelConfigData's style moved")
   if (!mainQuests.some(row => row[REPLAYED] === true))
@@ -394,9 +431,30 @@ export async function buildQuests(g: Game, characters: Set<string>): Promise<Que
   }
   worldEntries.sort((a, b) => a.first - b.first)
   entries.push(...worldEntries.map(({ entry }) => entry))
+
+  const orders: Record<string, number[]> = {
+    MAINQUEST_TAG_FLOWERLAND: moonTasks.map(row => Math.floor(num(row, "startQuestId") / 100)),
+    MAINQUEST_TAG_THESPIA: MEETING_POINT_ORDER,
+  }
+  const ranks = new Map<QuestEntry, number>()
+  for (const [tag, name] of Object.entries(questSeries)) {
+    const tagged = worldEntries.filter(({ first }) => mainById.get(first)?.mainQuestTag === tag)
+    if (tagged.length < (TAGGED_MINIMUM[tag] ?? 0))
+      throw new Error(`only ${tagged.length} quests of ${tag}, expected ${TAGGED_MINIMUM[tag]}`)
+    const order = orders[tag] ?? []
+    for (const { first, entry } of tagged) {
+      entry.series = g.manual(name)
+      // The tag wins over the title.
+      chinese.delete(entry)
+      // Those the order does not know, or all where there is none, stay in id order at the end.
+      const at = order.indexOf(first)
+      ranks.set(entry, at < 0 ? order.length : at)
+    }
+  }
   nameSeries(entries, chinese, g.text === g.chs)
+  nameLinked(entries, mainById)
   entries.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
-  orderSeries(entries, acts)
+  orderSeries(entries, e => ranks.get(e) ?? actRank(acts.get(e) ?? ""))
 
   const single = new Map(entries.flatMap(e => (e.quests.length === 1 ? [[e.quests[0], e]] : [])))
   for (const id of DROPPED)
@@ -417,7 +475,7 @@ export async function buildQuests(g: Game, characters: Set<string>): Promise<Que
   }
   for (const [id, missed] of Object.entries(MISSABLE)) {
     const e = single.get(Number(id))
-    if (!e || e.series || !entries.some(a => a.quests.includes(missed.missedAfter ?? 0)))
+    if (!e || !entries.some(a => a.quests.includes(missed.missedAfter ?? 0)))
       throw new Error(`missable world quest ${id} is not a single quest after a listed one`)
     Object.assign(e, missed)
   }

@@ -245,7 +245,7 @@ export type QuestItem = {
   city?: number
   /** For a series, made of its entries' as one entry's is of its quests. */
   status?: QuestStatus
-  /** A series' entries done of all; an entry's quests or endings. */
+  /** A series' entries done of all but the missed; an entry's quests or endings. */
   done: number
   total: number
 }
@@ -301,12 +301,13 @@ export function questItems(view: QuestView, filters: QuestFilters): QuestItem[] 
       continue
     }
     const cities = new Set(all.map(m => m.info.city))
-    const done = all.filter(m => m.status === "done").length
-    const status = all.some(m => !m.status)
+    const counted = all.filter(m => m.status !== "missed")
+    const done = counted.filter(m => m.status === "done").length
+    const status = counted.some(m => !m.status)
       ? undefined
-      : done === all.length
+      : done === counted.length
         ? "done"
-        : all.some(m => m.status !== "todo")
+        : counted.some(m => m.status !== "todo")
           ? "progress"
           : "todo"
     items.set(key, {
@@ -317,7 +318,7 @@ export function questItems(view: QuestView, filters: QuestFilters): QuestItem[] 
       ...(cities.size === 1 ? { city: all[0]?.info.city } : {}),
       status,
       done,
-      total: all.length,
+      total: counted.length,
     })
   }
   return [...items.values()]

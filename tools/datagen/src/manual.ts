@@ -470,6 +470,16 @@ export const questNeeds: Record<number, QuestNeed> = {
 }
 
 /**
+ * What to call the world quests that the game ties together with a mainQuestTag: its text names the
+ * first two series, and the third after the system whose places its quests open and complete.
+ */
+export const questSeries: Record<string, string> = {
+  MAINQUEST_TAG_FLOWERLAND: "伴月纪闻",
+  MAINQUEST_TAG_SNEZ_QUEEN: "冰宫密令",
+  MAINQUEST_TAG_THESPIA: "聚所",
+}
+
+/**
  * Where each shop that sells recipes is, by ShopGoodsExcelConfigData's shopType: the game data
  * names no shop. Written from the Genshin Impact Wiki (Fandom) in our own words, with the names
  * checked against the game's text.
@@ -688,6 +698,9 @@ export const translations: Record<string, string> = {
   纳塔: "Natlan",
   挪德卡莱: "Nod-Krai",
   至冬: "Snezhnaya",
+  伴月纪闻: "Selenic Chronicles",
+  冰宫密令: "Secret Tsarist Assignment",
+  聚所: "Meeting Point",
   忍冬之树: "Frostbearing Tree",
   神樱眷顾: "Sacred Sakura's Favor",
   流明石触媒: "Lumenstone Adjuvant",

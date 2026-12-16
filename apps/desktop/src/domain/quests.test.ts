@@ -193,6 +193,42 @@ describe("questView", () => {
     expect(kept?.total).toBe(series.length)
   })
 
+  it.each([
+    // Selenic Chronicles, in the game's order: the later visits follow the first ones.
+    { count: 22, order: [76035, 76036, 76029, 76050, 76052, 76083, 76086, 76122, 76118, 76678] },
+    // Secret Tsarist Assignment.
+    { count: 19, order: [77664, 77669, 77681, 77686, 77689, 77694] },
+    // The Meeting Points: each one's opening quest, then its last.
+    { count: 26, order: [76650, 76654, 76651, 76655, 77677, 77227, 77241, 77226, 77251] },
+    { count: 3, order: [71107, 71108, 71109] },
+    { count: 3, order: [73279, 73281, 73282] },
+    { count: 3, order: [74034, 74035, 74036] },
+  ])("puts the $count world quests of $order.0's series together", ({ count, order }) => {
+    const name = QUESTS.find(q => q.quests[0] === order[0])?.series
+    expect(name).toBeTruthy()
+    const ids = QUESTS.filter(q => q.kind === "world" && q.series === name).map(q => q.quests[0])
+    expect(ids.length).toBe(count)
+    expect(ids.filter(id => order.includes(id ?? 0))).toEqual(order)
+  })
+
+  it("leaves a missed quest out of its series' progress, but lists it", () => {
+    const name = QUESTS.find(q => q.quests[0] === 76086)?.series
+    const all = QUESTS.filter(q => q.series === name).flatMap(q => q.quests)
+    const itemOf = (finished: number[]) => {
+      const view = questView(account({ quests: { finished } }))
+      if (!view) throw new Error("no view")
+      const filters: QuestFilters = { kind: "world", city: "all", status: "all", query: "" }
+      return questItems(view, filters).find(i => i.series === name)
+    }
+    const rest = all.filter(id => id !== 76086)
+    const total = all.length - 1
+    expect(itemOf([])).toMatchObject({ status: "todo", done: 0, total: all.length })
+    expect(itemOf([76122])).toMatchObject({ status: "progress", done: 1, total })
+    expect(itemOf(rest)).toMatchObject({ status: "done", done: total, total })
+    expect(itemOf(rest)?.rows.length).toBe(all.length)
+    expect(itemOf(all)).toMatchObject({ status: "done", done: all.length, total: all.length })
+  })
+
   it("counts a choice once, done when one of its quests is, and lists it together", () => {
     const choice = QUESTS.filter(
       q => q.choice !== undefined && q.choice === QUESTS.find(c => c.choice)?.choice,

@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed furnishing blueprints learned in game not showing until the next login.
 - Fixed Stygian Onslaught still showing days left after it has ended.
 - Fixed Stygian Onslaught showing the latest record as the best one, not the hardest.
+- Fixed two new weekly boss materials from version 7.3 missing from custom characters.
 
 ## [0.6.8] - 2026-12-16
 

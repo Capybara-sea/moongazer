@@ -4,9 +4,8 @@
 /**
  * Costs of a character not out yet. Every released character's costs fit one
  * template of six material slots; a custom character fills a slot with one of
- * the families released characters use once the player knows it. A slot not
- * known yet names its materials "?<slot>:<tier>", which no bag holds and
- * nothing combines into.
+ * its families once the player knows it. A slot not known yet names its
+ * materials "?<slot>:<tier>", which no bag holds and nothing combines into.
  */
 
 import { WEAPON_SLOTS, type WeaponSlot } from "@/domain/customWeapon"

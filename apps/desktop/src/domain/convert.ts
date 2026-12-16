@@ -19,10 +19,7 @@ export type ConvertKind = (typeof CONVERT_KINDS)[number]
 type Group = { kind: ConvertKind; cost: string; count: number; members: string[] }
 
 const groups = new Map<string, Group>()
-/**
- * A material each cost item converts, for listing it with what it converts: of the first group,
- * as no character may use the newest boss's drops yet, and those are in no boss's list.
- */
+/** A material each cost item converts, for listing it with what it converts: the first will do. */
 const paidFor = new Map<string, string>()
 for (const kind of CONVERT_KINDS) {
   for (const group of data.convert[kind]) {

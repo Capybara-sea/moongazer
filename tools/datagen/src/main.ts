@@ -178,8 +178,11 @@ const builds = {
   markRules: await buildMarkRules(sources.miaoPlugin, zhItems.ids.characters),
 }
 const planner = await buildPlanner(zh, zhItems.ids, materialKeys)
-/** What raising characters and weapons spends, whose drops the planner names. */
-const spent = new Set(planner.costs.flat().flatMap(cost => Object.keys(cost)))
+/** What raising characters, custom ones too, and weapons spends, whose drops the planner names. */
+const spent = new Set([
+  ...planner.costs.flat().flatMap(cost => Object.keys(cost)),
+  ...planner.families.weekly.flat(),
+])
 // By the Chinese names the hand-written lists use.
 const wishIds = (names: string[]) => idsByName(zhItems.tables, zhItems.ids, names)
 const standard = wishIds(standardFiveStars)

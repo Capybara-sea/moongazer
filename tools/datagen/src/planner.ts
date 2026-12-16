@@ -65,7 +65,10 @@ export type Planner = {
    * "<slot>:<tier>", tier 0 the lowest, for one of the slot's families to fill in.
    */
   customCosts: { ascension: Cost[]; talent: Cost[] }
-  /** The material families released characters use in each slot, in the game's order. */
+  /**
+   * The material families released characters use in each slot, and every drop of the weekly
+   * bosses, in the game's order.
+   */
   families: Record<Slot, string[][]>
   /** By rarity, the ascension costs of a weapon not out yet, as `customCosts` are a character's. */
   customWeaponCosts: Record<string, Cost[]>
@@ -126,15 +129,19 @@ export async function buildPlanner(g: Game, ids: Ids, materialKeys: Set<string>)
     if (!materialKeys.has(key)) throw new Error(`material ${id} has no key in names.json`)
     return key
   }
-  /** The least id costs name each material by, which orders families as the game does. */
+  /** The least id costs and conversions name each material by, ordering families as the game does. */
   const idOf = new Map<string, number>()
+  const orderedKeyOf = (id: unknown) => {
+    const key = keyOf(id)
+    idOf.set(key, Math.min(Number(id), idOf.get(key) ?? Number(id)))
+    return key
+  }
   const costOf = (items: unknown, mora: unknown): Cost => {
     const cost: Cost = {}
     for (const item of list(items ?? [], "costItems")) {
       if (item.id === undefined) continue
-      const key = keyOf(item.id)
+      const key = orderedKeyOf(item.id)
       cost[key] = (cost[key] ?? 0) + num(item, "count")
-      idOf.set(key, Math.min(Number(item.id), idOf.get(key) ?? Number(item.id)))
     }
     if (typeof mora === "number" && mora > 0) cost.Mora = mora
     return cost
@@ -320,7 +327,7 @@ export async function buildPlanner(g: Game, ids: Ids, materialKeys: Set<string>)
     planner.combineMora[result] = Number(row.scoinCost ?? 0)
   }
 
-  planner.convert = conversions(combines, keyOf, needed)
+  planner.convert = conversions(combines, orderedKeyOf, needed)
   planner.openDays = openDays(daily, byId(dungeons, "id"), byId(previews, "id"), keyOf, needed)
   planner.regions = domainCities(daily, byId(dungeons, "id"), byId(previews, "id"), keyOf, needed)
   for (const row of materials) {

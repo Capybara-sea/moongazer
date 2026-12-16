@@ -17,10 +17,11 @@ const LEAST_SHARE = 0.9
  * slots by combine chain and use: four tiers are a gem; three tiers a common material when
  * ascension and talents both need them, a book when talents alone do; one tier a specialty or boss
  * material when ascension alone needs it (specialties from phase 1), a weekly boss material when
- * talents alone do. Throws when the characters do not all fit the one template.
+ * talents alone do. The weekly slot also offers the drops no character needs yet of the bosses
+ * `convert` groups. Throws when the characters do not all fit the one template.
  */
 export function customTemplate(
-  planner: Pick<Planner, "costs" | "characters" | "combine">,
+  planner: Pick<Planner, "costs" | "characters" | "combine" | "convert">,
   keys: Iterable<string>,
   idOf: Map<string, number>,
 ): Pick<Planner, "customCosts" | "families"> {
@@ -54,6 +55,9 @@ export function customTemplate(
         talent: tokenized(talent, tokens),
       }),
     )
+  }
+  for (const drop of planner.convert.weekly.flatMap(group => group.members)) {
+    used.push(new Map([["weekly", [drop]]]))
   }
   const [only] = templates
   if (templates.size !== 1 || only === undefined) throw new Error("characters cost differently")

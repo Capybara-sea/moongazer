@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Recipes and the Serenitea Pot's music while playing. Upstream reads both
-//! from lists the server sends once, at login. Learning a recipe, cooking
-//! one and putting a Radiant Spincrystal in the Pot send small messages
-//! instead (7.2: a learned recipe `{9: {3: id}}`; the cook's answer with the
-//! recipe's entry `{2: proficiency, 3: id}` among other fields; the new track
-//! `{4: [music id]}`, next to the bag's crystal being used up), which
-//! upstream does not read.
+//! Recipes, furnishing blueprints and the Serenitea Pot's music while
+//! playing. Upstream reads them from lists the server sends once, at login.
+//! Learning a recipe, cooking one, learning a blueprint and putting a Radiant
+//! Spincrystal in the Pot send small messages instead (7.2: a learned recipe
+//! `{9: {3: id}}`; the cook's answer with the recipe's entry `{2:
+//! proficiency, 3: id}` among other fields; the new track `{4: [music id]}`,
+//! next to the bag's crystal being used up), which upstream does not read.
 //!
 //! The login's lists are kept, such a message changes them, and the result
 //! goes to upstream as the login's list would. A recipe entry's field numbers
@@ -16,8 +16,13 @@
 //! a new recipe at proficiency 0 or as one step up for a held one, and a
 //! track only when its crystals are not held yet and the same packet names
 //! their item ids.
+//!
+//! A learned blueprint, of a furnishing or of a set, comes as the login's
+//! message again with only the new id in its list (7.3: `{7: [id]}` and
+//! `{1: [id]}`), too short for upstream to believe. It is told by the login
+//! message's command id and the list's field number.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use teyvatme_protocol::{CommandMatch, GameCommand, Record, RecordsMessage};
 
@@ -36,6 +41,9 @@ pub struct Collections {
     recipes: Option<Recipes>,
     /// The login's music list: one list, of music ids.
     music: Option<RecordsMessage>,
+    /// The login's lists of learned blueprints (furnishings, sets), by
+    /// command id: one list each.
+    blueprints: HashMap<u16, RecordsMessage>,
 }
 
 /// The login's recipe list and its entries' field numbers.
@@ -58,12 +66,14 @@ impl Collections {
             crystal_items,
             recipes: None,
             music: None,
+            blueprints: HashMap::new(),
         }
     }
 
     pub fn new_login(&mut self) {
         self.recipes = None;
         self.music = None;
+        self.blueprints.clear();
     }
 
     /// `found` when it can be the login's recipe or music list.
@@ -120,8 +130,15 @@ impl Collections {
         }
     }
 
-    /// Applies the packet's recipe and track messages to the lists held; the
-    /// lists that changed, for upstream, each with the command that changed it.
+    /// Keeps a list upstream took as learned blueprints. The first one stays:
+    /// `update` adds what a later one brings, should the list come in parts.
+    pub fn keep_blueprints(&mut self, command_id: u16, list: RecordsMessage) {
+        self.blueprints.entry(command_id).or_insert(list);
+    }
+
+    /// Applies the packet's recipe, track and blueprint messages to the lists
+    /// held; the lists that changed, for upstream, each with the command that
+    /// changed it.
     pub fn update<'a>(
         &mut self,
         commands: &'a [GameCommand],
@@ -144,6 +161,13 @@ impl Collections {
                 && let Some(music) = &self.music
             {
                 changed.push((command, CommandMatch::Records(music.clone())));
+            }
+        }
+        for command in commands.iter().filter(|command| !command.sent) {
+            if let Some(held) = self.blueprints.get_mut(&command.command_id)
+                && add_blueprints(held, &command.proto_data)
+            {
+                changed.push((command, CommandMatch::Records(held.clone())));
             }
         }
         changed
@@ -243,6 +267,34 @@ impl Recipes {
             _ => false,
         }
     }
+}
+
+/// Adds the ids `raw`, the held list's message again, has and the list lacks.
+fn add_blueprints(held: &mut RecordsMessage, raw: &[u8]) -> bool {
+    let Some((&number, list)) = held.lists.iter_mut().next() else {
+        return false;
+    };
+    let Some(mut fields) = parse(raw) else {
+        return false;
+    };
+    // The sets' login message has a flag beside its list.
+    fields.retain(|field| !matches!(field.value, Value::Varint(_)));
+    let [field] = fields[..] else {
+        return false;
+    };
+    let Value::Bytes(body) = field.value else {
+        return false;
+    };
+    let Some(ids) = packed(body).filter(|_| field.number == u64::from(number)) else {
+        return false;
+    };
+    let before = list.len();
+    for id in ids {
+        if !list.contains(&id) {
+            list.push(id);
+        }
+    }
+    list.len() > before
 }
 
 /// The numbers the packet's received messages hold at their top level.
@@ -384,6 +436,49 @@ mod tests {
         })
     }
 
+    const BLUEPRINTS: u16 = 20;
+    const SETS: u16 = 21;
+
+    /// The login's blueprint lists as 7.3 sends them: the furnishings' `{7:
+    /// ids}`, the sets' `{1: ids, 5: 1}`.
+    fn with_blueprints() -> Collections {
+        let mut collections = fresh();
+        for (command_id, number, varints) in [
+            (BLUEPRINTS, 7, BTreeMap::new()),
+            (SETS, 1, BTreeMap::from([(5, 1)])),
+        ] {
+            collections.keep_blueprints(
+                command_id,
+                RecordsMessage {
+                    records: Vec::new(),
+                    varints,
+                    lists: BTreeMap::from([(number, vec![901, 902])]),
+                },
+            );
+        }
+        collections
+    }
+
+    fn command(command_id: u16, data: Vec<u8>) -> GameCommand {
+        GameCommand {
+            command_id,
+            ..received(data)
+        }
+    }
+
+    /// Each changed list, with the command id it came by.
+    fn lists(changed: &[(&GameCommand, CommandMatch)]) -> Vec<(u16, BTreeMap<u32, Vec<u64>>)> {
+        changed
+            .iter()
+            .map(|(command, found)| {
+                let CommandMatch::Records(list) = found else {
+                    panic!("a list changed");
+                };
+                (command.command_id, list.lists.clone())
+            })
+            .collect()
+    }
+
     fn held(collections: &mut Collections, found: &CommandMatch) {
         let candidate = collections.candidate(found).expect("a login list");
         collections.keep(candidate);
@@ -494,5 +589,70 @@ mod tests {
                 .candidate(&recipe_list(&[(1001, 1), (42, 0)]))
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_learned_blueprint_is_added_to_its_own_list() {
+        let mut collections = with_blueprints();
+        let furnishing = [command(BLUEPRINTS, bytes(7, &packed(&[903])))];
+        assert_eq!(
+            lists(&collections.update(&furnishing)),
+            [(BLUEPRINTS, BTreeMap::from([(7, vec![901, 902, 903])]))]
+        );
+        let set = [command(SETS, bytes(1, &packed(&[904])))];
+        let changed = collections.update(&set);
+        assert_eq!(
+            lists(&changed),
+            [(SETS, BTreeMap::from([(1, vec![901, 902, 904])]))]
+        );
+        // The login message's flag stays.
+        let CommandMatch::Records(list) = &changed[0].1 else {
+            panic!("a list changed");
+        };
+        assert_eq!(list.varints, BTreeMap::from([(5, 1)]));
+        // Held by now: nothing changes.
+        assert!(collections.update(&furnishing).is_empty());
+        assert!(collections.update(&set).is_empty());
+    }
+
+    #[test]
+    fn messages_that_are_not_the_blueprint_lists_are_left_alone() {
+        let mut collections = with_blueprints();
+        let learned = bytes(7, &packed(&[903]));
+        for other in [
+            command(BLUEPRINTS + 100, learned.clone()),
+            command(BLUEPRINTS, bytes(8, &packed(&[903]))),
+            command(BLUEPRINTS, [learned.clone(), bytes(8, &[1])].concat()),
+            GameCommand {
+                sent: true,
+                ..command(BLUEPRINTS, learned)
+            },
+        ] {
+            assert!(collections.update(&[other]).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_login_list_in_parts_is_put_together() {
+        let mut collections = with_blueprints();
+        let part = RecordsMessage {
+            records: Vec::new(),
+            varints: BTreeMap::new(),
+            lists: BTreeMap::from([(7, vec![903, 904])]),
+        };
+        collections.keep_blueprints(BLUEPRINTS, part);
+        let packet = [command(BLUEPRINTS, bytes(7, &packed(&[903, 904])))];
+        assert_eq!(
+            lists(&collections.update(&packet)),
+            [(BLUEPRINTS, BTreeMap::from([(7, vec![901, 902, 903, 904])]))]
+        );
+    }
+
+    #[test]
+    fn a_new_login_forgets_the_blueprints() {
+        let mut collections = with_blueprints();
+        collections.new_login();
+        let learned = [command(BLUEPRINTS, bytes(7, &packed(&[903])))];
+        assert!(collections.update(&learned).is_empty());
     }
 }

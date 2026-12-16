@@ -16,7 +16,7 @@ use teyvatme_core::decode::{
 };
 use teyvatme_core::delta::Keyed;
 use teyvatme_core::good::Good;
-use teyvatme_core::player_data::{ExportSettings, LoginParts, PlayerData};
+use teyvatme_core::player_data::{ExportSettings, LoginParts, LoneList, PlayerData};
 use teyvatme_core::wish::hub::{WishEvent, take_wish_events};
 use teyvatme_protocol::r#gen::protos::AvatarInfo;
 use teyvatme_protocol::{
@@ -408,11 +408,25 @@ impl Decoder {
             for (id, found) in classified {
                 let kind = found.kind();
                 let candidate = self.collections.candidate(&found);
+                let lone = match &found {
+                    CommandMatch::Records(records) if records.lists.len() == 1 => {
+                        Some(records.clone())
+                    }
+                    _ => None,
+                };
                 if decode::apply_commands(&mut self.player_data, vec![(id, found)]).any() {
                     fed.data = true;
                     applied.push((id, kind));
                     if let Some(candidate) = candidate {
                         self.collections.keep(candidate);
+                    }
+                    // Taking a list again changes nothing, and tells which
+                    // one it is.
+                    if let Some(list) = lone
+                        && let Some(LoneList::Blueprints | LoneList::FurnishingSets) =
+                            self.player_data.apply_lone_list(&list)
+                    {
+                        self.collections.keep_blueprints(id, list);
                     }
                 }
             }

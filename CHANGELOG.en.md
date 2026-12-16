@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed "The Moon Adorning the Night" counting as not completed once it can no longer be taken.
+- Fixed furnishing blueprints learned in game not showing until the next login.
 
 ## [0.6.8] - 2026-12-16
 

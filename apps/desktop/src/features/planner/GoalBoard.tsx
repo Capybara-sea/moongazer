@@ -3,6 +3,7 @@
 
 import type { Card, MaterialTotal, Plan } from "@/domain/plan"
 import type { DomainDay } from "@/domain/planner"
+import type { ResinEstimate } from "@/domain/resinEstimate"
 import { cn } from "@/lib/cn"
 import { usePlannerViewStore } from "@/stores/plannerViewStore"
 import { CompactCard } from "./CompactCard"
@@ -15,6 +16,8 @@ type Props = {
   cards: readonly Card[]
   totals: ReadonlyMap<string, MaterialTotal>
   day: DomainDay
+  /** Each card's estimate, by its goal's id. */
+  resin?: ReadonlyMap<string, ResinEstimate>
   /** The goal outlined a moment. */
   flash: string | undefined
   selecting: Selecting
@@ -24,7 +27,7 @@ type Props = {
 
 /** The goals' cards, large or compact, in the plan's order. */
 export function GoalBoard(props: Props) {
-  const { plan, cards, totals, day, flash, selecting, onEdit, onReplace } = props
+  const { plan, cards, totals, day, resin, flash, selecting, onEdit, onReplace } = props
   const { drag, selected, select } = selecting
   const compact = usePlannerViewStore(s => s.view) === "compact"
   return (
@@ -42,6 +45,7 @@ export function GoalBoard(props: Props) {
           const { id } = card.goal
           const common = {
             card,
+            resin: resin?.get(id),
             flash: id === flash,
             // A press picks the card while goals are being selected.
             drag:

@@ -40,6 +40,7 @@ import {
   recipeNote,
   useBagHolds,
 } from "./MaterialCell"
+import { GroupResin, ResinTotal, type ResinTotalProps } from "./ResinSummary"
 
 const t = text.planner
 /**
@@ -214,16 +215,19 @@ type SummaryProps = {
   totals: Totals
   /** The groups the player has moved, in their order. */
   order?: readonly string[]
+  /** What the resin estimate goes by; without it none is shown. */
+  resin?: ResinTotalProps
 }
 
 /**
  * Every card's materials added up by the game's material type; by default
  * only what is short, and what converting makes up and is paid in. Those not
- * known yet are listed with what is needed.
+ * known yet are listed with what is needed. The resin estimate goes on top,
+ * and each group's part of it by its heading.
  * The groups are dragged into the order the player likes, or moved with the
  * arrow keys on their grips.
  */
-export function SummaryPanel({ totals, order }: SummaryProps) {
+export function SummaryPanel({ totals, order, resin }: SummaryProps) {
   const [onlyShort, setOnlyShort] = useState(true)
   const groups = new Map<string, { rank: number; items: MaterialTotal[] }>()
   for (const total of totals.values()) {
@@ -248,6 +252,7 @@ export function SummaryPanel({ totals, order }: SummaryProps) {
         <h2 className="flex-1 font-semibold text-[15px]">{t.summary}</h2>
         <CheckboxField checked={onlyShort} label={t.onlyShort} onChange={setOnlyShort} />
       </div>
+      {resin && <ResinTotal {...resin} />}
       {ids.length === 0 && <p className="text-[12px] text-muted">{t.summaryEmpty}</p>}
       {ids.map((id, index) => {
         const name = groupName(id)
@@ -257,21 +262,24 @@ export function SummaryPanel({ totals, order }: SummaryProps) {
             {...(ids.length > 1 ? drag.item(index) : {})}
             className="-mx-2 -my-1 flex flex-col gap-1.5 rounded-[12px] px-2 py-1 transition-[background-color] duration-200 ease-(--ease-out-soft) data-dragging:bg-overlay motion-reduce:transition-none"
           >
-            <h3 className="flex items-center gap-0.5 text-[12px] text-muted">
-              {ids.length > 1 && (
-                <Tip content={t.dragHint} className="contents">
-                  <button
-                    type="button"
-                    {...drag.handle(index)}
-                    aria-label={t.dragLabel(name)}
-                    className="-ml-1 flex h-5 w-4 flex-none cursor-grab items-center justify-center rounded-[5px] transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none"
-                  >
-                    <GripVertical aria-hidden size={13} />
-                  </button>
-                </Tip>
-              )}
-              {name}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="flex min-w-0 items-center gap-0.5 text-[12px] text-muted">
+                {ids.length > 1 && (
+                  <Tip content={t.dragHint} className="contents">
+                    <button
+                      type="button"
+                      {...drag.handle(index)}
+                      aria-label={t.dragLabel(name)}
+                      className="-ml-1 flex h-5 w-4 flex-none cursor-grab items-center justify-center rounded-[5px] transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none"
+                    >
+                      <GripVertical aria-hidden size={13} />
+                    </button>
+                  </Tip>
+                )}
+                {name}
+              </h3>
+              {resin && <GroupResin group={id} estimate={resin.estimate} now={resin.now} />}
+            </div>
             <ul className={CELLS}>
               {(groups.get(id)?.items ?? [])
                 .toSorted((a, b) => summaryTier(a.key) - summaryTier(b.key))

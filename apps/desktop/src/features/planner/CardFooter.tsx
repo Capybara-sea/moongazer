@@ -5,9 +5,11 @@ import { Tip } from "@/components/Tip"
 import { isUnknown, unknownSlot } from "@/domain/customCharacter"
 import { type Card, isWeaponGoal } from "@/domain/plan"
 import { type DomainDay, openGroup, openOn } from "@/domain/planner"
+import { type ResinEstimate, resinDays } from "@/domain/resinEstimate"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatMonthDay, formatTime } from "@/lib/format"
+import { ResinAmount } from "./ResinAmount"
 
 const t = text.planner
 type Words = typeof t.status | typeof t.compactStatus
@@ -28,8 +30,23 @@ export function cardStatus(
   return undefined
 }
 
-/** A card's last row: the days its domain materials drop, and the status. */
-export function CardFooter({ card, day }: { card: Card; day: DomainDay }) {
+/** The days a card's resin takes, in short and as said on hover; none when it takes none. */
+export function resinNote(resin: ResinEstimate | undefined) {
+  if (!resin || resin.resin === 0) return undefined
+  const { days, weeks } = resinDays(resin, Date.now())
+  return {
+    days,
+    tip: [t.resin.days(days, weeks), t.resin.cardNote].join("\n"),
+  }
+}
+
+type Props = { card: Card; day: DomainDay; resin?: ResinEstimate }
+
+/**
+ * A card's last row: what getting its materials takes, the days its domain
+ * ones drop and the resin, then at the right how it stands.
+ */
+export function CardFooter({ card, day, resin }: Props) {
   const groups = new Set(
     card.lines.flatMap(line => {
       const group = openGroup(line.key)
@@ -51,9 +68,10 @@ export function CardFooter({ card, day }: { card: Card; day: DomainDay }) {
     return slot?.of === "weapon" ? slot.slot === "weapon" : slot?.slot === "book"
   })
   const status = cardStatus(card)
+  const note = resinNote(resin)
   // At the card's bottom, level with the footers of the cards beside it.
   return (
-    <div className="mt-auto flex items-center gap-2 border-border border-t pt-2.5 text-[12px]">
+    <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-border border-t pt-2.5 text-[12px]">
       {daysUnknown ? (
         <span className="text-muted">{t.daysUnknown(what)}</span>
       ) : (
@@ -70,9 +88,16 @@ export function CardFooter({ card, day }: { card: Card; day: DomainDay }) {
           </Tip>
         )
       )}
-      <span className="flex-1" />
-      {unknown.length > 0 && <span className="text-muted">{t.unknownKinds(unknown.length)}</span>}
-      {status && <span className={cn("font-semibold", status.tone)}>{status.label}</span>}
+      {resin && note && (
+        <Tip content={note.tip}>
+          <ResinAmount amount={resin.resin} days={note.days} />
+        </Tip>
+      )}
+      {/* Wraps under the rest as one where a long text leaves no room beside it. */}
+      <span className="ml-auto flex items-center gap-2.5">
+        {unknown.length > 0 && <span className="text-muted">{t.unknownKinds(unknown.length)}</span>}
+        {status && <span className={cn("font-semibold", status.tone)}>{status.label}</span>}
+      </span>
     </div>
   )
 }

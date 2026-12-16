@@ -213,6 +213,37 @@ export const planner: Text["planner"] = {
   todayHint: "Short materials from Domains open today",
   todayNone: "No short materials from Domains open today",
   sunday: "All Domains are open on Sunday",
+  resin: {
+    title: "Resin estimate includes",
+    domain: "Domains (talent books, weapon ascension materials)",
+    countLabel: (name: string) => `Include ${name} in the resin estimate`,
+    countHint:
+      "What is turned off counts toward neither resin nor days, and the Mora it drops is not deducted from the Mora needed.",
+    about: "~",
+    unit: "resin",
+    days: (days: number, weeks?: number) =>
+      days === 0
+        ? "Current resin is enough"
+        : weeks === undefined
+          ? `~${counted(days, "day")}`
+          : `~${counted(days, "day")} (weekly bosses: ${counted(weeks, "week")})`,
+    shortDays: (days: number) => counted(days, "day"),
+    runs: (runs: number) => `~${counted(runs, "run")}`,
+    cardNote: "Before current resin and Condensed Resin",
+    how: {
+      drops: (worldLevel?: number) =>
+        worldLevel === undefined
+          ? "Estimated from average drops, so actual amounts vary. The World Level was not read; 9 is assumed."
+          : `Estimated from average drops at World Level ${worldLevel}, so actual amounts vary.`,
+      days: "Days count 180 resin recovered a day, after current resin and Condensed Resin, and one claim a week from each weekly boss. The days Domains open and double-drop events are not considered.",
+      excluded:
+        "Not included: Local Specialties, enemy drops, weapon EXP, elemental gems (dropped by world bosses), Crowns of Insight and unknown materials.",
+      cards:
+        "Each card rounds its runs and counts half-price weekly bosses and the Mora that comes with drops on its own, so the cards may not add up to the total.",
+      skipped: (names: string) => `Turned off in the planner settings: ${names}.`,
+      items: (names: string, days: string) => `Not included: ${names}, worth about ${days} days.`,
+    },
+  },
   listSeparator: LIST,
   clauseSeparator: " · ",
   summary: "Summary",

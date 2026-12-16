@@ -7,13 +7,14 @@ import { LabeledSelect } from "@/components/LabeledSelect"
 import { Segmented } from "@/components/Segmented"
 import { Switch } from "@/components/Switch"
 import { CONVERT_KINDS, type ConvertKind } from "@/domain/convert"
-import { FOCUSES, type Plan } from "@/domain/plan"
+import { FOCUSES, type Plan, RESIN_OPTIONS, type ResinOption } from "@/domain/plan"
 import type { Defaults } from "@/domain/planDefaults"
 import { characterCaps, type Stage, stages, weaponCaps } from "@/domain/planner"
 import { text } from "@/i18n"
 import { usePlannerStore } from "@/stores/plannerStore"
 import { stageLabel } from "./GoalCard"
 import { RankBadge } from "./RankBadge"
+import { OPTION_NAMES } from "./ResinSummary"
 
 const t = text.planner
 const RANKS = [0, 1, 2] as const
@@ -41,12 +42,18 @@ const setConvert = (kind: ConvertKind, on: boolean) =>
     return { ...plan, convert: convert.length > 0 ? convert : undefined }
   })
 
+const setResin = (option: ResinOption, on: boolean) =>
+  usePlannerStore.getState().change(plan => {
+    const skips = RESIN_OPTIONS.filter(o => (o === option ? !on : plan.resinSkips?.includes(o)))
+    return { ...plan, resinSkips: skips.length > 0 ? skips : undefined }
+  })
+
 /**
  * The planner's settings: how talents are recommended, what new goals aim
- * at, and which conversions the plan counts on.
+ * at, which conversions the plan counts on, and what the resin estimate counts.
  */
 export function PlannerSettings({ plan }: { plan: Plan }) {
-  const { focus, defaults, convert = [] } = plan
+  const { focus, defaults, convert = [], resinSkips = [] } = plan
   const characterStage = (stage: Stage) =>
     setDefaults(d => ({ ...d, character: { ...d.character, stage } }))
   const talent = (rank: 0 | 1 | 2, level: number) =>
@@ -100,6 +107,20 @@ export function PlannerSettings({ plan }: { plan: Plan }) {
                 />
               </div>
             ))}
+          </section>
+          <section className="flex flex-col gap-2 border-border border-t pt-3">
+            <h3 className="font-semibold">{t.resin.title}</h3>
+            {RESIN_OPTIONS.map(option => (
+              <div key={option} className="flex items-center justify-between gap-4">
+                <span>{OPTION_NAMES[option]}</span>
+                <Switch
+                  checked={!resinSkips.includes(option)}
+                  label={t.resin.countLabel(OPTION_NAMES[option])}
+                  onChange={on => setResin(option, on)}
+                />
+              </div>
+            ))}
+            <p className="text-[12px] text-muted">{t.resin.countHint}</p>
           </section>
           <section className="flex flex-col gap-2 border-border border-t pt-3">
             <h3 className="font-semibold">{t.newCharacter}</h3>

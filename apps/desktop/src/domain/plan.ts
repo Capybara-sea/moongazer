@@ -100,6 +100,9 @@ export type Goal = CharacterGoal | WeaponGoal | CustomGoal | CustomWeaponGoal
 /** Raise the most important talent first, or any talent the bag covers. */
 export type TalentFocus = "important" | "ready"
 export const FOCUSES = ["important", "ready"] as const
+/** What the resin estimate can leave out. */
+export const RESIN_OPTIONS = ["mora", "exp", "worldBoss", "domain"] as const
+export type ResinOption = (typeof RESIN_OPTIONS)[number]
 export type Plan = {
   goals: Goal[]
   focus: TalentFocus
@@ -108,6 +111,8 @@ export type Plan = {
   summaryOrder?: string[]
   /** The conversions the player allows the plan to count on; none when left out. */
   convert?: ConvertKind[]
+  /** What the player leaves out of the resin estimate; nothing when left out. */
+  resinSkips?: ResinOption[]
 }
 export const EMPTY_PLAN: Plan = { goals: [], focus: "important", defaults: DEFAULTS }
 

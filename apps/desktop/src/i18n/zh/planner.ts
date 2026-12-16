@@ -189,6 +189,40 @@ export const planner = {
   todayHint: "今天开放的秘境中不足的材料",
   todayNone: "今天开放的秘境中无不足的材料",
   sunday: "周日所有秘境都开放",
+  resin: {
+    /** The settings' section on what the estimate counts. */
+    title: "体力估算计入",
+    domain: "秘境（天赋书、武器突破素材）",
+    countLabel: (name: string) => `体力估算计入${name}`,
+    countHint: "关闭的项目不计入体力和天数，其附带的摩拉也不抵扣所需摩拉。",
+    /** "About", before the resin icon and how much. */
+    about: "~",
+    /** In the icon's place while it has no image. */
+    unit: "体力",
+    /** `weeks` when a weekly boss, claimed once a week, takes longer than the resin. */
+    days: (days: number, weeks?: number) =>
+      days === 0
+        ? "当前体力已足够"
+        : weeks === undefined
+          ? `~${n(days)} 天`
+          : `~${n(days)} 天（周本需 ${n(weeks)} 周）`,
+    /** After "about" and the resin. */
+    shortDays: (days: number) => `${n(days)} 天`,
+    runs: (runs: number) => `~${n(runs)} 次`,
+    cardNote: "未减去当前体力和浓缩树脂",
+    how: {
+      drops: (worldLevel?: number) =>
+        worldLevel === undefined
+          ? "按平均掉落估算，实际会有浮动。未读取到世界等级，按 9 级计算。"
+          : `按世界等级 ${worldLevel} 的平均掉落估算，实际会有浮动。`,
+      days: "天数按每天恢复 180 体力计算，已减去当前体力和浓缩树脂；同一周本每周仅计一次。未考虑秘境开放日和双倍活动。",
+      excluded:
+        "未计入：区域特产、怪物掉落、武器经验、元素宝石（随世界 Boss 掉落）、智识之冕和未知材料。",
+      cards: "次数取整、周本减半和附带的摩拉均按卡片分别计算，各卡片之和与总数可能略有出入。",
+      skipped: (names: string) => `已在规划设置中关闭：${names}。`,
+      items: (names: string, days: string) => `${names} 未计入，约抵 ${days} 天。`,
+    },
+  },
   listSeparator: "、",
   clauseSeparator: "，",
   summary: "汇总",

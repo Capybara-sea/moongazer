@@ -28,6 +28,7 @@ import {
   tierOf,
   waitsToLevel,
 } from "@/domain/planner"
+import type { ResinEstimate } from "@/domain/resinEstimate"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { CardFooter } from "./CardFooter"
@@ -85,6 +86,7 @@ export function moraNote(card: Card) {
 
 type Props = {
   card: Card
+  resin?: ResinEstimate
   /** Outlined a moment, as the upgrade panel jumped to it. */
   flash?: boolean
   /** Every card's materials, for who else needs each. */
@@ -106,7 +108,7 @@ type Props = {
  * click, counts as a part.
  */
 export function GoalCard(props: Props) {
-  const { card, flash, totals, day, drag, selection, slideRef, onEdit, onReplace } = props
+  const { card, resin, flash, totals, day, drag, selection, slideRef, onEdit, onReplace } = props
   const { goal, from, caps, lines, stageKeys, off } = card
   const toStage = isWeaponGoal(goal) ? goal.to : goal.to.stage
   const halvedBy = moraNote(card)
@@ -212,7 +214,7 @@ export function GoalCard(props: Props) {
             </div>
           ),
         )}
-        <CardFooter card={card} day={day} />
+        <CardFooter card={card} day={day} resin={resin} />
       </div>
       {selection && <SelectLayer name={goalName(goal)} selection={selection} />}
     </article>

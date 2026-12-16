@@ -6,6 +6,7 @@ import { Notice } from "@/components/Notice"
 import { type Goal, planCards } from "@/domain/plan"
 import { replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
 import { domainDay } from "@/domain/planner"
+import { estimateResin, resinTerms } from "@/domain/resinEstimate"
 import { text } from "@/i18n"
 import { formatDateTime } from "@/lib/format"
 import { motionAllowed } from "@/lib/motion"
@@ -62,6 +63,15 @@ export function PlannerPage() {
   const { snapshot, account, uid, plan, ready, failed, cards, totals } = usePlannerCards()
   const now = useNow()
   const day = useMemo(() => domainDay(now), [now])
+  const takenAt = snapshot?.takenAt
+  const resin = useMemo(() => {
+    if (!account || takenAt === undefined) return undefined
+    const terms = resinTerms(account, plan, takenAt, now)
+    return {
+      total: estimateResin(totals.values(), terms),
+      cards: new Map(cards.map(card => [card.goal.id, estimateResin(card.lines, terms)])),
+    }
+  }, [account, plan, takenAt, now, totals, cards])
   const error = usePlannerStore(s => s.error)
   const saveError = usePlannerStore(s => s.saveError)
   const flash = useJump(ready)
@@ -95,7 +105,11 @@ export function PlannerPage() {
         <div className="order-last flex flex-col gap-4 lg:order-first">
           {cards.length > 0 && <UpgradePanel cards={cards} />}
           <TodayPanel totals={totals} day={day} />
-          <SummaryPanel totals={totals} order={plan.summaryOrder} />
+          <SummaryPanel
+            totals={totals}
+            order={plan.summaryOrder}
+            resin={account && resin && { account, plan, estimate: resin.total, now }}
+          />
         </div>
         {cards.length === 0 ? (
           <Notice title={t.empty} detail={t.emptyDetail} />
@@ -105,6 +119,7 @@ export function PlannerPage() {
             cards={cards}
             totals={totals}
             day={day}
+            resin={resin?.cards}
             flash={flash}
             selecting={selecting}
             onEdit={setEditing}
@@ -118,7 +133,7 @@ export function PlannerPage() {
         )}
       </div>
     ),
-    [cards, totals, plan, day, flash, selecting],
+    [account, cards, totals, plan, day, now, resin, flash, selecting],
   )
   return (
     <div className="flex flex-col gap-4 p-6">

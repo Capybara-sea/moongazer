@@ -14,6 +14,8 @@ import {
   type Goal,
   MORA_EXP_GROUP,
   type Plan,
+  RESIN_OPTIONS,
+  type ResinOption,
   SPECIALTY_GROUP,
   WEEKLY_BOSS_GROUP,
   WORLD_BOSS_GROUP,
@@ -171,9 +173,9 @@ function parseSummaryOrder(value: unknown): string[] | undefined {
   return ids.size > 0 ? [...ids] : undefined
 }
 
-/** The conversions allowed, in our order, without repeats; none when empty. */
-function parseConvert(value: unknown): ConvertKind[] | undefined {
-  const kinds = Array.isArray(value) ? CONVERT_KINDS.filter(kind => value.includes(kind)) : []
+/** Those of `all` in a saved list, in our order, without repeats; none when empty. */
+function parseKinds<T>(value: unknown, all: readonly T[]): T[] | undefined {
+  const kinds = Array.isArray(value) ? all.filter(kind => value.includes(kind)) : []
   return kinds.length > 0 ? kinds : undefined
 }
 
@@ -183,6 +185,9 @@ export function parsePlan(value: unknown): Plan {
   const goals = Array.isArray(value.goals) ? value.goals.flatMap(g => parseGoal(g) ?? []) : []
   const focus = isOneOf(FOCUSES, value.focus) ? value.focus : EMPTY_PLAN.focus
   const summaryOrder = parseSummaryOrder(value.summaryOrder)
-  const convert = parseConvert(value.convert)
-  return { goals, focus, defaults: parseDefaults(value.defaults), summaryOrder, convert }
+  return {
+    ...{ goals, focus, defaults: parseDefaults(value.defaults), summaryOrder },
+    convert: parseKinds<ConvertKind>(value.convert, CONVERT_KINDS),
+    resinSkips: parseKinds<ResinOption>(value.resinSkips, RESIN_OPTIONS),
+  }
 }

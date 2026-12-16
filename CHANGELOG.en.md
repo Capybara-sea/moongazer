@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Entries on the Quests page open to show which quests are missing, with a video search, related achievements and what they need.
 - Stygian Onslaught shows the season's enemies and, while closed, the next season's dates and enemies.
 - A new Fishing Exchange page under Collection, with what each region exchanges for fish and the fish you still need.
+- The planner estimates how much resin and about how many days your goals still take, with settings to leave out Mora, EXP, world bosses or Domains.
 
 ### Changed
 

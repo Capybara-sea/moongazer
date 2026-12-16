@@ -25,7 +25,7 @@ import { isRecord } from "@/lib/backend/shared"
 const FORMAT = "moongazer-plan"
 const VERSION = 1
 
-type Settings = Pick<Plan, "focus" | "defaults" | "convert">
+type Settings = Pick<Plan, "focus" | "defaults" | "convert" | "resinSkips">
 export type PlanFile = {
   /** With new ids; a weapon has its wielder in the file's account, not yet matched to this one's. */
   goals: Goal[]
@@ -38,14 +38,14 @@ export type PlanFileProblem = "damaged" | "notPlan" | "newer"
 
 /** The plan as a file's text. `app` is Moongazer's version. */
 export function planFileText(plan: Plan, account: Account, app: string, at: Date) {
-  const { focus, defaults, convert = [] } = plan
+  const { focus, defaults, convert = [], resinSkips = [] } = plan
   return JSON.stringify(
     {
       format: FORMAT,
       version: VERSION,
       app,
       exportedAt: at.toISOString(),
-      settings: { focus, defaults, convert },
+      settings: { focus, defaults, convert, resinSkips },
       goals: claimWeapons(plan.goals, account).map(goal => {
         // stringify leaves out what is undefined.
         if (goal.kind !== "weapon") return { ...goal, id: undefined }
@@ -81,8 +81,8 @@ export function readPlanText(text: string): PlanFile | PlanFileProblem {
     if (goal.kind === "character") characters.add(goal.key)
     goals.push(goal)
   }
-  const { focus, defaults, convert } = parsePlan(value.settings)
-  const settings = isRecord(value.settings) ? { focus, defaults, convert } : undefined
+  const { focus, defaults, convert, resinSkips } = parsePlan(value.settings)
+  const settings = isRecord(value.settings) ? { focus, defaults, convert, resinSkips } : undefined
   return { goals, skipped: value.goals.length - goals.length, settings }
 }
 

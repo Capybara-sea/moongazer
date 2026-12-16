@@ -57,6 +57,7 @@ const FULL: Plan = {
   defaults: { ...DEFAULTS, weapon: { level: 80, phase: 5 } },
   summaryOrder: ["moraExp"],
   convert: ["gem"],
+  resinSkips: ["exp"],
   goals: [
     { ...character("a", "HuTao"), off: true, order: ["burst", "skill", "auto"] } as Goal,
     homa("b", { guid: "777000777", wielder: "HuTao", copy: 0, expBoost: true }),
@@ -105,7 +106,9 @@ describe("a plan file", () => {
       app: "1.2.3",
       exportedAt: "2026-01-02T00:00:00.000Z",
     })
-    expect(Object.keys(file.settings).sort()).toEqual(["convert", "defaults", "focus"])
+    expect(Object.keys(file.settings).sort()).toEqual([
+      ...["convert", "defaults", "focus", "resinSkips"],
+    ])
     const allowed = ["expBoost", "key", "kind", "name", "off", "order", "rarity", "slots", "to"]
     const keys = new Set<string>(file.goals.flatMap((goal: object) => Object.keys(goal)))
     expect([...keys].sort()).toEqual([...allowed, "type", "wielder"].sort())
@@ -122,6 +125,7 @@ describe("a plan file", () => {
     const result = importPlan(EMPTY_PLAN, own, read(text), { overwrite: false, settings: true })
     expect(bare(result.goals)).toEqual(bare(FULL.goals))
     expect(result).toMatchObject({ focus: "ready", defaults: FULL.defaults, convert: ["gem"] })
+    expect(result.resinSkips).toEqual(["exp"])
     expect(result.summaryOrder).toBeUndefined()
     const ids = result.goals.map(goal => goal.id)
     expect(new Set([...ids, ...FULL.goals.map(g => g.id)]).size).toBe(8)

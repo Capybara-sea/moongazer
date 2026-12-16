@@ -101,11 +101,17 @@ export const wishes = {
     waiting: "等待",
     pending: "读取中…",
     bannerAdded: (count: number) => `新增 ${n(count)} 条`,
+    slow: "官方接口响应较慢，请稍候",
+    retry: (seconds: number, retry: number, of: number) =>
+      `官方接口繁忙或未响应，${n(seconds)} 秒后重试（第 ${n(retry)}/${n(of)} 次）`,
+    cancel: "取消",
+    cancelLabel: "取消读取祈愿记录",
   },
   notice: {
     close: "关闭提示",
     readDone: (added: number, parts: string) =>
       added > 0 ? `读取完成：新增 ${n(added)} 条（${parts}）` : "读取完成，暂无新记录",
+    readDelay: "刚抽的记录通常要过一段时间才能从官方接口查到，请稍后再更新。",
     readSaved: (added: number, parts: string) => `已保存新增 ${n(added)} 条（${parts}）`,
     readPart: (pool: string, count: number) => `${pool} ${n(count)}`,
     readingPage: (pool: string, page: number) => `${pool} · 第 ${n(page)} 页`,

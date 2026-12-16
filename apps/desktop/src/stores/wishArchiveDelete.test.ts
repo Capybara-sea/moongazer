@@ -128,7 +128,7 @@ describe("deleting the active local wish archive", () => {
       .mockRejectedValueOnce(new Error("IO"))
     expect(await state().deleteArchive(target)).toBe("reading")
     await expect(state().deleteArchive(target)).rejects.toThrow("IO")
-    useWishStore.setState({ progress: { uid: 0, banners: [] } })
+    useWishStore.setState({ progress: { uid: 0, banners: [], wait: null } })
     expect(await state().deleteArchive(target)).toBe("reading")
     expect(deleteWishArchive).toHaveBeenCalledTimes(2)
     expect(state()).toMatchObject({

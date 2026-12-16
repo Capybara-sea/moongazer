@@ -12,10 +12,11 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::Value;
 use storage::UgcWish;
-use tauri::{AppHandle, Manager};
+use teyvatme_core::wish::api::{HttpError, HttpGet, Sleeper};
 use teyvatme_core::wish::link::{CN_LOG_URL, WishKey};
 
-use super::wishes::{Http, MAX_PAGES};
+use super::wish_waits::BACKOFF;
+use super::wishes::MAX_PAGES;
 use crate::snapshots::Storage;
 use crate::wishes::{timezone, ugc_record};
 
@@ -29,11 +30,6 @@ const PAGE_SIZE: usize = 5;
 /// Between two pages: five records a page make many more pages than the
 /// game's banners, so less than their second.
 const PACE: Duration = Duration::from_millis(300);
-const BACKOFF: [Duration; 3] = [
-    Duration::from_secs(5),
-    Duration::from_secs(15),
-    Duration::from_secs(45),
-];
 /// The API's "key expired" and "visit too frequently".
 const RETCODE_EXPIRED: i64 = -101;
 const RETCODE_TOO_FREQUENT: i64 = -110;
@@ -52,8 +48,13 @@ struct Data {
 /// Reads `kind` back to the first record already stored, or to its end
 /// with `all`, and stores what is new; `on_page` hears the account, the
 /// page just read and the new records so far.
-pub(super) async fn read_kind(
-    app: &AppHandle,
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the parts of one read, with one caller"
+)]
+pub(super) async fn read_kind<N: HttpGet + Sleeper>(
+    storage: &Storage,
+    net: N,
     key: &WishKey,
     kind: u32,
     uid: &mut Option<u32>,
@@ -61,8 +62,6 @@ pub(super) async fn read_kind(
     stopped: impl Fn() -> bool,
     mut on_page: impl FnMut(u32, u32, usize),
 ) -> Result<usize, &'static str> {
-    let storage = app.state::<Storage>();
-    let http = Http::new().map_err(|_| "failed")?;
     let endpoint = if key.endpoint() == CN_LOG_URL {
         CN_URL
     } else {
@@ -76,8 +75,7 @@ pub(super) async fn read_kind(
         if stopped() {
             return Err("stopped");
         }
-        // The read has a thread of its own, so its waits just sleep.
-        std::thread::sleep(PACE);
+        net.sleep(PACE).await;
         let page_text = page.to_string();
         let end_text = end_id.to_string();
         let url = key.url_at(
@@ -89,7 +87,7 @@ pub(super) async fn read_kind(
                 ("end_id", &end_text),
             ],
         );
-        let list = fetch(&http, &url).await?;
+        let list = fetch(&net, &url).await?;
         if uid.is_none()
             && let Some(first) = list.first().and_then(|record| record.get("uid"))
         {
@@ -144,15 +142,18 @@ pub(super) async fn read_kind(
 
 /// One page's records, retrying a throttle or a failed request after a
 /// back-off.
-async fn fetch(http: &Http, url: &reqwest::Url) -> Result<Vec<Value>, &'static str> {
+async fn fetch<N: HttpGet + Sleeper>(
+    net: &N,
+    url: &reqwest::Url,
+) -> Result<Vec<Value>, &'static str> {
     let mut backoff = BACKOFF.into_iter();
     loop {
-        let retry = match http.0.get(url.clone()).send().await {
-            Ok(response) if response.status().as_u16() == 429 => "busy",
-            Ok(response) if response.status().is_server_error() => "failed",
-            Ok(response) if !response.status().is_success() => return Err("failed"),
-            Ok(response) => {
-                let answer: Answer = response.json().await.map_err(|_| "failed")?;
+        let retry = match net.get(url).await {
+            Ok(reply) if reply.status == 429 => "busy",
+            Ok(reply) if (500..600).contains(&reply.status) => "failed",
+            Ok(reply) if !(200..300).contains(&reply.status) => return Err("failed"),
+            Ok(reply) => {
+                let answer: Answer = serde_json::from_slice(&reply.body).map_err(|_| "failed")?;
                 match answer.retcode {
                     0 => return answer.data.map(|data| data.list).ok_or("failed"),
                     RETCODE_EXPIRED => return Err("expired"),
@@ -163,19 +164,16 @@ async fn fetch(http: &Http, url: &reqwest::Url) -> Result<Vec<Value>, &'static s
                     }
                 }
             }
-            // Without the URL: it carries the key.
-            Err(err) => {
-                tracing::info!(
-                    "Miliastra wish history request failed: {}",
-                    err.without_url()
-                );
+            Err(HttpError::CutOff(_)) => return Err("failed"),
+            Err(HttpError::Unreachable(err)) => {
+                tracing::info!("Miliastra wish history request failed: {err}");
                 "failed"
             }
         };
         let Some(wait) = backoff.next() else {
             return Err(retry);
         };
-        std::thread::sleep(wait);
+        net.sleep(wait).await;
     }
 }
 

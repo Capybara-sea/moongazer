@@ -6,13 +6,14 @@ import { useEffect } from "react"
 import { text } from "@/i18n"
 import { onWishProgress, onWishRead, type WishReadEnd } from "@/lib/backend/wishes"
 import { useWishStore } from "@/stores/wishStore"
-import { readingLine, readLines } from "./readNotice"
+import { ReadingDetail } from "./ReadProgress"
+import { readLines } from "./readNotice"
 
 type ToastOptions = NonNullable<Parameters<typeof toast>[1]>
 
 /**
  * Takes the wish history reads' events, wherever the user is: a bottom-right
- * toast spins while a read is under way and then says how it
+ * toast spins while a read is under way, with its Cancel, and then says how it
  * ended. Also reads the auto read setting. Renders nothing.
  */
 export function WishEvents() {
@@ -36,7 +37,7 @@ export function WishEvents() {
           isLoading: true,
           timeout: 0,
           variant: "default",
-          description: readingLine(progress),
+          description: <ReadingDetail progress={progress} />,
           onClose: () => {
             closed = true
           },

@@ -200,6 +200,13 @@ pub async fn refresh_wishes(
     Ok(sync.refresh_wishes(all))
 }
 
+/// Stops the read under way; its end comes as an event, as always.
+#[tauri::command]
+pub async fn cancel_wish_read(sync: State<'_, AutoSync>) -> Result<(), SnapshotError> {
+    sync.cancel_wish_read();
+    Ok(())
+}
+
 /// Reads the wish history with the key of a link from elsewhere; false when
 /// it has none.
 #[tauri::command]

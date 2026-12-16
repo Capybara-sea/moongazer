@@ -57,6 +57,7 @@ pub mod settings;
 mod settle;
 mod stall;
 mod ugc_wishes;
+mod wish_waits;
 mod wishes;
 mod worker;
 

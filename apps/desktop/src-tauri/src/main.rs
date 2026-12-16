@@ -257,6 +257,7 @@ fn main() {
             wishes::reveal_file,
             wishes::open_uigf,
             wishes::refresh_wishes,
+            wishes::cancel_wish_read,
             wishes::read_wish_link,
             wishes::wish_link,
             icons::prefetch_icons,

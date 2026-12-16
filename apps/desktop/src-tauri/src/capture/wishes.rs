@@ -28,13 +28,15 @@ use teyvatme_core::wish::api::{
 use teyvatme_core::wish::hub::{HubReceivers, Trigger, WishEvent, WishHub};
 use teyvatme_core::wish::link::{LinkParts, PAGE_SIZE, WishKey};
 use teyvatme_core::wish::sync::Schedule;
+use tokio::sync::oneshot;
 
 use super::pack::Pack;
 use super::ugc_wishes;
+use super::wish_waits::{BACKOFF, Report, SLOW, Watched, until_cancelled};
 use crate::snapshots::Storage;
 use crate::wishes::{parse_time, timezone};
 
-/// How a read goes, after each page.
+/// How a read goes, after each page and when it waits for the API.
 pub const PROGRESS_EVENT: &str = "wishes-progress";
 /// A read ended.
 pub const READ_EVENT: &str = "wishes-read";
@@ -146,31 +148,14 @@ pub struct Reader {
     on: bool,
     /// A read is running on its thread.
     busy: Arc<AtomicBool>,
+    /// Stops the read started last.
+    cancel: Option<oneshot::Sender<()>>,
     /// The next read goes through every page, not only to the records stored.
     all: bool,
     /// The key of a link pasted in, kept apart from the game's: a game login
     /// neither drops it nor stops its read, and its account comes from its
     /// own records.
     link: Arc<Mutex<Option<WishKey>>>,
-}
-
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Progress {
-    uid: u32,
-    /// The banners being read, in order, with the new records found so far,
-    /// the pages read and whether each is done; Miliastra Wonderland's two
-    /// kinds (1000, 2000) last.
-    banners: Vec<BannerProgress>,
-}
-
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct BannerProgress {
-    banner: Banner,
-    added: usize,
-    page: u32,
-    done: bool,
 }
 
 /// What asking for a read again came to.
@@ -206,6 +191,7 @@ impl Reader {
             schedule: Schedule::default(),
             on,
             busy: Arc::default(),
+            cancel: None,
             all: false,
             link: Arc::default(),
         }
@@ -239,6 +225,17 @@ impl Reader {
         self.all |= all;
         self.schedule.on_new_key(now);
         Refresh::Reading
+    }
+
+    /// Stops the read under way, on the user's asking: the request or wait it
+    /// is in is dropped, and the banners already stored stay.
+    pub fn cancel(&mut self) {
+        // A new schedule: the old one holds the next read back for a minute.
+        self.schedule = Schedule::default();
+        self.all = false;
+        if let Some(cancel) = self.cancel.take() {
+            let _ = cancel.send(());
+        }
     }
 
     /// Takes the key of a wish history link from elsewhere (another tool, a
@@ -317,19 +314,42 @@ impl Reader {
         let login = self.receivers.login_rx.clone();
         let key_tx = self.hub.key_sender();
         let link = self.link.clone();
+        let (cancel, cancelled) = oneshot::channel();
+        self.cancel = Some(cancel);
         let spawned = std::thread::Builder::new()
             .name("moongazer-wishes".to_owned())
             .spawn(move || {
                 let started = *login.borrow();
                 let stopped = || !from_link && *login.borrow() != started;
-                let end = tauri::async_runtime::block_on(read(
-                    &app,
-                    key.clone(),
-                    uid,
-                    &banners,
-                    all,
-                    stopped,
-                ));
+                let kinds = banners.iter().chain(&ugc_wishes::KINDS).copied();
+                let emitter = app.clone();
+                let report = Report::new(uid.unwrap_or(0), kinds, move |progress| {
+                    let _ = emitter.emit(PROGRESS_EVENT, progress);
+                });
+                let end = match Http::new() {
+                    Ok(http) => {
+                        let net = Watched {
+                            http,
+                            sleeper: Sleep,
+                            report,
+                            slow: SLOW,
+                        };
+                        tauri::async_runtime::block_on(read(
+                            &app.state::<Storage>(),
+                            &net,
+                            &key,
+                            &banners,
+                            all,
+                            stopped,
+                            cancelled,
+                        ))
+                    }
+                    Err(_) => ReadEnd {
+                        uid: uid.unwrap_or(0),
+                        added: Vec::new(),
+                        error: Some("failed"),
+                    },
+                };
                 // Only the key read with: another may have come meanwhile.
                 let mut link = lock(&link);
                 let ours = link.as_ref().is_some_and(|held| held.same_key(&key));
@@ -366,108 +386,98 @@ impl Reader {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Reads `banners` of `uid` (learned from the first records when not known),
-/// then Miliastra Wonderland's, storing each banner's new records once it is
-/// read to the first one already stored, or to its end with `all`.
-async fn read(
-    app: &AppHandle,
-    key: WishKey,
-    mut uid: Option<u32>,
+/// Reads `banners` of the key's account (learned from the first records when
+/// not known), then Miliastra Wonderland's, until `cancelled` is ready.
+async fn read<H: HttpGet + Sync, S: Sleeper + Sync>(
+    storage: &Storage,
+    net: &Watched<H, S>,
+    key: &WishKey,
     banners: &[Banner],
     all: bool,
     stopped: impl Fn() -> bool,
+    cancelled: impl Future,
 ) -> ReadEnd {
-    let mut progress = Progress {
-        uid: uid.unwrap_or(0),
-        banners: banners
-            .iter()
-            .chain(&ugc_wishes::KINDS)
-            .map(|&banner| BannerProgress {
-                banner,
-                added: 0,
-                page: 0,
-                done: false,
-            })
-            .collect(),
-    };
     let mut end = ReadEnd {
-        uid: uid.unwrap_or(0),
+        uid: key.uid().unwrap_or(0),
         added: Vec::new(),
         error: None,
     };
-    let Ok(http) = Http::new() else {
-        end.error = Some("failed");
-        return end;
-    };
-    let endpoint = key.endpoint().to_owned();
-    let mut log = LogClient::new(http, endpoint, key.clone(), ThreadSleep, Pacing::default());
-    let _ = app.emit(PROGRESS_EVENT, &progress);
-    for (index, &banner) in banners.iter().enumerate() {
-        log.next_banner();
-        let read = read_banner(
-            app,
-            &mut log,
-            &mut uid,
-            banner,
-            all,
-            &stopped,
-            |uid, page, added| {
-                progress.uid = uid;
-                progress.banners[index].page = page;
-                progress.banners[index].added = added;
-                let _ = app.emit(PROGRESS_EVENT, &progress);
-            },
-        )
-        .await;
-        if !banner_done(app, &mut progress, &mut end, index, uid, read) {
-            return end;
-        }
-    }
-    for (offset, &kind) in ugc_wishes::KINDS.iter().enumerate() {
-        let index = banners.len() + offset;
-        let read = ugc_wishes::read_kind(
-            app,
-            &key,
-            kind,
-            &mut uid,
-            all,
-            &stopped,
-            |uid, page, added| {
-                progress.uid = uid;
-                progress.banners[index].page = page;
-                progress.banners[index].added = added;
-                let _ = app.emit(PROGRESS_EVENT, &progress);
-            },
-        )
-        .await;
-        if !banner_done(app, &mut progress, &mut end, index, uid, read) {
-            return end;
-        }
+    let reading = read_all(storage, net, key, banners, all, stopped, &mut end);
+    if until_cancelled(reading, cancelled).await.is_none() {
+        tracing::info!("wish history: reading cancelled");
+        end.error = Some("stopped");
     }
     end
 }
 
+/// Stores each banner's new records once it is read to the first one already
+/// stored, or to its end with `all`; `end` takes how each went.
+async fn read_all<H: HttpGet + Sync, S: Sleeper + Sync>(
+    storage: &Storage,
+    net: &Watched<H, S>,
+    key: &WishKey,
+    banners: &[Banner],
+    all: bool,
+    stopped: impl Fn() -> bool,
+    end: &mut ReadEnd,
+) {
+    let report = &net.report;
+    let mut uid = key.uid();
+    let endpoint = key.endpoint().to_owned();
+    let pacing = Pacing {
+        backoff: BACKOFF.to_vec(),
+        ..Pacing::default()
+    };
+    let mut log = LogClient::new(net, endpoint, key.clone(), net, pacing);
+    report.update(|_| {});
+    for (index, &banner) in banners.iter().enumerate() {
+        log.next_banner();
+        let on_page = |uid, page, added| page_read(report, index, uid, page, added);
+        let read = read_banner(storage, &mut log, &mut uid, banner, all, &stopped, on_page).await;
+        if !banner_done(report, end, index, banner, uid, read) {
+            return;
+        }
+    }
+    for (offset, &kind) in ugc_wishes::KINDS.iter().enumerate() {
+        let index = banners.len() + offset;
+        let on_page = |uid, page, added| page_read(report, index, uid, page, added);
+        let read =
+            ugc_wishes::read_kind(storage, net, key, kind, &mut uid, all, &stopped, on_page).await;
+        if !banner_done(report, end, index, kind, uid, read) {
+            return;
+        }
+    }
+}
+
+fn page_read(report: &Report, index: usize, uid: u32, page: u32, added: usize) {
+    report.update(|progress| {
+        progress.uid = uid;
+        progress.banners[index].page = page;
+        progress.banners[index].added = added;
+    });
+}
+
 /// Records how reading a banner ended; false when the read stops there.
 fn banner_done(
-    app: &AppHandle,
-    progress: &mut Progress,
+    report: &Report,
     end: &mut ReadEnd,
     index: usize,
+    banner: Banner,
     uid: Option<u32>,
     read: Result<usize, &'static str>,
 ) -> bool {
-    let banner = progress.banners[index].banner;
     end.uid = uid.unwrap_or(0);
-    progress.uid = end.uid;
     match read {
         Ok(added) => {
             tracing::info!(banner, added, "wish history: banner read");
-            progress.banners[index].done = true;
-            let _ = app.emit(PROGRESS_EVENT, &*progress);
+            report.update(|progress| {
+                progress.uid = end.uid;
+                progress.banners[index].done = true;
+            });
             end.added.push((banner, added));
             true
         }
@@ -479,16 +489,15 @@ fn banner_done(
     }
 }
 
-async fn read_banner(
-    app: &AppHandle,
-    log: &mut LogClient<Http, ThreadSleep>,
+async fn read_banner<H: HttpGet, S: Sleeper>(
+    storage: &Storage,
+    log: &mut LogClient<H, S>,
     uid: &mut Option<u32>,
     banner: Banner,
     all: bool,
     stopped: impl Fn() -> bool,
     mut on_page: impl FnMut(u32, u32, usize),
 ) -> Result<usize, &'static str> {
-    let storage = app.state::<Storage>();
     let mut new = Vec::new();
     let mut end_id = 0;
     for page in 1..=MAX_PAGES {
@@ -619,10 +628,10 @@ fn wish(record: &ApiRecord, timezone: i64) -> Option<Wish> {
 }
 
 /// The API's client: reqwest, as the updater and the icons use it.
-pub(super) struct Http(pub(super) reqwest::Client);
+struct Http(reqwest::Client);
 
 impl Http {
-    pub(super) fn new() -> reqwest::Result<Self> {
+    fn new() -> reqwest::Result<Self> {
         // reqwest is built without a crypto provider; the updater installs
         // ring, and whichever runs first does it.
         let _ = rustls::crypto::ring::default_provider().install_default();
@@ -657,14 +666,17 @@ impl HttpGet for Http {
     }
 }
 
-/// The read has a thread of its own, so its waits just sleep.
-struct ThreadSleep;
+struct Sleep;
 
-impl Sleeper for ThreadSleep {
+impl Sleeper for Sleep {
     async fn sleep(&self, duration: Duration) {
-        std::thread::sleep(duration);
+        tokio::time::sleep(duration).await;
     }
 }
+
+#[cfg(test)]
+#[path = "wish_read_tests.rs"]
+mod read_tests;
 
 #[cfg(test)]
 mod tests {

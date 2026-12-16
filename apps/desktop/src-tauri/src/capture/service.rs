@@ -204,6 +204,8 @@ enum Event {
     /// The user gave a wish history link to read with; answers whether it had
     /// a key.
     WishLink(String, Sender<bool>),
+    /// The user asked for the read under way to stop.
+    WishCancel,
     /// The link of the key held, to copy.
     WishCopyLink(Sender<Option<String>>),
     /// Serialized with scheduled reads, including links whose UID isn't known yet.
@@ -339,6 +341,10 @@ impl AutoSync {
     pub fn refresh_wishes(&self, all: bool) -> Refresh {
         self.ask(|reply| Event::WishRefresh(all, reply))
             .unwrap_or(Refresh::NoKey)
+    }
+
+    pub fn cancel_wish_read(&self) {
+        self.send(Event::WishCancel);
     }
 
     pub fn read_wish_link(&self, url: String) -> bool {
@@ -605,6 +611,7 @@ impl Supervisor {
             Event::WishLink(url, reply) => {
                 let _ = reply.send(self.wishes.read_link(&url));
             }
+            Event::WishCancel => self.wishes.cancel(),
             Event::DeleteWishArchive(selection, reply) => {
                 if !reply.is_closed() {
                     let result = if self.wishes.has_pending_read() {

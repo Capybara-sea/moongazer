@@ -28,9 +28,18 @@ export type WishImport = {
   unreadable: number
   gap: boolean
 }
+/**
+ * What holds up a read: a request without an answer for a while, or a failed
+ * one to be sent again at `until` (retry number `retry` of `of`).
+ */
+export type WishWait =
+  | { kind: "slow" }
+  | { kind: "retry"; retry: number; of: number; until: number }
 export type WishProgress = {
   uid: number
   banners: { banner: number; added: number; page: number; done: boolean }[]
+  /** Of the first banner not done; null while it goes as usual. */
+  wait: WishWait | null
 }
 export type WishReadEnd = {
   uid: number
@@ -133,7 +142,21 @@ export function parseProgress(value: unknown): WishProgress | null {
       ? [{ banner: item.banner, added: item.added, page: item.page, done: item.done }]
       : [],
   )
-  return { uid: value.uid, banners }
+  return { uid: value.uid, banners, wait: parseWait(value.wait) }
+}
+
+function parseWait(value: unknown): WishWait | null {
+  if (!isRecord(value)) return null
+  if (value.kind === "slow") return { kind: "slow" }
+  if (
+    value.kind === "retry" &&
+    isNumber(value.retry) &&
+    isNumber(value.of) &&
+    isNumber(value.until)
+  ) {
+    return { kind: "retry", retry: value.retry, of: value.of, until: value.until }
+  }
+  return null
 }
 
 const READ_ERRORS = ["expired", "busy", "failed", "otherAccount", "stopped"] as const
@@ -228,6 +251,11 @@ export async function refreshWishes(all: boolean): Promise<WishRefresh> {
   const value = await call("refresh_wishes", { all })
   if (value === "reading" || value === "noKey" || value === "off") return value
   throw protocolError("wish refresh")
+}
+
+/** Stops the read under way; `onWishRead` hears its end. */
+export async function cancelWishRead() {
+  await call("cancel_wish_read")
 }
 
 /** Reads the wish history with the key of a link from elsewhere; false when it has none. */

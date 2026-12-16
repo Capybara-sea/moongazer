@@ -1,0 +1,299 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+//! Whole reads of the wish history against a made-up API, without waiting.
+
+use std::collections::VecDeque;
+
+use serde_json::{Value, json};
+
+use super::super::wish_waits::Wait;
+use super::*;
+
+const UID: u32 = 100_000_001;
+
+enum Answer {
+    /// A page of this many new records.
+    Page(u64),
+    Status(u16),
+    Retcode(i32),
+    Offline,
+    /// Comes only after this long.
+    Late(Duration),
+    Never,
+}
+use Answer::{Late, Never, Offline, Page, Retcode, Status};
+
+struct FakeHttp(Mutex<VecDeque<Answer>>);
+
+impl HttpGet for FakeHttp {
+    async fn get(&self, url: &reqwest::Url) -> Result<HttpReply, HttpError> {
+        let query: HashMap<String, String> = url.query_pairs().into_owned().collect();
+        let mut records = 0;
+        let mut status = 200;
+        let mut retcode = 0;
+        let answer = lock(&self.0).pop_front();
+        match answer {
+            Some(Page(count)) => records = count,
+            Some(Status(code)) => status = code,
+            Some(Retcode(code)) => retcode = code,
+            Some(Offline) => return Err(HttpError::Unreachable("no connection".to_owned())),
+            Some(Late(by)) => tokio::time::sleep(by).await,
+            Some(Never) => std::future::pending().await,
+            None => {}
+        }
+        let kind: u64 = query["gacha_type"].parse().unwrap();
+        let list: Vec<Value> = (1..=records)
+            .map(|index| {
+                json!({
+                    "uid": UID.to_string(),
+                    "gacha_type": kind.to_string(),
+                    "op_gacha_type": kind.to_string(),
+                    "schedule_id": "1",
+                    "item_id": "1",
+                    "time": "2026-01-02 03:04:05",
+                    "name": "Test Blade",
+                    "item_name": "Test Blade",
+                    "item_type": "Weapon",
+                    "rank_type": "3",
+                    "id": (kind * 1000 - index).to_string(),
+                })
+            })
+            .collect();
+        let body = json!({ "retcode": retcode, "message": "", "data": { "list": list } });
+        Ok(HttpReply {
+            status,
+            status_text: status.to_string(),
+            body: body.to_string().into_bytes(),
+        })
+    }
+}
+
+/// Notes the waits and skips them, but stays in one of `stay`.
+struct FakeSleep {
+    waits: Mutex<Vec<u64>>,
+    stay: Option<Duration>,
+}
+
+impl Sleeper for FakeSleep {
+    async fn sleep(&self, duration: Duration) {
+        lock(&self.waits).push(duration.as_secs());
+        if self.stay == Some(duration) {
+            std::future::pending::<()>().await;
+        }
+    }
+}
+
+/// What the page was told: the banner being read and what it waits for.
+type Told = Vec<(Banner, Option<Wait>)>;
+
+struct Outcome {
+    end: ReadEnd,
+    told: Told,
+    waits: Vec<u64>,
+    /// The records stored: the game's and Miliastra Wonderland's.
+    stored: (usize, usize),
+}
+
+/// Reads the character event banner and both kinds of odes. `stay`: a wait
+/// that never ends; `cancel_at`: cancels when the page is told of such a wait.
+fn run(
+    answers: impl IntoIterator<Item = Answer>,
+    stay: Option<Duration>,
+    cancel_at: Option<fn(Wait) -> bool>,
+) -> Outcome {
+    let dir = tempfile::tempdir().unwrap();
+    let storage = Storage::open(dir.path().into());
+    let key = WishKey::new("fake", "hk4e_cn", Instant::now()).with_uid(Some(UID));
+    let told: Arc<Mutex<Told>> = Arc::default();
+    let (cancel, cancelled) = oneshot::channel();
+    let cancel = Mutex::new(Some(cancel));
+    let sink = told.clone();
+    let report = Report::new(UID, [301, 1000, 2000], move |progress| {
+        let Some(at) = progress.banners.iter().find(|banner| !banner.done) else {
+            return;
+        };
+        lock(&sink).push((at.banner, progress.wait));
+        if let (Some(wait), Some(cancel_at)) = (progress.wait, cancel_at)
+            && cancel_at(wait)
+            && let Some(cancel) = lock(&cancel).take()
+        {
+            cancel.send(()).unwrap();
+        }
+    });
+    let net = Watched {
+        http: FakeHttp(Mutex::new(answers.into_iter().collect())),
+        sleeper: FakeSleep {
+            waits: Mutex::default(),
+            stay,
+        },
+        report,
+        slow: Duration::from_millis(50),
+    };
+    let reading = read(&storage, &net, &key, &[301], false, || false, async {
+        // A read never cancelled keeps its sender, inside the report.
+        cancelled.await.unwrap();
+    });
+    let end = tauri::async_runtime::block_on(reading);
+    let stored = storage
+        .with_db(|db| {
+            let uid = u64::from(UID);
+            Ok((db.wishes(uid)?.len(), db.ugc_wishes(uid)?.len()))
+        })
+        .unwrap();
+    let told = std::mem::take(&mut *lock(&told));
+    let waits = std::mem::take(&mut *lock(&net.sleeper.waits));
+    Outcome {
+        end,
+        told,
+        waits,
+        stored,
+    }
+}
+
+/// The retries the page was told of, by banner, each followed by "reading".
+fn retries(told: &Told) -> Vec<(Banner, usize, usize)> {
+    told.windows(2)
+        .filter_map(|pair| match pair[0] {
+            (banner, Some(Wait::Retry { retry, of, .. })) => {
+                assert!(pair[1] == (banner, None), "a retry under way is reading");
+                Some((banner, retry, of))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn an_ordinary_read_tells_of_no_wait() {
+    let outcome = run([Page(3), Page(2), Page(0)], None, None);
+    assert_eq!(outcome.end.error, None);
+    assert_eq!(outcome.end.added, [(301, 3), (1000, 2), (2000, 0)]);
+    assert_eq!(outcome.stored, (3, 2));
+    assert!(outcome.told.iter().all(|(_, wait)| wait.is_none()));
+}
+
+#[test]
+fn waits_between_pages_and_banners_are_no_retries() {
+    let pacing = Pacing::default();
+    assert!(!BACKOFF.contains(&pacing.request) && !BACKOFF.contains(&pacing.banner));
+}
+
+#[test]
+fn each_retry_is_told_and_then_the_read_goes_on() {
+    let outcome = run(
+        [
+            Offline,
+            Status(429),
+            Page(1),
+            Retcode(-110),
+            Status(503),
+            Offline,
+            Page(1),
+        ],
+        None,
+        None,
+    );
+    assert_eq!(outcome.end.error, None);
+    assert_eq!(outcome.stored, (1, 1));
+    assert_eq!(
+        retries(&outcome.told),
+        [
+            (301, 1, 3),
+            (301, 2, 3),
+            (1000, 1, 3),
+            (1000, 2, 3),
+            (1000, 3, 3)
+        ]
+    );
+}
+
+#[test]
+fn a_slow_request_is_told_until_it_is_answered() {
+    let late = || Late(Duration::from_millis(200));
+    let outcome = run([late(), late()], None, None);
+    assert_eq!(outcome.end.error, None);
+    let slow: Vec<Banner> = outcome
+        .told
+        .windows(2)
+        .filter(|pair| pair[0].1 == Some(Wait::Slow) && pair[1].1.is_none())
+        .map(|pair| pair[0].0)
+        .collect();
+    assert_eq!(slow, [301, 1000]);
+}
+
+#[test]
+fn a_read_fails_once_its_retries_are_used_up() {
+    for (answer, error) in [
+        (Status(503), "failed"),
+        (Offline, "failed"),
+        (Status(429), "busy"),
+        (Retcode(-110), "busy"),
+    ] {
+        let same = || match &answer {
+            Status(code) => Status(*code),
+            Retcode(code) => Retcode(*code),
+            _ => Offline,
+        };
+        let game = run((0..4).map(|_| same()), None, None);
+        assert_eq!(game.end.error, Some(error));
+        assert_eq!(game.waits, [5, 15, 45]);
+        let odes = run(
+            std::iter::once(Page(2)).chain((0..4).map(|_| same())),
+            None,
+            None,
+        );
+        assert_eq!(odes.end.error, Some(error));
+        assert_eq!(odes.end.added, [(301, 2)]);
+        assert_eq!(odes.waits, [0, 5, 15, 45]);
+    }
+}
+
+#[test]
+fn cancelling_drops_the_wait_before_a_retry_and_keeps_the_banners_read() {
+    let retrying: fn(Wait) -> bool = |wait| matches!(wait, Wait::Retry { retry: 2, .. });
+    let game = run([Offline, Offline], Some(BACKOFF[1]), Some(retrying));
+    assert_eq!(game.end.error, Some("stopped"));
+    assert_eq!(game.stored, (0, 0));
+    let odes = run(
+        [Page(2), Offline, Offline],
+        Some(BACKOFF[1]),
+        Some(retrying),
+    );
+    assert_eq!(odes.end.error, Some("stopped"));
+    assert_eq!(odes.end.added, [(301, 2)]);
+    assert_eq!(odes.stored, (2, 0));
+}
+
+#[test]
+fn cancelling_drops_the_request_under_way() {
+    let slow: fn(Wait) -> bool = |wait| wait == Wait::Slow;
+    let game = run([Never], None, Some(slow));
+    assert_eq!(game.end.error, Some("stopped"));
+    let odes = run([Page(2), Never], None, Some(slow));
+    assert_eq!(odes.end.error, Some("stopped"));
+    assert_eq!(odes.stored, (2, 0));
+}
+
+#[test]
+fn after_cancelling_the_next_read_starts_at_once() {
+    let mut reader = Reader::new(false);
+    let key = WishKey::new("fake", "hk4e_cn", Instant::now());
+    *lock(&reader.link) = Some(key);
+    assert_eq!(reader.refresh(true), Refresh::Reading);
+    assert!(!reader.schedule.take_due(Instant::now()).is_empty());
+    reader.busy.store(true, Ordering::Release);
+    let (cancel, mut cancelled) = oneshot::channel();
+    reader.cancel = Some(cancel);
+
+    reader.cancel();
+    assert!(cancelled.try_recv().is_ok());
+    assert!(!reader.all);
+    // The archive stays locked until the thread has ended.
+    assert!(reader.has_pending_read());
+    reader.busy.store(false, Ordering::Release);
+    assert!(!reader.has_pending_read());
+
+    assert_eq!(reader.refresh(false), Refresh::Reading);
+    assert!(!reader.schedule.take_due(Instant::now()).is_empty());
+}

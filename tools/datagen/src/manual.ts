@@ -544,6 +544,42 @@ export const furnishingSources: Record<number, string> = {
   374311: "Google Play 礼品卡活动获取",
 }
 
+const WISHES_7_3 = {
+  Version: "7.3",
+  Order: 1,
+  From: "2026-12-16T06:00:00+08:00",
+  To: "2027-01-05T17:59:00+08:00",
+}
+
+/**
+ * Event wish banners Snap.Metadata does not have yet, in its GachaEvent's fields but with the
+ * featured items by Chinese name. From the game's wish notices. Generation fails once
+ * Snap.Metadata has the same half of the version: remove them then.
+ */
+export const wishBanners = [
+  {
+    ...WISHES_7_3,
+    Type: 301,
+    Name: "极夜初晓时",
+    UpOrangeList: ["安娜丝塔夏"],
+    UpPurpleList: ["砂糖", "莱依拉", "阿罗夏"],
+  },
+  {
+    ...WISHES_7_3,
+    Type: 400,
+    Name: "奉星执仪",
+    UpOrangeList: ["达妮卡"],
+    UpPurpleList: ["砂糖", "莱依拉", "阿罗夏"],
+  },
+  {
+    ...WISHES_7_3,
+    Type: 302,
+    Name: "神铸赋形",
+    UpOrangeList: ["春潮", "银昼"],
+    UpPurpleList: ["匣里龙吟", "雨裁", "西风长枪", "祭礼残章", "柔风游弦"],
+  },
+]
+
 /**
  * The English of each Chinese text above that is written out, for generated/en/. The game's own
  * English where the game has the same text or its parts.
@@ -880,6 +916,9 @@ export const translations: Record<string, string> = {
     "From a Luxurious Chest on the floating island above Qingyun Peak",
   "纳塔六个部族的部族声望均达到 4 级获得":
     "Reward for reaching Tribe Reputation Lv. 4 with all six tribes of Natlan",
+  极夜初晓时: "Darkest Night Turns to Dawn",
+  奉星执仪: "In the Pale Star's Service",
+  神铸赋形: "Epitome Invocation",
 }
 
 /**

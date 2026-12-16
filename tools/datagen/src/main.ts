@@ -33,7 +33,14 @@ import { buildCooking } from "./cooking.ts"
 import { latestCommit } from "./download.ts"
 import { buildDrops } from "./drops.ts"
 import { buildFurnishings } from "./furnishing.ts"
-import { cities, offerings, standardFiveStars, theaterLevels, travelerNames } from "./manual.ts"
+import {
+  cities,
+  offerings,
+  standardFiveStars,
+  theaterLevels,
+  travelerNames,
+  wishBanners,
+} from "./manual.ts"
 import { buildMarkRules } from "./miao.ts"
 import { crossCheck } from "./optimizer.ts"
 import { buildOverview, type Overview } from "./overview.ts"
@@ -42,7 +49,7 @@ import { buildQuests } from "./quests.ts"
 import { visionNames } from "./snap.ts"
 import { buildTables, type Tables } from "./tables.ts"
 import { gameVersion } from "./versions.ts"
-import { buildUgcItems, buildWishes, standardIds } from "./wishes.ts"
+import { buildUgcItems, buildWishes, idsByName } from "./wishes.ts"
 
 type Source = { repo: string; branch: string; commit: string }
 type Sources = {
@@ -174,8 +181,14 @@ const builds = {
 const planner = await buildPlanner(zh, zhItems.ids, materialKeys)
 /** What raising characters and weapons spends, whose drops the planner names. */
 const spent = new Set(planner.costs.flat().flatMap(cost => Object.keys(cost)))
-// By the Chinese names the hand-written list uses.
-const standard = standardIds(zhItems.tables, zhItems.ids, standardFiveStars)
+// By the Chinese names the hand-written lists use.
+const wishIds = (names: string[]) => idsByName(zhItems.tables, zhItems.ids, names)
+const standard = wishIds(standardFiveStars)
+const banners = wishBanners.map(banner => ({
+  ...banner,
+  UpOrangeList: wishIds(banner.UpOrangeList),
+  UpPurpleList: wishIds(banner.UpPurpleList),
+}))
 
 /**
  * Each file in `g`'s language, which Snap.Metadata calls `language`, by its path under `dir`,
@@ -202,7 +215,13 @@ const localized = async (
   const activities = await buildActivities(g)
   const drops = await buildDrops(snap, g, language, spent)
   const wishes = {
-    ...(await buildWishes(snap, language, ids, standard)),
+    ...(await buildWishes(
+      snap,
+      language,
+      ids,
+      standard,
+      banners.map(banner => ({ ...banner, Name: g.manual(banner.Name) })),
+    )),
     ugcItems: await buildUgcItems(g),
   }
   const manual = (texts: Record<string, string>) =>

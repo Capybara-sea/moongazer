@@ -3,7 +3,7 @@
 
 import type { Game } from "./agdItems.ts"
 import { download } from "./download.ts"
-import type { Ids, Tables } from "./tables.ts"
+import type { Ids, Raw, Tables } from "./tables.ts"
 import { list, num, str } from "./tables.ts"
 
 type Pin = { repo: string; commit: string }
@@ -73,13 +73,15 @@ const TYPES = new Set([301, 302, 400, 500])
 
 /**
  * Snap.Metadata's GachaEvent in `language` (its CHS or EN): every event banner since 1.0, with
- * its dates and featured items. `standard` is the standard wish's five-stars, by item id.
+ * its dates and featured items, and `manual`, banners it lacks, in the same fields. `standard` is
+ * the standard wish's five-stars, by item id.
  */
 export async function buildWishes(
   { repo, commit }: Pin,
   language: string,
   ids: Ids,
   standard: number[],
+  manual: Raw[],
 ): Promise<Omit<Wishes, "ugcItems">> {
   const items: Record<string, string> = {}
   for (const [key, id] of ids.characters) items[id] = `c:${key}`
@@ -88,7 +90,14 @@ export async function buildWishes(
     JSON.parse(await download(repo, commit, `Genshin/${language}/GachaEvent.json`)),
     "GachaEvent",
   )
-  const banners = rows.map(row => {
+  for (const { Version, Order } of manual) {
+    if (rows.some(row => row.Version === Version && row.Order === Order)) {
+      throw new Error(
+        `Snap.Metadata has ${Version} phase ${Order} now: remove its banners from manual.ts`,
+      )
+    }
+  }
+  const banners = [...rows, ...manual].map(row => {
     const type = num(row, "Type")
     if (!TYPES.has(type)) throw new Error(`unknown banner type ${type} on ${row.Name}`)
     const from = Date.parse(str(row, "From"))
@@ -120,13 +129,13 @@ export async function buildWishes(
 }
 
 /** The item ids of `names`, characters' and weapons' names in `tables`' language. */
-export function standardIds(tables: Tables, ids: Ids, names: string[]): number[] {
+export function idsByName(tables: Tables, ids: Ids, names: string[]): number[] {
   const byName = new Map<string, number>()
   for (const [key, id] of ids.characters) byName.set(tables.characters[key]?.name ?? "", id)
   for (const [key, id] of ids.weapons) byName.set(tables.weapons[key]?.name ?? "", id)
   return names.map(name => {
     const id = byName.get(name)
-    if (id === undefined) throw new Error(`standard wish item ${name} is not in the game data`)
+    if (id === undefined) throw new Error(`hand-written wish item ${name} is not in the game data`)
     return id
   })
 }

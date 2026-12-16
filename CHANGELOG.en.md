@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A version filter on the achievements page.
 - Reading the wish history now says when the official service is slow, and can be cancelled.
+- Event wishes for the first half of version 7.3.
 
 ### Fixed
 

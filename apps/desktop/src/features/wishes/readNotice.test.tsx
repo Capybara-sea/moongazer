@@ -36,6 +36,7 @@ describe("a read under way", () => {
     expect(shown({ kind: "retry", retry: 2, of: 3, until: NOW + 14_200 })).toBe(
       page + autoRead.retry(15, 2, 3) + autoRead.cancel,
     )
+    expect(shown({ kind: "start", until: NOW + 31_500 })).toBe(autoRead.start(32) + autoRead.cancel)
     // The event that the retry is sent may come a moment late.
     expect(shown({ kind: "retry", retry: 2, of: 3, until: NOW - 50 })).toContain(
       autoRead.retry(1, 2, 3),
@@ -44,10 +45,16 @@ describe("a read under way", () => {
 
   it("takes the wait from the backend's event, and none from anything else", () => {
     const retry = { kind: "retry", retry: 1, of: 3, until: NOW }
-    for (const wait of [null, { kind: "slow" }, retry]) {
+    const start = { kind: "start", until: NOW }
+    for (const wait of [null, { kind: "slow" }, retry, start]) {
       expect(parseProgress(progress(wait as WishWait | null))?.wait).toEqual(wait)
     }
-    for (const wait of [undefined, { kind: "other" }, { kind: "retry", retry: 1 }]) {
+    for (const wait of [
+      undefined,
+      { kind: "other" },
+      { kind: "start" },
+      { kind: "retry", retry: 1 },
+    ]) {
       expect(parseProgress({ ...progress(null), wait })?.wait).toBeNull()
     }
   })

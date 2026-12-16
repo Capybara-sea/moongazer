@@ -7,7 +7,6 @@ use std::collections::VecDeque;
 
 use serde_json::{Value, json};
 
-use super::super::wish_waits::Wait;
 use super::*;
 
 const UID: u32 = 100_000_001;
@@ -273,6 +272,91 @@ fn cancelling_drops_the_request_under_way() {
     let odes = run([Page(2), Never], None, Some(slow));
     assert_eq!(odes.end.error, Some("stopped"));
     assert_eq!(odes.stored, (2, 0));
+}
+
+/// A reader with a key whose last read started `ago`, asked to read again.
+fn asked_again(ago: Duration) -> (Reader, Instant) {
+    let mut reader = Reader::new(false);
+    let now = Instant::now();
+    let key = WishKey::new("fake", "hk4e_cn", now).with_uid(Some(UID));
+    *lock(&reader.link) = Some(key);
+    let last = now.checked_sub(ago).unwrap();
+    reader.schedule.on_new_key(last);
+    reader.schedule.take_due(last);
+    assert_eq!(reader.refresh(true), Refresh::Reading);
+    (reader, now)
+}
+
+/// The error a read held back ended with.
+fn ended(news: Option<HeldBack>) -> Option<&'static str> {
+    match news {
+        Some(HeldBack::Ended(end)) => {
+            assert_eq!((end.uid, end.added.len()), (UID, 0));
+            end.error
+        }
+        _ => None,
+    }
+}
+
+#[test]
+fn a_read_within_the_minute_is_told_once_and_then_starts() {
+    let (mut reader, now) = asked_again(Duration::from_secs(20));
+    let Some(HeldBack::Waiting(progress)) = reader.held_back(now) else {
+        panic!("the wait was not told");
+    };
+    let Some(Wait::Start { until }) = progress.wait else {
+        panic!("not a wait to start");
+    };
+    assert!((38_000..=40_100).contains(&(until - now_ms())));
+    assert_eq!(progress.banners.len(), BANNERS.len() + 2);
+    assert!(reader.has_pending_read());
+
+    // Asking again neither tells it twice nor moves it.
+    let due = reader.schedule.next_due();
+    assert_eq!(reader.refresh(false), Refresh::Reading);
+    assert_eq!(reader.schedule.next_due(), due);
+    assert!(reader.held_back(now).is_none());
+    // Due: nothing more to tell, and it can start.
+    let later = now + Duration::from_secs(41);
+    assert!(reader.held_back(later).is_none());
+    assert_eq!(reader.schedule.take_due(later), BANNERS);
+}
+
+#[test]
+fn a_wait_of_under_a_second_or_none_is_not_told() {
+    for ago in [59_500, 61_000] {
+        let (mut reader, now) = asked_again(Duration::from_millis(ago));
+        assert!(reader.held_back(now).is_none());
+        reader.cancel();
+        assert!(reader.held_back(now).is_none());
+    }
+}
+
+#[test]
+fn a_read_held_back_that_goes_is_told_to_end() {
+    let started = || {
+        let (mut reader, now) = asked_again(Duration::from_secs(20));
+        assert!(reader.held_back(now).is_some());
+        (reader, now)
+    };
+    // Cancelled; the next read then starts at once.
+    let (mut reader, now) = started();
+    reader.cancel();
+    assert_eq!(ended(reader.held_back(now)), Some("stopped"));
+    assert!(reader.held_back(now).is_none());
+    assert!(!reader.has_pending_read());
+    reader.refresh(false);
+    assert_eq!(reader.schedule.take_due(Instant::now()), BANNERS);
+    // A new login, or sync stopped.
+    let (mut reader, now) = started();
+    reader.new_login();
+    reader.take_triggers();
+    assert_eq!(ended(reader.held_back(now)), Some("stopped"));
+    // The key expired.
+    let (mut reader, now) = started();
+    *lock(&reader.link) = None;
+    assert_eq!(ended(reader.held_back(now)), Some("expired"));
+    assert!(!reader.has_pending_read());
 }
 
 #[test]

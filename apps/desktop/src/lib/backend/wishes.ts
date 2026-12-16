@@ -29,10 +29,11 @@ export type WishImport = {
   gap: boolean
 }
 /**
- * What holds up a read: a request without an answer for a while, or a failed
+ * What holds up a read: the minute between two reads, until it starts at `until`; a request without an answer for a while, or a failed
  * one to be sent again at `until` (retry number `retry` of `of`).
  */
 export type WishWait =
+  | { kind: "start"; until: number }
   | { kind: "slow" }
   | { kind: "retry"; retry: number; of: number; until: number }
 export type WishProgress = {
@@ -148,6 +149,9 @@ export function parseProgress(value: unknown): WishProgress | null {
 function parseWait(value: unknown): WishWait | null {
   if (!isRecord(value)) return null
   if (value.kind === "slow") return { kind: "slow" }
+  if (value.kind === "start" && isNumber(value.until)) {
+    return { kind: "start", until: value.until }
+  }
   if (
     value.kind === "retry" &&
     isNumber(value.retry) &&

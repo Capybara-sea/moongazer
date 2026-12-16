@@ -25,16 +25,16 @@ use teyvatme_core::wish::Banner;
 use teyvatme_core::wish::api::{
     ApiRecord, FetchError, HttpError, HttpGet, HttpReply, LogClient, Pacing, Sleeper,
 };
-use teyvatme_core::wish::hub::{HubReceivers, Trigger, WishEvent, WishHub};
+use teyvatme_core::wish::hub::{BANNERS, HubReceivers, Trigger, WishEvent, WishHub};
 use teyvatme_core::wish::link::{LinkParts, PAGE_SIZE, WishKey};
 use teyvatme_core::wish::sync::Schedule;
 use tokio::sync::oneshot;
 
 use super::pack::Pack;
 use super::ugc_wishes;
-use super::wish_waits::{BACKOFF, Report, SLOW, Watched, until_cancelled};
+use super::wish_waits::{BACKOFF, Progress, Report, SLOW, Wait, Watched, until_cancelled};
 use crate::snapshots::Storage;
-use crate::wishes::{parse_time, timezone};
+use crate::wishes::{now_ms, parse_time, timezone};
 
 /// How a read goes, after each page and when it waits for the API.
 pub const PROGRESS_EVENT: &str = "wishes-progress";
@@ -44,6 +44,8 @@ pub const READ_EVENT: &str = "wishes-read";
 /// More pages than any banner has: six months of wishes are a few hundred.
 pub(super) const MAX_PAGES: u32 = 2_000;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+/// A read held back for less is not worth telling.
+const SHORT_WAIT: Duration = Duration::from_secs(1);
 
 /// The playable characters' avatar ids; the game data's others are test
 /// bodies, never a wish.
@@ -150,6 +152,9 @@ pub struct Reader {
     busy: Arc<AtomicBool>,
     /// Stops the read started last.
     cancel: Option<oneshot::Sender<()>>,
+    /// The page was told that a read of this account (0: not known) is held
+    /// back, so it has to hear how that ends.
+    told: Option<u32>,
     /// The next read goes through every page, not only to the records stored.
     all: bool,
     /// The key of a link pasted in, kept apart from the game's: a game login
@@ -168,6 +173,13 @@ pub enum Refresh {
     NoKey,
     /// Reading the wish history is turned off, and no link was given.
     Off,
+}
+
+/// News of a read held back.
+enum HeldBack {
+    Waiting(Progress),
+    /// It goes without having started.
+    Ended(ReadEnd),
 }
 
 #[derive(Clone, Serialize)]
@@ -192,6 +204,7 @@ impl Reader {
             on,
             busy: Arc::default(),
             cancel: None,
+            told: None,
             all: false,
             link: Arc::default(),
         }
@@ -227,8 +240,8 @@ impl Reader {
         Refresh::Reading
     }
 
-    /// Stops the read under way, on the user's asking: the request or wait it
-    /// is in is dropped, and the banners already stored stay.
+    /// Stops the read under way or held back, on the user's asking: the
+    /// request or wait it is in is dropped, and the banners already stored stay.
     pub fn cancel(&mut self) {
         // A new schedule: the old one holds the next read back for a minute.
         self.schedule = Schedule::default();
@@ -283,9 +296,40 @@ impl Reader {
         self.busy.load(Ordering::Acquire) || self.schedule.next_due().is_some()
     }
 
-    /// Takes the hub's triggers and starts a read when one is due.
-    pub fn tick(&mut self, app: &AppHandle) {
-        let now = Instant::now();
+    /// What the page is to hear, once each, of a read the schedule holds back.
+    fn held_back(&mut self, now: Instant) -> Option<HeldBack> {
+        let error = match (self.schedule.next_due(), self.fresh_key(now)) {
+            (Some(due), Some((key, _))) => {
+                let left = due.saturating_duration_since(now);
+                if self.told.is_some() || left < SHORT_WAIT {
+                    return None;
+                }
+                let uid = key.uid().unwrap_or(0);
+                self.told = Some(uid);
+                let until = now_ms() + left.as_millis() as i64;
+                return Some(HeldBack::Waiting(Progress::new(
+                    uid,
+                    BANNERS.into_iter().chain(ugc_wishes::KINDS),
+                    Some(Wait::Start { until }),
+                )));
+            }
+            (Some(_), None) => {
+                self.schedule.clear();
+                self.all = false;
+                "expired"
+            }
+            (None, _) => "stopped",
+        };
+        self.told.take().map(|uid| {
+            HeldBack::Ended(ReadEnd {
+                uid,
+                added: Vec::new(),
+                error: Some(error),
+            })
+        })
+    }
+
+    fn take_triggers(&mut self) {
         while let Ok(trigger) = self.receivers.trigger_rx.try_recv() {
             match trigger {
                 // Reads start only when the user asks (`refresh`), as the user
@@ -297,9 +341,25 @@ impl Reader {
                 }
             }
         }
-        if self.busy.load(Ordering::Acquire)
-            || !self.schedule.next_due().is_some_and(|due| due <= now)
-        {
+    }
+
+    /// Takes the hub's triggers and starts a read when one is due.
+    pub fn tick(&mut self, app: &AppHandle) {
+        let now = Instant::now();
+        self.take_triggers();
+        if self.busy.load(Ordering::Acquire) {
+            return;
+        }
+        match self.held_back(now) {
+            Some(HeldBack::Waiting(progress)) => {
+                let _ = app.emit(PROGRESS_EVENT, progress);
+            }
+            Some(HeldBack::Ended(end)) => {
+                let _ = app.emit(READ_EVENT, end);
+            }
+            None => {}
+        }
+        if !self.schedule.next_due().is_some_and(|due| due <= now) {
             return;
         }
         let banners = self.schedule.take_due(now);
@@ -373,14 +433,16 @@ impl Reader {
                 }
                 drop(link);
                 if end.error.is_none() && end.uid != 0 {
-                    let at = crate::wishes::now_ms().to_string();
+                    let at = now_ms().to_string();
                     let key = crate::wishes::read_at_key(u64::from(end.uid));
                     let _ = app.state::<Storage>().set_setting(&key, &at);
                 }
                 let _ = app.emit(READ_EVENT, end);
                 busy.store(false, Ordering::Release);
             });
-        if spawned.is_err() {
+        if spawned.is_ok() {
+            self.told = None;
+        } else {
             self.busy.store(false, Ordering::Release);
         }
     }

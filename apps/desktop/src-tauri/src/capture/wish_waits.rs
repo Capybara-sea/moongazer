@@ -40,6 +40,22 @@ pub(super) struct Progress {
     pub wait: Option<Wait>,
 }
 
+impl Progress {
+    /// Nothing read yet.
+    pub fn new(uid: u32, banners: impl IntoIterator<Item = Banner>, wait: Option<Wait>) -> Self {
+        let banners = banners
+            .into_iter()
+            .map(|banner| BannerProgress {
+                banner,
+                added: 0,
+                page: 0,
+                done: false,
+            })
+            .collect();
+        Self { uid, banners, wait }
+    }
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct BannerProgress {
@@ -52,10 +68,13 @@ pub(super) struct BannerProgress {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub(super) enum Wait {
+    /// The read starts at `until`, in milliseconds since 1970: the last one
+    /// was less than a minute before.
+    Start { until: i64 },
     /// The request under way has had no answer for a while.
     Slow,
     /// The last request failed; retry number `retry` of `of` is sent at
-    /// `until`, in milliseconds since 1970.
+    /// `until`, as above.
     Retry { retry: usize, of: usize, until: i64 },
 }
 
@@ -71,21 +90,8 @@ impl Report {
         banners: impl IntoIterator<Item = Banner>,
         emit: impl Fn(&Progress) + Send + Sync + 'static,
     ) -> Self {
-        let banners = banners
-            .into_iter()
-            .map(|banner| BannerProgress {
-                banner,
-                added: 0,
-                page: 0,
-                done: false,
-            })
-            .collect();
         Self {
-            progress: Mutex::new(Progress {
-                uid,
-                banners,
-                wait: None,
-            }),
+            progress: Mutex::new(Progress::new(uid, banners, None)),
             emit: Box::new(emit),
         }
     }

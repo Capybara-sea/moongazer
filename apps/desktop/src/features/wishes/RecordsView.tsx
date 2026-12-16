@@ -92,20 +92,16 @@ export function AutoReadLine({ uid }: { uid: number }) {
     return (
       <div
         role="status"
-        className="flex min-w-0 items-center gap-x-3 overflow-hidden text-[12px] text-muted"
+        // Cancel and the spinner always fit; the pools give way first, then the text.
+        className="flex min-w-16 items-center gap-x-2.5 overflow-hidden text-[12px] text-muted"
       >
-        <span
-          className={cn(
-            "flex items-center gap-1.5 font-medium text-foreground",
-            wait ? "min-w-3.5" : "flex-none",
-          )}
-        >
+        <span className="flex min-w-3.5 items-center gap-1.5 font-medium text-foreground">
           <LoaderCircle
             aria-hidden
             size={14}
             className="flex-none animate-spin motion-reduce:animate-none"
           />
-          <span className={cn("truncate", wait && "text-(--warn)")}>
+          <span className={cn("truncate", wait && wait.kind !== "start" && "text-(--warn)")}>
             {wait ? <WaitText wait={wait} /> : t.autoRead.reading}
           </span>
         </span>
@@ -118,26 +114,29 @@ export function AutoReadLine({ uid }: { uid: number }) {
           {t.autoRead.cancel}
         </button>
         {/* Left out while it waits: the reason needs the room. */}
-        {!wait &&
-          banners.map(({ banner, added, done }, index) => {
-            const busy = !done && banners.slice(0, index).every(b => b.done)
-            return (
-              <span
-                key={banner}
-                className={cn("flex flex-none items-center gap-1", done && "text-foreground")}
-              >
-                {done && <Check aria-hidden size={13} className="text-(--ok)" />}
-                {bannerName(banner)}
-                <span className="tabular">
-                  {done || added > 0
-                    ? t.autoRead.bannerAdded(added)
-                    : busy
-                      ? t.autoRead.pending
-                      : ""}
+        {!wait && (
+          <span className="flex min-w-0 shrink-[9999] items-center gap-x-3 overflow-hidden">
+            {banners.map(({ banner, added, done }, index) => {
+              const busy = !done && banners.slice(0, index).every(b => b.done)
+              return (
+                <span
+                  key={banner}
+                  className={cn("flex flex-none items-center gap-1", done && "text-foreground")}
+                >
+                  {done && <Check aria-hidden size={13} className="text-(--ok)" />}
+                  {bannerName(banner)}
+                  <span className="tabular">
+                    {done || added > 0
+                      ? t.autoRead.bannerAdded(added)
+                      : busy
+                        ? t.autoRead.pending
+                        : ""}
+                  </span>
                 </span>
-              </span>
-            )
-          })}
+              )
+            })}
+          </span>
+        )}
       </div>
     )
   }

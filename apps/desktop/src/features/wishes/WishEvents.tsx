@@ -33,7 +33,8 @@ export function WishEvents() {
         reading = true
         // Closed by the user: only the read's end shows again.
         if (closed) return
-        show(text.wishes.autoRead.reading, {
+        const { reading: title, waiting } = text.wishes.autoRead
+        show(progress.wait?.kind === "start" ? waiting : title, {
           isLoading: true,
           timeout: 0,
           variant: "default",

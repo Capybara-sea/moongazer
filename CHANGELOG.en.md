@@ -10,38 +10,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Goal cards in the planner have an edit button for the goal and, for custom characters and weapons, their materials.
-- Moongazer can launch Genshin Impact: once the game's path is saved, a button at the bottom left starts it and then shows how long it has been running. With Starward installed, Starward can track the playtime.
-- Plans can be exported to a file and imported into another account.
-- In the planner, you can add several characters or weapons at once, and move, disable, enable or delete several goals together.
-- The planner has a compact view that fits more goals on the screen.
-- Game data for version 7.3: the characters Anastasya and Danica, and the new weapons, artifacts, quests, achievements, recipes and furnishing sets.
+- Game content for version 7.3.
+- Launch Genshin Impact from Moongazer, with playtime tracked by Starward if you use it.
 - A new Furnishing Archive page under Collection.
-- Characters now have artifact scores and wish records, and can be added to the planner from their page.
+- Artifact scores and wish records on the characters page, and adding a character to the planner from there.
+- Goal editing, export and import, batch actions and a compact view in the planner.
 
 ### Changed
 
-- In the planner, a new character or weapon joins the plan only after you click Add; clicking outside the dialog closes it without adding anything.
-- "Open exchange site" on the Lunar Arcana page now opens the new address, lunar.bettergi.com.
-- Custom characters and weapons and unknown materials in the planner now show the game's question mark icon.
-- In the first week of new wishes (Overflowing Abundance), the planner's Today panel now says that all talent and weapon Domains are open.
-- Secondary buttons are now pale blue in the light theme.
-- Auto sync now links Teyvat.me Capture v1.18.11.
 - Parts of the characters page are reworked.
-- Characters' stats now match the game's own panel.
-- The interface responds more smoothly.
-- The Quests page now hides the summaries of quests you have not done, to avoid spoilers, until you click "Show summary (spoilers)".
+- Characters' stats match the game's own panel.
+- A goal joins the plan only after you click Add.
+- The planner shows all Domains open during Overflowing Abundance.
+- The Quests page hides the summaries of quests you have not done.
+- The Lunar Arcana exchange site has a new address.
+- The interface responds more smoothly, with some style improvements.
+- Auto sync now links Teyvat.me Capture v1.18.11.
 
 ### Fixed
 
-- On the home page, wishes and events announced before a version update now start at the update instead of when they were announced.
-- When "Do not ask for administrator permission again" cannot be set up, Settings now says so and why, instead of always asking to confirm once more.
-- The Quests page no longer counts repeatable schedules and tea party re-invitations, which never need finishing.
-- The Quests page no longer lists quests of ended events, and quests you can no longer accept show as Missed and are not counted.
-- Two more pairs of quests of which you can only do one now count as one on the Quests page, and The Chasm Delvers no longer stays in progress forever.
+- Fixed the start times of announced events and overlapping text on the home page's timeline.
+- Fixed some quests and the progress counts on the Quests page.
 - Fixed how some furnishings on the Furnishing Sets page are obtained.
+- Fixed Settings not saying why administrator permission could not be set up.
 - Fixed overlapping text on a character's page in English.
-- Fixed overlapping text on the event timeline of the home page.
 
 ## [0.6.6] - 2026-12-15
 

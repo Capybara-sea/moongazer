@@ -15,10 +15,10 @@ type QuestListState = QuestFilters & {
   setStatus: (status: QuestFilters["status"]) => void
   setQuery: (query: string) => void
   setSort: (sort: Sort<QuestSortKey>) => void
-  /** The series shown open, by their items' keys. */
+  /** The series shown open, by their items' keys, and the entries, by their first main quest. */
   open: ReadonlySet<string>
   toggle: (key: string) => void
-  /** Puts the filters and search back; the sort and the open series stay. */
+  /** Puts the filters and search back; the sort and what is open stay. */
   reset: () => void
 }
 

@@ -66,6 +66,7 @@ export const questPage: Text["questPage"] = {
   choice: "Mutually exclusive: completing any one counts",
   notChosen: "Not chosen",
   noMatch: "No matching quests",
+  parts: (title: string) => `Quests in ${quoted(title)}`,
   search: "Search quests",
 }
 

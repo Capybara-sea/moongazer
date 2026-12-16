@@ -2,37 +2,31 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronRight, Split } from "lucide-react"
-import { useId, useMemo, useState } from "react"
+import { useId, useMemo } from "react"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Fold } from "@/components/Fold"
-import { GlyphIcon } from "@/components/GlyphIcon"
 import { Panel } from "@/components/Panel"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
-import { Tag } from "@/components/Tag"
-import { Tip } from "@/components/Tip"
 import { CITIES } from "@/domain/overviewData"
 import {
   listedQuests,
   QUEST_KINDS,
   type QuestItem,
-  type QuestRow,
   type QuestStatus,
   type QuestView,
   questItems,
   questView,
-  summaryKnown,
 } from "@/domain/quests"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { type QuestSortKey, useQuestListStore } from "@/stores/questListStore"
-import { PeekButton } from "./PeekButton"
 import { AccountNotices, BackLink, ChipCount, PageHead } from "./parts"
+import { Cells, ChapterIcon, GRID, KindTag, QuestLine } from "./QuestLine"
 
 const t = text.questPage
 /** The statuses to filter and sort by; a missed quest only shows under all, and sorts last. */
@@ -43,16 +37,6 @@ const SORT_VALUES: SortValues<QuestItem, QuestSortKey> = {
   progress: i => (i.total > 0 ? i.done / i.total : undefined),
   status: i => (i.status && i.status !== "missed" ? STATUSES.indexOf(i.status) : undefined),
 }
-/** Arrow, name, city, progress and status. */
-const GRID = "grid grid-cols-[14px_minmax(0,1fr)_96px_72px_96px] items-center gap-x-3"
-const STATUS_TONES: Record<QuestStatus, string> = {
-  done: "text-(--ok)",
-  progress: "text-(--warn)",
-  todo: "text-muted",
-  missed: "text-muted",
-}
-const cityName = (id: number | undefined) =>
-  CITIES.find(city => city.id === id)?.name ?? text.number.missing
 
 /** The Archon Quests, story quests, world quests and hangouts, and which the account has done. */
 export function QuestsPage() {
@@ -137,7 +121,7 @@ function Table({ view }: { view: QuestView }) {
   const searching = query.trim() !== ""
   return (
     <Panel className="gap-0 p-2 text-[13px]">
-      <div className={cn(GRID, "px-2.5")}>
+      <div className={GRID}>
         <ColumnHeader
           asDiv
           label={t.columns.name}
@@ -212,7 +196,7 @@ function SeriesLines({ item, tagged, opened, onToggle }: SeriesProps) {
         onClick={onToggle}
         className={cn(
           GRID,
-          "w-full cursor-pointer rounded-[8px] px-2.5 py-2 text-left transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none",
+          "w-full cursor-pointer rounded-[8px] py-2 text-left transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none",
           item.status === "done" && "text-muted",
         )}
       >
@@ -240,7 +224,7 @@ function SeriesLines({ item, tagged, opened, onToggle }: SeriesProps) {
 function ChoiceLines({ item, tagged }: { item: QuestItem; tagged: boolean }) {
   return (
     <div className="border-border border-t">
-      <div className={cn(GRID, "px-2.5 py-2", item.status === "done" && "text-muted")}>
+      <div className={cn(GRID, "py-2", item.status === "done" && "text-muted")}>
         <Split aria-hidden className="size-3.5 text-muted" />
         <span className="min-w-0 font-medium">
           {t.choice}
@@ -252,110 +236,5 @@ function ChoiceLines({ item, tagged }: { item: QuestItem; tagged: boolean }) {
         <QuestLine key={row.info.quests[0]} row={row} nested choice />
       ))}
     </div>
-  )
-}
-
-type LineProps = { row: QuestRow; tagged?: boolean; nested?: boolean; choice?: boolean }
-
-/**
- * An entry's line: its icon, act, title and the game's summary, cut to a line, whole in its tip,
- * and behind a button until the entry is under way; in a choice, a quest not done once another is
- * shows it was not chosen.
- */
-export function QuestLine({ row, tagged = false, nested = false, choice = false }: LineProps) {
-  const [peek, setPeek] = useState(false)
-  const { info } = row
-  const known = summaryKnown(row)
-  const passed = choice && row.chosen === "done" && row.status !== "done"
-  return (
-    <div
-      className={cn(
-        GRID,
-        "border-border border-t px-2.5 py-1.5",
-        (row.status === "done" || row.status === "missed" || passed) && "text-muted",
-      )}
-    >
-      <span />
-      <span
-        className={cn(
-          "flex min-w-0 items-center gap-2.5",
-          nested && "pl-4",
-          choice && "ml-1 border-muted/50 border-l border-dashed pl-3",
-        )}
-      >
-        <ChapterIcon icon={info.icon} />
-        <span className="flex min-w-0 flex-col">
-          <span className={cn(passed && "line-through")}>
-            {info.act && <span className="mr-2 text-muted">{info.act}</span>}
-            {info.title}
-            {tagged && <KindTag kind={info.kind} />}
-          </span>
-          {info.desc && (
-            <span className="flex gap-2 text-[12px]">
-              {(known || peek) && (
-                <Tip content={info.desc} className="min-w-0 truncate text-muted">
-                  {info.desc}
-                </Tip>
-              )}
-              {!known && (
-                <PeekButton
-                  shown={peek}
-                  name={[info.act, info.title].filter(Boolean).join(" ")}
-                  onToggle={() => setPeek(!peek)}
-                  className="flex-none"
-                />
-              )}
-            </span>
-          )}
-        </span>
-      </span>
-      <Cells
-        item={{
-          key: "",
-          kind: info.kind,
-          rows: [row],
-          city: info.city,
-          status: row.status,
-          done: row.done,
-          total: info.kind === "hangout" || row.total > 1 ? row.total : 0,
-        }}
-        passed={passed}
-      />
-    </div>
-  )
-}
-
-/** The game's quest menu icon of the entry's chapter, in the text color. */
-function ChapterIcon({ icon }: { icon: string }) {
-  return <GlyphIcon icon={icon} className="size-6 opacity-80" />
-}
-
-function KindTag({ kind }: { kind: QuestItem["kind"] }) {
-  return <Tag className="ml-2 align-middle">{t.kinds[kind]}</Tag>
-}
-
-/** City, progress and status; no progress for an entry of one quest or a choice. */
-function Cells({ item, passed = false }: { item: QuestItem; passed?: boolean }) {
-  const { city, status, done, total } = item
-  const hangout = item.kind === "hangout" && !item.series
-  return (
-    <>
-      <span className="whitespace-nowrap">{cityName(city)}</span>
-      <span className="whitespace-nowrap text-right tabular">
-        {total > 0
-          ? `${formatNumber(done)} / ${formatNumber(total)}`
-          : hangout
-            ? text.number.missing
-            : ""}
-      </span>
-      <span
-        className={cn(
-          "whitespace-nowrap text-right",
-          status && !passed ? STATUS_TONES[status] : "text-muted",
-        )}
-      >
-        {passed ? t.notChosen : status ? t.status[status] : t.statusNotRead}
-      </span>
-    </>
   )
 }

@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "./account"
 import {
+  foundInParts,
   listedQuests,
   QUEST_KINDS,
   QUESTS,
@@ -92,6 +93,30 @@ describe("questView", () => {
     expect(found({ quests: { finished: described.quests } })).toBe(true)
     expect(found({ quests: { finished: [], active: described.quests } })).toBe(true)
     expect(found({ quests: { finished: [] } })).toBe(false)
+  })
+
+  it("names each main quest of an entry of several, and says which are done", () => {
+    for (const q of QUESTS)
+      expect(q.parts?.length ?? 1).toBe(q.kind === "hangout" ? 1 : q.quests.length)
+    const view = questView(account({ quests: { finished: [first], active: [second] } }))
+    const parts = rowOf(view, act.title)?.parts
+    expect(parts?.map(p => p.id)).toEqual(act.quests)
+    expect(parts?.map(p => p.name)).toEqual(act.parts)
+    expect(parts?.slice(0, 2).map(p => p.status)).toEqual(["done", "progress"])
+    expect(parts?.slice(2).every(p => p.status === "todo")).toBe(true)
+    const single = QUESTS.find(q => q.quests.length === 1)
+    expect(view?.rows.find(r => r.info === single)?.parts).toBeUndefined()
+  })
+
+  it("finds an entry by the name of a main quest, done or not", () => {
+    const view = questView(account({ quests: { finished: [] } }))
+    // Named like nothing of its entry's own.
+    const row = view?.rows.find(r => foundInParts(r, r.info.parts?.[1] ?? ""))
+    if (!view || !row) throw new Error("the bundled table has no such quest")
+    const query = row.info.parts?.[1] ?? ""
+    expect(listedQuests(view, { kind: "all", city: "all", status: "all", query })).toContain(row)
+    expect(foundInParts(row, row.info.title)).toBe(false)
+    expect(foundInParts(row, "")).toBe(false)
   })
 
   it("puts a series' listed entries together, its progress made of theirs", () => {

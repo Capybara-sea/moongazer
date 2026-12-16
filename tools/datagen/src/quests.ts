@@ -21,6 +21,8 @@ type QuestEntry = {
   city?: number
   /** Main quest ids; a hangout's are never marked finished, so it has none. */
   quests: number[]
+  /** Their names, in the same order, where there are several. */
+  parts?: string[]
   /** The hangout's chapter id, which the export's hangout endings are keyed by. */
   hangout?: number
   /** The series it belongs to with other entries of its kind, such as "Chapter I". */
@@ -390,6 +392,11 @@ export async function buildQuests(g: Game): Promise<Quests> {
     if (!e || !ids.every(id => e.quests.includes(id)))
       throw new Error(`world quests ${ids} are not in the chapter of ${first}`)
     e.quests = e.quests.filter(id => !ids.includes(id))
+  }
+  for (const e of entries) {
+    if (e.quests.length < 2) continue
+    e.parts = e.quests.map(id => tidy(g.text(mainById.get(id)?.titleTextMapHash)))
+    if (e.parts.some(name => !name)) throw new Error(`a quest of "${e.title}" has no name`)
   }
   for (const [id, missed] of Object.entries(MISSABLE)) {
     const e = single.get(Number(id))

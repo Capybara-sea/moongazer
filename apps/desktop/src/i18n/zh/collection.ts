@@ -52,6 +52,7 @@ export const questPage = {
   choice: "互斥任务，完成其中一个即可",
   notChosen: "未选择",
   noMatch: "无符合条件的任务",
+  parts: (title: string) => `「${title}」包含的任务`,
   search: "搜索任务",
 }
 

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Entries on the Quests page open to show which quests are missing.
+
 ## [0.6.8] - 2026-12-16
 
 ### Added

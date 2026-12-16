@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.6.8] - 2026-12-16
+
 ### 新增
 
 - 收录 7.3 上半的祈愿。
@@ -538,7 +540,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.7...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...HEAD
+[0.6.8]: https://github.com/Capybara-sea/moongazer/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/Capybara-sea/moongazer/compare/v0.6.6...v0.6.7
 [0.6.6]: https://github.com/Capybara-sea/moongazer/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/Capybara-sea/moongazer/compare/v0.6.4...v0.6.5

@@ -13,6 +13,17 @@ import { type AchievementInfo, achievementInfo, inSnapshot } from "./achievement
 export const QUEST_KINDS = ["archon", "story", "world", "hangout"] as const
 export type QuestKind = (typeof QUEST_KINDS)[number]
 
+export type QuestNeeds = {
+  /** Characters to have, by GOOD key. */
+  characters?: string[]
+  /** True when any one of them will do. */
+  any?: boolean
+  /** The level they have to be. */
+  level?: number
+  /** "sevenDays" or "weekly" or "daily": how long it waits after the quest before it. */
+  wait?: string
+}
+
 export type QuestInfo = {
   kind: QuestKind
   act?: string
@@ -25,6 +36,8 @@ export type QuestInfo = {
   quests: number[]
   /** Their names, in the same order, where there are several. */
   parts?: string[]
+  /** What an account needs before it can be taken, where known. */
+  needs?: QuestNeeds
   /** A hangout's chapter id. */
   hangout?: number
   /** The series it belongs to with other entries of its kind, such as "Chapter I". */
@@ -66,6 +79,8 @@ export type QuestRow = {
   parts?: QuestPart[]
   /** The achievements it gives, those of the snapshot's game version. */
   achievements?: QuestAchievement[]
+  /** Whether the account has the characters it needs; missing when the snapshot has none. */
+  needsMet?: boolean
   /** Its choice's status: done when one of the quests is, under way when one is. */
   chosen?: QuestStatus
 }
@@ -101,6 +116,14 @@ export function questView(account: Account): QuestView | undefined {
     })
     return achievements?.length ? { achievements } : {}
   }
+  const levels = new Map(account.characters.map(c => [c.key, c.level]))
+  const met = ({ needs }: QuestInfo) => {
+    if (!needs?.characters || levels.size === 0) return {}
+    const ready = (key: string) => (levels.get(key) ?? 0) >= (needs.level ?? 1)
+    return {
+      needsMet: needs.any ? needs.characters.some(ready) : needs.characters.every(ready),
+    }
+  }
   const rows = QUESTS.map((info): QuestRow => {
     if (info.kind === "hangout") {
       if (!endings) return { info, done: 0, total: 0 }
@@ -131,6 +154,7 @@ export function questView(account: Account): QuestView | undefined {
       total,
       ...(parts ? { parts } : {}),
       ...given(info),
+      ...met(info),
     }
   })
   const choices = new Map<number, QuestRow[]>()

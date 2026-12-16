@@ -205,7 +205,7 @@ const localized = async (
     ...(await buildFurnishings(pin, g, ids.characters, materialKeys)),
     ...(await buildCooking(g, ids.characters, materialKeys)),
     ...(await buildArcana(g)),
-    ...(await buildQuests(g)),
+    ...(await buildQuests(g, new Set(keys.values()))),
   }
   for (const [key, entry] of Object.entries(await manualCharacters(g, profiles, travelerNames))) {
     if (key in tables.characters) throw new Error(`manual character ${key} is also in the game's`)

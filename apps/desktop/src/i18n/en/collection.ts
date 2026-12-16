@@ -73,6 +73,20 @@ export const questPage: Text["questPage"] = {
   achievements: (done: number, total: number) => `Achievements ${n(done)} / ${n(total)}`,
   achievementCount: (total: number) => counted(total, "achievement"),
   openAchievements: "Click to see them",
+  needsTag: (names: string[], any: boolean, level: number | undefined) =>
+    `Requires ${names.join(any ? " or " : " and ")}${level ? ` Lv. ${level}` : ""}`,
+  needsTip: (names: string[], any: boolean, level: number | undefined, missing: boolean) =>
+    `Prerequisite: own ${names.join(any ? " or " : " and ")}${level ? ` at Lv. ${level} or higher` : ""}${missing ? ", not met" : ""}`,
+  wait: {
+    sevenDays: "Unlocks weekly",
+    weekly: "Unlocks weekly",
+    daily: "Unlocks daily",
+  } as Record<string, string>,
+  waitTip: {
+    sevenDays: "Available 7 days after the previous quest",
+    weekly: "Available from the weekly reset after the previous quest",
+    daily: "Available the day after the previous quest",
+  } as Record<string, string>,
   search: "Search quests",
 }
 

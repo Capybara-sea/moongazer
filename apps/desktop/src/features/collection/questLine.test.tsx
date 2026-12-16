@@ -3,7 +3,15 @@
 
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
-import type { QuestPart, QuestRow, QuestStatus } from "@/domain/quests"
+import { tagClass } from "@/components/Tag"
+import { characterName } from "@/domain/anecdotes"
+import {
+  QUESTS,
+  type QuestNeeds,
+  type QuestPart,
+  type QuestRow,
+  type QuestStatus,
+} from "@/domain/quests"
 import { text } from "@/i18n"
 
 // The router reads the hash and listens for changes when loaded; tests run without a window.
@@ -116,5 +124,51 @@ describe("an entry's achievements", () => {
     expect(render(true)).toContain(text.questPage.achievements(2, 2))
     expect(render()).toContain(text.questPage.achievementCount(2))
     expect(line("todo")).not.toContain(text.questPage.achievementCount(0))
+  })
+})
+
+describe("what an entry needs", () => {
+  const render = (needs: QuestNeeds, row: Partial<QuestRow> = {}) =>
+    renderToStaticMarkup(
+      <QuestLine
+        choice={row.chosen !== undefined}
+        row={{
+          info: { kind: "world", title: "Fake quest", quests: [999001], icon: "FakeIcon", needs },
+          status: "todo",
+          done: 0,
+          total: 1,
+          ...row,
+        }}
+      />,
+    )
+  const warned = tagClass({ tone: "warn" })
+  const plain = tagClass()
+
+  it("names the characters, in the warning color only while missing and still to do", () => {
+    const needs = { characters: ["Albedo", "Klee"], any: true, level: 70 }
+    const names = [characterName("Albedo"), characterName("Klee")]
+    const tag = text.questPage.needsTag(names, true, 70)
+    expect(render(needs)).toContain(tag)
+    for (const row of [
+      {},
+      { needsMet: true },
+      { needsMet: false, status: "done" },
+      { needsMet: false, status: "missed" },
+      { needsMet: false, chosen: "done" },
+    ] as const) {
+      expect(render(needs, row)).toContain(plain)
+      expect(render(needs, row)).not.toContain(warned)
+    }
+    expect(render(needs, { needsMet: false })).toContain(warned)
+  })
+
+  it("says how it unlocks over time", () => {
+    for (const wait of ["sevenDays", "weekly", "daily"])
+      expect(render({ wait })).toContain(text.questPage.wait[wait])
+  })
+
+  it("has text for every wait in the bundled table", () => {
+    for (const { needs } of QUESTS)
+      if (needs?.wait) expect(text.questPage.waitTip[needs.wait]).toBeTruthy()
   })
 })

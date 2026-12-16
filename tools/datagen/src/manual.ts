@@ -384,6 +384,91 @@ export const anecdoteGuide: Record<number, AnecdoteGuide> = {
   109701: { place: "海屑镇", trigger: "到达达利亚家门口时", after: [109501] },
 }
 
+/** What an account needs before a quest can be taken. */
+export type QuestNeed = {
+  /** Characters the account has to have, by GOOD key. */
+  characters?: string[]
+  /** True when any one of them will do. */
+  any?: true
+  /** The level they have to be. */
+  level?: number
+  /** It waits after the quest before it: 7 days, for the weekly reset, or for the next day. */
+  wait?: "sevenDays" | "weekly" | "daily"
+}
+
+const atLevel70 = (character: string): QuestNeed => ({ characters: [character], level: 70 })
+const intelGatherer: QuestNeed = { characters: ["Nefer", "Jahoda"], any: true }
+const waiting = (wait: QuestNeed["wait"], quests: number[]) =>
+  Object.fromEntries(quests.map(id => [id, { wait }]))
+
+/**
+ * What world quests need, by main quest id. The game's tables no longer say, so this is written by
+ * hand: only facts that two of the Genshin Impact Wiki (Fandom), the BWIKI (wiki.biligame.com/ys),
+ * the game's own text and tables, official posts and guides agree on.
+ */
+export const questNeeds: Record<number, QuestNeed> = {
+  // Witch's Homework and Witch's Revelation: the game's text says to have the character at Lv. 70;
+  // the wikis name whose each is.
+  10003: atLevel70("Fischl"),
+  10004: atLevel70("Mona"),
+  10005: atLevel70("Albedo"),
+  10006: atLevel70("Durin"),
+  10007: atLevel70("Venti"),
+  10008: atLevel70("Razor"),
+  10009: atLevel70("Sucrose"),
+  10010: atLevel70("Klee"),
+  70074: atLevel70("Varka"),
+  70092: atLevel70("Prune"),
+  70096: atLevel70("Lohen"),
+  76159: atLevel70("Nicole"),
+  74692: atLevel70("Diona"),
+  74693: atLevel70("Cyno"),
+  74694: atLevel70("Beidou"),
+  74695: atLevel70("Wriothesley"),
+  74696: atLevel70("Qiqi"),
+  74697: atLevel70("YumemizukiMizuki"),
+  74698: atLevel70("YaeMiko"),
+  // Started in the world with the character in the party (both wikis).
+  76069: { characters: ["Varka"] },
+  76076: { characters: ["Flins", "Illuga"], any: true },
+  76087: { characters: ["Flins"] },
+  // Intel quests: only members of the Curatorium of Secrets gather intel (the game's text, both
+  // wikis); the last three are each one's own, then both's.
+  76042: intelGatherer,
+  76043: intelGatherer,
+  76044: intelGatherer,
+  76114: intelGatherer,
+  76115: intelGatherer,
+  76077: { characters: ["Nefer"] },
+  76117: { characters: ["Jahoda"] },
+  76129: { characters: ["Nefer", "Jahoda"] },
+  // Started by one's intel gathering on a resident (both wikis).
+  76126: { characters: ["Jahoda"] },
+  76138: { characters: ["Nefer"] },
+  76139: { characters: ["Nefer"] },
+  76153: { characters: ["Jahoda"] },
+  // Silvermoon Hall: Selenic Chronicles (both wikis; the order and the later visits, 76083-76085 and
+  // 76678, from FlowerLandReputationTaskExcelConfigData).
+  ...waiting(
+    "sevenDays",
+    [
+      76035, 76036, 76029, 76030, 76031, 76051, 76054, 76050, 76049, 76060, 76052, 76118, 76120,
+      76121, 76119, 76123, 76083, 76084, 76085, 76678,
+    ],
+  ),
+  // Secret Tsarist Assignment (the game's text, Fandom; which quests are its, by their tag
+  // MAINQUEST_TAG_SNEZ_QUEEN and their rewards).
+  ...waiting(
+    "weekly",
+    [
+      77665, 77666, 77667, 77668, 77669, 77681, 77682, 77683, 77684, 77685, 77686, 77689, 77690,
+      77691, 77692, 77693, 77694,
+    ],
+  ),
+  // Palace Maid's Discipline: six quests that take six calendar days (the official post, Fandom).
+  ...waiting("daily", [77260, 77261, 77262, 77263, 77264]),
+}
+
 /**
  * Where each shop that sells recipes is, by ShopGoodsExcelConfigData's shopType: the game data
  * names no shop. Written from the Genshin Impact Wiki (Fandom) in our own words, with the names

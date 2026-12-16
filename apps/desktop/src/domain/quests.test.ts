@@ -135,6 +135,36 @@ describe("questView", () => {
     expect(none?.rows.find(r => !r.info.achievements)?.achievements).toBeUndefined()
   })
 
+  it.each([
+    { what: "one", needs: { characters: ["Albedo"] } },
+    { what: "every one", needs: { characters: ["Albedo", "Klee"] } },
+    { what: "any one", needs: { characters: ["Albedo", "Klee"], any: true } },
+    { what: "one at a level", needs: { characters: ["Albedo"], level: 70 } },
+  ])("says whether the account has the characters an entry needs: $what", ({ needs }) => {
+    const row = QUESTS.find(q => q.needs?.characters)
+    if (!row) throw new Error("the bundled table has no quest that needs a character")
+    const kept = row.needs
+    const met = (...characters: [string, number][]) =>
+      questView(
+        parseAccount({
+          format: "GOOD",
+          characters: characters.map(([key, level]) => ({ key, level })),
+          gi_collections: { quests: { finished: [] } },
+        }),
+      )?.rows.find(r => r.info === row)?.needsMet
+    row.needs = needs
+    try {
+      expect(met()).toBeUndefined()
+      expect(met(["Amber", 90])).toBe(false)
+      expect(met(["Albedo", 69])).toBe(
+        needs.characters.length === 1 || needs.any ? !needs.level : false,
+      )
+      expect(met(["Albedo", 70], ["Klee", 1])).toBe(true)
+    } finally {
+      row.needs = kept
+    }
+  })
+
   it("finds an entry by the name of a main quest, done or not", () => {
     const view = questView(account({ quests: { finished: [] } }))
     // Named like nothing of its entry's own.

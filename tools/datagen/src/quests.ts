@@ -3,6 +3,7 @@
 
 import type { Game } from "./agdItems.ts"
 import { listedAchievement, triggerQuests } from "./collection.ts"
+import { type QuestNeed, questNeeds } from "./manual.ts"
 import { num, plain, type Raw } from "./tables.ts"
 
 export type QuestKind = "archon" | "story" | "world" | "hangout"
@@ -20,6 +21,8 @@ type QuestEntry = {
   title: string
   /** A city id of the overview's cities. */
   city?: number
+  /** What an account needs before it can be taken, where known (manual.ts). */
+  needs?: QuestNeed
   /** Main quest ids; a hangout's are never marked finished, so it has none. */
   quests: number[]
   /** Their names, in the same order, where there are several. */
@@ -247,9 +250,10 @@ function orderSeries(entries: QuestEntry[], acts: Map<QuestEntry, string>) {
 /**
  * The Archon Quests' and story quests' acts from ChapterExcelConfigData's style, in the table's
  * order; then the world quests, in id order, one entry per chapter where they have one; then the
- * hangouts. Hidden, unplayed, repeatable and time-limited quests are left out.
+ * hangouts. Hidden, unplayed, repeatable and time-limited quests are left out. `characters` are the
+ * playable ones' GOOD keys.
  */
-export async function buildQuests(g: Game): Promise<Quests> {
+export async function buildQuests(g: Game, characters: Set<string>): Promise<Quests> {
   const [mainQuests, chapters, achievements] = await Promise.all([
     g.table("MainQuestExcelConfigData.json"),
     g.table("ChapterExcelConfigData.json"),
@@ -424,6 +428,13 @@ export async function buildQuests(g: Game): Promise<Quests> {
     }
   }
 
+  for (const [id, needs] of Object.entries(questNeeds)) {
+    const e = entries.find(e => e.quests[0] === Number(id))
+    if (!e) throw new Error(`world quest ${id} with needs does not start an entry`)
+    const unknown = needs.characters?.find(key => !characters.has(key))
+    if (unknown) throw new Error(`world quest ${id} needs ${unknown}, not a character`)
+    e.needs = needs
+  }
   const given = achievements
     .filter(listedAchievement)
     .map(row => ({ id: num(row, "id"), quests: triggerQuests(row) }))

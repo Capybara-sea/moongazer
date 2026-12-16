@@ -21,7 +21,7 @@ import { formatNumber } from "@/lib/format"
 import { useQuestListStore } from "@/stores/questListStore"
 import { PeekButton } from "./PeekButton"
 import { QuestParts } from "./QuestParts"
-import { AchievementsTag } from "./QuestTags"
+import { AchievementsTag, NeedsTags } from "./QuestTags"
 import { VideoSearchButton } from "./VideoSearchButton"
 
 const t = text.questPage
@@ -54,6 +54,8 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
   const opened = useQuestListStore(s => s.open.has(key)) || foundInParts(row, query)
   const known = summaryKnown(row)
   const passed = choice && row.chosen === "done" && row.status !== "done"
+  // Nothing left to do for it.
+  const settled = row.status === "done" || row.status === "missed" || passed
   // The button's area is the whole line, under the line's other controls.
   const arrow = parts && (
     <button
@@ -81,7 +83,7 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
           "py-1.5",
           parts &&
             "relative rounded-[8px] transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none",
-          (row.status === "done" || row.status === "missed" || passed) && "text-muted",
+          settled && "text-muted",
         )}
       >
         {nested || !arrow ? <span /> : arrow}
@@ -96,15 +98,20 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
           <ChapterIcon icon={info.icon} />
           <span className="flex min-w-0 flex-col">
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              {/* Together, so that only the tags go to a second line. */}
-              <span className="flex min-w-0 items-center gap-1">
-                <span className={cn("min-w-0", passed && "line-through")}>
+              <span className="min-w-0">
+                <span className={cn(passed && "line-through")}>
                   {info.act && <span className="mr-2 text-muted">{info.act}</span>}
                   {info.title}
                 </span>
-                <VideoSearchButton title={info.title} keyword={name} />
+                {/* After the title's last word when it takes two lines. */}
+                <span className="-my-1 ml-1 inline-flex align-middle">
+                  <VideoSearchButton title={info.title} keyword={name} />
+                </span>
               </span>
               {tagged && <KindTag kind={info.kind} />}
+              {info.needs && (
+                <NeedsTags needs={info.needs} missing={row.needsMet === false && !settled} />
+              )}
               {row.achievements && (
                 <AchievementsTag title={info.title} achievements={row.achievements} />
               )}

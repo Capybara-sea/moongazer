@@ -3,8 +3,9 @@
 
 import { Circle, CircleCheck } from "lucide-react"
 import { tagClass } from "@/components/Tag"
-import { useTip } from "@/components/Tip"
-import type { QuestRow } from "@/domain/quests"
+import { Tip, useTip } from "@/components/Tip"
+import { characterName } from "@/domain/anecdotes"
+import type { QuestNeeds, QuestRow } from "@/domain/quests"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { navigate } from "@/lib/route"
@@ -12,6 +13,35 @@ import { useAchievementListStore } from "@/stores/achievementListStore"
 import { PARTS } from "./parts"
 
 const t = text.questPage
+
+type NeedsProps = {
+  needs: QuestNeeds
+  /** Whether the account lacks what it needs, while it is still to do. */
+  missing: boolean
+}
+
+/** The characters an entry needs, in the warning color while missing, or how long it waits. */
+export function NeedsTags({ needs, missing }: NeedsProps) {
+  const { characters, any = false, level, wait } = needs
+  const names = characters?.map(characterName)
+  return (
+    <>
+      {names && (
+        <Tip
+          content={t.needsTip(names, any, level, missing)}
+          className={cn(tagClass({ tone: missing ? "warn" : "default" }), "relative")}
+        >
+          {t.needsTag(names, any, level)}
+        </Tip>
+      )}
+      {wait && (
+        <Tip content={t.waitTip[wait]} className={cn(tagClass(), "relative")}>
+          {t.wait[wait]}
+        </Tip>
+      )}
+    </>
+  )
+}
 
 type Props = { title: string; achievements: NonNullable<QuestRow["achievements"]> }
 

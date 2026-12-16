@@ -11,7 +11,10 @@ export type QuestKind = "archon" | "story" | "world" | "hangout"
  */
 type QuestEntry = {
   kind: QuestKind
-  /** The act's number, such as "Chapter I: Act I"; missing for world quests without one. */
+  /**
+   * The act's number, such as "Chapter I: Act I", or the name its chapter shares with others;
+   * missing for world quests with neither.
+   */
   act?: string
   title: string
   /** A city id of the overview's cities. */
@@ -283,12 +286,16 @@ export async function buildQuests(g: Game): Promise<Quests> {
     if (id !== undefined && id >= 1 && id <= CITIES) return id
     return BLOCK_CITIES[Math.floor(Math.min(...ids) / 1000)]
   }
-  const entry = (kind: QuestKind, chapter: Raw, ids: number[]): QuestEntry => {
-    const act = tidy(g.text(chapter.chapterNumTextMapHash))
-    const title = tidy(g.text(chapter.chapterTitleTextMapHash))
+  const entry = (kind: QuestKind, chapter: Raw, ids: number[], shared = false): QuestEntry => {
+    const begin = ids.includes(Number(chapter.beginQuestId)) ? Number(chapter.beginQuestId) : ids[0]
+    const actHash = shared ? chapter.chapterTitleTextMapHash : chapter.chapterNumTextMapHash
+    const titleHash = shared
+      ? mainById.get(begin ?? 0)?.titleTextMapHash
+      : chapter.chapterTitleTextMapHash
+    const act = tidy(g.text(actHash))
+    const title = tidy(g.text(titleHash))
     if (!title) throw new Error(`quest chapter ${chapter.id} has no title`)
     const where = kind === "hangout" ? undefined : city(chapter, ids)
-    const begin = ids.includes(Number(chapter.beginQuestId)) ? Number(chapter.beginQuestId) : ids[0]
     const made: QuestEntry = {
       kind,
       ...(act ? { act } : {}),
@@ -302,8 +309,8 @@ export async function buildQuests(g: Game): Promise<Quests> {
           ? chapter.chapterIcon
           : cityIcon(where),
     }
-    const actChinese = tidy(g.chs(chapter.chapterNumTextMapHash))
-    const key = seriesKey(kind, actChinese, tidy(g.chs(chapter.chapterTitleTextMapHash)))
+    const actChinese = tidy(g.chs(actHash))
+    const key = seriesKey(kind, actChinese, tidy(g.chs(titleHash)))
     if (key) chinese.set(made, key)
     if (actChinese) acts.set(made, actChinese)
     return made
@@ -350,12 +357,21 @@ export async function buildQuests(g: Game): Promise<Quests> {
     if (key) chinese.set(made, key)
     if (!DROPPED.has(id)) worldEntries.push({ first: id, entry: made })
   }
-  for (const [id, ids] of series) {
+  const worldChapters = [...series].flatMap(([id, ids]) => {
     const chapter = chapterById.get(id)
-    if (!chapter || unused(chapter)) continue
+    if (!chapter || unused(chapter)) return []
     // A world quest in an Archon act's chapter, such as an interlude's epilogue, is the act's.
-    if (STYLES[String(chapter[STYLE])]) continue
-    worldEntries.push({ first: Math.min(...ids), entry: entry("world", chapter, ids) })
+    return STYLES[String(chapter[STYLE])] ? [] : [{ chapter, ids }]
+  })
+  // Chapters of one name and no number are told apart by their quests' names.
+  const unnumbered = worldChapters
+    .filter(({ chapter }) => !g.chs(chapter.chapterNumTextMapHash))
+    .map(({ chapter }) => g.chs(chapter.chapterTitleTextMapHash))
+  for (const { chapter, ids } of worldChapters) {
+    const name = g.chs(chapter.chapterTitleTextMapHash)
+    const shared =
+      !g.chs(chapter.chapterNumTextMapHash) && unnumbered.filter(n => n === name).length > 1
+    worldEntries.push({ first: Math.min(...ids), entry: entry("world", chapter, ids, shared) })
   }
   worldEntries.sort((a, b) => a.first - b.first)
   entries.push(...worldEntries.map(({ entry }) => entry))

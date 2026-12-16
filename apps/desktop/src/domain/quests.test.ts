@@ -129,6 +129,16 @@ describe("questView", () => {
     expect(world(ids)).toEqual({ done: 1, total: none?.total })
   })
 
+  it("tells the chapters of the palace maid's training apart by their quests' names", () => {
+    const ids = [77259, 77260, 77261, 77262, 77263, 77264]
+    const maid = QUESTS.filter(q => q.quests.some(id => ids.includes(id)))
+    expect(maid.map(q => q.quests)).toEqual(ids.map(id => [id]))
+    expect(new Set(maid.map(q => q.title)).size).toBe(ids.length)
+    expect(maid[0]?.series).toBeTruthy()
+    for (const q of maid) expect(q).toMatchObject({ act: maid[0]?.series, city: 8 })
+    expect(new Set(maid.map(q => q.series)).size).toBe(1)
+  })
+
   it("counts The Chasm Delvers done without its optional guide", () => {
     const chasm = QUESTS.find(q => q.quests.includes(71037))
     expect(chasm?.quests.length).toBe(7)

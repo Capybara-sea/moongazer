@@ -68,15 +68,26 @@ export function abyssBlessing(start: number): AbyssBlessing | undefined {
   return period === undefined ? undefined : table.abyssBlessings[period]
 }
 
-export type StygianSeason = { season: number; begin?: number; end: number }
+/** Runs from `begin` to `end`; the season after it opens at `next`. */
+export type StygianSeason = { season: number; begin?: number; end: number; next: number }
 
-/** Stygian Onslaught seasons with their begins and ends. */
+/** From a Stygian Onslaught season's end to the next one's opening: 8 days and 6 hours. */
+const STYGIAN_BREAK = (8 * 24 + 6) * 3_600_000
+
+/**
+ * Stygian Onslaught seasons, in order. The table ends a season the second
+ * before the next one opens, so the real end is counted back from there.
+ */
 export const STYGIAN_SEASONS: StygianSeason[] = Object.entries(table.stygian).map(
-  ([season, end]) => ({
-    season: Number(season),
-    begin: toMs(table.stygianBegins[season]),
-    end: end * 1000,
-  }),
+  ([season, tableEnd]) => {
+    const next = (tableEnd + 1) * 1000
+    return {
+      season: Number(season),
+      begin: toMs(table.stygianBegins[season]),
+      end: next - STYGIAN_BREAK - 1000,
+      next,
+    }
+  },
 )
 
 /** When a Spiral Abyss period opened. */

@@ -36,6 +36,7 @@ import {
   stygianSummary,
   theaterActs,
   timeLeft,
+  timeToOpen,
 } from "./challenges"
 import { ReminderBell } from "./ReminderBell"
 
@@ -54,11 +55,13 @@ type Fact = { label?: string; value: string; star?: boolean; tip?: string }
 
 type Challenge = {
   name: string
-  /** Time left; none when the export has nothing on this challenge. */
+  /** Time left, or until it opens; none when the export has nothing on this challenge. */
   left?: string
   /** The period, for the bar of time gone, full by its last day; the start is unknown for some. */
   start?: number
   end?: number
+  /** When the next period opens, if none is running. */
+  opens?: number
   facts: Fact[]
   /** The period is done: every star, or every Stygian fight won at difficulty 5 or harder. */
   done?: boolean
@@ -70,8 +73,8 @@ type Challenge = {
 }
 
 /**
- * The Spiral Abyss, Imaginarium Theater and Stygian Onslaught periods running
- * when the snapshot was taken, with the time left until they end.
+ * The snapshot's Spiral Abyss and Imaginarium Theater periods and the Stygian
+ * Onslaught season running now, with the time left until they end.
  */
 export function ChallengeCard({ account, takenAt, uid }: CardProps) {
   const now = useNow()
@@ -152,21 +155,27 @@ function theater(account: Account, now: number): Challenge {
 
 function stygian(account: Account, takenAt: number, now: number): Challenge {
   const records = account.endgame?.stygian
-  const { end, record, cleared } = currentStygian(records, STYGIAN_SEASONS, takenAt, account.events)
-  const earlier = STYGIAN_SEASONS.map(season => season.end).filter(
-    other => end !== undefined && other < end,
+  const { begin, end, opens, record, cleared } = currentStygian(
+    records,
+    STYGIAN_SEASONS,
+    now,
+    account.events,
   )
-  const period = {
-    left: timeLeft(end, now),
-    start: earlier.length > 0 ? Math.max(...earlier) : undefined,
-    end,
+  if (opens !== undefined) {
+    const left = timeToOpen(opens, now)
+    return { name: t.stygian, left, opens, facts: [{ value: t.closed }], teams: [] }
   }
+  const period = { left: timeLeft(end, now), start: begin, end }
   if (!record) {
+    // A snapshot from before the season opened cannot tell whether it was played.
+    const early = begin !== undefined && takenAt < begin
     const note = !account.endgame
       ? text.snapshot.notRead
-      : records
-        ? t.notStarted
-        : t.stygianMissing
+      : !records
+        ? t.stygianMissing
+        : early
+          ? text.snapshot.notRead
+          : t.notStarted
     return { name: t.stygian, ...period, facts: [{ value: note }], teams: [] }
   }
   const { done, total, fastest, totalTime } = stygianSummary(record)
@@ -190,7 +199,8 @@ function stygian(account: Account, takenAt: number, now: number): Challenge {
 }
 
 /** The name with the time left, then the record, then the blessing, cast or teams. */
-function Row({ name, left, start, end, facts, done, acts, blessing, cast, teams }: Challenge) {
+function Row(challenge: Challenge) {
+  const { name, left, start, end, opens, facts, done, acts, blessing, cast, teams } = challenge
   const now = useNow()
   const share =
     start !== undefined && end !== undefined && end > start
@@ -211,7 +221,13 @@ function Row({ name, left, start, end, facts, done, acts, blessing, cast, teams 
         {share !== undefined && <Bar value={share} className="min-w-10 flex-1" />}
         {left && (
           <Tip
-            content={end === undefined ? undefined : t.endsAt(serverMonthDay(end))}
+            content={
+              opens !== undefined
+                ? t.opensAt(serverMonthDay(opens))
+                : end !== undefined
+                  ? t.endsAt(serverMonthDay(end))
+                  : undefined
+            }
             className={cn(
               "tabular min-w-[6em] whitespace-nowrap text-right text-[12px] text-muted",
               !share && "ml-auto",

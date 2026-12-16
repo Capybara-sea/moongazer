@@ -18,30 +18,40 @@ export function allStars(stars: number, maxStars: number) {
   return maxStars > 0 && stars >= maxStars
 }
 
+export type StygianPeriod = {
+  begin?: number
+  end?: number
+  /** When the next season opens; given only between two, when none is running. */
+  opens?: number
+  record?: StygianRecord
+  cleared: boolean
+}
+
 /**
- * The Stygian Onslaught season running at `at`, the first to end after it
- * (seasons do not overlap), with the latest record of it and whether any of
- * its records is a full clear. Past the table's last season the running one
- * is not in the table: then its records are those of seasons the table lacks.
+ * The Stygian Onslaught season running at `at`, with the latest record of it
+ * and whether any of its records is a full clear, or when the next one opens
+ * if `at` is between two. Past the table's last season the running one is not
+ * in the table: then its records are those of seasons the table lacks, it
+ * began when the last one's `next` says, and its end is unknown.
  *
- * The table's end can run past the real one, which only the game's event
- * gives: while the snapshot's events list it, the season is the one running
- * at the event's middle and it ends with the event.
+ * While the snapshot's events list the game's own event as running, the
+ * season is the one at the event's middle and it ends with the event.
  */
 export function currentStygian(
   records: StygianRecord[] | undefined,
   seasons: readonly StygianSeason[],
   at: number,
   events: readonly GameEvent[] = [],
-) {
+): StygianPeriod {
   const event = events.find(
     e => e.start <= at && at < e.end && activity(e.id).type === STYGIAN_EVENT,
   )
   const within = event ? (event.start + event.end) / 2 : at
   let running: StygianSeason | undefined
   for (const season of seasons) {
-    if (season.end > within && (!running || season.end < running.end)) running = season
+    if (season.next > within && (!running || season.next < running.next)) running = season
   }
+  if (!event && running && running.end <= at) return { opens: running.next, cleared: false }
   const known = new Set(seasons.map(s => s.season))
   let record: StygianRecord | undefined
   let cleared = false
@@ -51,7 +61,12 @@ export function currentStygian(
     if (!record || r.at > record.at) record = r
     if (stygianDone(r)) cleared = true
   }
-  return { end: event?.end ?? running?.end, begin: running?.begin, record, cleared }
+  return {
+    begin: running ? running.begin : (event?.start ?? seasons.at(-1)?.next),
+    end: event?.end ?? running?.end,
+    record,
+    cleared,
+  }
 }
 
 /** Every fight won at `STYGIAN_DONE` or harder. */

@@ -318,6 +318,10 @@ export const zh = {
     hoursLeft: (n: number) => `剩余 ${n} 小时`,
     ended: "本期已结束",
     unknownEnd: "结束时间未知",
+    closed: "未开放",
+    opensInDays: (n: number) => `${n} 天后开放`,
+    opensInHours: (n: number) => `${n} 小时后开放`,
+    opensAt: (date: string) => `${date} 开放`,
     stars: (stars: number, max: number) => `${stars} / ${max} 星`,
     theaterAct: (n: number) => `第 ${n} 幕`,
     stygianNote: (done: number, total: number) =>

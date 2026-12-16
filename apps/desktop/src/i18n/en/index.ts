@@ -341,6 +341,10 @@ export const en: Text = {
     hoursLeft: (n: number) => `${n}h left`,
     ended: "Ended",
     unknownEnd: "End unknown",
+    closed: "Not open",
+    opensInDays: (n: number) => `Opens in ${n}d`,
+    opensInHours: (n: number) => `Opens in ${n}h`,
+    opensAt: (date: string) => `Opens ${date}`,
     stars: (stars: number, max: number) => `${stars} / ${max} stars`,
     theaterAct: (n: number) => `Act ${n}`,
     stygianNote: (done: number, total: number) =>

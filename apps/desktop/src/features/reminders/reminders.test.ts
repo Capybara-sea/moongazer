@@ -289,6 +289,20 @@ describe("reminders", () => {
       until: last.end,
     })
   })
+
+  it("reminds of Stygian Onslaught before its real end, and not while it is closed", () => {
+    const end = cst(12, 15, 4) - 1000
+    const parts = { endgame: { stygian: [] } }
+    expect(one({}, { parts, now: cst(12, 14, 12) })).toEqual({
+      message: expect.objectContaining({ at: end - 2 * DAY, title: t.stygianEnding }),
+      until: end,
+    })
+    expect(list({}, { parts, now: cst(12, 15, 4) })).toEqual([])
+    expect(list({}, { parts, now: cst(12, 17, 12) })).toEqual([])
+    // The season opening then is not in the table, or its end is weeks away.
+    const opened = list({}, { parts, now: cst(12, 23, 10) })
+    expect(opened.every(r => r.message.at > cst(12, 23, 10))).toBe(true)
+  })
 })
 
 describe("to-do reminders", () => {

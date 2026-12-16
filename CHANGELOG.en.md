@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed "The Moon Adorning the Night" counting as not completed once it can no longer be taken.
 - Fixed furnishing blueprints learned in game not showing until the next login.
+- Fixed Stygian Onslaught still showing days left after it has ended.
 
 ## [0.6.8] - 2026-12-16
 

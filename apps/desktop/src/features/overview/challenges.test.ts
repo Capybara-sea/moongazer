@@ -4,11 +4,22 @@
 import { describe, expect, it } from "vitest"
 import type { StygianRecord, Theater } from "@/domain/account"
 import { allStars, currentStygian } from "@/domain/challenges"
+import { STYGIAN_SEASONS } from "@/domain/overviewData"
 import { text } from "@/i18n"
-import { currentAbyssPeriod, fightTime, stygianSummary, theaterActs, timeLeft } from "./challenges"
+import {
+  currentAbyssPeriod,
+  fightTime,
+  stygianSummary,
+  theaterActs,
+  timeLeft,
+  timeToOpen,
+} from "./challenges"
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
+/** A moment of 2026 given in China time (UTC+8). */
+const cst = (month: number, day: number, hour: number, minute = 0, second = 0) =>
+  Date.UTC(2026, month - 1, day, hour - 8, minute, second)
 
 describe("time left", () => {
   const now = 1_000 * DAY
@@ -23,6 +34,13 @@ describe("time left", () => {
   it("says when the period is over or its end is unknown", () => {
     expect(timeLeft(now, now)).toBe(text.challenges.ended)
     expect(timeLeft(undefined, now)).toBe(text.challenges.unknownEnd)
+  })
+
+  it("counts whole days until a period opens, then hours under a day", () => {
+    expect(timeToOpen(now + 6 * DAY + HOUR, now)).toBe(text.challenges.opensInDays(6))
+    expect(timeToOpen(now + DAY, now)).toBe(text.challenges.opensInDays(1))
+    expect(timeToOpen(now + DAY - 1, now)).toBe(text.challenges.opensInHours(23))
+    expect(timeToOpen(now + 10 * 60_000, now)).toBe(text.challenges.opensInHours(1))
   })
 })
 
@@ -90,9 +108,9 @@ describe("all stars", () => {
 
 describe("stygian onslaught", () => {
   const seasons = [
-    { season: 1, end: 10 * DAY },
-    { season: 2, end: 20 * DAY },
-    { season: 3, end: 30 * DAY },
+    { season: 1, begin: 0, end: 8 * DAY, next: 10 * DAY },
+    { season: 2, begin: 10 * DAY, end: 18 * DAY, next: 20 * DAY },
+    { season: 3, begin: 20 * DAY, end: 28 * DAY, next: 30 * DAY },
   ]
   const record = (season: number, at: number, difficulty = 4): StygianRecord => ({
     season,
@@ -101,26 +119,55 @@ describe("stygian onslaught", () => {
     fights: [],
   })
 
-  it("runs the season that ends first after now", () => {
-    expect(currentStygian([], seasons, 12 * DAY)).toEqual({
-      end: 20 * DAY,
-      record: undefined,
-      cleared: false,
+  it("ends the table's seasons 8 days and 6 hours before the next one opens", () => {
+    const dates = (season: number) => STYGIAN_SEASONS.find(s => s.season === season)
+    expect(dates(5269011)).toEqual({
+      season: 5269011,
+      begin: cst(8, 19, 10),
+      end: cst(9, 22, 3, 59, 59),
+      next: cst(9, 30, 10),
     })
-    expect(currentStygian([], seasons, 10 * DAY).end).toBe(20 * DAY)
+    expect(dates(5269012)?.end).toBe(cst(11, 3, 3, 59, 59))
+    expect(dates(5269013)?.end).toBe(cst(12, 15, 3, 59, 59))
+    expect(dates(5269013)?.next).toBe(cst(12, 23, 10))
   })
 
-  it("ends the season when the game's event ends, before the table's end", () => {
+  it("runs the season now falls in, from the moment it opens", () => {
+    const second = { begin: 10 * DAY, end: 18 * DAY, record: undefined, cleared: false }
+    expect(currentStygian([], seasons, 12 * DAY)).toEqual(second)
+    expect(currentStygian([], seasons, 10 * DAY)).toEqual(second)
+    expect(currentStygian([], seasons, 18 * DAY - 1)).toEqual(second)
+  })
+
+  it("has none between a season's end and the next opening, only when that is", () => {
+    const records = [record(2, 17 * DAY, 6)]
+    const closed = { opens: 20 * DAY, cleared: false }
+    expect(currentStygian(records, seasons, 18 * DAY)).toEqual(closed)
+    expect(currentStygian(records, seasons, 20 * DAY - 1)).toEqual(closed)
+    expect(currentStygian(records, seasons, 20 * DAY).opens).toBeUndefined()
+    // The table's last season too, though the one after it is not there.
+    expect(currentStygian([], seasons, 29 * DAY)).toEqual({ opens: 30 * DAY, cleared: false })
+  })
+
+  it("is closed once the event of an older snapshot is over", () => {
     const event = { id: 5269, start: 10 * DAY, end: 18 * DAY }
-    expect(currentStygian([], seasons, 12 * DAY, [event]).end).toBe(18 * DAY)
-    expect(currentStygian([], seasons, 12 * DAY, [{ ...event, id: 1 }]).end).toBe(20 * DAY)
-    expect(currentStygian([], seasons, 19 * DAY, [event]).end).toBe(20 * DAY)
+    expect(currentStygian([], seasons, 17 * DAY, [event]).end).toBe(18 * DAY)
+    expect(currentStygian([], seasons, 19 * DAY, [event]).opens).toBe(20 * DAY)
   })
 
-  it("past the table, ends with the game's event", () => {
+  it("ends the season when the game's event does, whatever the table says", () => {
+    const event = { id: 5269, start: 10 * DAY, end: 19 * DAY }
+    const running = currentStygian([], seasons, 18.5 * DAY, [event])
+    expect(running).toMatchObject({ begin: 10 * DAY, end: 19 * DAY })
+    expect(running.opens).toBeUndefined()
+    expect(currentStygian([], seasons, 12 * DAY, [{ ...event, id: 1 }]).end).toBe(18 * DAY)
+  })
+
+  it("past the table, runs with the game's event", () => {
     const event = { id: 5269, start: 31 * DAY, end: 40 * DAY }
     const records = [record(4, 32 * DAY)]
     expect(currentStygian(records, seasons, 33 * DAY, [event])).toEqual({
+      begin: 31 * DAY,
       end: 40 * DAY,
       record: records[0],
       cleared: false,
@@ -136,6 +183,7 @@ describe("stygian onslaught", () => {
   it("past the table, uses the latest record of a season the table lacks", () => {
     const records = [record(3, 25 * DAY), record(4, 31 * DAY), record(4, 32 * DAY)]
     expect(currentStygian(records, seasons, 33 * DAY)).toEqual({
+      begin: 30 * DAY,
       end: undefined,
       record: records[2],
       cleared: false,

@@ -23,7 +23,8 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { type SortValues, sortRows } from "@/lib/sortRows"
-import { useCurrentAccount } from "@/stores/accountStore"
+import { useBatches } from "@/lib/useBatches"
+import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { type QuestSortKey, useQuestListStore } from "@/stores/questListStore"
 import { AccountNotices, BackLink, ChipCount, PageHead } from "./parts"
 import { Cells, ChapterIcon, GRID, KindTag, QuestLine } from "./QuestLine"
@@ -107,6 +108,17 @@ function Table({ view }: { view: QuestView }) {
     () => sortRows(questItems(view, { kind, city, status, query }), sort, SORT_VALUES),
     [view, kind, city, status, query, sort],
   )
+  const token = useAccountStore(s => s.shownAccount)
+  const chosen = useAccountStore(s => s.shownSelected)
+  const { visible, more, sentinel } = useBatches(items, [
+    token,
+    chosen,
+    kind,
+    city,
+    status,
+    query,
+    sort,
+  ])
   const store = useQuestListStore.getState()
   const sortBy = (key: QuestSortKey) => ({ key, sort, onSort: store.setSort })
   const cities = [
@@ -155,7 +167,7 @@ function Table({ view }: { view: QuestView }) {
           }}
         />
       </div>
-      {items.map(item =>
+      {visible.map(item =>
         item.series ? (
           <SeriesLines
             key={item.key}
@@ -170,6 +182,7 @@ function Table({ view }: { view: QuestView }) {
           item.rows[0] && <QuestLine key={item.key} row={item.rows[0]} tagged={kind === "all"} />
         ),
       )}
+      {more && <div ref={sentinel} aria-hidden />}
       {items.length === 0 && (
         <EmptyLine
           action={<ClearFilters onPress={store.reset} />}

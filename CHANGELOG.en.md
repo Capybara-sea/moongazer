@@ -10,14 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Event wishes for the first half of version 7.3.
 - A version filter on the achievements page.
 - Reading the wish history now says when the official service is slow, and can be cancelled.
-- Event wishes for the first half of version 7.3.
 
 ### Fixed
 
-- Fixed planned weapons still showing as not owned after you get them.
 - Data no longer stops updating after auto sync misses something mid-game.
+- Fixed planned weapons still showing as not owned after you get them.
 - Fixed odes without records not being hidden.
 - Fixed the notification coming back after you close it while the wish history is read.
 

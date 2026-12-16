@@ -11,11 +11,13 @@ import {
   type CharacterGoal,
   type CustomGoal,
   EMPTY_PLAN,
+  type Goal,
   goalName,
   knownLike,
   MORA_EXP_GROUP,
   materialTotals,
   orderGroups,
+  type Plan,
   planCards,
   SPECIALTY_GROUP,
   splitMora,
@@ -26,8 +28,10 @@ import {
   WEEKLY_BOSS_GROUP,
   type WeaponGoal,
   WORLD_BOSS_GROUP,
+  weaponPlanned,
+  withClaims,
 } from "@/domain/plan"
-import { replaceCustom } from "@/domain/planEdits"
+import { replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
 import {
   CHARACTER_EXP,
   type CharacterState,
@@ -288,6 +292,90 @@ describe("weapon goals", () => {
     expect(cardOf(goal({ wielder: "" }), copies)?.from.stage).toEqual({ level: 1, phase: 0 })
     const saved = parsePlan({ goals: [goal({ wielder: "", copy: 1 }), goal({ copy: -1 })] })
     expect(saved.goals.map(g => (g.kind === "weapon" ? g.copy : ""))).toEqual([1, undefined])
+  })
+
+  describe("made before the weapon was owned", () => {
+    const planOf = (...goals: Goal[]) => ({ ...EMPTY_PLAN, goals })
+    const cardsOf = (goals: Goal[], weapons: Weapon[]) =>
+      planCards({ goals, focus: "ready" }, account([], weapons), new Map())
+    const ids = (plan: Plan) => plan.goals.map(g => (g.kind === "weapon" ? g.guid : ""))
+
+    it("take it once it is, with its level and wielder", () => {
+      const card = cardOf(goal({}), [sword(80, 6, "Bennett", "1")])
+      expect(card?.standing).toBe("owned")
+      expect(card?.wielder).toBe("Bennett")
+      expect(card?.from.stage).toEqual({ level: 80, phase: 6 })
+      expect(card?.need).toEqual(
+        weaponNeed("FavoniusSword", 4, { level: 80, phase: 6 }, { level: 90, phase: 6 }),
+      )
+    })
+
+    it("are done when it is at the goal already", () => {
+      const low = goal({ to: { level: 20, phase: 0 } })
+      expect(cardOf(low, [sword(20, 0, "", "1")])?.done).toBe(true)
+      expect(cardOf(low, [sword(80, 6, "", "1")])?.done).toBe(true)
+    })
+
+    it("take the highest-level copy no other goal is for, each once", () => {
+      const weapons = [sword(90, 6, "Bennett", "1"), sword(20, 0, "", "2"), sword(50, 3, "", "3")]
+      const goals = [goal({ id: "a" }), goal({ id: "b" }), goal({ id: "c" })]
+      const planned = goal({ id: "p", guid: "1", wielder: "Bennett", copy: 0 })
+      const cards = cardsOf([...goals, planned], weapons)
+      expect(cards.map(c => c.standing)).toEqual(["owned", "owned", "unowned", "owned"])
+      expect(cards.map(c => c.from.stage.level)).toEqual([50, 20, 1, 90])
+    })
+
+    it("take it in files without ids too, which is not saved", () => {
+      const weapons = [sword(80, 6, "Bennett")]
+      const plan = planOf(goal({}))
+      expect(cardsOf(plan.goals, weapons)[0]?.standing).toBe("owned")
+      expect(withClaims(plan, account([], weapons))).toBe(plan)
+    })
+
+    it("stay on the copy saved, whatever comes, changes hands or is raised", () => {
+      const plan = withClaims(planOf(goal({})), account([], [sword(1, 0, "", "1")]))
+      expect(ids(plan)).toEqual(["1"])
+      const later = [sword(90, 6, "", "2"), sword(20, 0, "Bennett", "1")]
+      const saved = parsePlan(JSON.parse(JSON.stringify(plan)))
+      expect(withClaims(saved, account([], later))).toBe(saved)
+      const [card] = cardsOf(saved.goals, later)
+      expect(card?.from.stage.level).toBe(20)
+      expect(card?.wielder).toBe("Bennett")
+    })
+
+    it("are saved as they were by an account without the weapon, or without weapons", () => {
+      const other = { ...sword(90, 6, "", "9"), key: "DullBlade" }
+      const held = goal({ id: "h", guid: "1", wielder: "", copy: 0 })
+      const plan = planOf(goal({}), held)
+      expect(withClaims(plan, account([], []))).toBe(plan)
+      expect(withClaims(plan, account([], [other]))).toBe(plan)
+    })
+
+    it("leave one owned and no longer there missing, and its copies to the others", () => {
+      const gone = goal({ id: "g", guid: "7", wielder: "", copy: 0 })
+      const cards = cardsOf([gone, goal({})], [sword(50, 3, "", "1")])
+      expect(cards.map(c => c.standing)).toEqual(["missing", "owned"])
+    })
+
+    it("count the copy they take as planned, and only that one", () => {
+      const own = account([], [sword(50, 3, "", "1"), sword(20, 0, "", "2")])
+      const planned = (guid: string) =>
+        weaponPlanned(planOf(goal({})), own, { key: "FavoniusSword", guid, wielder: "" })
+      expect(planned("1")).toBe(true)
+      expect(planned("2")).toBe(false)
+    })
+
+    it("take it when they were a custom weapon's before", () => {
+      const custom: Goal = {
+        ...{ id: "c", kind: "customWeapon", name: "Newcomer", rarity: 4, slots: {} },
+        to: { level: 80, phase: 5 },
+      }
+      const plan = replaceCustomWeapon(planOf(custom), "c", { key: "FavoniusSword" }, account([]))
+      expect(cardsOf(plan.goals, [])[0]?.standing).toBe("unowned")
+      const own = [sword(50, 3, "", "1")]
+      expect(cardsOf(plan.goals, own)[0]?.standing).toBe("owned")
+      expect(ids(withClaims(plan, account([], own)))).toEqual(["1"])
+    })
   })
 })
 

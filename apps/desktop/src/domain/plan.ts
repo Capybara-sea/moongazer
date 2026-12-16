@@ -59,7 +59,10 @@ export type CharacterGoal = GoalBase & {
   /** Set when the player reordered the talents; the default order otherwise. */
   order?: Talent[]
 }
-/** An owned weapon is told apart by the game's id, or in files without ids by its wielder. */
+/**
+ * An owned weapon is told apart by the game's id, or in files without ids by its wielder. One
+ * not owned has neither, till claimWeapons finds it a copy.
+ */
 export type WeaponGoal = GoalBase & {
   kind: "weapon"
   key: string
@@ -176,9 +179,53 @@ export function weaponPick(account: Account, weapon: Weapon): WeaponPick {
   return { key, guid, wielder: location, copy: copies.indexOf(weapon) }
 }
 
+/** The account's weapons that goals are for. */
+export function plannedWeapons(goals: readonly Goal[], account: Account): Set<Weapon> {
+  return new Set(goals.flatMap(g => (g.kind === "weapon" && findWeapon(account, g)) || []))
+}
+
+/** The account's copies of a weapon not in `used`, the highest level first. */
+export function freeCopies(account: Account, key: string, used: ReadonlySet<Weapon>): Weapon[] {
+  return account.weapons
+    .filter(w => w.key === key && !used.has(w))
+    .toSorted((a, b) => b.level - a.level || b.ascension - a.ascension)
+}
+
+const isUnclaimed = (goal: Goal): goal is WeaponGoal =>
+  goal.kind === "weapon" && goal.guid === undefined && goal.wielder === undefined
+
+/**
+ * The goals with each made for a weapon not owned given a copy the account has
+ * by now: one no other goal is for, the highest level first.
+ */
+export function claimWeapons(goals: Goal[], account: Account): Goal[] {
+  if (!goals.some(isUnclaimed)) return goals
+  const used = plannedWeapons(goals, account)
+  return goals.map(goal => {
+    const [weapon] = isUnclaimed(goal) ? freeCopies(account, goal.key, used) : []
+    if (!weapon) return goal
+    used.add(weapon)
+    return { ...goal, ...weaponPick(account, weapon) }
+  })
+}
+
+/**
+ * The plan with those copies to save, so each goal stays on its own; the same
+ * plan when there are none. Copies without the game's id are left out: once
+ * one changes hands it could not be found again.
+ */
+export function withClaims(plan: Plan, account: Account): Plan {
+  const claimed = claimWeapons(plan.goals, account)
+  const goals = plan.goals.map((goal, i) => {
+    const claim = claimed[i]
+    return claim?.kind === "weapon" && claim.guid ? claim : goal
+  })
+  return goals.some((goal, i) => goal !== plan.goals[i]) ? { ...plan, goals } : plan
+}
+
 /** Whether a weapon goal is for `pick`: the same owned weapon, or the same unowned one. */
 export function weaponPlanned(plan: Plan, account: Account, pick: WeaponPick) {
-  const goals = plan.goals.filter(goal => goal.kind === "weapon")
+  const goals = claimWeapons(plan.goals, account).filter(goal => goal.kind === "weapon")
   if (pick.guid === undefined && pick.wielder === undefined) {
     return goals.some(g => g.key === pick.key && !g.guid && g.wielder === undefined)
   }
@@ -349,7 +396,7 @@ export function planCards(
   bag: ReadonlyMap<string, number>,
 ) {
   let traveler: Stage | undefined
-  const partial = plan.goals.map(goal => {
+  const partial = claimWeapons(plan.goals, account).map(goal => {
     const [from, standing, wielder] = startOf(account, goal)
     const to = targetOf(goal, from)
     const caps = capsOf(goal)

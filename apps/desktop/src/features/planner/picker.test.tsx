@@ -253,6 +253,16 @@ describe("the picker", () => {
     expect(html).not.toContain("title=")
   })
 
+  it("leaves out a weapon planned before it was owned", () => {
+    const homa = { key: "StaffOfHoma", level: 1, ascension: 0, refinement: 1, lock: false }
+    const unowned = option(weaponOptions(EMPTY, EMPTY_PLAN), "StaffOfHoma").goal()
+    const plan: Plan = { ...EMPTY_PLAN, goals: [{ ...unowned, id: "w" }] }
+    const account = { ...EMPTY, weapons: [{ ...homa, location: "HuTao", guid: "1" }] }
+    const shown = shownOptions(weaponOptions(account, plan), "", NO_FILTERS)
+    expect(shown.some(o => o.name === weaponData("StaffOfHoma").name)).toBe(false)
+    expect(wieldedWeapon(account, plan, "HuTao")).toBeUndefined()
+  })
+
   it("lists owned ones first, the highest level first, then the rest by rarity", () => {
     const own = (key: string, level: number) => ({
       key,

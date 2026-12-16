@@ -9,7 +9,16 @@
 
 import type { Account } from "@/domain/account"
 import type { Weapon } from "@/domain/good"
-import { findWeapon, type Goal, type Plan, type WeaponGoal, weaponPick } from "@/domain/plan"
+import {
+  claimWeapons,
+  findWeapon,
+  freeCopies,
+  type Goal,
+  type Plan,
+  plannedWeapons,
+  type WeaponGoal,
+  weaponPick,
+} from "@/domain/plan"
 import { parseGoal, parsePlan } from "@/domain/savedPlan"
 import { isRecord } from "@/lib/backend/shared"
 
@@ -37,7 +46,7 @@ export function planFileText(plan: Plan, account: Account, app: string, at: Date
       app,
       exportedAt: at.toISOString(),
       settings: { focus, defaults, convert },
-      goals: plan.goals.map(goal => {
+      goals: claimWeapons(plan.goals, account).map(goal => {
         // stringify leaves out what is undefined.
         if (goal.kind !== "weapon") return { ...goal, id: undefined }
         const wielder = wielderOf(account, goal)
@@ -101,13 +110,10 @@ function wielderOf(account: Account, goal: WeaponGoal) {
  */
 export function matchGoals(plan: Plan, account: Account, goals: readonly Goal[]): Match[] {
   const taken = new Set<string>()
-  const used = new Set<Weapon>()
-  for (const goal of plan.goals) {
-    const own = goal.kind === "weapon" && findWeapon(account, goal)
-    if (own) used.add(own)
-  }
+  const current = claimWeapons(plan.goals, account)
+  const used = plannedWeapons(current, account)
   const planned = (same: (goal: Goal) => boolean) => {
-    const id = plan.goals.find(goal => !taken.has(goal.id) && same(goal))?.id
+    const id = current.find(goal => !taken.has(goal.id) && same(goal))?.id
     if (id !== undefined) taken.add(id)
     return id
   }
@@ -117,7 +123,7 @@ export function matchGoals(plan: Plan, account: Account, goals: readonly Goal[])
   }
   const plannedWith = (goal: WeaponGoal, wielder: string | undefined) =>
     planned(g => g.kind === "weapon" && g.key === goal.key && wielderOf(account, g) === wielder)
-  const free = (goal: WeaponGoal) => account.weapons.filter(w => w.key === goal.key && !used.has(w))
+  const free = (goal: WeaponGoal) => freeCopies(account, goal.key, used)
 
   const exact = goals.map((goal): Match | undefined => {
     if (goal.kind === "character") {
@@ -134,7 +140,7 @@ export function matchGoals(plan: Plan, account: Account, goals: readonly Goal[])
   return goals.map((goal, i): Match => {
     const match = exact[i]
     if (match || goal.kind !== "weapon") return match ?? { goal }
-    const [best] = free(goal).toSorted((a, b) => b.level - a.level || b.ascension - a.ascension)
+    const [best] = free(goal)
     if (best) return own(goal, best)
     return { goal: { ...goal, wielder: undefined }, planned: plannedWith(goal, undefined) }
   })

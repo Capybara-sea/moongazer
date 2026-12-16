@@ -220,13 +220,20 @@ describe("a file's weapon", () => {
   })
 
   it("is the planned one with the same wielder, or with none, or not owned", () => {
-    const own = [weapon(90, "HuTao"), weapon(50), weapon(30)]
+    const own = [weapon(90, "HuTao"), weapon(50)]
     const before = [
       homa("held", { wielder: "HuTao", copy: 0 }),
-      homa("bare", { wielder: "", copy: 1 }),
-      homa("unowned"),
+      homa("bare", { wielder: "", copy: 0 }),
+      homa("wished"),
     ]
     const file = [homa("", { wielder: "" }), homa(""), homa("", { wielder: "HuTao" })]
-    expect(matched(before, own, file)).toEqual(["bare", "unowned", "held"])
+    expect(matched(before, own, file)).toEqual(["bare", "wished", "held"])
+  })
+
+  it("does not take the copy a goal made before it was owned is for now", () => {
+    const own = [weapon(90, "HuTao"), weapon(50)]
+    const before = [homa("wished")]
+    expect(matched(before, own, [homa("", { wielder: "HuTao" })])).toEqual(["wished"])
+    expect(matched(before, own, [homa("", { wielder: "Yelan" })])).toEqual([50])
   })
 })

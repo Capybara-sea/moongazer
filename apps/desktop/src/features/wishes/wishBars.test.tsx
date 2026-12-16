@@ -3,9 +3,10 @@
 
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import { pullsByPool, summarize, type WishRecord } from "@/domain/wishes"
+import { pullsByPool, summarize, type Tag, type WishRecord } from "@/domain/wishes"
 import { zh } from "@/i18n/zh"
 import { ongoingInterval, PAGE_SIZE } from "./archivePresentation"
+import { PullBadge } from "./PullTag"
 import { poolCard } from "./poolCards"
 import { WishBars } from "./WishBars"
 
@@ -93,5 +94,37 @@ describe("per-pool interval charts", () => {
     expect(html).toContain(a.barVersion("7.1"))
     expect(html).toContain(a.unknownVersion)
     expect(html.indexOf(a.unknownVersion)).toBeLessThan(html.indexOf("[Entry 3]"))
+  })
+
+  it("marks featured five-stars UP, Radiance by its name and a lost 50/50 not at all", () => {
+    const tags = ["won", "guaranteed", "lost", "radiance", undefined] as const
+    const rows = tags.map((tag, i) => ({
+      id: String(i),
+      pity: 10,
+      time: Date.UTC(2000, 0, i + 1),
+      rank: 5,
+      name: `[Entry ${i}]`,
+      tag,
+    }))
+    const html = renderToStaticMarkup(
+      <WishBars rank={5} rows={rows} total={50} current={0} nominal={90} versions={false} />,
+    )
+    const { up, radiance } = zh.wishes.tags
+    const marks = [...html.matchAll(/<li>(.*?)<\/li>/gs)].map(
+      ([, row]) => /<\/strong><span[^>]*>(.*?)</.exec(row ?? "")?.[1],
+    )
+    expect(marks).toEqual([up, up, undefined, radiance, undefined])
+  })
+
+  it("puts the same marks on the grid's icons, Radiance by its short name", () => {
+    const { up, radianceShort } = zh.wishes.tags
+    const badge = (tag?: Tag) => />(.*)</.exec(renderToStaticMarkup(<PullBadge tag={tag} />))?.[1]
+    expect((["won", "guaranteed", "lost", "radiance", undefined] as const).map(badge)).toEqual([
+      up,
+      up,
+      undefined,
+      radianceShort,
+      undefined,
+    ])
   })
 })

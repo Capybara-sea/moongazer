@@ -15,14 +15,14 @@ import {
 import { createPortal } from "react-dom"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
-import { Tag } from "@/components/Tag"
 import { BUBBLE_CLASS } from "@/components/Tip"
 import { luckOf } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime } from "@/lib/format"
 import type { Fragment, PoolPresentation } from "./archivePresentation"
-import { LUCK_TEXT, TAG_TONES } from "./items"
+import { LUCK_TEXT } from "./items"
+import { PullTag } from "./PullTag"
 import type { CardPull } from "./poolCards"
 import "./wishSequence.css"
 
@@ -192,11 +192,7 @@ function SequenceRow({
         <span className={cn("truncate", !item && "text-muted")}>{name}</span>
         {start === 0 && <small className="flex-none text-[11px] text-muted">{t.archiveEdge}</small>}
         <span className="ml-auto flex flex-none items-center gap-1">
-          {item?.tag === "lost" && (
-            <Tag small {...TAG_TONES.lost}>
-              {text.wishes.tags.lost}
-            </Tag>
-          )}
+          <PullTag tag={item?.tag} />
           <span
             className={cn(
               "w-10 text-right font-semibold text-[14px] tabular",

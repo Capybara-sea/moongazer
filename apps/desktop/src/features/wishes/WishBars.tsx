@@ -6,13 +6,12 @@ import { Clock } from "lucide-react"
 import { type CSSProperties, type ReactNode, useMemo } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
-import { Tag } from "@/components/Tag"
 import { useTip } from "@/components/Tip"
-import type { Tag as PullTag } from "@/domain/wishes"
+import type { Tag } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
-import { TAG_TONES } from "./items"
+import { PullTag } from "./PullTag"
 import type { CardPull } from "./poolCards"
 
 const a = text.wishes.archive
@@ -122,7 +121,7 @@ function BarRow({
   edge: boolean
   scale: number
   current?: boolean
-  tag?: PullTag
+  tag?: Tag
   leading: ReactNode
 }) {
   const tip = useTip<HTMLDivElement>(date)
@@ -134,11 +133,7 @@ function BarRow({
       <div className="wish-bars-detail">
         <div className="wish-bars-name">
           <strong>{name}</strong>
-          {tag && (
-            <Tag small {...TAG_TONES[tag]}>
-              {text.wishes.tags[tag]}
-            </Tag>
-          )}
+          <PullTag tag={tag} />
         </div>
         <span className="wish-bars-track" aria-hidden="true">
           <i style={{ width: `${((count ?? 0) / scale) * 100}%` }} />

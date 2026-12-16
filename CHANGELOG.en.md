@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The Quests page groups more world quests by their series.
+- 5-stars on the wish cards are now only marked UP or Radiance.
 
 ### Fixed
 

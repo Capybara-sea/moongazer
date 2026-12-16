@@ -33,6 +33,7 @@
   background: none;
 }
 .wish-grid-item {
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;

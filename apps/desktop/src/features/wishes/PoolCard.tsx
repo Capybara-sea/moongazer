@@ -7,7 +7,6 @@ import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { RollingNumber } from "@/components/RollingNumber"
 import { Segmented } from "@/components/Segmented"
-import { Tag } from "@/components/Tag"
 import { Tip, useTip } from "@/components/Tip"
 import { ViewToggle } from "@/components/ViewToggle"
 import { luckOf } from "@/domain/wishes"
@@ -16,7 +15,8 @@ import { cn } from "@/lib/cn"
 import { formatDate, formatNumber } from "@/lib/format"
 import type { CardStat, CardView } from "@/stores/poolCardStore"
 import { ongoingInterval, presentPool } from "./archivePresentation"
-import { LUCK_TEXT, LUCK_TONES, TAG_TONES } from "./items"
+import { LUCK_TEXT, LUCK_TONES } from "./items"
+import { markText, PullBadge } from "./PullTag"
 import { PullTip } from "./PullTip"
 import type { CardPull, PoolCardModel } from "./poolCards"
 import { RadianceBadge } from "./RadianceBadge"
@@ -328,13 +328,7 @@ function RankedView({ card, view }: { card: PoolCardModel; view: "grid" | "bar" 
           className="grid w-full grid-cols-6 gap-x-1.5 gap-y-2.5"
         >
           {rows.map(pull => (
-            <GridItem
-              key={pull.id}
-              pull={pull}
-              of={of}
-              top={rank === card.top}
-              tagged={card.event}
-            />
+            <GridItem key={pull.id} pull={pull} of={of} top={rank === card.top} />
           ))}
         </ul>
       ) : (
@@ -344,30 +338,23 @@ function RankedView({ card, view }: { card: PoolCardModel; view: "grid" | "bar" 
   )
 }
 
-/** A pull in the grid: its icon, name and wishes, and an event banner's tag. From Masterain98's pull request #15. */
-function GridItem({
-  pull,
-  of,
-  top,
-  tagged,
-}: {
-  pull: CardPull
-  of: number
-  top: boolean
-  tagged: boolean
-}) {
+/** A pull in the grid: its icon with the mark on it, name and wishes. From Masterain98's pull request #15. */
+function GridItem({ pull, of, top }: { pull: CardPull; of: number; top: boolean }) {
   return (
     <Tip
       as="li"
       tabIndex={0}
-      content={<PullTip name={pull.name} time={pull.time} />}
+      content={<PullTip name={pull.name} time={pull.time} mark={markText(pull.tag)} />}
       className="wish-grid-item"
     >
-      <GameIcon
-        icon={pull.icon}
-        label={pull.name}
-        className={cn("aspect-square w-full rounded-[8px] text-[13px]", iconTone(pull.rank))}
-      />
+      {/* Hidden from screen readers: the name follows. */}
+      <span aria-hidden className="w-full">
+        <GameIcon
+          icon={pull.icon}
+          label={pull.name}
+          className={cn("aspect-square w-full rounded-[8px] text-[13px]", iconTone(pull.rank))}
+        />
+      </span>
       <span className="wish-grid-name">{pull.name}</span>
       <span
         className={cn(
@@ -377,13 +364,7 @@ function GridItem({
       >
         {pull.pity}
       </span>
-      {tagged && top && pull.tag ? (
-        <Tag small {...TAG_TONES[pull.tag]}>
-          {t.tags[pull.tag]}
-        </Tag>
-      ) : (
-        tagged && top && <span className="h-[15px]" />
-      )}
+      <PullBadge tag={pull.tag} />
     </Tip>
   )
 }

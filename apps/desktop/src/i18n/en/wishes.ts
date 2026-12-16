@@ -288,6 +288,8 @@ export const wishes: Text["wishes"] = {
     guaranteed: "Guaranteed",
     lost: "Lost",
     radiance: "Radiance",
+    radianceShort: "Radiance",
+    up: "UP",
   },
   tagNotes: {
     won: "won the 50/50",

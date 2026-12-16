@@ -276,6 +276,8 @@ export const wishes = {
     guaranteed: "大保底",
     lost: "歪",
     radiance: "捕获明光",
+    radianceShort: "明光",
+    up: "UP",
   },
   tagNotes: {
     won: "小保底未歪",

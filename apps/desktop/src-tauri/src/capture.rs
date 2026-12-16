@@ -27,6 +27,7 @@ mod commissions;
 mod decoder;
 mod events;
 mod expeditions;
+mod formulas;
 mod furnishings;
 #[cfg(windows)]
 pub mod grant;

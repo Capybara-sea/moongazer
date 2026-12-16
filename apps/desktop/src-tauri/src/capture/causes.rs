@@ -17,7 +17,8 @@ use teyvatme_protocol::{CommandMatch, GameCommand, matches_get_authkey_rsp, unio
 
 /// What a cause from the anecdote book's notifies is read as (see anecdotes.rs).
 pub const BOOK: &str = "moongazer anecdotes";
-/// What a cause from a recipe, new track or blueprint message is read as (see collections.rs).
+/// What a cause from a recipe, new track or blueprint message, or from a formula's item used up,
+/// is read as (see collections.rs and formulas.rs).
 pub const COLLECTIONS: &str = "moongazer collections";
 
 /// One message applied.

@@ -13,6 +13,9 @@
 //! - `commission-cities.json` and `commission-rewards.json`: the city of every
 //!   daily commission and Katheryne's reward for them by Adventure Rank, from
 //!   the same data set, which upstream's crate has no tables for.
+//! - `formula-items.json`: the crafting formula each item that teaches one
+//!   does, by item id, from the same data set; upstream's crate has only the
+//!   formulas.
 //! - `item-names.json`: the Chinese (Simplified and Traditional), Japanese
 //!   and Korean names of characters and weapons by id, from the same data
 //!   set; upstream's crate has only the English ones.
@@ -125,6 +128,7 @@ pub fn run(root: &Path) -> Result<()> {
     for file in [
         "commission-cities.json",
         "commission-rewards.json",
+        "formula-items.json",
         "item-names.json",
     ] {
         fs::copy(tables.join(file), out.join(file))?;

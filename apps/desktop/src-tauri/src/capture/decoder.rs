@@ -27,6 +27,7 @@ use tokio::sync::mpsc;
 use super::anecdotes::Book;
 use super::causes::{self, Cause, Causes};
 use super::collections::Collections;
+use super::formulas::Formulas;
 use super::furnishings::Furnishings;
 use super::pack::Pack;
 use super::stall::{self, Held, Stall};
@@ -97,6 +98,8 @@ pub struct Decoder {
     events: events::Events,
     /// The login's recipes and Pot music, kept up to date while playing.
     collections: Collections,
+    /// The login's crafting formulas, likewise.
+    formulas: Formulas,
     furnishings: Furnishings,
     causes: Causes,
     /// When a client's handshake last went by (unix milliseconds).
@@ -183,6 +186,7 @@ impl Decoder {
             traveler: None,
             events: events::Events::default(),
             collections,
+            formulas: Formulas::new(pack.formula_items),
             furnishings: Furnishings::default(),
             causes: Causes::default(),
             handshake_ms: None,
@@ -372,6 +376,7 @@ impl Decoder {
                     self.traveler = None;
                     self.events.new_login();
                     self.collections.new_login();
+                    self.formulas.new_login();
                     self.furnishings.new_login();
                     self.causes.keep(false);
                     fed.new_login = true;
@@ -394,6 +399,7 @@ impl Decoder {
                 }
             }
             self.furnishings.note(&classified);
+            let learned = self.formulas.note(&classified);
             let player = &self.player_data;
             self.progress.teach(&mut classified, at_ms, || {
                 player.gi_player().and_then(|player| player.ar)
@@ -422,13 +428,22 @@ impl Decoder {
                     }
                     // Taking a list again changes nothing, and tells which
                     // one it is.
-                    if let Some(list) = lone
-                        && let Some(LoneList::Blueprints | LoneList::FurnishingSets) =
-                            self.player_data.apply_lone_list(&list)
-                    {
-                        self.collections.keep_blueprints(id, list);
+                    if let Some(list) = lone {
+                        match self.player_data.apply_lone_list(&list) {
+                            Some(LoneList::Blueprints | LoneList::FurnishingSets) => {
+                                self.collections.keep_blueprints(id, list);
+                            }
+                            Some(LoneList::Crafting) => self.formulas.keep(list),
+                            _ => {}
+                        }
                     }
                 }
+            }
+            if let Some((id, list)) = learned
+                && decode::apply_commands(&mut self.player_data, vec![(id, list)]).any()
+            {
+                fed.data = true;
+                applied.push((id, causes::COLLECTIONS));
             }
             self.causes.note(at_ms, &commands, &applied, &withheld);
         }
@@ -647,6 +662,7 @@ mod tests {
             data_id: String::new(),
             commission_cities: HashMap::new(),
             commission_rewards: Vec::new(),
+            formula_items: HashMap::new(),
             item_names: Vec::new(),
         })
     }

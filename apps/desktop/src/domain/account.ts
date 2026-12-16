@@ -101,7 +101,7 @@ export type Collections = {
   activeQuests?: ReadonlySet<number>
   /** Furnishing ids whose blueprint is learned; missing when the export has no list, as below. */
   blueprintIds?: ReadonlySet<number>
-  /** Crafting bench formulas learned, by id; the game sends them only at login. */
+  /** Crafting bench formulas learned, by id. */
   formulas?: ReadonlySet<number>
   /** Furnishing set (suite) ids learned. */
   furnishingSets?: ReadonlySet<number>

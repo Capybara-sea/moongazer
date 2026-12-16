@@ -50,6 +50,7 @@ fn capture_pack() {
         "game_data.gz",
         "commission-cities.json",
         "commission-rewards.json",
+        "formula-items.json",
         "item-names.json",
     ]
     .iter()

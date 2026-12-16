@@ -17,7 +17,8 @@
 // Beside them it writes, for Moongazer's own decoder (`capture/commissions.rs`) and not read by
 // upstream's crate, `<out>/commission-cities.json`, the city of every daily commission by id, and
 // `<out>/commission-rewards.json`, Katheryne's reward for the day's commissions by Adventure Rank
-// (`[lowest, highest, reward id]`); and, for naming the items of wish records that come without
+// (`[lowest, highest, reward id]`); for `capture/formulas.rs`, `<out>/formula-items.json`, the
+// crafting formula each item that teaches one does, by item id; and, for naming the items of wish records that come without
 // an id (`capture/wishes.rs`), `<out>/item-names.json`, the names of every character and weapon
 // by id, one map for each of `NAME_LANGUAGES`, as upstream's crate has the English ones.
 
@@ -36,6 +37,9 @@ const MIN_COMMISSIONS = 300
 const LEVELS = "ExcelBinOutput/DailyTaskLevelExcelConfigData.json"
 /** 7.2 has twelve, one for every five Adventure Ranks. */
 const MIN_LEVELS = 10
+const MATERIALS = "ExcelBinOutput/MaterialExcelConfigData.json"
+/** 7.3 has 23 items that teach a crafting formula. */
+const MIN_FORMULAS = 20
 const AVATARS = "ExcelBinOutput/AvatarExcelConfigData.json"
 const WEAPONS = "ExcelBinOutput/WeaponExcelConfigData.json"
 /** 7.2 names 169 avatars (test bodies too) and 272 weapons. */
@@ -97,6 +101,19 @@ for (const row of list(JSON.parse(await download(repo, commit, LEVELS)), LEVELS)
 if (rewards.length < MIN_LEVELS) throw new Error(`${LEVELS}: only ${rewards.length} rewards read`)
 await writeFile(join(out, "commission-rewards.json"), `${JSON.stringify(rewards)}\n`)
 
+const formulas: Record<number, number> = {}
+for (const row of list(JSON.parse(await download(repo, commit, MATERIALS)), MATERIALS)) {
+  for (const use of list(row.itemUse ?? [], "itemUse")) {
+    if (typeof row.id !== "number" || use.useOp !== "ITEM_USE_UNLOCK_COMBINE") continue
+    const formula = Number((use.useParam as unknown[])[0])
+    if (!(formula > 0)) throw new Error(`${MATERIALS}: item ${row.id} names no formula`)
+    formulas[row.id] = formula
+  }
+}
+const taught = Object.keys(formulas).length
+if (taught < MIN_FORMULAS) throw new Error(`${MATERIALS}: only ${taught} formula items read`)
+await writeFile(join(out, "formula-items.json"), `${JSON.stringify(formulas)}\n`)
+
 // Every row with a name, test entries too, as upstream reads its English ones.
 type Names = { characters: Record<number, string>; weapons: Record<number, string> }
 const items = {
@@ -123,6 +140,7 @@ await writeFile(join(out, "item-names.json"), `${JSON.stringify(names)}\n`)
 await writeFile(join(out, "manifest.json"), `${JSON.stringify({ id: commit })}\n`)
 console.log(
   `${tables.length} tables, ${points.filter(Boolean).length} scene point files, ` +
-    `${commissions} commission cities, ${rewards.length} commission rewards and ` +
+    `${commissions} commission cities, ${rewards.length} commission rewards, ` +
+    `${taught} formula items and ` +
     `item names in ${NAME_LANGUAGES.join(", ")} of ${repo}@${commit}`,
 )

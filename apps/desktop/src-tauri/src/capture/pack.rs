@@ -10,6 +10,8 @@
 //! - `commission-cities.json`: the city of every daily commission, by id.
 //! - `commission-rewards.json`: Katheryne's reward for the day's commissions,
 //!   by Adventure Rank.
+//! - `formula-items.json`: the crafting formula each item that teaches one
+//!   does, by item id.
 //! - `item-names.json`: the names of characters and weapons by id, in Chinese
 //!   (Simplified and Traditional), Japanese and Korean.
 //! - `pack.json`: the upstream source the keys came from, and the id of the
@@ -28,13 +30,14 @@ use teyvatme_game_data::AnimeGameData;
 /// The upstream source this build is linked against (see build.rs).
 const UPSTREAM: &str = env!("CAPTURE_UPSTREAM");
 
-/// The six files' contents.
+/// The seven files' contents.
 pub struct Files<'a> {
     pub manifest: &'a [u8],
     pub keys: &'a [u8],
     pub game_data: &'a [u8],
     pub commission_cities: &'a [u8],
     pub commission_rewards: &'a [u8],
+    pub formula_items: &'a [u8],
     pub item_names: &'a [u8],
 }
 
@@ -56,6 +59,10 @@ const BUILT_IN: Option<Files<'static>> = Some(Files {
     commission_rewards: include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/capture-pack/commission-rewards.json"
+    )),
+    formula_items: include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/capture-pack/formula-items.json"
     )),
     item_names: include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -80,6 +87,8 @@ pub struct Pack {
     pub(super) commission_cities: HashMap<u32, u32>,
     /// `[lowest, highest, reward id]` for each range of Adventure Ranks.
     pub(super) commission_rewards: Vec<[u32; 3]>,
+    /// The formula an item teaches, by item id.
+    pub(super) formula_items: HashMap<u32, u32>,
     pub(super) item_names: Vec<ItemNames>,
 }
 
@@ -132,6 +141,7 @@ impl Pack {
             data_id: manifest.data_id,
             commission_cities: parse_json("commission-cities.json", files.commission_cities)?,
             commission_rewards: parse_json("commission-rewards.json", files.commission_rewards)?,
+            formula_items: parse_json("formula-items.json", files.formula_items)?,
             item_names: parse_json("item-names.json", files.item_names)?,
         })
     }
@@ -169,6 +179,7 @@ mod tests {
             game_data: &game_data,
             commission_cities: b"{}",
             commission_rewards: b"[]",
+            formula_items: b"{}",
             item_names: b"[]",
         };
         format!(
@@ -199,6 +210,7 @@ mod tests {
         assert!(!pack.data_id.is_empty());
         assert!(!pack.commission_cities.is_empty());
         assert!(!pack.commission_rewards.is_empty());
+        assert!(!pack.formula_items.is_empty());
         assert!(!pack.item_names.is_empty());
     }
 

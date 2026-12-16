@@ -299,9 +299,12 @@ describe("reminders", () => {
     })
     expect(list({}, { parts, now: cst(12, 15, 4) })).toEqual([])
     expect(list({}, { parts, now: cst(12, 17, 12) })).toEqual([])
-    // The season opening then is not in the table, or its end is weeks away.
-    const opened = list({}, { parts, now: cst(12, 23, 10) })
-    expect(opened.every(r => r.message.at > cst(12, 23, 10))).toBe(true)
+    // The season that opens next ends on 26 January.
+    const nextEnd = cst(12 + 1, 26, 4) - 1000
+    expect(one({}, { parts, now: cst(12, 23, 10) })).toEqual({
+      message: expect.objectContaining({ at: nextEnd - 2 * DAY, title: t.stygianEnding }),
+      until: nextEnd,
+    })
   })
 })
 

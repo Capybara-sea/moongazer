@@ -12,14 +12,17 @@ type Blessing = { name: string; text: string }
 type Cast = { elements: string[]; guests: string[]; openers: string[] }
 /** A Serenitea Pot comfort level: the Adeptal Energy it takes, the Realm Currency it makes an hour. */
 type RealmRate = { comfort: number; perHour: number }
+/** A Stygian Onslaught enemy; `icon` is on Snap Hutao's MonsterIcon host. */
+type Enemy = { name: string; icon: string }
+/** A Stygian Onslaught season; `end` is the second before the next season opens. */
+type Stygian = { begin: number; end: number; name: string; enemies: Enemy[] }
 export type Overview = {
   profilePictures: Record<string, string>
   nameCards: Record<string, string>
   profileFrames: Record<string, string>
   theater: Record<string, number>
   theaterCasts: Record<string, Cast>
-  stygian: Record<string, number>
-  stygianBegins: Record<string, number>
+  stygian: Record<string, Stygian>
   abyss: Record<string, number>
   abyssBlessings: Record<string, Blessing>
   areas: Record<string, Area>
@@ -38,10 +41,9 @@ const ELEMENT_IDS = new Map([
 ])
 
 /**
- * AnimeGameData's obfuscated field names change between game versions, so only plain field names
- * are read. The theater's end
- * times and casts are in such fields, and AnimeGameData has no Stygian Onslaught seasons, so these
- * come from Snap.Metadata.
+ * AnimeGameData's obfuscated field names change between game versions, so fields are read by plain
+ * name, or as the Stygian Onslaught's by what they hold. The theater's end times and casts come
+ * from Snap.Metadata.
  */
 export async function buildOverview(
   snap: Pin,
@@ -50,10 +52,9 @@ export async function buildOverview(
 ): Promise<Overview> {
   const load = async (path: string): Promise<Raw[]> =>
     list(JSON.parse(await download(snap.repo, snap.commit, path)), path)
-  const [theater, stygian, pictures, abyss, entities, totals, cities, materials, comfort] =
+  const [theater, pictures, abyss, entities, totals, cities, materials, comfort] =
     await Promise.all([
       load("Genshin/CHS/RoleCombatSchedule.json"),
-      load("Genshin/CHS/HardChallengeSchedule.json"),
       g.table("ProfilePictureExcelConfigData.json"),
       g.table("TowerScheduleExcelConfigData.json"),
       g.table("DungeonLevelEntityConfigData.json"),
@@ -70,8 +71,7 @@ export async function buildOverview(
     profileFrames: profileFrames(materials),
     theater: times(theater, "End"),
     theaterCasts: casts(theater, characters),
-    stygian: times(stygian, "End"),
-    stygianBegins: times(stygian, "Begin"),
+    stygian: await stygian(g),
     abyss: Object.fromEntries(abyss.map(row => [num(row, "scheduleId"), abyssOpens(row)])),
     abyssBlessings: blessings(g, abyss, entities),
     areas: areas(totals, cities),
@@ -152,9 +152,74 @@ function profileFrames(materials: Raw[]): Record<string, string> {
 function abyssOpens(row: Raw): number {
   const [first] = list(row.schedules, "schedules")
   const text = first?.openTime
-  const ms = typeof text === "string" ? Date.parse(`${text.replace(" ", "T")}+08:00`) : Number.NaN
-  if (Number.isNaN(ms)) throw new Error(`no open time on abyss season ${row.scheduleId}`)
+  if (typeof text !== "string") throw new Error(`no open time on abyss season ${row.scheduleId}`)
+  return gameTime(text)
+}
+
+/** Unix seconds of a time as the game's tables write it. */
+function gameTime(text: string): number {
+  const ms = Date.parse(`${text.replace(" ", "T")}+08:00`)
+  if (Number.isNaN(ms)) throw new Error(`${text} is not a time`)
   return ms / 1000
+}
+
+/** The form an enemy takes at a difficulty: "name·form" in Chinese; "name: form", "name - form" or
+ * "name — form" in English, where the name may hold the same marks. */
+const FORM = /^(.+)(?:·|: | - | — ).+$/
+
+/**
+ * The Stygian Onslaught seasons. Their times, the fights of each difficulty and the enemies' icons
+ * are in obfuscated fields, told by what they hold. An enemy has a form of its own at each
+ * difficulty, which is left off its name: the difficulties must then agree on the three enemies.
+ */
+async function stygian(g: Game): Promise<Record<string, Stygian>> {
+  const [seasons, levels, fights] = await Promise.all([
+    g.table("LeyLineChallengeExcelConfigData.json"),
+    g.table("LeyLineLevelExcelConfigData.json"),
+    g.table("LeyLineLevelConfigExcelConfigData.json"),
+  ])
+  const levelById = new Map(levels.map(row => [row.id, row]))
+  const fightById = new Map(fights.map(row => [row.id, row]))
+  const enemy = (fight: Raw): Enemy => {
+    const full = g.text(fight.levelNameTextMapHash)
+    const name = FORM.exec(full)?.[1]
+    const icons = Object.values(fight).filter(
+      value => typeof value === "string" && value.startsWith("UI_MonsterIcon_"),
+    )
+    if (!name || icons.length !== 1) {
+      throw new Error(`fight ${fight.id}, "${full}", has no form or ${icons.length} icons`)
+    }
+    return { name, icon: String(icons[0]) }
+  }
+  const enemies = (level: unknown): Enemy[] => {
+    const lists = Object.values(levelById.get(level) ?? {}).flatMap(value => {
+      const found = Array.isArray(value) ? value.flatMap(id => fightById.get(id) ?? []) : []
+      return found.length > 0 ? [found] : []
+    })
+    if (lists.length !== 1 || lists[0]?.length !== 3) {
+      throw new Error(`Stygian Onslaught level ${level} does not have one list of three fights`)
+    }
+    return lists[0].map(enemy)
+  }
+  return Object.fromEntries(
+    seasons.map(row => {
+      const id = num(row, "scheduleId")
+      const times = Object.values(row).filter(
+        value => typeof value === "string" && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(value),
+      )
+      const [begin, end] = times.map(time => gameTime(String(time))).sort((a, b) => a - b)
+      if (begin === undefined || end === undefined || times.length !== 2) {
+        throw new Error(`${times.length} times on Stygian Onslaught season ${id}, expected 2`)
+      }
+      const name = g.text(row.challengeNameTextMapHash)
+      const [first, ...others] = Array.isArray(row.levelIdList) ? row.levelIdList.map(enemies) : []
+      if (!name || !first) throw new Error(`Stygian Onslaught season ${id} has no name or level`)
+      if (others.some(other => JSON.stringify(other) !== JSON.stringify(first))) {
+        throw new Error(`the difficulties of Stygian Onslaught season ${id} differ in enemies`)
+      }
+      return [id, { begin, end, name, enemies: first }]
+    }),
+  )
 }
 
 /** A season's blessing has an effect for each level entity of the season's level config. */

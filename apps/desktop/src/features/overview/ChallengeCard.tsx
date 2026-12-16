@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { AvatarGroup } from "@heroui/react"
 import { Moon, Star } from "lucide-react"
 import type { ReactNode } from "react"
 import { Bar } from "@/components/Bar"
@@ -20,6 +21,8 @@ import {
   abyssBlessing,
   abyssStart,
   STYGIAN_SEASONS,
+  type StygianEnemy,
+  type StygianSeason,
   type TheaterCast,
   theaterCast,
   theaterEnd,
@@ -27,7 +30,7 @@ import {
 } from "@/domain/overviewData"
 import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatMonthDay, formatTime } from "@/lib/format"
+import { formatDateTime, formatMonthDay, formatTime } from "@/lib/format"
 import { useNow } from "@/lib/useNow"
 import {
   type ActState,
@@ -62,6 +65,8 @@ type Challenge = {
   end?: number
   /** When the next period opens, if none is running. */
   opens?: number
+  /** The Stygian season whose name and enemies show: the one running, or the next one. */
+  season?: StygianSeason
   facts: Fact[]
   /** The period is done: every star, or every Stygian fight won at difficulty 5 or harder. */
   done?: boolean
@@ -155,17 +160,24 @@ function theater(account: Account, now: number): Challenge {
 
 function stygian(account: Account, takenAt: number, now: number): Challenge {
   const records = account.endgame?.stygian
-  const { begin, end, opens, record, cleared } = currentStygian(
+  const { begin, end, opens, season, record, cleared } = currentStygian(
     records,
     STYGIAN_SEASONS,
     now,
     account.events,
   )
   if (opens !== undefined) {
-    const left = timeToOpen(opens, now)
-    return { name: t.stygian, left, opens, facts: [{ value: t.closed }], teams: [] }
+    const facts: Fact[] = [{ value: t.closed }]
+    if (season) {
+      facts.push({
+        label: t.openFrom,
+        value: t.period(serverMonthDay(season.begin), serverMonthDay(season.end)),
+        tip: t.period(formatDateTime(season.begin), formatDateTime(season.end)),
+      })
+    }
+    return { name: t.stygian, left: timeToOpen(opens, now), opens, season, facts, teams: [] }
   }
-  const period = { left: timeLeft(end, now), start: begin, end }
+  const period = { left: timeLeft(end, now), start: begin, end, season }
   if (!record) {
     // A snapshot from before the season opened cannot tell whether it was played.
     const early = begin !== undefined && takenAt < begin
@@ -198,9 +210,10 @@ function stygian(account: Account, takenAt: number, now: number): Challenge {
   }
 }
 
-/** The name with the time left, then the record, then the blessing, cast or teams. */
+/** The name with the time left, then the record, then the blessing, cast, season or teams. */
 function Row(challenge: Challenge) {
-  const { name, left, start, end, opens, facts, done, acts, blessing, cast, teams } = challenge
+  const { name, left, start, end, opens, season, facts, done, acts, blessing, cast, teams } =
+    challenge
   const now = useNow()
   const share =
     start !== undefined && end !== undefined && end > start
@@ -257,11 +270,18 @@ function Row(challenge: Challenge) {
           </span>
         )}
       </div>
-      {(blessing || cast || teams.length > 0) && (
+      {season && (
+        <Season
+          label={opens === undefined ? season.name : t.nextSeason(season.name)}
+          enemies={season.enemies}
+          teams={teams}
+        />
+      )}
+      {(blessing || cast || (!season && teams.length > 0)) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {blessing && <Blessing blessing={blessing} />}
           {cast && <Cast cast={cast} />}
-          {teams.length > 0 && <Teams teams={teams} />}
+          {!season && teams.length > 0 && <Teams teams={teams} />}
         </div>
       )}
     </div>
@@ -396,6 +416,79 @@ function Cast({ cast }: { cast: TheaterCast }) {
         ))}
       </Labeled>
     </>
+  )
+}
+
+type SeasonProps = { label: string; enemies: StygianEnemy[]; teams: string[][] }
+
+/**
+ * A Stygian season's enemies, with their names until there are teams to show after them. In a
+ * narrower card the avatars of a team overlap, which keeps all on one line; the English season
+ * names are longer, so there it is sooner.
+ */
+function Season({ label, enemies, teams }: SeasonProps) {
+  return (
+    <div className="@container">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <Tip
+          content={label}
+          className="-mr-1 min-w-0 max-w-max flex-[1_1_3rem] truncate text-[12px] text-muted"
+        >
+          {label}
+        </Tip>
+        {teams.length === 0 ? (
+          enemies.map(enemy => (
+            <Tip
+              key={enemy.name}
+              content={enemy.name}
+              className="flex min-w-0 max-w-max flex-[1_1_92px] items-center gap-1.5 text-[13px]"
+            >
+              <EnemyIcon enemy={enemy} />
+              <span className="truncate">{enemy.name}</span>
+            </Tip>
+          ))
+        ) : (
+          <span className="mr-1.5 flex gap-1">
+            {enemies.map(enemy => (
+              <EnemyIcon key={enemy.name} enemy={enemy} />
+            ))}
+          </span>
+        )}
+        {teams.map((team, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fight's place is its identity
+          <div key={i} className="flex items-center gap-2.5">
+            {i > 0 && <span aria-hidden className="h-5 w-px bg-border" />}
+            <AvatarGroup
+              className={cn(
+                "[--avatar-group-overlap:-4px]",
+                lang === "en"
+                  ? "@max-[660px]:[--avatar-group-overlap:8px]"
+                  : "@max-[546px]:[--avatar-group-overlap:8px]",
+              )}
+            >
+              {team.map(key => (
+                <Avatar
+                  key={key}
+                  characterKey={key}
+                  className="avatar size-[26px] border-border bg-surface-secondary text-[11px] [--avatar-radius:13px] [--avatar-size:26px]"
+                />
+              ))}
+            </AvatarGroup>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Square, to tell it from the round avatars beside it. */
+function EnemyIcon({ enemy }: { enemy: StygianEnemy }) {
+  return (
+    <GameIcon
+      icon={enemy.icon}
+      label={enemy.name}
+      className="size-[26px] rounded-[6px] border border-(--field-border) bg-(--accent-soft) text-[11px]"
+    />
   )
 }
 

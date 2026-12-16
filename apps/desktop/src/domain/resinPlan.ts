@@ -27,16 +27,12 @@ export type BurstMode = (typeof BURST_MODES)[number]
 
 export type Burst = { season: number; start: number; end: number }
 
-/** A season's burst: its first ten game days; none when its start is not known. */
-export function burstOf({ season, begin }: StygianSeason): Burst | undefined {
-  return begin === undefined
-    ? undefined
-    : { season, start: begin, end: gameDayStart(gameDay(begin) + BURST_DAYS) }
+/** A season's burst: its first ten game days. */
+export function burstOf({ season, begin }: StygianSeason): Burst {
+  return { season, start: begin, end: gameDayStart(gameDay(begin) + BURST_DAYS) }
 }
 
-const BURSTS = STYGIAN_SEASONS.flatMap(season => burstOf(season) ?? []).sort(
-  (a, b) => a.start - b.start,
-)
+const BURSTS = STYGIAN_SEASONS.map(burstOf).sort((a, b) => a.start - b.start)
 
 /** The burst running at `now`, if one is. */
 export function currentBurst(now: number, bursts: readonly Burst[] = BURSTS) {

@@ -345,6 +345,9 @@ export const en: Text = {
     opensInDays: (n: number) => `Opens in ${n}d`,
     opensInHours: (n: number) => `Opens in ${n}h`,
     opensAt: (date: string) => `Opens ${date}`,
+    nextSeason: (name: string) => `Next: ${name}`,
+    openFrom: "Dates",
+    period: (from: string, to: string) => `${from} – ${to}`,
     stars: (stars: number, max: number) => `${stars} / ${max} stars`,
     theaterAct: (n: number) => `Act ${n}`,
     stygianNote: (done: number, total: number) =>

@@ -3,7 +3,7 @@
 
 /**
  * Game data the overview needs beyond names, from the table `cargo xtask
- * gen-data` builds: profile pictures and frames, name cards, season ends and
+ * gen-data` builds: profile pictures and frames, name cards, season times and
  * line-ups, Abyss blessings, exploration totals, Realm Currency rates and the
  * hand-written city and offering names. Times are unix seconds there and
  * milliseconds here.
@@ -21,8 +21,7 @@ type Table = {
   nameCards: Record<string, string>
   theater: Record<string, number>
   theaterCasts: Record<string, { elements: string[]; guests: string[]; openers: string[] }>
-  stygian: Record<string, number>
-  stygianBegins: Record<string, number>
+  stygian: Record<string, { begin: number; end: number; name: string; enemies: StygianEnemy[] }>
   abyss: Record<string, number>
   abyssBlessings: Record<string, AbyssBlessing>
   areas: Record<string, { total: number; city: number }>
@@ -68,8 +67,18 @@ export function abyssBlessing(start: number): AbyssBlessing | undefined {
   return period === undefined ? undefined : table.abyssBlessings[period]
 }
 
+export type StygianEnemy = { name: string; icon: string }
+
 /** Runs from `begin` to `end`; the season after it opens at `next`. */
-export type StygianSeason = { season: number; begin?: number; end: number; next: number }
+export type StygianSeason = {
+  season: number
+  name: string
+  begin: number
+  end: number
+  next: number
+  /** One a fight. */
+  enemies: StygianEnemy[]
+}
 
 /** From a Stygian Onslaught season's end to the next one's opening: 8 days and 6 hours. */
 const STYGIAN_BREAK = (8 * 24 + 6) * 3_600_000
@@ -79,13 +88,15 @@ const STYGIAN_BREAK = (8 * 24 + 6) * 3_600_000
  * before the next one opens, so the real end is counted back from there.
  */
 export const STYGIAN_SEASONS: StygianSeason[] = Object.entries(table.stygian).map(
-  ([season, tableEnd]) => {
-    const next = (tableEnd + 1) * 1000
+  ([season, { begin, end, name, enemies }]) => {
+    const next = (end + 1) * 1000
     return {
       season: Number(season),
-      begin: toMs(table.stygianBegins[season]),
+      name,
+      begin: begin * 1000,
       end: next - STYGIAN_BREAK - 1000,
       next,
+      enemies,
     }
   },
 )

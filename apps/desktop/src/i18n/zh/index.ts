@@ -322,6 +322,9 @@ export const zh = {
     opensInDays: (n: number) => `${n} 天后开放`,
     opensInHours: (n: number) => `${n} 小时后开放`,
     opensAt: (date: string) => `${date} 开放`,
+    nextSeason: (name: string) => `下一期 ${name}`,
+    openFrom: "开放时间",
+    period: (from: string, to: string) => `${from} 至 ${to}`,
     stars: (stars: number, max: number) => `${stars} / ${max} 星`,
     theaterAct: (n: number) => `第 ${n} 幕`,
     stygianNote: (done: number, total: number) =>

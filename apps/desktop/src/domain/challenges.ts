@@ -23,6 +23,8 @@ export type StygianPeriod = {
   end?: number
   /** When the next season opens; given only between two, when none is running. */
   opens?: number
+  /** The season running, or the next one while none is, when the table has it. */
+  season?: StygianSeason
   record?: StygianRecord
   cleared: boolean
 }
@@ -51,7 +53,10 @@ export function currentStygian(
   for (const season of seasons) {
     if (season.next > within && (!running || season.next < running.next)) running = season
   }
-  if (!event && running && running.end <= at) return { opens: running.next, cleared: false }
+  if (!event && running && running.end <= at) {
+    const opens = running.next
+    return { opens, season: seasons.find(season => season.begin === opens), cleared: false }
+  }
   const known = new Set(seasons.map(s => s.season))
   let record: StygianRecord | undefined
   let cleared = false
@@ -62,8 +67,9 @@ export function currentStygian(
     if (stygianDone(r)) cleared = true
   }
   return {
-    begin: running ? running.begin : (event?.start ?? seasons.at(-1)?.next),
+    begin: running?.begin ?? event?.start ?? seasons.at(-1)?.next,
     end: event?.end ?? running?.end,
+    season: running,
     record,
     cleared,
   }

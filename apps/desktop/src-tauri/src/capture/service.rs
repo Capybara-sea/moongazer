@@ -34,6 +34,7 @@ use super::link::{Link, LinkError};
 use super::now_ms;
 use super::pack::Pack;
 use super::settings::{self, Method};
+use super::wish_keys::CredentialStore;
 use super::wishes::{Reader, Refresh};
 use super::worker::{self, Clocks, Input, Output};
 use crate::snapshots;
@@ -199,15 +200,18 @@ enum Event {
     UpdateFailed,
     /// Reading the wish history was turned on or off.
     WishAutoRead(bool),
-    /// The user asked for the wish history to be read, every page with `true`.
-    WishRefresh(bool, Sender<Refresh>),
+    /// The user asked for an account's wish history to be read, every page
+    /// with `true`.
+    WishRefresh(u64, bool, Sender<Refresh>),
     /// The user gave a wish history link to read with; answers whether it had
     /// a key.
     WishLink(String, Sender<bool>),
     /// The user asked for the read under way to stop.
     WishCancel,
-    /// The link of the key held, to copy.
-    WishCopyLink(Sender<Option<String>>),
+    /// The link of an account's key, to copy.
+    WishCopyLink(u64, Sender<Option<String>>),
+    /// An account was deleted.
+    WishForget(u64),
     /// Serialized with scheduled reads, including links whose UID isn't known yet.
     DeleteWishArchive(
         ArchiveSelection,
@@ -338,8 +342,8 @@ impl AutoSync {
         self.send(Event::WishAutoRead(on));
     }
 
-    pub fn refresh_wishes(&self, all: bool) -> Refresh {
-        self.ask(|reply| Event::WishRefresh(all, reply))
+    pub fn refresh_wishes(&self, uid: u64, all: bool) -> Refresh {
+        self.ask(|reply| Event::WishRefresh(uid, all, reply))
             .unwrap_or(Refresh::NoKey)
     }
 
@@ -365,8 +369,12 @@ impl AutoSync {
         answer.await.map_err(|_| stopped())?
     }
 
-    pub fn wish_link(&self) -> Option<String> {
-        self.ask(Event::WishCopyLink).flatten()
+    pub fn wish_link(&self, uid: u64) -> Option<String> {
+        self.ask(|reply| Event::WishCopyLink(uid, reply)).flatten()
+    }
+
+    pub fn forget_wish_key(&self, uid: u64) {
+        self.send(Event::WishForget(uid));
     }
 
     /// Asks the sync thread, which answers at once.
@@ -548,7 +556,10 @@ impl Supervisor {
             narrow: settings::narrow_capture(&app),
             etw: settings::etw_capture(&app),
             raw_grace: RAW_GRACE,
-            wishes: Reader::new(settings::wish_auto_read(&app)),
+            wishes: Reader::new(
+                settings::wish_auto_read(&app),
+                Box::new(CredentialStore::new(&app.config().identifier)),
+            ),
             app,
             owner,
             events,
@@ -605,8 +616,8 @@ impl Supervisor {
                 }
             }
             Event::WishAutoRead(on) => self.wishes.set_on(on),
-            Event::WishRefresh(all, reply) => {
-                let _ = reply.send(self.wishes.refresh(all));
+            Event::WishRefresh(uid, all, reply) => {
+                let _ = reply.send(self.wishes.refresh(uid, all));
             }
             Event::WishLink(url, reply) => {
                 let _ = reply.send(self.wishes.read_link(&url));
@@ -629,9 +640,10 @@ impl Supervisor {
                     let _ = reply.send(result);
                 }
             }
-            Event::WishCopyLink(reply) => {
-                let _ = reply.send(self.wishes.link());
+            Event::WishCopyLink(uid, reply) => {
+                let _ = reply.send(self.wishes.link(uid));
             }
+            Event::WishForget(uid) => self.wishes.forget(uid),
             Event::Method(method) => {
                 if self.method != method {
                     tracing::info!(?method, "capture method picked");

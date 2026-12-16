@@ -5,6 +5,7 @@
 //! what auto sync needs from Windows.
 
 pub mod capture;
+pub mod credentials;
 pub mod grant;
 pub mod starward;
 pub mod trust;

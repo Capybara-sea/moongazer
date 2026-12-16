@@ -15,8 +15,8 @@ const t = text.wishes.read
 
 /**
  * Reading the wish history, which happens only when asked: an update with the
- * key held, and in its menu a full update, a link from elsewhere, and copying
- * the link held.
+ * account's key, and in its menu a full update, a link from elsewhere, and
+ * copying the account's link.
  */
 export function ReadMenu({ uid }: { uid: number }) {
   const reading = useWishStore(
@@ -27,7 +27,7 @@ export function ReadMenu({ uid }: { uid: number }) {
   const update = async (all: boolean) => {
     setAsking(true)
     try {
-      const result = await refreshWishes(all)
+      const result = await refreshWishes(uid, all)
       if (result !== "reading") {
         toast(result === "off" ? t.off : t.noKey, {
           description: result === "off" ? t.offDetail : t.noKeyDetail,
@@ -42,7 +42,7 @@ export function ReadMenu({ uid }: { uid: number }) {
   }
   const copy = async () => {
     try {
-      const link = await wishLink()
+      const link = await wishLink(uid)
       if (link === null) {
         toast(t.noKey, { description: t.noKeyDetail, variant: "warning" })
         return

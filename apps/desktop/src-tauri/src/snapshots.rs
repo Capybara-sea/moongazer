@@ -16,6 +16,8 @@ use storage::{Check, Db, Outcome, Session, Snapshot};
 use tauri::State;
 use tokio::sync::{RwLock, RwLockReadGuard};
 
+use crate::capture::service::AutoSync;
+
 pub const DB_FILE: &str = "moongazer.db";
 
 /// The database, or why it could not be opened. The app starts either way,
@@ -224,11 +226,12 @@ pub async fn delete_snapshot(storage: State<'_, Storage>, id: i64) -> Result<(),
 }
 
 /// Deletes an account: all its snapshots with their sessions' batches, its
-/// wishes, and its planner, tasks and reminder settings. `uid` `None` is the
+/// wishes and wish key, and its planner, tasks and reminder settings. `uid` `None` is the
 /// snapshots of no account.
 #[tauri::command]
 pub async fn delete_account(
     storage: State<'_, Storage>,
+    sync: State<'_, AutoSync>,
     uid: Option<u64>,
 ) -> Result<(), SnapshotError> {
     let settings: Vec<String> = uid
@@ -246,6 +249,9 @@ pub async fn delete_account(
         .as_mut()
         .map_err(|err| SnapshotError::Storage(err.clone()))?;
     let snapshots = db.delete_account(uid, &settings).map_err(storage_error)?;
+    if let Some(uid) = uid {
+        sync.forget_wish_key(uid);
+    }
     tracing::info!(snapshots, "account deleted");
     Ok(())
 }

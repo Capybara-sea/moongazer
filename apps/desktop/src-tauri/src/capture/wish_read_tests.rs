@@ -6,10 +6,13 @@
 use std::collections::VecDeque;
 
 use serde_json::{Value, json};
+use teyvatme_protocol::GachaAuthKey;
 
+use super::super::wish_keys::tests::FakeStore;
 use super::*;
 
 const UID: u32 = 100_000_001;
+const OTHER: u32 = 100_000_002;
 
 enum Answer {
     /// A page of this many new records.
@@ -274,16 +277,39 @@ fn cancelling_drops_the_request_under_way() {
     assert_eq!(odes.stored, (2, 0));
 }
 
+fn reader(on: bool) -> (Reader, FakeStore) {
+    let store = FakeStore::default();
+    (Reader::new(on, Box::new(store.clone())), store)
+}
+
+fn hold(reader: &Reader, name: &str, uid: Option<u32>) {
+    let key = WishKey::new(name, "hk4e_cn", Instant::now()).with_uid(uid);
+    lock(&reader.keys).receive(key, true, now_ms());
+}
+
+/// The game hands over a key while `uid` is logged in.
+fn game_key(reader: &mut Reader, name: &str, uid: Option<u32>) {
+    let key = GachaAuthKey::new(name, "webview_gacha", "hk4e_cn");
+    reader.forward(vec![WishEvent::Key(key)], uid);
+}
+
+/// Whether the link the account would copy is of the key `name`.
+fn links(reader: &Reader, uid: u32, name: &str) -> bool {
+    let key = concat!("auth", "key=");
+    reader
+        .link(uid.into())
+        .is_some_and(|link| link.contains(&format!("{key}{name}&")))
+}
+
 /// A reader with a key whose last read started `ago`, asked to read again.
 fn asked_again(ago: Duration) -> (Reader, Instant) {
-    let mut reader = Reader::new(false);
+    let (mut reader, _) = reader(false);
     let now = Instant::now();
-    let key = WishKey::new("fake", "hk4e_cn", now).with_uid(Some(UID));
-    *lock(&reader.link) = Some(key);
+    hold(&reader, "fake", Some(UID));
     let last = now.checked_sub(ago).unwrap();
     reader.schedule.on_new_key(last);
     reader.schedule.take_due(last);
-    assert_eq!(reader.refresh(true), Refresh::Reading);
+    assert_eq!(reader.refresh(UID.into(), true), Refresh::Reading);
     (reader, now)
 }
 
@@ -313,7 +339,7 @@ fn a_read_within_the_minute_is_told_once_and_then_starts() {
 
     // Asking again neither tells it twice nor moves it.
     let due = reader.schedule.next_due();
-    assert_eq!(reader.refresh(false), Refresh::Reading);
+    assert_eq!(reader.refresh(UID.into(), false), Refresh::Reading);
     assert_eq!(reader.schedule.next_due(), due);
     assert!(reader.held_back(now).is_none());
     // Due: nothing more to tell, and it can start.
@@ -345,7 +371,7 @@ fn a_read_held_back_that_goes_is_told_to_end() {
     assert_eq!(ended(reader.held_back(now)), Some("stopped"));
     assert!(reader.held_back(now).is_none());
     assert!(!reader.has_pending_read());
-    reader.refresh(false);
+    reader.refresh(UID.into(), false);
     assert_eq!(reader.schedule.take_due(Instant::now()), BANNERS);
     // A new login, or sync stopped.
     let (mut reader, now) = started();
@@ -354,17 +380,16 @@ fn a_read_held_back_that_goes_is_told_to_end() {
     assert_eq!(ended(reader.held_back(now)), Some("stopped"));
     // The key expired.
     let (mut reader, now) = started();
-    *lock(&reader.link) = None;
+    lock(&reader.keys).clear();
     assert_eq!(ended(reader.held_back(now)), Some("expired"));
     assert!(!reader.has_pending_read());
 }
 
 #[test]
 fn after_cancelling_the_next_read_starts_at_once() {
-    let mut reader = Reader::new(false);
-    let key = WishKey::new("fake", "hk4e_cn", Instant::now());
-    *lock(&reader.link) = Some(key);
-    assert_eq!(reader.refresh(true), Refresh::Reading);
+    let (mut reader, _) = reader(false);
+    hold(&reader, "fake", Some(UID));
+    assert_eq!(reader.refresh(UID.into(), true), Refresh::Reading);
     assert!(!reader.schedule.take_due(Instant::now()).is_empty());
     reader.busy.store(true, Ordering::Release);
     let (cancel, mut cancelled) = oneshot::channel();
@@ -378,6 +403,86 @@ fn after_cancelling_the_next_read_starts_at_once() {
     reader.busy.store(false, Ordering::Release);
     assert!(!reader.has_pending_read());
 
-    assert_eq!(reader.refresh(false), Refresh::Reading);
+    assert_eq!(reader.refresh(UID.into(), false), Refresh::Reading);
     assert!(!reader.schedule.take_due(Instant::now()).is_empty());
+}
+
+#[test]
+fn the_games_key_outlives_the_login_and_the_app() {
+    let (mut reader, store) = reader(true);
+    game_key(&mut reader, "first", Some(UID));
+    reader.new_login();
+    reader.take_triggers();
+    assert!(links(&reader, UID, "first"));
+    assert_eq!(reader.refresh(UID.into(), false), Refresh::Reading);
+    // The account logged in now has a key of its own.
+    game_key(&mut reader, "second", Some(OTHER));
+    reader.new_login();
+    for mut reader in [reader, Reader::new(true, Box::new(store))] {
+        assert!(links(&reader, UID, "first"));
+        assert!(links(&reader, OTHER, "second"));
+        game_key(&mut reader, "newer", Some(UID));
+        assert!(links(&reader, UID, "newer"));
+        assert!(links(&reader, OTHER, "second"));
+    }
+}
+
+#[test]
+fn an_account_without_a_key_does_not_get_anothers() {
+    let (mut reader, _) = reader(true);
+    game_key(&mut reader, "fake", Some(UID));
+    assert_eq!(reader.refresh(OTHER.into(), false), Refresh::NoKey);
+    assert!(reader.link(OTHER.into()).is_none());
+    assert!(!reader.has_pending_read());
+}
+
+#[test]
+fn a_game_key_is_the_accounts_once_the_login_is_known() {
+    let (mut reader, store) = reader(true);
+    game_key(&mut reader, "fake", None);
+    assert!(reader.link(UID.into()).is_none() && store.uids().is_empty());
+    // Until then an update reads with it, to learn the account.
+    assert_eq!(reader.refresh(UID.into(), false), Refresh::Reading);
+    assert_eq!(reader.account, None);
+    reader.forward(vec![WishEvent::Banners(Vec::new())], Some(UID));
+    assert!(links(&reader, UID, "fake"));
+    assert_eq!(store.uids(), [u64::from(UID)]);
+}
+
+#[test]
+fn asking_for_another_account_replaces_the_read_held_back() {
+    let (mut reader, now) = asked_again(Duration::from_secs(20));
+    hold(&reader, "other", Some(OTHER));
+    assert!(reader.held_back(now).is_some());
+    assert_eq!(reader.refresh(OTHER.into(), false), Refresh::Reading);
+    assert!(!reader.all);
+    let Some(HeldBack::Waiting(progress)) = reader.held_back(now) else {
+        panic!("the other account's wait was not told");
+    };
+    assert_eq!(progress.uid, OTHER);
+}
+
+#[test]
+fn turning_reading_off_drops_every_key() {
+    let (mut reader, store) = reader(true);
+    game_key(&mut reader, "fake", Some(UID));
+    hold(&reader, "other", Some(OTHER));
+    hold(&reader, "pasted", None);
+    reader.set_on(false);
+    assert!(store.uids().is_empty());
+    for uid in [UID, OTHER] {
+        assert_eq!(reader.refresh(uid.into(), false), Refresh::Off);
+        assert!(reader.link(uid.into()).is_none());
+    }
+}
+
+#[test]
+fn deleting_an_account_drops_its_key_and_its_read() {
+    let (mut reader, now) = asked_again(Duration::from_secs(20));
+    hold(&reader, "other", Some(OTHER));
+    assert!(reader.held_back(now).is_some());
+    reader.forget(UID.into());
+    assert_eq!(ended(reader.held_back(now)), Some("stopped"));
+    assert!(reader.link(UID.into()).is_none());
+    assert!(links(&reader, OTHER, "other"));
 }

@@ -191,13 +191,14 @@ pub async fn refile_wishes(
     Ok(moved)
 }
 
-/// Reads the game's wish history with the key held, every page with `all`.
+/// Reads the account's wish history with its key, every page with `all`.
 #[tauri::command]
 pub async fn refresh_wishes(
     sync: State<'_, AutoSync>,
+    uid: u64,
     all: bool,
 ) -> Result<Refresh, SnapshotError> {
-    Ok(sync.refresh_wishes(all))
+    Ok(sync.refresh_wishes(uid, all))
 }
 
 /// Stops the read under way; its end comes as an event, as always.
@@ -214,10 +215,13 @@ pub async fn read_wish_link(sync: State<'_, AutoSync>, url: String) -> Result<bo
     Ok(sync.read_wish_link(url))
 }
 
-/// The wish history link of the key held, to copy; `None` without one.
+/// The account's wish history link, to copy; `None` without one.
 #[tauri::command]
-pub async fn wish_link(sync: State<'_, AutoSync>) -> Result<Option<String>, SnapshotError> {
-    Ok(sync.wish_link())
+pub async fn wish_link(
+    sync: State<'_, AutoSync>,
+    uid: u64,
+) -> Result<Option<String>, SnapshotError> {
+    Ok(sync.wish_link(uid))
 }
 
 #[tauri::command]

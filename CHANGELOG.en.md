@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Quests page groups more world quests by their series.
 - 5-stars on the wish cards are now only marked UP or Radiance.
+- The wish history link is kept until it expires, so records can still be updated after a new login or a restart.
 
 ### Fixed
 

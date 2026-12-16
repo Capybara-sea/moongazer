@@ -83,12 +83,12 @@ export const wishes: Text["wishes"] = {
     noKey: "No wish history link",
     off: "Reading the wish history is off",
     noKeyDetail:
-      'With auto sync on, open "Wish → History" in the game once, or enter a link from another tool in the menu.',
+      'With auto sync on, open "Wish → History" in the game once with this account, or enter a link from another tool in the menu.',
     offDetail:
       'Turn on "Read the wish history" in Settings, or enter a link from another tool in the menu.',
     linkDialog: {
       title: "Enter a wish history link",
-      hint: "Paste a wish history link with an authkey (such as one another wish export tool gets). It stays in memory only and works for about 24 hours.",
+      hint: "Paste a wish history link with an authkey (such as one another wish export tool gets). It is kept in Windows Credential Manager and works for about 24 hours.",
       placeholder: "https://…authkey…",
       invalid: "No authkey or server found in the link. Check that it was copied whole.",
       cancel: "Cancel",
@@ -319,7 +319,7 @@ export const wishes: Text["wishes"] = {
       "Back in Moongazer, click Update records",
     ],
     autoNote:
-      "Reading uses the temporary key the game sends to reach the official wish history service online. The key stays in memory only, is never written to files or logs, and expires after about a day.",
+      "Reading uses the temporary key the game sends to reach the official wish history service online. The key is kept in Windows Credential Manager, is never written to logs, and expires after about a day.",
     importTitle: "Import a file",
     importBody:
       'UIGF v2 to v4 files are supported, such as those saved with "Save records…" in Teyvat.me Capture. They can add records older than the game still shows.',

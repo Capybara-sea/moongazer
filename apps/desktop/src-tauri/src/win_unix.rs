@@ -176,3 +176,24 @@ pub enum ElevateError {
     Declined,
     Failed(std::io::Error),
 }
+
+/// Windows Credential Manager has no counterpart here: nothing is kept.
+pub mod credentials {
+    use std::io;
+
+    pub fn read(_target: &str) -> io::Result<Option<Vec<u8>>> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+
+    pub fn list(_prefix: &str) -> io::Result<Vec<(String, Vec<u8>)>> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+
+    pub fn write(_target: &str, _secret: &[u8]) -> io::Result<()> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+
+    pub fn remove(_target: &str) -> io::Result<()> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+}

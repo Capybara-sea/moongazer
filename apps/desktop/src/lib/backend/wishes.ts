@@ -250,9 +250,9 @@ export async function revealFile(path: string) {
 /** What asking for the wish history to be read again came to. */
 export type WishRefresh = "reading" | "noKey" | "off"
 
-/** Reads the wish history with the key held; every page with `all`. */
-export async function refreshWishes(all: boolean): Promise<WishRefresh> {
-  const value = await call("refresh_wishes", { all })
+/** Reads the account's wish history with its key; every page with `all`. */
+export async function refreshWishes(uid: number, all: boolean): Promise<WishRefresh> {
+  const value = await call("refresh_wishes", { uid, all })
   if (value === "reading" || value === "noKey" || value === "off") return value
   throw protocolError("wish refresh")
 }
@@ -269,9 +269,9 @@ export async function readWishLink(url: string): Promise<boolean> {
   throw protocolError("wish link")
 }
 
-/** The wish history link of the key held, to copy; null without one. */
-export async function wishLink(): Promise<string | null> {
-  const value = await call("wish_link")
+/** The account's wish history link, to copy; null without one. */
+export async function wishLink(uid: number): Promise<string | null> {
+  const value = await call("wish_link", { uid })
   if (value === null || typeof value === "string") return value
   throw protocolError("wish link")
 }

@@ -195,13 +195,45 @@ describe("stygian onslaught", () => {
     })
   })
 
-  it("uses the latest record of the running season only", () => {
+  it("uses the records of the running season only", () => {
     const records = [record(2, 13 * DAY, 4), record(2, 15 * DAY, 5), record(1, 16 * DAY, 6)]
     expect(currentStygian(records, seasons, 17 * DAY).record).toBe(records[1])
     expect(currentStygian(records, seasons, 25 * DAY).record).toBeUndefined()
   })
 
-  it("past the table, uses the latest record of a season the table lacks", () => {
+  it("picks the best record: all won, then harder, then faster, then newer", () => {
+    /** A fight's time, or null when it was not won. */
+    const run = (difficulty: number, at: number, ...times: (number | null)[]): StygianRecord => ({
+      season: 2,
+      difficulty,
+      at: at * DAY,
+      fights: times.map(time => ({ time: time ?? 0, done: time !== null, team: [] })),
+    })
+    const best = (...records: StygianRecord[]) => {
+      const { record } = currentStygian(records, seasons, 17 * DAY)
+      // The order the records come in does not matter.
+      expect(currentStygian(records.toReversed(), seasons, 17 * DAY).record).toBe(record)
+      return record
+    }
+    const hard = run(5, 12, 80, 80, 80)
+    expect(best(hard, run(3, 15, 20, 20, 20))).toBe(hard)
+    const all = run(4, 12, 80, 80, 80)
+    expect(best(all, run(6, 15, 60, 60, null))).toBe(all)
+    const fast = run(5, 11, 50, 90, 60)
+    expect(best(hard, fast)).toBe(fast)
+    const newer = run(5, 14, 80, 80, 80)
+    expect(best(hard, newer)).toBe(newer)
+    // A fight not won has no time, which must not read as fast.
+    const two = run(6, 12, 70, 70, null)
+    expect(best(two, run(6, 13, 30, null, null))).toBe(two)
+  })
+
+  it("past the table, uses the records of the latest season it lacks", () => {
+    const easy = record(5, 72 * DAY, 2)
+    expect(currentStygian([record(4, 31 * DAY, 6), easy], seasons, 73 * DAY).record).toBe(easy)
+  })
+
+  it("past the table, uses a record of a season the table lacks", () => {
     const records = [record(3, 25 * DAY), record(4, 31 * DAY), record(4, 32 * DAY)]
     expect(currentStygian(records, seasons, 33 * DAY)).toEqual({
       begin: 30 * DAY,

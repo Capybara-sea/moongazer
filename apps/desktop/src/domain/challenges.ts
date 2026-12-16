@@ -30,11 +30,11 @@ export type StygianPeriod = {
 }
 
 /**
- * The Stygian Onslaught season running at `at`, with the latest record of it
+ * The Stygian Onslaught season running at `at`, with the best record of it
  * and whether any of its records is a full clear, or when the next one opens
  * if `at` is between two. Past the table's last season the running one is not
- * in the table: then its records are those of seasons the table lacks, it
- * began when the last one's `next` says, and its end is unknown.
+ * in the table: then its records are those of the latest season the table
+ * lacks, it began when the last one's `next` says, and its end is unknown.
  *
  * While the snapshot's events list the game's own event as running, the
  * season is the one at the event's middle and it ends with the event.
@@ -58,28 +58,42 @@ export function currentStygian(
     return { opens, season: seasons.find(season => season.begin === opens), cleared: false }
   }
   const known = new Set(seasons.map(s => s.season))
-  let record: StygianRecord | undefined
-  let cleared = false
-  for (const r of records ?? []) {
-    const ofRunning = running ? r.season === running.season : !known.has(r.season)
-    if (!ofRunning) continue
-    if (!record || r.at > record.at) record = r
-    if (stygianDone(r)) cleared = true
-  }
+  const id =
+    running?.season ??
+    Math.max(...(records ?? []).map(r => r.season).filter(season => !known.has(season)))
+  const played = (records ?? []).filter(r => r.season === id)
   return {
     begin: running?.begin ?? event?.start ?? seasons.at(-1)?.next,
     end: event?.end ?? running?.end,
     season: running,
-    record,
-    cleared,
+    record: played.toSorted(byBest)[0],
+    cleared: played.some(stygianDone),
   }
+}
+
+/**
+ * The better record first: one with every fight won, then the harder, the one with more fights
+ * won, the faster and the newer.
+ */
+function byBest(a: StygianRecord, b: StygianRecord) {
+  const rank = (record: StygianRecord) => {
+    const won = record.fights.filter(fight => fight.done)
+    const time = won.reduce((sum, fight) => sum + fight.time, 0)
+    return [Number(allWon(record)), record.difficulty, won.length, -time, record.at]
+  }
+  const other = rank(a)
+  return (
+    rank(b)
+      .map((value, i) => value - (other[i] ?? 0))
+      .find(gap => gap !== 0) ?? 0
+  )
+}
+
+function allWon(record: StygianRecord) {
+  return record.fights.length > 0 && record.fights.every(fight => fight.done)
 }
 
 /** Every fight won at `STYGIAN_DONE` or harder. */
 function stygianDone(record: StygianRecord) {
-  return (
-    record.difficulty >= STYGIAN_DONE &&
-    record.fights.length > 0 &&
-    record.fights.every(fight => fight.done)
-  )
+  return record.difficulty >= STYGIAN_DONE && allWon(record)
 }

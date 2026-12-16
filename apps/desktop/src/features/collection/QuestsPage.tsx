@@ -226,7 +226,7 @@ function ChoiceLines({ item, tagged }: { item: QuestItem; tagged: boolean }) {
     <div className="border-border border-t">
       <div className={cn(GRID, "py-2", item.status === "done" && "text-muted")}>
         <Split aria-hidden className="size-3.5 text-muted" />
-        <span className="min-w-0 font-medium">
+        <span className="flex min-w-0 items-center gap-2.5 font-medium">
           {t.choice}
           {tagged && <KindTag kind={item.kind} />}
         </span>

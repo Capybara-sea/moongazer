@@ -5,6 +5,7 @@ import { Circle, CircleCheck, CircleDot } from "lucide-react"
 import type { QuestPart } from "@/domain/quests"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { VideoSearchButton } from "./VideoSearchButton"
 
 const t = text.questPage
 const MARKS = {
@@ -13,10 +14,16 @@ const MARKS = {
   todo: { Icon: Circle, tone: "text-(--accent-text)" },
 }
 
-type Props = { parts: QuestPart[]; query: string; nested?: boolean }
+type Props = {
+  parts: QuestPart[]
+  /** The entry's title. */
+  title: string
+  query: string
+  nested?: boolean
+}
 
 /** An entry's main quests, those left to do standing out, and where a search finds one's name. */
-export function QuestParts({ parts, query, nested = false }: Props) {
+export function QuestParts({ parts, title, query, nested = false }: Props) {
   return (
     <ul className="pb-2 text-[12px]">
       {parts.map(part => {
@@ -38,6 +45,12 @@ export function QuestParts({ parts, query, nested = false }: Props) {
               <span className={cn("min-w-0", part.status !== "done" && "font-medium")}>
                 <Found name={part.name} query={query} />
               </span>
+              {part.status !== "done" && (
+                <VideoSearchButton
+                  title={part.name}
+                  keyword={part.name === title ? title : `${title} ${part.name}`}
+                />
+              )}
             </span>
             <span className={cn("whitespace-nowrap text-right", tone)}>
               {t.status[part.status]}

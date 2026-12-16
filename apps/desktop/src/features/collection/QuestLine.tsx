@@ -21,6 +21,7 @@ import { formatNumber } from "@/lib/format"
 import { useQuestListStore } from "@/stores/questListStore"
 import { PeekButton } from "./PeekButton"
 import { QuestParts } from "./QuestParts"
+import { VideoSearchButton } from "./VideoSearchButton"
 
 const t = text.questPage
 /** Arrow, name, city, progress and status. */
@@ -46,6 +47,7 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
   const [peek, setPeek] = useState(false)
   const id = useId()
   const { info, parts } = row
+  const name = [info.act, info.title].filter(Boolean).join(" ")
   const key = `parts-${info.quests[0]}`
   const query = useQuestListStore(s => (parts ? s.query : ""))
   const opened = useQuestListStore(s => s.open.has(key)) || foundInParts(row, query)
@@ -92,10 +94,13 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
           {nested && arrow}
           <ChapterIcon icon={info.icon} />
           <span className="flex min-w-0 flex-col">
-            <span className={cn(passed && "line-through")}>
-              {info.act && <span className="mr-2 text-muted">{info.act}</span>}
-              {info.title}
+            <span className="flex flex-wrap items-center gap-x-1.5">
+              <span className={cn(passed && "line-through")}>
+                {info.act && <span className="mr-2 text-muted">{info.act}</span>}
+                {info.title}
+              </span>
               {tagged && <KindTag kind={info.kind} />}
+              <VideoSearchButton title={info.title} keyword={name} />
             </span>
             {info.desc && (
               <span className="flex gap-2 text-[12px]">
@@ -107,7 +112,7 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
                 {!known && (
                   <PeekButton
                     shown={peek}
-                    name={[info.act, info.title].filter(Boolean).join(" ")}
+                    name={name}
                     onToggle={() => setPeek(!peek)}
                     className="relative flex-none"
                   />
@@ -131,7 +136,7 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
       </div>
       {parts && (
         <Fold open={opened} id={id}>
-          <QuestParts parts={parts} query={query} nested={nested} />
+          <QuestParts parts={parts} title={info.title} query={query} nested={nested} />
         </Fold>
       )}
     </div>
@@ -144,7 +149,7 @@ export function ChapterIcon({ icon }: { icon: string }) {
 }
 
 export function KindTag({ kind }: { kind: QuestItem["kind"] }) {
-  return <Tag className="ml-2 align-middle">{t.kinds[kind]}</Tag>
+  return <Tag>{t.kinds[kind]}</Tag>
 }
 
 /** City, progress and status; no progress for an entry of one quest or a choice. */

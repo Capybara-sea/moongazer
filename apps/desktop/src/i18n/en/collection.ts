@@ -28,6 +28,9 @@ export const collection: Text["collection"] = {
   codexLine: (held: string) => `Types in inventory: ${held}`,
   peek: "Show summary (spoilers)",
   unpeek: "Hide",
+  searchVideo: (title: string) => `Search YouTube for ${quoted(title)}`,
+  searchKeyword: (title: string) => `Genshin Impact ${title}`,
+  searchFailed: "Could not open the browser",
 }
 
 export const questPage: Text["questPage"] = {
@@ -333,9 +336,6 @@ export const achievementPage: Text["achievementPage"] = {
     commission: "Commission",
   } as Record<string, string>,
   version: (version: string) => `Added in Version ${version}`,
-  searchVideo: (title: string) => `Search YouTube for ${quoted(title)}`,
-  searchKeyword: (title: string) => `Genshin Impact ${title}`,
-  searchFailed: "Could not open the browser",
   none: "No matching achievements",
   notRead: "Achievements were not read in this snapshot.",
 }

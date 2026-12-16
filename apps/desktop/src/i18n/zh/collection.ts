@@ -21,6 +21,9 @@ export const collection = {
   codexLine: (held: string) => `背包持有种类 ${held}`,
   peek: "查看概要（可能剧透）",
   unpeek: "收起",
+  searchVideo: (title: string) => `在 B 站搜索「${title}」`,
+  searchKeyword: (title: string) => `原神 ${title}`,
+  searchFailed: "无法打开浏览器",
 }
 
 export const questPage = {
@@ -295,9 +298,6 @@ export const achievementPage = {
     string
   >,
   version: (version: string) => `${version} 版本加入`,
-  searchVideo: (title: string) => `在 B 站搜索「${title}」`,
-  searchKeyword: (title: string) => `原神 ${title}`,
-  searchFailed: "无法打开浏览器",
   none: "无符合条件的成就",
   notRead: "此快照未读取到成就。",
 }

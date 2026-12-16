@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronRight, Split } from "lucide-react"
-import { useId, useMemo } from "react"
+import { useId, useMemo, useState } from "react"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
@@ -23,6 +23,7 @@ import {
   type QuestView,
   questItems,
   questView,
+  summaryKnown,
 } from "@/domain/quests"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -30,6 +31,7 @@ import { formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { type QuestSortKey, useQuestListStore } from "@/stores/questListStore"
+import { PeekButton } from "./PeekButton"
 import { AccountNotices, BackLink, ChipCount, PageHead } from "./parts"
 
 const t = text.questPage
@@ -256,11 +258,14 @@ function ChoiceLines({ item, tagged }: { item: QuestItem; tagged: boolean }) {
 type LineProps = { row: QuestRow; tagged?: boolean; nested?: boolean; choice?: boolean }
 
 /**
- * An entry's line: its icon, act, title and the game's summary, cut to a line, whole in its tip;
- * in a choice, a quest not done once another is shows it was not chosen.
+ * An entry's line: its icon, act, title and the game's summary, cut to a line, whole in its tip,
+ * and behind a button until the entry is under way; in a choice, a quest not done once another is
+ * shows it was not chosen.
  */
-function QuestLine({ row, tagged = false, nested = false, choice = false }: LineProps) {
+export function QuestLine({ row, tagged = false, nested = false, choice = false }: LineProps) {
+  const [peek, setPeek] = useState(false)
   const { info } = row
+  const known = summaryKnown(row)
   const passed = choice && row.chosen === "done" && row.status !== "done"
   return (
     <div
@@ -286,9 +291,21 @@ function QuestLine({ row, tagged = false, nested = false, choice = false }: Line
             {tagged && <KindTag kind={info.kind} />}
           </span>
           {info.desc && (
-            <Tip content={info.desc} className="block truncate text-[12px] text-muted">
-              {info.desc}
-            </Tip>
+            <span className="flex gap-2 text-[12px]">
+              {(known || peek) && (
+                <Tip content={info.desc} className="min-w-0 truncate text-muted">
+                  {info.desc}
+                </Tip>
+              )}
+              {!known && (
+                <PeekButton
+                  shown={peek}
+                  name={[info.act, info.title].filter(Boolean).join(" ")}
+                  onToggle={() => setPeek(!peek)}
+                  className="flex-none"
+                />
+              )}
+            </span>
           )}
         </span>
       </span>

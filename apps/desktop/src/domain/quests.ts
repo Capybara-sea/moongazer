@@ -129,7 +129,13 @@ export type QuestFilters = {
   query: string
 }
 
-/** The rows the table shows for a kind, a city, a status and a search in the names and summary. */
+/** Whether the entry's summary is no spoiler: it is done or under way itself. */
+export const summaryKnown = (r: QuestRow) => r.status === "done" || r.status === "progress"
+
+/**
+ * The rows the table shows for a kind, a city, a status and a search in the names, and in the
+ * summary where it is no spoiler.
+ */
 export function listedQuests(view: QuestView, { kind, city, status, query }: QuestFilters) {
   const q = query.trim().toLowerCase()
   return view.rows.filter(
@@ -138,8 +144,8 @@ export function listedQuests(view: QuestView, { kind, city, status, query }: Que
       (city === "all" || String(r.info.city ?? "other") === city) &&
       (status === "all" || statusOf(r) === status) &&
       (q === "" ||
-        [r.info.series, r.info.act, r.info.title, r.info.desc].some(text =>
-          text?.toLowerCase().includes(q),
+        [r.info.series, r.info.act, r.info.title, summaryKnown(r) ? r.info.desc : undefined].some(
+          text => text?.toLowerCase().includes(q),
         )),
   )
 }

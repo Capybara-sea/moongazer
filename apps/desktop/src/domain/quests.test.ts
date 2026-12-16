@@ -76,8 +76,22 @@ describe("questView", () => {
       act.title,
     )
     expect(listedQuests(view, { ...all, query: act.title }).length).toBeGreaterThan(0)
-    const summary = listedQuests(view, { ...all, query: described.desc ?? "" })
-    expect(summary.map(r => r.info.title)).toContain(described.title)
+  })
+
+  it("searches the summaries of entries done or under way only", () => {
+    const found = (collections: object) => {
+      const view = questView(account(collections))
+      if (!view) throw new Error("no view")
+      return listedQuests(view, {
+        kind: "all",
+        city: "all",
+        status: "all",
+        query: described.desc ?? "",
+      }).some(r => r.info === described)
+    }
+    expect(found({ quests: { finished: described.quests } })).toBe(true)
+    expect(found({ quests: { finished: [], active: described.quests } })).toBe(true)
+    expect(found({ quests: { finished: [] } })).toBe(false)
   })
 
   it("puts a series' listed entries together, its progress made of theirs", () => {

@@ -28,6 +28,7 @@ import { text } from "@/i18n"
 import { openTravelersTales, openVideoSearch, toBackendError } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { useAnecdoteListStore } from "@/stores/anecdoteListStore"
+import { PeekButton } from "./PeekButton"
 
 const t = text.anecdotePage
 const AREA_NAMES = new Map(ANECDOTE_AREAS.map(a => [a.id, a.name]))
@@ -265,13 +266,12 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
         {line}
       </span>
       {!row.recorded && !absent ? (
-        <button
-          type="button"
-          onClick={() => setPeek(!peek)}
-          className="cursor-pointer self-start whitespace-nowrap text-(--accent-text) text-[12px] hover:underline"
-        >
-          {peek ? t.unpeek : t.peek}
-        </button>
+        <PeekButton
+          shown={peek}
+          name={info.title}
+          onToggle={() => setPeek(!peek)}
+          className="self-start"
+        />
       ) : (
         <span />
       )}

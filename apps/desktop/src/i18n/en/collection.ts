@@ -26,6 +26,8 @@ export const collection: Text["collection"] = {
     `Proficiency complete: ${n(mastered)} · Special dishes: ${specials}`,
   arcanaLine: (copies: number, spare: number) => `${n(copies)} held · ${n(spare)} tradable`,
   codexLine: (held: string) => `Types in inventory: ${held}`,
+  peek: "Show summary (spoilers)",
+  unpeek: "Hide",
 }
 
 export const questPage: Text["questPage"] = {
@@ -463,8 +465,6 @@ export const anecdotePage: Text["anecdotePage"] = {
   needsLauma: "Requires Lauma",
   absent: "Does not appear without Lauma; not counted in the total",
   hiddenLine: "Hidden anecdote: appears by chance, cannot be wished for, at most 1 per day",
-  peek: "Show summary (spoilers)",
-  unpeek: "Hide",
   after: (name: string) => `Appears after ${quoted(name)}`,
   time: { day: "Appears only during the day", night: "Appears only at night" } as Record<
     string,

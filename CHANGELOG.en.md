@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Parts of the characters page are reworked.
 - Characters' stats now match the game's own panel.
 - The interface responds more smoothly.
+- The Quests page now hides the summaries of quests you have not done, to avoid spoilers, until you click "Show summary (spoilers)".
 
 ### Fixed
 

@@ -19,6 +19,8 @@ export const collection = {
     `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
   arcanaLine: (copies: number, spare: number) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`,
   codexLine: (held: string) => `背包持有种类 ${held}`,
+  peek: "查看概要（可能剧透）",
+  unpeek: "收起",
 }
 
 export const questPage = {
@@ -413,8 +415,6 @@ export const anecdotePage = {
   needsLauma: "需要菈乌玛",
   absent: "未拥有菈乌玛时此条不会出现，不计入总数",
   hiddenLine: "隐藏逸闻：有概率出现，无法许愿，每天最多 1 条",
-  peek: "查看概要（可能剧透）",
-  unpeek: "收起",
   after: (name: string) => `在「${name}」之后出现`,
   time: { day: "仅在白天出现", night: "仅在夜晚出现" } as Record<string, string>,
   trigger: (how: string) => `触发：${how}，有概率出现`,

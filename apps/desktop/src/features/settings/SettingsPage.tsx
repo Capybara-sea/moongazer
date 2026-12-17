@@ -196,7 +196,9 @@ function DataPanel() {
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-medium text-sm">{text.settings.dataDir}</span>
           {data && <span className="select-text break-all font-mono text-[12px]">{data.dir}</span>}
-          <span className="text-[12px] text-muted">{text.settings.dataDirHint}</span>
+          <span className="text-[12px] text-muted">
+            {data && !data.movable ? text.settings.dataDirFixedHint : text.settings.dataDirHint}
+          </span>
           {error && <span className="select-text text-[12px] text-(--err)">{error}</span>}
         </div>
         <div className="flex flex-none gap-2">

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed automatic updates installing Moongazer on drive C when the portable version's `portable` file was missing. If yours is missing, update by hand this time: download the zip and replace only `Moongazer.exe`.
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

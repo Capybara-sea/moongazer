@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Where the installed build keeps its data: the default local data folder,
-//! or a folder the user chose. The choice is a file in the roaming config
-//! folder, read before the app is built, since Tauri resolves its directories
-//! once. A move runs in the next process, before the webview and the database
-//! open the folder: the running app holds both open.
+//! Where the installed build keeps its data, and a portable one whose data is
+//! not beside it: the default local data folder, or a folder the user chose.
+//! The choice is a file in the roaming config folder, read before the app is
+//! built, since Tauri resolves its directories once. A move runs in the next
+//! process, before the webview and the database open the folder: the running
+//! app holds both open.
 
 use std::ffi::OsString;
 use std::fs;
@@ -32,12 +33,12 @@ const WAIT_FOR_FILES: Duration = Duration::from_secs(30);
 pub struct DataLocation {
     pub dir: PathBuf,
     default: PathBuf,
-    /// The portable build keeps its data beside the executable, always.
+    /// False for data beside the executable.
     movable: bool,
 }
 
 impl DataLocation {
-    /// A folder that stays where it is: the portable build's.
+    /// A folder that stays where it is: `app-data` beside the executable.
     pub fn fixed(dir: PathBuf) -> Self {
         Self {
             default: dir.clone(),
@@ -47,19 +48,39 @@ impl DataLocation {
     }
 }
 
-/// The installed build's folder, after the move the previous process asked
-/// for. A failed move shows why and keeps the folder the data is in.
-pub fn resolve<R: tauri::Runtime>(context: &mut tauri::Context<R>) -> Option<DataLocation> {
-    let identifier = &context.config().identifier;
+/// The default folder and the pointer file.
+fn places(identifier: &str) -> Option<(PathBuf, PathBuf)> {
     let default = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(identifier);
     let pointer = PathBuf::from(std::env::var_os("APPDATA")?)
         .join(identifier)
         .join(POINTER);
-    let mut dir = fs::read_to_string(&pointer)
+    Some((default, pointer))
+}
+
+/// The folder the user chose.
+fn chosen(pointer: &Path) -> Option<PathBuf> {
+    fs::read_to_string(pointer)
         .ok()
         .map(|text| PathBuf::from(text.trim()))
         .filter(|dir| dir.is_absolute())
-        .unwrap_or_else(|| default.clone());
+}
+
+/// Whether the user chose a folder or the default one has data.
+pub fn in_use(identifier: &str) -> bool {
+    places(identifier).is_some_and(|(default, pointer)| used(&default, &pointer))
+}
+
+/// A chosen folder counts even when its data is not there: its drive may be
+/// unplugged.
+fn used(default: &Path, pointer: &Path) -> bool {
+    chosen(pointer).is_some() || default.join(DB_FILE).is_file()
+}
+
+/// The folder in use, after the move the previous process asked for. A failed
+/// move shows why and keeps the folder the data is in.
+pub fn resolve<R: tauri::Runtime>(context: &mut tauri::Context<R>) -> Option<DataLocation> {
+    let (default, pointer) = places(&context.config().identifier)?;
+    let mut dir = chosen(&pointer).unwrap_or_else(|| default.clone());
 
     if let Some(target) = move_target() {
         match move_data(&dir, &target).and_then(|()| point_to(&pointer, &target, &default)) {
@@ -313,6 +334,23 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("temp dir");
         dir
+    }
+
+    #[test]
+    fn a_chosen_folder_or_data_in_the_default_one_is_in_use() {
+        let root = temp("used");
+        let (default, pointer) = (root.join("default"), root.join(POINTER));
+        fs::create_dir_all(&default).expect("dir");
+        assert!(!used(&default, &pointer));
+        fs::write(default.join(DB_FILE), b"db").expect("db");
+        assert!(used(&default, &pointer));
+        fs::remove_file(default.join(DB_FILE)).expect("removed");
+        let unplugged = root.join("unplugged");
+        fs::write(&pointer, unplugged.to_string_lossy().as_bytes()).expect("pointer");
+        assert!(used(&default, &pointer));
+        fs::write(&pointer, b"not absolute").expect("pointer");
+        assert!(!used(&default, &pointer));
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

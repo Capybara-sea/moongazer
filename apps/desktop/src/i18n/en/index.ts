@@ -1033,7 +1033,8 @@ export const en: Text = {
     probeError: "Connection test failed",
     data: "Data",
     dataDir: "Data location",
-    dataDirHint:
+    dataDirHint: "Snapshots, logs, icons and settings are stored here.",
+    dataDirFixedHint:
       "Snapshots, logs, icons and settings are stored here. Fixed in the portable version.",
     openDir: "Open folder",
     openFailed: "Failed to open folder",

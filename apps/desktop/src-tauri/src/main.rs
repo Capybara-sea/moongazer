@@ -89,11 +89,13 @@ fn main() {
     if !webview2::check() {
         return;
     }
-    let portable_dir = portable::detect();
-    if let Some(dir) = portable_dir
-        .as_deref()
-        .filter(|dir| !portable::data_writable(dir))
-    {
+    let mut context = tauri::generate_context!();
+    let portable = portable::detect(data_location::in_use(&context.config().identifier));
+    let data_beside = portable
+        .as_ref()
+        .filter(|portable| portable.data_beside)
+        .map(|portable| portable.exe_dir.as_path());
+    if let Some(dir) = data_beside.filter(|dir| !portable::data_writable(dir)) {
         let text = text::text();
         let dir = dir.join(portable::DATA_DIR);
         win::error_box(
@@ -104,21 +106,23 @@ fn main() {
         );
         return;
     }
-    let mut context = tauri::generate_context!();
-    let location = match &portable_dir {
+    if portable.is_some() {
+        portable::remove_old_exe();
+    }
+    let location = match data_beside {
         Some(dir) => {
             portable::apply(&mut context, dir);
-            portable::remove_old_exe();
             Some(data_location::DataLocation::fixed(
                 dir.join(portable::DATA_DIR),
             ))
         }
         None => data_location::resolve(&mut context),
     };
-    let is_portable = portable_dir.is_some();
+    let is_portable = portable.is_some();
+    let data_beside = data_beside.is_some();
     let mode = portable::Mode {
         portable: is_portable,
-        replaceable: portable_dir.as_deref().is_some_and(portable::writable),
+        replaceable: portable.is_some_and(|portable| portable::writable(&portable.exe_dir)),
     };
 
     let result = tauri::Builder::default()
@@ -191,6 +195,7 @@ fn main() {
             tracing::info!(
                 version = %app.package_info().version,
                 portable = is_portable,
+                data_beside,
                 "started"
             );
             Ok(())

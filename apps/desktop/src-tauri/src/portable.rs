@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Portable mode: a `portable` file next to the executable keeps every app
-//! directory, the webview data included, in `app-data` beside it.
+//! Portable mode: every app directory, the webview data included, is kept in
+//! `app-data` beside the executable. A `portable` file next to it turns this
+//! on; so does being a Windows release build that no installer put there,
+//! since the file is easily lost.
 //!
 //! The portable build updates itself by swapping its executable: Windows lets
 //! a running program be renamed, but not overwritten or deleted.
@@ -16,6 +18,9 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use tauri::utils::config::AppDirectoriesOverride;
+use tauri::utils::platform::bundle_type;
+
+use crate::snapshots::DB_FILE;
 
 pub const MARKER: &str = "portable";
 pub const DATA_DIR: &str = "app-data";
@@ -27,11 +32,57 @@ pub struct Mode {
     pub replaceable: bool,
 }
 
-/// The executable's directory, when the marker file sits next to it.
-pub fn detect() -> Option<PathBuf> {
+#[derive(Debug, PartialEq, Eq)]
+pub struct Portable {
+    pub exe_dir: PathBuf,
+    /// Whether the data is in `app-data` there, not where the installed build
+    /// keeps it.
+    pub data_beside: bool,
+}
+
+/// None for the installed build. `data_elsewhere`: the installed build's data
+/// location is in use.
+pub fn detect(data_elsewhere: bool) -> Option<Portable> {
     let exe = std::env::current_exe().ok()?;
-    let dir = exe.parent()?;
-    dir.join(MARKER).is_file().then(|| dir.to_path_buf())
+    // The bundler writes the installer's type into the exe it packs; the
+    // portable zip's exe has none. Neither has a development build.
+    let standalone =
+        cfg!(windows) && !cfg!(debug_assertions) && !tauri::is_dev() && bundle_type().is_none();
+    locate(
+        exe.parent()?,
+        standalone,
+        &std::env::temp_dir(),
+        data_elsewhere,
+    )
+}
+
+fn locate(exe_dir: &Path, standalone: bool, temp: &Path, data_elsewhere: bool) -> Option<Portable> {
+    let marked = exe_dir.join(MARKER).is_file();
+    (marked || standalone).then(|| Portable {
+        exe_dir: exe_dir.to_path_buf(),
+        data_beside: marked || belongs_beside(exe_dir, temp, data_elsewhere),
+    })
+}
+
+/// Where the data of a copy without the marker goes. Data it already has, on
+/// either side, must not seem lost.
+fn belongs_beside(exe_dir: &Path, temp: &Path, data_elsewhere: bool) -> bool {
+    if exe_dir.join(DATA_DIR).join(DB_FILE).is_file() {
+        // With no other data, a folder that cannot be written is reported
+        // rather than replaced by an empty one elsewhere.
+        return !data_elsewhere || data_writable(exe_dir);
+    }
+    // Opened inside an archive, the exe runs from a temporary folder that is
+    // deleted afterwards.
+    !data_elsewhere && !inside(exe_dir, temp) && data_writable(exe_dir)
+}
+
+/// Both resolved first: the temporary folder may come as a short (8.3) path.
+fn inside(dir: &Path, parent: &Path) -> bool {
+    match (fs::canonicalize(dir), fs::canonicalize(parent)) {
+        (Ok(dir), Ok(parent)) => dir.starts_with(parent),
+        _ => false,
+    }
 }
 
 /// Must run before the app is built: Tauri resolves its directories once.
@@ -171,6 +222,76 @@ mod tests {
         assert_eq!(fs::read(&exe).unwrap(), b"old");
         assert!(!dir.join("Moongazer.exe.old").exists());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// `located(dir, ...)` with a temporary folder that is somewhere else.
+    fn located(dir: &Path, standalone: bool, data_elsewhere: bool) -> Option<bool> {
+        locate(dir, standalone, &dir.join("no-temp"), data_elsewhere).map(|found| {
+            assert_eq!(found.exe_dir, dir);
+            found.data_beside
+        })
+    }
+
+    fn add_data(dir: &Path) {
+        fs::create_dir_all(dir.join(DATA_DIR)).unwrap();
+        fs::write(dir.join(DATA_DIR).join(DB_FILE), b"db").unwrap();
+    }
+
+    #[test]
+    fn the_marker_always_keeps_the_data_beside() {
+        let dir = temp_dir("marked");
+        fs::write(dir.join(MARKER), b"").unwrap();
+        for standalone in [false, true] {
+            for data_elsewhere in [false, true] {
+                assert_eq!(located(&dir, standalone, data_elsewhere), Some(true));
+                let in_temp = locate(&dir, standalone, &dir, data_elsewhere);
+                assert!(in_temp.is_some_and(|found| found.data_beside));
+            }
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn an_installed_or_development_build_is_not_portable() {
+        let dir = temp_dir("installed");
+        assert_eq!(located(&dir, false, false), None);
+        add_data(&dir);
+        assert_eq!(located(&dir, false, false), None);
+        assert_eq!(located(&dir, false, true), None);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn without_the_marker_existing_data_stays_in_use() {
+        let dir = temp_dir("unmarked");
+        assert_eq!(located(&dir, true, false), Some(true));
+        assert_eq!(located(&dir, true, true), Some(false));
+        // A data folder without a database holds nothing to lose.
+        fs::create_dir_all(dir.join(DATA_DIR)).unwrap();
+        assert_eq!(located(&dir, true, true), Some(false));
+        add_data(&dir);
+        assert_eq!(located(&dir, true, true), Some(true));
+        assert_eq!(located(&dir, true, false), Some(true));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn opened_inside_an_archive_the_data_goes_elsewhere() {
+        let temp = temp_dir("archive");
+        let dir = temp.join("Temp1_Moongazer.zip").join("Moongazer");
+        fs::create_dir_all(&dir).unwrap();
+        for data_elsewhere in [false, true] {
+            let found = locate(&dir, true, &temp, data_elsewhere);
+            assert!(found.is_some_and(|found| !found.data_beside));
+        }
+        fs::remove_dir_all(temp).unwrap();
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_written_takes_no_new_data() {
+        let root = temp_dir("unwritable");
+        assert_eq!(located(&root.join("missing"), true, false), Some(false));
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

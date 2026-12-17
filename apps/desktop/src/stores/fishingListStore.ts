@@ -11,11 +11,12 @@ export type FishingSortKey = "name" | "type" | "region" | "status"
 type FishingListState = {
   /** Null for every region. */
   region: FishingRegion | null
-  filter: FishingFilter
+  /** Empty for all. */
+  filter: readonly FishingFilter[]
   query: string
   sort: Sort<FishingSortKey>
   setRegion: (region: FishingRegion | null) => void
-  setFilter: (filter: FishingFilter) => void
+  setFilter: (filter: readonly FishingFilter[]) => void
   setQuery: (query: string) => void
   setSort: (sort: Sort<FishingSortKey>) => void
   /** Puts the filters and search back; the sort stays. */
@@ -24,12 +25,12 @@ type FishingListState = {
 
 export const useFishingListStore = create<FishingListState>(set => ({
   region: null,
-  filter: "all",
+  filter: [],
   query: "",
   sort: null,
   setRegion: region => set({ region }),
   setFilter: filter => set({ filter }),
   setQuery: query => set({ query }),
   setSort: sort => set({ sort }),
-  reset: () => set({ region: null, filter: "all", query: "" }),
+  reset: () => set({ region: null, filter: [], query: "" }),
 }))

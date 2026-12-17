@@ -14,6 +14,7 @@ import { CITIES } from "@/domain/overviewData"
 import {
   listedQuests,
   QUEST_KINDS,
+  type QuestCity,
   type QuestItem,
   type QuestStatus,
   type QuestView,
@@ -121,14 +122,9 @@ function Table({ view }: { view: QuestView }) {
   ])
   const store = useQuestListStore.getState()
   const sortBy = (key: QuestSortKey) => ({ key, sort, onSort: store.setSort })
-  const cities = [
-    { value: "all", label: t.all },
-    ...CITIES.map(c => ({ value: String(c.id), label: c.name })),
+  const cities: { value: QuestCity; label: string }[] = [
+    ...CITIES.map(c => ({ value: c.id, label: c.name })),
     { value: "other", label: t.other },
-  ]
-  const statuses = [
-    { value: "all", label: t.all },
-    ...STATUSES.map(value => ({ value, label: t.status[value] ?? value })),
   ]
   const searching = query.trim() !== ""
   return (
@@ -145,7 +141,7 @@ function Table({ view }: { view: QuestView }) {
           label={t.columns.city}
           className="px-0"
           sortBy={sortBy("city")}
-          filterBy={{ value: city, options: cities, onPick: store.setCity }}
+          filterBy={{ picks: city, all: t.all, options: cities, onPick: store.setCity }}
         />
         <ColumnHeader
           asDiv
@@ -161,9 +157,10 @@ function Table({ view }: { view: QuestView }) {
           className="px-0"
           sortBy={sortBy("status")}
           filterBy={{
-            value: status,
-            options: statuses,
-            onPick: value => store.setStatus(STATUSES.find(s => s === value) ?? "all"),
+            picks: status,
+            all: t.all,
+            options: STATUSES.map(value => ({ value, label: t.status[value] ?? value })),
+            onPick: store.setStatus,
           }}
         />
       </div>

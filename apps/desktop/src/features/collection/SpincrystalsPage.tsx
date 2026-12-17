@@ -14,6 +14,7 @@ import {
   SPINCRYSTAL_AREAS,
   SPINCRYSTALS,
   type SpincrystalRow,
+  type SpincrystalStatus,
   type SpincrystalView,
   spincrystalView,
 } from "@/domain/spincrystals"
@@ -22,21 +23,16 @@ import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
-import {
-  type SpincrystalFilter,
-  type SpincrystalSortKey,
-  useRealmListStore,
-} from "@/stores/realmListStore"
+import { type SpincrystalSortKey, useRealmListStore } from "@/stores/realmListStore"
 import { AccountNotices, BackLink, ChipCount, HeadStat, PageHead } from "./parts"
 
 const t = text.spincrystalPage
-const FILTERS: SpincrystalFilter[] = ["all", "placed", "bag", "none"]
-const STATUS_ORDER = ["placed", "bag", "none"]
+const STATUSES: SpincrystalStatus[] = ["placed", "bag", "none"]
 const SORT_VALUES: SortValues<SpincrystalRow, SpincrystalSortKey> = {
   label: r => r.info.id,
   song: r => r.info.song,
   hint: r => r.info.hint,
-  status: r => STATUS_ORDER.indexOf(r.status),
+  status: r => STATUSES.indexOf(r.status),
 }
 
 /** The spincrystals by area: which are in the realm, which wait in the bag and where the rest are. */
@@ -142,10 +138,10 @@ function Table({ view }: { view: SpincrystalView }) {
               end
               sortBy={sortBy("status")}
               filterBy={{
-                value: filter,
-                options: FILTERS.map(value => ({ value, label: t.filters[value] ?? value })),
-                onPick: value =>
-                  useRealmListStore.getState().setFilter(FILTERS.find(f => f === value) ?? "all"),
+                picks: filter,
+                all: t.filters.all,
+                options: STATUSES.map(value => ({ value, label: t.filters[value] })),
+                onPick: useRealmListStore.getState().setFilter,
               }}
             />
           </tr>

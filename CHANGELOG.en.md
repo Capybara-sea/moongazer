@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Column filters can take several options at once.
+
 ### Fixed
 
 - Fixed automatic updates installing Moongazer on drive C when the portable version's `portable` file was missing. If yours is missing, update by hand this time: download the zip and replace only `Moongazer.exe`.

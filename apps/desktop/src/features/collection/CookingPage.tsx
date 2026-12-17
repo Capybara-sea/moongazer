@@ -4,6 +4,7 @@
 import { Button, Popover } from "@heroui/react"
 import { ChevronDown } from "lucide-react"
 import { useMemo } from "react"
+import { useShallow } from "zustand/react/shallow"
 import { Bar } from "@/components/Bar"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
@@ -22,8 +23,8 @@ import {
   type RecipeInfo,
   type RecipeRow,
   type RecipeStatus,
-  type RecipeType,
   SPECIAL_DISHES,
+  type SpecialFilter,
   specialStatus,
 } from "@/domain/cooking"
 import { lookup } from "@/domain/names"
@@ -31,35 +32,31 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
-import {
-  type RecipeFilter,
-  type RecipeSortKey,
-  type SpecialFilter,
-  useCookingListStore,
-} from "@/stores/cookingListStore"
+import { type RecipeSortKey, useCookingListStore } from "@/stores/cookingListStore"
 import { AccountNotices, BackLink, HeadStat, PageHead } from "./parts"
 
 const t = text.cookingPage
-const FILTERS: RecipeFilter[] = ["all", "unlearned", "learning", "mastered"]
-const STATUS_ORDER: RecipeStatus[] = ["unlearned", "learning", "mastered"]
+const STATUSES: RecipeStatus[] = ["unlearned", "learning", "mastered"]
 const SORT_VALUES: SortValues<RecipeRow, RecipeSortKey> = {
   name: r => r.info.name,
   type: r => RECIPE_TYPES.indexOf(r.info.type),
   level: r => (r.level === undefined ? undefined : r.level / r.info.most),
-  status: r => STATUS_ORDER.indexOf(r.status),
+  status: r => STATUSES.indexOf(r.status),
 }
-const RARITIES = [0, 5, 4, 3, 2, 1]
-const SPECIALS: SpecialFilter[] = ["all", "any", "had", "notHad", "notOwned"]
-const TYPES: ("all" | RecipeType)[] = ["all", ...RECIPE_TYPES]
+const RARITIES = [5, 4, 3, 2, 1]
+const SPECIALS: SpecialFilter[] = ["any", "had", "notHad", "notOwned"]
 
-/** The filtered recipes, as the toolbar and the column filters leave them. */
+function useFilters() {
+  return useCookingListStore(
+    useShallow(({ type, status, rarity, special }) => ({ type, status, rarity, special })),
+  )
+}
+
+/** The filtered recipes, as the search and the column filters leave them. */
 function useListed(view: CookingView) {
-  const type = useCookingListStore(s => s.type)
-  const filter = useCookingListStore(s => s.filter)
+  const filters = useFilters()
   const query = useCookingListStore(s => s.query)
-  const rarity = useCookingListStore(s => s.rarity)
-  const special = useCookingListStore(s => s.special)
-  return listedRecipes(view, type, filter, query, { rarity, special })
+  return listedRecipes(view, filters, query)
 }
 
 /** The recipes: which are learned, how far each is cooked and whose special dishes are had. */
@@ -136,11 +133,8 @@ const STATUS_TONES: Record<RecipeStatus, string> = {
 
 function Table({ view }: { view: CookingView }) {
   const sort = useCookingListStore(s => s.sort)
-  const rarity = useCookingListStore(s => s.rarity)
-  const special = useCookingListStore(s => s.special)
-  const type = useCookingListStore(s => s.type)
-  const filter = useCookingListStore(s => s.filter)
-  const { setSort, setRarity, setSpecial, setType, setFilter } = useCookingListStore.getState()
+  const { type, status, rarity, special } = useFilters()
+  const { setSort, setFilters } = useCookingListStore.getState()
   const rows = sortRows(useListed(view), sort, SORT_VALUES)
   const sortBy = (key: RecipeSortKey, firstDesc = false) => ({
     key,
@@ -157,33 +151,30 @@ function Table({ view }: { view: CookingView }) {
               label={t.columns.recipe}
               sortBy={sortBy("name")}
               filterBy={{
-                value: String(rarity),
-                options: RARITIES.map(stars => ({
-                  value: String(stars),
-                  label: stars === 0 ? t.allRarities : text.characters.rarity(stars),
-                })),
-                onPick: value => setRarity(Number(value)),
+                picks: rarity,
+                all: t.allRarities,
+                options: RARITIES.map(value => ({ value, label: text.characters.rarity(value) })),
+                onPick: rarity => setFilters({ rarity }),
               }}
             />
             <ColumnHeader
               label={t.columns.type}
               sortBy={sortBy("type")}
               filterBy={{
-                value: type ?? "all",
-                options: TYPES.map(value => ({
-                  value,
-                  label: value === "all" ? t.allTypes : t.types[value],
-                })),
-                onPick: value => setType(RECIPE_TYPES.find(type => type === value) ?? null),
+                picks: type,
+                all: t.allTypes,
+                options: RECIPE_TYPES.map(value => ({ value, label: t.types[value] })),
+                onPick: type => setFilters({ type }),
               }}
             />
             <ColumnHeader label={t.columns.proficiency} sortBy={sortBy("level", true)} />
             <ColumnHeader
               label={t.columns.special}
               filterBy={{
-                value: special,
+                picks: special,
+                all: t.specialFilters.all,
                 options: SPECIALS.map(value => ({ value, label: t.specialFilters[value] })),
-                onPick: value => setSpecial(SPECIALS.find(s => s === value) ?? "all"),
+                onPick: special => setFilters({ special }),
               }}
             />
             <ColumnHeader label={t.columns.source} />
@@ -192,9 +183,10 @@ function Table({ view }: { view: CookingView }) {
               end
               sortBy={sortBy("status")}
               filterBy={{
-                value: filter,
-                options: FILTERS.map(value => ({ value, label: t.filters[value] })),
-                onPick: value => setFilter(FILTERS.find(f => f === value) ?? "all"),
+                picks: status,
+                all: t.filters.all,
+                options: STATUSES.map(value => ({ value, label: t.filters[value] })),
+                onPick: status => setFilters({ status }),
               }}
             />
           </tr>

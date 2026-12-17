@@ -22,9 +22,9 @@ const t = text.furnishingCodexPage
 /** The header's and the rows' columns, without and with the bag's counts. */
 const GRID = "grid grid-cols-[34%_minmax(0,1fr)_164px]"
 const GRID_BAG = "grid grid-cols-[34%_minmax(0,1fr)_88px_164px]"
-const RARITIES = [0, 5, 4, 3, 2]
-const ORIGINS = ["all", "craft", "tubby", "other"] as const
-const BLUEPRINTS = ["all", "learned", "notLearned", "none"] as const
+const RARITIES = [5, 4, 3, 2]
+const ORIGINS = ["craft", "tubby", "other"] as const
+const BLUEPRINTS = ["learned", "notLearned", "none"] as const
 const BLUEPRINT_ORDER: BlueprintStatus[] = ["learned", "notLearned", "notRead", "none"]
 const SORT_VALUES: SortValues<CodexRow, CodexSortKey> = {
   name: r => r.info.name,
@@ -66,21 +66,20 @@ export function CodexTable({ rows, filters, bag }: Props) {
           label={t.columns.item}
           sortBy={sortBy("name")}
           filterBy={{
-            value: String(filters.rarity),
-            options: RARITIES.map(stars => ({
-              value: String(stars),
-              label: stars === 0 ? t.allRarities : text.characters.rarity(stars),
-            })),
-            onPick: value => setFilters({ rarity: Number(value) }),
+            picks: filters.rarity,
+            all: t.allRarities,
+            options: RARITIES.map(value => ({ value, label: text.characters.rarity(value) })),
+            onPick: rarity => setFilters({ rarity }),
           }}
         />
         <ColumnHeader
           asDiv
           label={t.columns.origin}
           filterBy={{
-            value: filters.origin,
+            picks: filters.origin,
+            all: t.origins.all,
             options: ORIGINS.map(value => ({ value, label: t.origins[value] })),
-            onPick: value => setFilters({ origin: ORIGINS.find(o => o === value) ?? "all" }),
+            onPick: origin => setFilters({ origin }),
           }}
         />
         {bag && <ColumnHeader asDiv label={t.columns.have} end sortBy={sortBy("have", true)} />}
@@ -90,9 +89,10 @@ export function CodexTable({ rows, filters, bag }: Props) {
           end
           sortBy={sortBy("blueprint")}
           filterBy={{
-            value: filters.blueprint,
+            picks: filters.blueprint,
+            all: t.blueprints.all,
             options: BLUEPRINTS.map(value => ({ value, label: t.blueprints[value] })),
-            onPick: value => setFilters({ blueprint: BLUEPRINTS.find(b => b === value) ?? "all" }),
+            onPick: blueprint => setFilters({ blueprint }),
           }}
         />
       </div>

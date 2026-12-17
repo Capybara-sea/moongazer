@@ -7,6 +7,7 @@
  */
 
 import { collection as data } from "@/domain/gameData"
+import { fitsPicks } from "@/lib/picks"
 import type { Account } from "./account"
 import { FURNISHINGS, type FurnishingInfo, hasBlueprint } from "./furnishing"
 
@@ -114,10 +115,10 @@ export type CodexFilters = {
   /** A category's name, or null for every one. */
   category: string | null
   place: "all" | "indoor" | "outdoor"
-  /** Stars, or 0 for any. */
-  rarity: number
-  origin: "all" | FurnishingOrigin
-  blueprint: "all" | Exclude<BlueprintStatus, "notRead">
+  /** The column filters, each empty for all; the rarity's are stars. */
+  rarity: readonly number[]
+  origin: readonly FurnishingOrigin[]
+  blueprint: readonly Exclude<BlueprintStatus, "notRead">[]
   query: string
 }
 
@@ -129,9 +130,9 @@ export function listedCodex(view: CodexView, filters: CodexFilters): CodexRow[] 
     row =>
       (category === null || row.category === category) &&
       (place === "all" || row[place]) &&
-      (rarity === 0 || row.info.rarity === rarity) &&
-      (origin === "all" || row.origin === origin) &&
-      (blueprint === "all" || row.blueprint === blueprint) &&
+      fitsPicks(rarity, v => v === row.info.rarity) &&
+      fitsPicks(origin, v => v === row.origin) &&
+      fitsPicks(blueprint, v => v === row.blueprint) &&
       (query === "" || row.info.name.toLowerCase().includes(query)),
   )
 }

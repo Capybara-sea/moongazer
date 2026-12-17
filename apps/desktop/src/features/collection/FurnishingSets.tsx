@@ -26,7 +26,7 @@ import { keptSets, listedCharacters, listedSets, nothingKept } from "./furnishin
 
 const t = text.furnishingPage
 const GRID = "grid grid-cols-[44px_minmax(140px,1fr)_200px_300px_72px_16px] gap-3"
-const PLACES: SetPlace[] = ["all", "indoor", "outdoor"]
+const PLACES: SetPlace[] = ["indoor", "outdoor"]
 
 const craftable = (row: SetRow) => row.units.filter(u => u.getting === "craft").length
 
@@ -128,8 +128,6 @@ function SetHeader({ bag }: { bag: boolean }) {
     onSort: setSetSort,
     firstDesc,
   })
-  const placeLabel = (of: SetPlace) =>
-    of === "all" ? t.setFilters.all : of === "indoor" ? t.indoor : t.outdoor
   return (
     <div className={cn(GRID, "border-border border-b px-2.5")}>
       <ColumnHeader
@@ -138,9 +136,10 @@ function SetHeader({ bag }: { bag: boolean }) {
         className="col-span-2 px-0"
         sortBy={sortBy("name")}
         filterBy={{
-          value: place,
-          options: PLACES.map(value => ({ value, label: placeLabel(value) })),
-          onPick: value => setPlace(PLACES.find(p => p === value) ?? "all"),
+          picks: place,
+          all: t.setFilters.all,
+          options: PLACES.map(value => ({ value, label: t[value] })),
+          onPick: setPlace,
         }}
       />
       <ColumnHeader

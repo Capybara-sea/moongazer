@@ -7,6 +7,7 @@
  */
 
 import { collection as data } from "@/domain/gameData"
+import { fitsPicks } from "@/lib/picks"
 import type { Account } from "./account"
 import { furnishingInfo } from "./furnishing"
 import { materialData, weaponData } from "./names"
@@ -146,29 +147,28 @@ function exchanged(
 export type FishingRegion = number | "any"
 export const regionOf = ({ city }: FishingGood): FishingRegion => city ?? "any"
 
-export type FishingFilter = "all" | "todo" | "ready" | "done"
+export type FishingFilter = "todo" | "ready" | "done"
 const KEPT: Record<FishingFilter, readonly FishingStatus[]> = {
-  all: ["done", "ready", "short", "notRead"],
   todo: ["ready", "short"],
   ready: ["ready"],
   done: ["done"],
 }
 
 /**
- * The rows of the region (null for every one) the filter keeps whose name, or a fish they take,
- * has the search in it.
+ * The rows of the region (null for every one) any of the filters (none for all) keeps whose name,
+ * or a fish they take, has the search in it.
  */
 export function listedFishing(
   view: FishingView,
   region: FishingRegion | null,
-  filter: FishingFilter,
+  filters: readonly FishingFilter[],
   search: string,
 ) {
   const query = search.trim().toLowerCase()
   return view.rows.filter(
     ({ good, name, fish, status }) =>
       (region === null || regionOf(good) === region) &&
-      KEPT[filter].includes(status) &&
+      fitsPicks(filters, f => KEPT[f].includes(status)) &&
       (query === "" || [name, ...fish.map(f => f.name)].some(n => n.toLowerCase().includes(query))),
   )
 }

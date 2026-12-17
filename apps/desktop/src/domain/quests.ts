@@ -7,6 +7,7 @@
  */
 
 import { collection as data } from "@/domain/gameData"
+import { fitsPicks } from "@/lib/picks"
 import type { Account } from "./account"
 import { type AchievementInfo, achievementInfo, inSnapshot } from "./achievements"
 
@@ -187,11 +188,13 @@ export function questView(account: Account): QuestView | undefined {
   return { rows, kinds, endings: account.collections?.hangouts }
 }
 
+export type QuestCity = number | "other"
 export type QuestFilters = {
   kind: "all" | QuestKind
-  /** A city id, "other" for none, or "all". */
-  city: string
-  status: "all" | QuestStatus
+  /** City ids, "other" for none; empty for all. */
+  city: readonly QuestCity[]
+  /** Empty for all. */
+  status: readonly QuestStatus[]
   query: string
 }
 
@@ -210,16 +213,16 @@ export function foundInParts({ info }: QuestRow, query: string) {
 }
 
 /**
- * The rows the table shows for a kind, a city, a status and a search in the names, those of the
- * main quests included, and in the summary where it is no spoiler.
+ * The rows the table shows for a kind, the cities, the statuses and a search in the names, those
+ * of the main quests included, and in the summary where it is no spoiler.
  */
 export function listedQuests(view: QuestView, { kind, city, status, query }: QuestFilters) {
   const q = query.trim().toLowerCase()
   return view.rows.filter(
     r =>
       (kind === "all" || r.info.kind === kind) &&
-      (city === "all" || String(r.info.city ?? "other") === city) &&
-      (status === "all" || statusOf(r) === status) &&
+      fitsPicks(city, c => c === (r.info.city ?? "other")) &&
+      fitsPicks(status, s => s === statusOf(r)) &&
       (q === "" ||
         contains(
           [

@@ -41,7 +41,7 @@ describe("spincrystalView", () => {
 
 describe("listedSpincrystals", () => {
   const view = spincrystalView(parseAccount({ format: "GOOD" }))
-  const ids = (query: string) => listedSpincrystals(view, null, "all", query).map(r => r.info.id)
+  const ids = (query: string) => listedSpincrystals(view, null, [], query).map(r => r.info.id)
   const sung = SPINCRYSTALS.find(info => info.song && info.hint)
   const { song, hint } = sung ?? {}
   if (!sung || !song || !hint) throw new Error("the bundled table has no titled spincrystal")

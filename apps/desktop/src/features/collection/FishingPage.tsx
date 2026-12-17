@@ -33,7 +33,7 @@ import { MaterialList } from "./FurnishingDetail"
 import { AccountNotices, BackLink, ChipCount, HeadStat, PageHead } from "./parts"
 
 const t = text.fishingPage
-const FILTERS: FishingFilter[] = ["all", "todo", "ready", "done"]
+const FILTERS: FishingFilter[] = ["todo", "ready", "done"]
 const REGIONS: { id: FishingRegion; name: string }[] = [
   ...FISHING_REGIONS,
   { id: "any", name: t.anyRegion },
@@ -145,7 +145,10 @@ function Table({ view }: { view: FishingView }) {
   const { setFilter, setSort, reset } = useFishingListStore.getState()
   const rows = sortRows(useListed(view), sort, SORT_VALUES)
   const allDone =
-    filter === "todo" && region === null && query.trim() === "" && view.done === view.rows.length
+    filter.includes("todo") &&
+    region === null &&
+    query.trim() === "" &&
+    view.done === view.rows.length
   const sortBy = (key: FishingSortKey) => ({ key, sort, onSort: setSort })
   return (
     <Panel className="p-2">
@@ -161,9 +164,10 @@ function Table({ view }: { view: FishingView }) {
               end
               sortBy={sortBy("status")}
               filterBy={{
-                value: filter,
+                picks: filter,
+                all: t.filters.all,
                 options: FILTERS.map(value => ({ value, label: t.filters[value] })),
-                onPick: value => setFilter(FILTERS.find(f => f === value) ?? "all"),
+                onPick: setFilter,
               }}
             />
           </tr>

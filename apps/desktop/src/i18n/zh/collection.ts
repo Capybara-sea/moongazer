@@ -236,10 +236,7 @@ export const spincrystalPage = {
   realmNote: "此快照中没有已放入尘歌壶的旋曜玉帛列表（一个都未放入时游戏不会发送），仅按背包计算。",
   areas: "地区",
   allAreas: "全部",
-  filters: { all: "全部", placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<
-    string,
-    string
-  >,
+  filters: { all: "全部", placed: "已拥有", bag: "在背包", none: "未拥有" },
   columns: { label: "编号", song: "曲名", hint: "获取地点", status: "状态" },
   status: { placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<string, string>,
   noMatch: "无符合条件的旋曜玉帛",

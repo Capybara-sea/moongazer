@@ -10,6 +10,7 @@ import {
 } from "@/domain/furnishing"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
+import { fitsPicks } from "@/lib/picks"
 import type {
   FurnishingListView,
   GettingFilter,
@@ -35,10 +36,10 @@ export function keptSets(rows: SetRow[], filter: SetFilter): SetRow[] {
 }
 
 /** The kept sets, as the search and the place column leave them: by set, companion or furnishing. */
-export function listedSets(kept: SetRow[], query: string, place: SetPlace = "all") {
+export function listedSets(kept: SetRow[], query: string, place: readonly SetPlace[] = []) {
   return kept.filter(
     row =>
-      (place === "all" || (row.info.outdoor ?? false) === (place === "outdoor")) &&
+      fitsPicks(place, p => p === (row.info.outdoor ? "outdoor" : "indoor")) &&
       (!query ||
         has(row.info.name, query) ||
         row.companions.some(c => has(lookup("characters", c.character).name, query)) ||
@@ -64,12 +65,12 @@ export function listedNeed(
   need: ReturnType<typeof setsNeed>,
   onlyShort: boolean,
   query: string,
-  getting: GettingFilter = "all",
+  getting: readonly GettingFilter[] = [],
 ) {
   return need.items.filter(
     item =>
       (!onlyShort || (item.short ?? 0) > 0) &&
-      (getting === "all" || item.getting === getting) &&
+      fitsPicks(getting, g => g === item.getting) &&
       (!query || [item.info.name, ...item.sets].some(name => has(name, query))),
   )
 }
@@ -97,8 +98,8 @@ type Filters = {
   sets: SetFilter
   onlyShort: boolean
   query: string
-  place: SetPlace
-  getting: GettingFilter
+  place: readonly SetPlace[]
+  getting: readonly GettingFilter[]
 }
 
 /** How many entries the view lists, for the toolbar's count. */

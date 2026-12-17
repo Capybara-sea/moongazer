@@ -16,7 +16,7 @@ import { type GettingFilter, type UnitSortKey, useRealmListStore } from "@/store
 
 const t = text.furnishingPage
 const REALM_CURRENCY = lookup("materials", "RealmCurrency")
-const GETTINGS: GettingFilter[] = ["all", "craft", "buy", "blueprint"]
+const GETTINGS: GettingFilter[] = ["craft", "buy", "blueprint"]
 const SORT_VALUES: SortValues<UnitRow, UnitSortKey> = {
   name: u => u.info.name,
   need: u => u.need,
@@ -113,12 +113,10 @@ export function UnitTable({ caption, units, bag, usedBy = false, sortable = fals
             filterBy={
               sortable
                 ? {
-                    value: getting,
-                    options: GETTINGS.map(value => ({
-                      value,
-                      label: (value === "all" ? t.setFilters.all : t.getting[value]) ?? value,
-                    })),
-                    onPick: value => setGetting(GETTINGS.find(g => g === value) ?? "all"),
+                    picks: getting,
+                    all: t.setFilters.all,
+                    options: GETTINGS.map(value => ({ value, label: t.getting[value] ?? value })),
+                    onPick: setGetting,
                   }
                 : undefined
             }

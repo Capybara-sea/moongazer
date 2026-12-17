@@ -19,9 +19,9 @@ type FurnishingCodexState = CodexFilters & {
 const NONE: CodexFilters = {
   category: null,
   place: "all",
-  rarity: 0,
-  origin: "all",
-  blueprint: "all",
+  rarity: [],
+  origin: [],
+  blueprint: [],
   query: "",
 }
 

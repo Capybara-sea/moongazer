@@ -198,6 +198,7 @@ export const zh = {
     clearSearch: "清除搜索",
     clear: "清除筛选",
     column: (name: string) => `筛选：${name}`,
+    picked: (name: string, count: number) => `筛选：${name}（已选 ${count} 项）`,
   },
   pager: {
     label: "分页",

@@ -2,14 +2,14 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
+import type { SpincrystalStatus } from "@/domain/spincrystals"
 import type { Sort } from "@/lib/sortRows"
 
 export type FurnishingListView = "sets" | "characters" | "furnishings"
 /** Which sets every view is of: those with primogems to claim, all, or those not learned. */
 export type SetFilter = "claimable" | "all" | "notLearned"
-export type SpincrystalFilter = "all" | "placed" | "bag" | "none"
-export type SetPlace = "all" | "indoor" | "outdoor"
-export type GettingFilter = "all" | "craft" | "buy" | "blueprint"
+export type SetPlace = "indoor" | "outdoor"
+export type GettingFilter = "craft" | "buy" | "blueprint"
 export type SetSortKey = "name" | "short" | "claimable"
 export type UnitSortKey = "name" | "need" | "have" | "short"
 export type SpincrystalSortKey = "label" | "song" | "hint" | "status"
@@ -21,17 +21,18 @@ type RealmListState = {
   query: string
   /** The furnishings view lists only what the bag lacks. */
   onlyShort: boolean
-  /** The sets view's column filter: indoor or outdoor sets. */
-  place: SetPlace
-  /** The furnishings view's column filter: how each is come by. */
-  getting: GettingFilter
+  /** The sets view's column filter, indoor or outdoor sets; empty for all. */
+  place: readonly SetPlace[]
+  /** The furnishings view's column filter, how each is come by; empty for all. */
+  getting: readonly GettingFilter[]
   setSort: Sort<SetSortKey>
   unitSort: Sort<UnitSortKey>
   /** The set row opened, by suite id. */
   open: number | null
   /** A spincrystal area id, or null for every area. */
   area: number | null
-  filter: SpincrystalFilter
+  /** The spincrystals' status column's filter; empty for all. */
+  filter: readonly SpincrystalStatus[]
   /** The spincrystals page's search, apart from the furnishing sets' one. */
   crystalQuery: string
   crystalSort: Sort<SpincrystalSortKey>
@@ -39,13 +40,13 @@ type RealmListState = {
   setSets: (sets: SetFilter) => void
   setQuery: (query: string) => void
   setOnlyShort: (onlyShort: boolean) => void
-  setPlace: (place: SetPlace) => void
-  setGetting: (getting: GettingFilter) => void
+  setPlace: (place: readonly SetPlace[]) => void
+  setGetting: (getting: readonly GettingFilter[]) => void
   setSetSort: (setSort: Sort<SetSortKey>) => void
   setUnitSort: (unitSort: Sort<UnitSortKey>) => void
   setOpen: (open: number | null) => void
   setArea: (area: number | null) => void
-  setFilter: (filter: SpincrystalFilter) => void
+  setFilter: (filter: readonly SpincrystalStatus[]) => void
   setCrystalQuery: (crystalQuery: string) => void
   setCrystalSort: (crystalSort: Sort<SpincrystalSortKey>) => void
   /** Puts the furnishing sets' filters and search back; the view, sorts and open row stay. */
@@ -59,13 +60,13 @@ export const useRealmListStore = create<RealmListState>(set => ({
   sets: "all",
   query: "",
   onlyShort: true,
-  place: "all",
-  getting: "all",
+  place: [],
+  getting: [],
   setSort: null,
   unitSort: null,
   open: null,
   area: null,
-  filter: "all",
+  filter: [],
   crystalQuery: "",
   crystalSort: null,
   setView: view => set({ view }),
@@ -81,6 +82,6 @@ export const useRealmListStore = create<RealmListState>(set => ({
   setFilter: filter => set({ filter }),
   setCrystalQuery: crystalQuery => set({ crystalQuery }),
   setCrystalSort: crystalSort => set({ crystalSort }),
-  resetSets: () => set({ sets: "all", query: "", onlyShort: true, place: "all", getting: "all" }),
-  resetCrystals: () => set({ area: null, filter: "all", crystalQuery: "" }),
+  resetSets: () => set({ sets: "all", query: "", onlyShort: true, place: [], getting: [] }),
+  resetCrystals: () => set({ area: null, filter: [], crystalQuery: "" }),
 }))

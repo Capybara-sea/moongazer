@@ -219,6 +219,7 @@ export const en: Text = {
     clearSearch: "Clear search",
     clear: "Clear filters",
     column: (name: string) => `Filter: ${name}`,
+    picked: (name: string, count: number) => `Filter: ${name} (${count} selected)`,
   },
   pager: {
     label: "Pages",

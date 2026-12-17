@@ -5,6 +5,7 @@ import { Button, Dropdown } from "@heroui/react"
 import { ArrowUp, ArrowUpDown, Funnel } from "lucide-react"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { togglePick } from "@/lib/picks"
 import { nextSort, type Sort } from "@/lib/sortRows"
 import { TickMark } from "./CheckboxField"
 import { MenuHighlight } from "./MenuHighlight"
@@ -21,35 +22,37 @@ type SortBy<K extends string> = {
   firstDesc?: boolean
 }
 
-type FilterBy = {
-  value: string
-  /** The first is "all", which filters nothing. */
-  options: readonly { value: string; label: string }[]
-  onPick: (value: string) => void
+type FilterBy<V extends string | number> = {
+  /** The options ticked, any of which a row may fit; empty for all. */
+  picks: readonly V[]
+  /** The first line's label, which clears the ticks. */
+  all: string
+  options: readonly { value: V; label: string }[]
+  onPick: (picks: V[]) => void
 }
 
-type Props<K extends string> = {
+type Props<K extends string, V extends string | number> = {
   label: string
   /** A cell of a grid of divs, not of a table. */
   asDiv?: boolean
   end?: boolean
   className?: string
   sortBy?: SortBy<K>
-  filterBy?: FilterBy
+  filterBy?: FilterBy<V>
 }
 
 /**
  * A list's column header: pressing it sorts by the column, its way, the other way, then back to
- * the list's own order; a funnel beside it picks what the column keeps.
+ * the list's own order; a funnel beside it ticks what the column keeps.
  */
-export function ColumnHeader<K extends string>({
+export function ColumnHeader<K extends string, V extends string | number = never>({
   label,
   asDiv = false,
   end = false,
   className,
   sortBy,
   filterBy,
-}: Props<K>) {
+}: Props<K, V>) {
   const sorted = sortBy?.sort?.key === sortBy?.key ? sortBy?.sort : null
   const Cell = asDiv ? "div" : "th"
   return (
@@ -87,15 +90,34 @@ export function ColumnHeader<K extends string>({
   )
 }
 
-function ColumnFilter({ label, filterBy }: { label: string; filterBy: FilterBy }) {
-  const active = filterBy.value !== filterBy.options[0]?.value
-  const name = text.filters.column(label)
+const ALL = "all"
+
+function ColumnFilter<V extends string | number>({
+  label,
+  filterBy: { picks, all, options, onPick },
+}: {
+  label: string
+  filterBy: FilterBy<V>
+}) {
+  const active = picks.length > 0
+  const press = (key: string) => {
+    const option = options.find(o => String(o.value) === key)
+    onPick(
+      option
+        ? togglePick(
+            options.map(o => o.value),
+            picks,
+            option.value,
+          )
+        : [],
+    )
+  }
   return (
     <Dropdown>
       <Button
         variant="ghost"
         isIconOnly
-        aria-label={name}
+        aria-label={active ? text.filters.picked(label, picks.length) : text.filters.column(label)}
         className={cn(
           "btn-xs -my-1 min-w-0 flex-none hover:text-foreground",
           active ? "text-(--accent)" : "text-muted",
@@ -107,16 +129,18 @@ function ColumnFilter({ label, filterBy }: { label: string; filterBy: FilterBy }
       <Dropdown.Popover placement="bottom start" offset={6} className="pop pop--menu min-w-[9rem]">
         <MenuHighlight />
         <Dropdown.Menu
-          aria-label={name}
-          selectionMode="single"
+          aria-label={text.filters.column(label)}
+          selectionMode="multiple"
+          // Enter would close it, unlike a click and Space.
+          shouldCloseOnSelect={false}
           disallowEmptySelection
-          selectedKeys={new Set([filterBy.value])}
-          onAction={key => filterBy.onPick(String(key))}
+          selectedKeys={active ? picks.map(String) : [ALL]}
+          onAction={key => press(String(key))}
         >
-          {filterBy.options.map(option => (
+          {[{ value: ALL, label: all }, ...options].map(option => (
             <Dropdown.Item
               key={option.value}
-              id={option.value}
+              id={String(option.value)}
               textValue={option.label}
               className="gap-2.5 rounded-[6px] text-[13px]"
             >

@@ -270,10 +270,7 @@ export const spincrystalPage: Text["spincrystalPage"] = {
     "This snapshot has no list of Spincrystals placed in the Serenitea Pot (the game does not send it while none are placed), so only the inventory is counted.",
   areas: "Regions",
   allAreas: "All",
-  filters: { all: "All", placed: "Owned", bag: "In inventory", none: "Not owned" } as Record<
-    string,
-    string
-  >,
+  filters: { all: "All", placed: "Owned", bag: "In inventory", none: "Not owned" },
   columns: { label: "No.", song: "Song title", hint: "Location", status: "Status" },
   status: { placed: "Owned", bag: "In inventory", none: "Not owned" } as Record<string, string>,
   noMatch: "No matching Spincrystals",

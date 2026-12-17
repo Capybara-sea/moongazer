@@ -240,6 +240,11 @@ Use these instead of writing the look at the call site.
 | Delete confirmation                                                    | `components/ConfirmDelete.tsx`. A delete button that cannot act says why in its accessible name too, not only in its tip                                                                                                                                                                                                                                      |
 | Progress                                                               | `components/Bar.tsx`                                                                                                                                                                                                                                                                                                                                          |
 
+Column headers (`components/ColumnHeader.tsx`): pressing the name sorts; the funnel beside it opens
+a menu of ticks that stays open while picking. "All" comes first, is ticked while nothing else is,
+and clears the ticks; ticking every option is the same as "All". The funnel is accent and filled
+while anything is ticked.
+
 Empty states have three wordings: nothing read ("... were not read in this snapshot.", always the dashed box, optionally with a hint line under it), filtered to
 nothing ("No matching ..."), and all done ("All ... are ...", only when the one active condition
 is "only unfinished / unequipped / claimable"). Every new filter is added to its store's

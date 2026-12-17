@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "@/domain/account"
 import { FURNISHING_SETS, furnishingView } from "@/domain/furnishing"
+import type { GettingFilter, SetPlace } from "@/stores/realmListStore"
 import { keptSets, listedCount, nothingKept, viewTotals } from "./furnishingLists"
 
 const [learned, other] = FURNISHING_SETS
@@ -40,8 +41,8 @@ describe("the furnishing sets' filter", () => {
           sets,
           onlyShort: false,
           query: "",
-          place: "all",
-          getting: "all",
+          place: [],
+          getting: [],
         })
       expect(count("all")).toBe(totals[of])
       expect(count("claimable")).toBeLessThan(totals[of])
@@ -50,7 +51,7 @@ describe("the furnishing sets' filter", () => {
   })
 
   it("keeps the sets of the place, and the furnishings come by as the column picks", () => {
-    const count = (place: "indoor" | "outdoor", getting: "all" | "blueprint" | "buy") => ({
+    const count = (place: SetPlace[], getting: GettingFilter[]) => ({
       sets: listedCount(view, none, "sets", {
         sets: "all",
         onlyShort: false,
@@ -67,10 +68,12 @@ describe("the furnishing sets' filter", () => {
       }),
     })
     const totals = viewTotals(view, none)
-    expect(count("indoor", "all").sets + count("outdoor", "all").sets).toBe(totals.sets)
-    expect(count("indoor", "all").furnishings).toBe(totals.furnishings)
-    const notLearned = count("indoor", "blueprint").furnishings
-    expect(notLearned + count("indoor", "buy").furnishings).toBe(totals.furnishings)
+    expect(count(["indoor"], []).sets + count(["outdoor"], []).sets).toBe(totals.sets)
+    expect(count(["indoor", "outdoor"], []).sets).toBe(totals.sets)
+    expect(count(["indoor"], []).furnishings).toBe(totals.furnishings)
+    const notLearned = count([], ["blueprint"]).furnishings
+    expect(notLearned + count([], ["buy"]).furnishings).toBe(totals.furnishings)
+    expect(count([], ["buy", "blueprint"]).furnishings).toBe(totals.furnishings)
     expect(notLearned).toBeGreaterThan(0)
   })
 

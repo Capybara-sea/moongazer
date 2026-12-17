@@ -35,9 +35,9 @@ const rowOf = (of: ReturnType<typeof read>, { id }: CodexEntry) => of.rows.find(
 const ALL: CodexFilters = {
   category: null,
   place: "all",
-  rarity: 0,
-  origin: "all",
-  blueprint: "all",
+  rarity: [],
+  origin: [],
+  blueprint: [],
   query: "",
 }
 
@@ -95,12 +95,22 @@ describe("listedCodex", () => {
 
   it("keeps the rows every filter fits", () => {
     expect(listed({})).toHaveLength(CODEX.length)
-    expect(listed({ blueprint: "learned" }).map(r => r.id)).toEqual([made.id])
-    expect(listed({ blueprint: "notLearned" })).toHaveLength(BLUEPRINT_TOTAL - 1)
-    expect(listed({ blueprint: "learned", origin: "other" })).toEqual([])
+    expect(listed({ blueprint: ["learned"] }).map(r => r.id)).toEqual([made.id])
+    expect(listed({ blueprint: ["notLearned"] })).toHaveLength(BLUEPRINT_TOTAL - 1)
+    expect(listed({ blueprint: ["learned"], origin: ["other"] })).toEqual([])
     expect(listed({ category: made.category }).every(r => r.category === made.category)).toBe(true)
-    expect(listed({ rarity: 4 }).every(r => r.info.rarity === 4)).toBe(true)
+    expect(listed({ rarity: [4] }).every(r => r.info.rarity === 4)).toBe(true)
     expect(listed({ query: ` ${made.info.name} ` }).map(r => r.id)).toContain(made.id)
+  })
+
+  it("keeps what fits any pick of a column, and some pick of every column", () => {
+    expect(listed({ blueprint: ["learned", "notLearned"] })).toHaveLength(BLUEPRINT_TOTAL)
+    const kept = listed({ rarity: [5, 2], origin: ["craft", "tubby"] }).map(r => r.id)
+    const fits = CODEX.filter(
+      e => (e.info.rarity === 5 || e.info.rarity === 2) && e.origin !== "other",
+    )
+    expect(kept).toEqual(fits.map(e => e.id))
+    expect(kept.length).toBeGreaterThan(0)
   })
 
   it("lists what goes both indoors and outdoors under either", () => {

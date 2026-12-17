@@ -11,7 +11,7 @@ export type QuestSortKey = "name" | "city" | "progress" | "status"
 type QuestListState = QuestFilters & {
   sort: Sort<QuestSortKey>
   setKind: (kind: QuestFilters["kind"]) => void
-  setCity: (city: string) => void
+  setCity: (city: QuestFilters["city"]) => void
   setStatus: (status: QuestFilters["status"]) => void
   setQuery: (query: string) => void
   setSort: (sort: Sort<QuestSortKey>) => void
@@ -24,8 +24,8 @@ type QuestListState = QuestFilters & {
 
 export const useQuestListStore = create<QuestListState>(set => ({
   kind: "all",
-  city: "all",
-  status: "all",
+  city: [],
+  status: [],
   query: "",
   sort: null,
   setKind: kind => set({ kind }),
@@ -40,5 +40,5 @@ export const useQuestListStore = create<QuestListState>(set => ({
       if (!next.delete(key)) next.add(key)
       return { open: next }
     }),
-  reset: () => set({ kind: "all", city: "all", status: "all", query: "" }),
+  reset: () => set({ kind: "all", city: [], status: [], query: "" }),
 }))

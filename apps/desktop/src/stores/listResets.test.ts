@@ -87,9 +87,17 @@ describe("clearing a list's filters", () => {
     })
     const cooking = useCookingListStore
     const shown = { ended: false, otherServer: true }
-    cooking.setState({ type: "attack", filter: "mastered", query: "x", shown })
+    cooking.getState().setFilters({ type: ["attack", "heal"], status: ["mastered"] })
+    cooking.setState({ rarity: [5, 4], special: ["any"], query: "x", shown })
     cooking.getState().reset()
-    expect(cooking.getState()).toMatchObject({ type: null, filter: "all", query: "", shown })
+    expect(cooking.getState()).toMatchObject({
+      type: [],
+      status: [],
+      rarity: [],
+      special: [],
+      query: "",
+      shown,
+    })
   })
 
   it("clears the furnishing sets and the spincrystals apart", () => {
@@ -99,9 +107,11 @@ describe("clearing a list's filters", () => {
       sets: "claimable",
       query: "a",
       onlyShort: false,
+      place: ["indoor"],
+      getting: ["craft", "buy"],
       open: 3,
       area: 2,
-      filter: "bag",
+      filter: ["bag", "none"],
       crystalQuery: "b",
     })
     realm.getState().resetSets()
@@ -110,26 +120,29 @@ describe("clearing a list's filters", () => {
       sets: "all",
       query: "",
       onlyShort: true,
+      place: [],
+      getting: [],
       open: 3,
       area: 2,
+      filter: ["bag", "none"],
       crystalQuery: "b",
     })
     realm.getState().resetCrystals()
-    expect(realm.getState()).toMatchObject({ area: null, filter: "all", crystalQuery: "" })
+    expect(realm.getState()).toMatchObject({ area: null, filter: [], crystalQuery: "" })
   })
 
   it("puts the furnishing archive's filters back and keeps the sort", () => {
     const codex = useFurnishingCodexStore
     const sort = { key: "have", desc: true } as const
-    codex.setState({ category: "x", place: "indoor", rarity: 4, query: "x", sort })
-    codex.getState().setFilters({ origin: "tubby", blueprint: "none" })
+    codex.setState({ category: "x", place: "indoor", rarity: [4, 5], query: "x", sort })
+    codex.getState().setFilters({ origin: ["tubby"], blueprint: ["none"] })
     codex.getState().reset()
     expect(codex.getState()).toMatchObject({
       category: null,
       place: "all",
-      rarity: 0,
-      origin: "all",
-      blueprint: "all",
+      rarity: [],
+      origin: [],
+      blueprint: [],
       query: "",
       sort,
     })
@@ -138,14 +151,14 @@ describe("clearing a list's filters", () => {
   it("puts the fishing exchange's filter and search back", () => {
     useFishingListStore.setState({
       region: "any",
-      filter: "ready",
+      filter: ["todo", "ready"],
       query: "x",
       sort: { key: "name", desc: true },
     })
     useFishingListStore.getState().reset()
     expect(useFishingListStore.getState()).toMatchObject({
       region: null,
-      filter: "all",
+      filter: [],
       query: "",
       sort: { key: "name", desc: true },
     })
@@ -154,13 +167,13 @@ describe("clearing a list's filters", () => {
   it("puts the quests' filters back and keeps the sort and the open series", () => {
     const quests = useQuestListStore
     const sort = { key: "status", desc: true } as const
-    quests.setState({ kind: "world", city: "3", status: "todo", query: "x", sort })
+    quests.setState({ kind: "world", city: [3, "other"], status: ["todo"], query: "x", sort })
     quests.getState().toggle("archon:x")
     quests.getState().reset()
     expect(quests.getState()).toMatchObject({
       kind: "all",
-      city: "all",
-      status: "all",
+      city: [],
+      status: [],
       query: "",
       sort,
     })

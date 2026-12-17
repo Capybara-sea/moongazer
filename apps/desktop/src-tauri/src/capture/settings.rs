@@ -41,6 +41,8 @@ pub struct SyncSettings {
     grant: bool,
     capture_method: Method,
     npcap_installed: bool,
+    /// Npcap captures only with administrator rights on this PC.
+    npcap_admin_only: bool,
 }
 
 /// How to capture. `Auto` starts on pktmon and moves on its own when a PC
@@ -141,6 +143,7 @@ pub fn sync_settings(storage: State<'_, Storage>) -> SyncSettings {
         grant: grant_on(&storage),
         capture_method: read_method(&storage),
         npcap_installed: super::backend::npcap_installed(),
+        npcap_admin_only: super::backend::npcap_admin_only(),
     }
 }
 

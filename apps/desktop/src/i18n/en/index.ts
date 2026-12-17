@@ -772,7 +772,7 @@ export const en: Text = {
     },
     askAutoStart: {
       title: "Turn on sync whenever Moongazer opens?",
-      body: "You will not need to turn it on each time. Unless allowed, Windows asks for administrator permission every time Moongazer opens.",
+      body: "You will not need to turn it on each time. Unless allowed, Windows may ask for administrator permission when Moongazer opens.",
       later: "You can change this in Settings later.",
       no: "Not now",
       yes: "Turn on",
@@ -900,7 +900,7 @@ export const en: Text = {
     openLog: "View log",
     settings: "Sync settings",
     startNote:
-      "Unless allowed before, Windows will ask for administrator permission; after one yes it no longer asks (this can be changed in Settings). Only the separate process Moongazer starts for syncing (the sync helper) needs it; it only receives network data and does not parse it.",
+      "Windows asks for administrator permission if it is needed; after one yes it no longer asks (this can be changed in Settings). Only the separate process Moongazer starts for syncing (the sync helper) uses it; it only receives network data and does not parse it.",
     failed: "Action failed",
   },
   launcher: {
@@ -968,6 +968,8 @@ export const en: Text = {
       outdated: "Moongazer was updated; confirm once more the next time sync turns on.",
       ready: "Allowed.",
     },
+    grantUnneeded:
+      "Npcap does not need administrator permission, so Windows does not ask when sync turns on.",
     grantFolder: (folder: string) =>
       `Cannot be set up, so Windows still asks each time sync turns on. The folder "${folder}" holds other files; move them out, then turn sync on again.`,
     grantNotSetUp:
@@ -984,7 +986,7 @@ export const en: Text = {
       pktmon: "Uses only Windows' own pktmon, without switching.",
       compatible: "For PCs where pktmon misses data.",
       npcap:
-        "Installed separately. For PCs that dial the broadband connection (PPPoE) or use an accelerator or VPN.",
+        "Installed separately. For PCs that dial the broadband connection (PPPoE) or use an accelerator or VPN. Usually needs no administrator permission.",
     },
     captureMethodNote: " After switching, enter the game again.",
     npcap: "Npcap",

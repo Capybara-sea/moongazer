@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 //! The capture mode (the "sync helper" in the UI): this same exe, started
-//! elevated by the app with [`ARG`] and a pipe name. It captures game frames
+//! by the app with [`ARG`] and a pipe name, elevated unless Npcap captures
+//! without (see `service`). It captures game frames
 //! and passes them up the pipe. It decodes nothing, reads no keys or capture
 //! pack, opens no window and never reaches the app's own setup (logging,
 //! Tauri, the database): `main` branches here first.

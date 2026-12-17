@@ -16,6 +16,8 @@ type CaptureMethodState = {
   /** Null until read. */
   method: CaptureMethod | null
   npcapInstalled: boolean
+  /** Npcap captures only with administrator rights on this PC. */
+  npcapAdminOnly: boolean
   /** Why the setting could not be read or saved. */
   error: string | null
   /** The Npcap install under way, by step; null when none is. */
@@ -30,17 +32,22 @@ type CaptureMethodState = {
   recheck: () => Promise<void>
 }
 
+/** Whether sync turns on without administrator permission; false until read. */
+export const needsNoPermission = (s: CaptureMethodState) =>
+  s.method === "npcap" && !s.npcapAdminOnly
+
 export const useCaptureMethodStore = create<CaptureMethodState>((set, get) => ({
   method: null,
   npcapInstalled: false,
+  npcapAdminOnly: false,
   error: null,
   installing: null,
   installError: null,
 
   async load() {
     try {
-      const settings = await getSyncSettings()
-      set({ method: settings.captureMethod, npcapInstalled: settings.npcapInstalled, error: null })
+      const { captureMethod: method, npcapInstalled, npcapAdminOnly } = await getSyncSettings()
+      set({ method, npcapInstalled, npcapAdminOnly, error: null })
     } catch (error) {
       set({ error: toBackendError(error).message })
     }
@@ -61,7 +68,7 @@ export const useCaptureMethodStore = create<CaptureMethodState>((set, get) => ({
     set({ installing: "downloading", installError: null })
     try {
       await installNpcap()
-      set({ npcapInstalled: true })
+      await get().load()
     } catch (error) {
       const { kind, message } = toBackendError(error)
       set({ installError: { kind, message } })
@@ -75,7 +82,9 @@ export const useCaptureMethodStore = create<CaptureMethodState>((set, get) => ({
 
   async recheck() {
     try {
-      if (await checkNpcap()) set({ npcapInstalled: true, installError: null })
+      if (!(await checkNpcap())) return
+      set({ installError: null })
+      await get().load()
     } catch {
       // Looked at again on the next round.
     }

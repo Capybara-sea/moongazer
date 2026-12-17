@@ -5,7 +5,8 @@
 //! with Teyvat.me Capture's crates.
 //!
 //! Two processes of this same exe take part. The capture mode (`helper`),
-//! started elevated, only captures frames and passes them on; the app
+//! started elevated unless Npcap captures without, only captures frames and
+//! passes them on; the app
 //! decodes them (`decoder`, on its own thread in `worker`) and decides what
 //! to do (`service`).
 //!

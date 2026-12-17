@@ -96,6 +96,8 @@ export type SyncSettings = {
   grant: boolean
   captureMethod: CaptureMethod
   npcapInstalled: boolean
+  /** Npcap captures only with administrator rights on this PC. */
+  npcapAdminOnly: boolean
 }
 
 function parseProblem(value: unknown): CaptureProblem | null {
@@ -193,7 +195,8 @@ export function parseSyncSettings(value: unknown): SyncSettings {
     typeof value.wishAutoRead === "boolean" &&
     typeof value.grant === "boolean" &&
     isOneOf(CAPTURE_METHODS, value.captureMethod) &&
-    typeof value.npcapInstalled === "boolean"
+    typeof value.npcapInstalled === "boolean" &&
+    typeof value.npcapAdminOnly === "boolean"
   ) {
     return {
       autoStart: value.autoStart,
@@ -201,6 +204,7 @@ export function parseSyncSettings(value: unknown): SyncSettings {
       grant: value.grant,
       captureMethod: value.captureMethod,
       npcapInstalled: value.npcapInstalled,
+      npcapAdminOnly: value.npcapAdminOnly,
     }
   }
   throw protocolError("sync settings")

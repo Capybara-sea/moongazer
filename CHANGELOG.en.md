@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Column filters can take several options at once.
+- Auto sync no longer needs administrator permission when it reads through Npcap.
 
 ### Fixed
 

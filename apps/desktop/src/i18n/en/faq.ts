@@ -51,7 +51,7 @@ export const faq: Text["faq"] = {
     {
       question: "What if my antivirus warns about it or blocks it?",
       answer: [
-        "Moongazer has no digital signature, and its sync helper reads network data with administrator rights, so some antivirus programs may warn about it. Whether to allow it is your decision; the project page describes how to verify the downloaded file.",
+        "Moongazer has no digital signature, and its sync helper usually reads network data with administrator rights, so some antivirus programs may warn about it. Whether to allow it is your decision; the project page describes how to verify the downloaded file.",
       ],
     },
   ],

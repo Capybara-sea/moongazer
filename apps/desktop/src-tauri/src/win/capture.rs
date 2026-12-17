@@ -116,7 +116,8 @@ pub fn pipe_client_pid(pipe: &OwnedHandle) -> io::Result<u32> {
     Ok(pid)
 }
 
-pub struct Elevated {
+/// A process this app started.
+pub struct Started {
     pub process: OwnedHandle,
     pub pid: u32,
 }
@@ -134,12 +135,12 @@ pub fn run_elevated(
     exe: &Path,
     parameters: &str,
     owner: Option<isize>,
-) -> Result<Elevated, ElevateError> {
+) -> Result<Started, ElevateError> {
     execute(exe, parameters, owner, SW_HIDE, "runas", None)
 }
 
 /// Runs an installer elevated, with its window shown.
-pub fn run_installer(exe: &Path, owner: Option<isize>) -> Result<Elevated, ElevateError> {
+pub fn run_installer(exe: &Path, owner: Option<isize>) -> Result<Started, ElevateError> {
     execute(exe, "", owner, SW_SHOWNORMAL, "runas", None)
 }
 
@@ -163,7 +164,7 @@ fn execute(
     show: SHOW_WINDOW_CMD,
     verb: &str,
     directory: Option<&Path>,
-) -> Result<Elevated, ElevateError> {
+) -> Result<Started, ElevateError> {
     let verb = wide(verb);
     let dir = directory.map(|p| {
         p.as_os_str()
@@ -205,7 +206,7 @@ fn execute(
     let process = unsafe { OwnedHandle::from_raw_handle(info.hProcess) };
     // SAFETY: the handle is a process handle owned above.
     let pid = unsafe { GetProcessId(process.as_raw_handle()) };
-    Ok(Elevated { process, pid })
+    Ok(Started { process, pid })
 }
 
 /// The process's exit code once it has exited, waiting up to `wait`.

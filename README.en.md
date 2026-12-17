@@ -84,7 +84,7 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 - No HoYoLAB, miHoYo or other login is required. Account data is stored only on this computer; Moongazer goes online only to check for updates, to download game icons, to read the official in-game notices (the current events on Home) and, once "read wish history automatically" is on, to read the wish history.
 - When auto sync records a change, it also keeps the game messages that caused it, to help track
   down problems; they are deleted after 30 days.
-- Auto sync requires administrator rights. Windows asks for confirmation the first time it starts; after that, Moongazer copies itself into Program Files and adds a scheduled task that runs the sync helper with the highest privileges, so later starts no longer ask (after Moongazer updates, it asks once more). Once allowed, other programs running as this account can also start the sync helper without asking; turning off "Do not ask for administrator permission again" in Settings deletes the task and the copy. Auto sync only reads the game's network traffic; it never sends anything to the game and never modifies game files. Moongazer is an unofficial tool, used at your own risk.
+- Auto sync requires administrator rights (reading through Npcap usually does not). Windows asks for confirmation the first time it starts; after that, Moongazer copies itself into Program Files and adds a scheduled task that runs the sync helper with the highest privileges, so later starts no longer ask (after Moongazer updates, it asks once more). Once allowed, other programs running as this account can also start the sync helper without asking; turning off "Do not ask for administrator permission again" in Settings deletes the task and the copy. Auto sync only reads the game's network traffic; it never sends anything to the game and never modifies game files. Moongazer is an unofficial tool, used at your own risk.
 
 ## Download and installation
 
@@ -118,7 +118,7 @@ On Windows, Moongazer asks to save the game path when it first detects Genshin I
 When the [Starward](https://github.com/Scighost/Starward) protocol is available, Moongazer sends the client region and game process ID to Starward to track playtime by default. Turn this off under **Settings › Game launch**. Moongazer remembers your choice and only requests tracking for games it launches.
 
 1. Open Moongazer and click **Start sync** (开始同步) on the home page (首页).
-2. Windows asks "Do you want to allow this app from an unknown publisher to make changes to your device?"; click **Yes**. Reading network data requires administrator rights, which only the separate sync helper (同步助手) started by Moongazer uses. The prompt is yellow, again because there is no digital signature. After one yes, sync no longer asks when it starts; after Moongazer updates, it asks once more.
+2. Windows asks "Do you want to allow this app from an unknown publisher to make changes to your device?"; click **Yes**. Reading network data requires administrator rights, which only the separate sync helper (同步助手) started by Moongazer uses; reading through Npcap usually needs none, and Windows does not ask. The prompt is yellow, again because there is no digital signature. After one yes, sync no longer asks when it starts; after Moongazer updates, it asks once more.
 3. Start Genshin Impact and enter Teyvat. Moongazer reads the account data automatically and records changes during play as they happen.\
    If you were already in the game when sync started, return to the title screen and enter again.
 4. Before each later session, open Moongazer and start sync: click **Auto sync is off** (自动同步未开启) at the bottom left, then **Start auto sync** (开启自动同步). After sync is first started, Moongazer asks whether to start it whenever Moongazer opens; choose **Turn on** (自动开启) to skip this step. This can be changed later in Settings (设置).
@@ -179,7 +179,7 @@ Auto sync can only read what the game sends. Stygian Onslaught records, for exam
 <details>
 <summary>What if my antivirus warns about it or blocks it?</summary>
 
-Moongazer has no digital signature, and its sync helper reads network data with administrator rights, so some antivirus programs may warn about it. Whether to allow it is your decision; you can verify the file first as described below.
+Moongazer has no digital signature, and its sync helper usually reads network data with administrator rights, so some antivirus programs may warn about it. Whether to allow it is your decision; you can verify the file first as described below.
 
 </details>
 

@@ -27,12 +27,18 @@ use std::time::Duration;
 use anyhow::Error;
 
 #[cfg(windows)]
-pub use npcap_backend::installed as npcap_installed;
+pub use npcap_backend::{admin_only as npcap_admin_only, installed as npcap_installed};
 
 /// Npcap is a Windows capture driver; the Linux capture needs no install.
 #[cfg(target_os = "linux")]
 pub fn npcap_installed() -> bool {
     false
+}
+
+/// The Linux capture always needs administrator rights.
+#[cfg(target_os = "linux")]
+pub fn npcap_admin_only() -> bool {
+    true
 }
 
 pub const PORT_RANGE: (u16, u16) = (22101, 22102);

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! The app's end of the capture mode: starting it, by its task or elevated,
-//! its two pipes, and the thread that reads what it reports.
+//! The app's end of the capture mode: starting it, by its task, elevated or
+//! as it is, its two pipes, and the thread that reads what it reports.
 
 use std::fs::File;
 use std::hash::{BuildHasher, RandomState};
 use std::io;
 use std::os::windows::io::OwnedHandle;
+use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::thread::JoinHandle;
@@ -19,7 +20,7 @@ use super::grant::{self, AUTHORIZE_ARG, Grant, State};
 use super::helper::{ARG, PIPE_PREFIX};
 use super::ipc::{Command, PROTOCOL, Report};
 use crate::win;
-use crate::win::capture::{self as sys, ElevateError, Elevated, PipeEnd};
+use crate::win::capture::{self as sys, ElevateError, PipeEnd, Started};
 
 /// From the end of the elevation prompt, or from starting the task, to the
 /// capture mode opening its pipes, the first thing it does.
@@ -37,26 +38,37 @@ impl From<anyhow::Error> for LinkError {
     }
 }
 
+/// How a capture mode is started.
+pub enum Start<'a> {
+    /// With this app's own rights, which asks nothing.
+    Plain,
+    /// As administrator: through the grant's task when that is ready; else
+    /// (or when the task fails) with a prompt, which also authorizes the task.
+    Elevated(Option<&'a Grant>),
+}
+
 /// A running capture mode.
 pub struct Link {
-    process: Elevated,
+    process: Started,
     down: File,
     reader: Option<JoinHandle<()>>,
 }
 
 impl Link {
-    /// Starts the capture mode and connects to it. With `grant`, through its
-    /// task when that is ready; else (or when the task fails) elevated, which
-    /// also authorizes the task. Blocks while the user answers the elevation
-    /// prompt (owned by the window `owner`). Every report then goes to
-    /// `deliver` on a reader thread, and `None` once the pipe closed.
+    /// Starts the capture mode and connects to it. Blocks while the user
+    /// answers the elevation prompt, if there is one (owned by the window
+    /// `owner`). Every report then goes to `deliver` on a reader thread, and
+    /// `None` once the pipe closed.
     pub fn open(
         owner: Option<isize>,
-        grant: Option<&Grant>,
+        start: Start,
         deliver: impl FnMut(Option<Report>) + Send + 'static,
     ) -> Result<Self, LinkError> {
-        let mut authorize = grant;
-        if let Some(grant) = grant {
+        let mut authorize = match start {
+            Start::Elevated(grant) => grant,
+            Start::Plain => None,
+        };
+        if let Some(grant) = authorize {
             match grant.state() {
                 Ok(State::Ready) => match open_task(grant) {
                     Ok((process, up, down)) => {
@@ -89,16 +101,31 @@ impl Link {
         let down = sys::create_pipe(&format!("{name}-down"), PipeEnd::Outbound)
             .context("creating the pipe to the capture mode")?;
 
-        let mut parameters = format!("{ARG} {name}");
-        if let Some(grant) = authorize {
-            parameters.push_str(&format!(" {AUTHORIZE_ARG} {}", grant.identifier()));
-        }
-        let process = sys::run_elevated(&exe, &parameters, owner).map_err(|err| match err {
-            ElevateError::Declined => LinkError::Declined,
-            ElevateError::Failed(err) => {
-                LinkError::Failed(anyhow!(err).context("starting the capture mode"))
+        let process = if let Start::Plain = start {
+            // Not through the shell, which can warn about a downloaded exe.
+            let child = std::process::Command::new(&exe)
+                .args([ARG, &name])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .context("starting the capture mode")?;
+            Started {
+                pid: child.id(),
+                process: child.into(),
             }
-        })?;
+        } else {
+            let mut parameters = format!("{ARG} {name}");
+            if let Some(grant) = authorize {
+                parameters.push_str(&format!(" {AUTHORIZE_ARG} {}", grant.identifier()));
+            }
+            sys::run_elevated(&exe, &parameters, owner).map_err(|err| match err {
+                ElevateError::Declined => LinkError::Declined,
+                ElevateError::Failed(err) => {
+                    LinkError::Failed(anyhow!(err).context("starting the capture mode"))
+                }
+            })?
+        };
         let (up, down) = connect(Some(&process.process), up, down)?;
         opened_by(process.pid, &up, &down)?;
         tracing::info!("capture mode connected");
@@ -106,7 +133,7 @@ impl Link {
     }
 
     fn connected(
-        process: Elevated,
+        process: Started,
         up: OwnedHandle,
         down: OwnedHandle,
         deliver: impl FnMut(Option<Report>) + Send + 'static,
@@ -150,7 +177,7 @@ impl Link {
 /// Starts the capture mode through its task, which runs the copy in Program
 /// Files, and checks that the process on the other end of its pipes runs
 /// that copy.
-fn open_task(grant: &Grant) -> anyhow::Result<(Elevated, OwnedHandle, OwnedHandle)> {
+fn open_task(grant: &Grant) -> anyhow::Result<(Started, OwnedHandle, OwnedHandle)> {
     let name = grant::task_pipe(grant.identifier(), win::grant::session_id()?);
     let up = sys::create_pipe(&format!("{name}-up"), PipeEnd::Inbound)
         .context("creating the pipe from the capture mode")?;
@@ -170,7 +197,7 @@ fn open_task(grant: &Grant) -> anyhow::Result<(Elevated, OwnedHandle, OwnedHandl
         bail!("a process other than the sync helper's copy opened its pipe");
     }
     opened_by(pid, &up, &down)?;
-    Ok((Elevated { process, pid }, up, down))
+    Ok((Started { process, pid }, up, down))
 }
 
 /// Checks that process `pid` opened both pipes.

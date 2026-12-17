@@ -44,6 +44,13 @@ impl From<io::Error> for LinkError {
     }
 }
 
+/// How a capture mode is started. Linux always asks through polkit.
+#[allow(dead_code, reason = "shared with the Windows call site")]
+pub enum Start<'a> {
+    Plain,
+    Elevated(Option<&'a Grant>),
+}
+
 /// A running capture mode.
 pub struct Link {
     child: Mutex<Child>,
@@ -53,13 +60,13 @@ pub struct Link {
 }
 
 impl Link {
-    /// Starts the capture mode elevated and connects to it. There is no grant
-    /// on Linux, so `grant` is only there for the common call site. Blocks
+    /// Starts the capture mode elevated and connects to it: there is no other
+    /// way on Linux, so `_start` is only there for the common call site. Blocks
     /// while the user answers the polkit prompt. Every report then goes to
     /// `deliver` on a reader thread, and `None` once the sockets close.
     pub fn open(
         _owner: Option<isize>,
-        _grant: Option<&Grant>,
+        _start: Start,
         deliver: impl FnMut(Option<Report>) + Send + 'static,
     ) -> Result<Self, LinkError> {
         let exe = std::env::current_exe().context("finding this exe")?;

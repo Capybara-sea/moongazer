@@ -30,7 +30,7 @@ use super::carry::{self, Carry};
 use super::causes::Cause;
 use super::decoder::{Account, Decoder, Exported};
 use super::ipc::{Command, Report};
-use super::link::{Link, LinkError};
+use super::link::{Link, LinkError, Start};
 use super::now_ms;
 use super::pack::Pack;
 use super::settings::{self, Method};
@@ -474,6 +474,8 @@ fn login_is_of(game: Game, login_at: Option<u64>, chinese: Option<bool>) -> bool
 struct Run {
     id: u64,
     link: Link,
+    /// The capture mode runs as administrator.
+    elevated: bool,
     decoder: Option<Sender<Input>>,
     clocks: Arc<Clocks>,
     last_frame: Arc<AtomicU64>,
@@ -648,8 +650,12 @@ impl Supervisor {
                 if self.method != method {
                     tracing::info!(?method, "capture method picked");
                     self.method = method;
-                    if self.run.is_some() {
-                        self.forget_login();
+                    match &self.run {
+                        Some(run) if run.elevated != self.needs_elevation() => {
+                            self.replace_helper();
+                        }
+                        Some(_) => self.forget_login(),
+                        None => {}
                     }
                 }
             }
@@ -730,8 +736,14 @@ impl Supervisor {
                 }
             }
         };
-        let grant = settings::grant(&self.app);
-        let mut link = match Link::open(self.owner, grant.as_ref(), deliver) {
+        let elevated = self.needs_elevation();
+        let grant = settings::grant(&self.app).filter(|_| elevated);
+        let way = if elevated {
+            Start::Elevated(grant.as_ref())
+        } else {
+            Start::Plain
+        };
+        let mut link = match Link::open(self.owner, way, deliver) {
             Ok(link) => link,
             Err(err) => {
                 self.starting = false;
@@ -749,12 +761,15 @@ impl Supervisor {
             }
         };
         self.starting = false;
-        // A failure to authorize is only reported after this.
-        settings::set_grant_failed(&self.app, false);
+        if elevated {
+            // A failure to authorize is only reported after this.
+            settings::set_grant_failed(&self.app, false);
+        }
         let started = link.send(&self.start_command());
         self.run = Some(Run {
             id,
             link,
+            elevated,
             decoder: Some(decoder),
             clocks,
             last_frame,
@@ -1055,7 +1070,31 @@ impl Supervisor {
         }
     }
 
+    fn needs_elevation(&self) -> bool {
+        needs_elevation(self.method, super::backend::npcap_admin_only)
+    }
+
+    /// Starts another capture mode in place of the running one, whose rights
+    /// are not what the method just picked takes. This can ask for elevation,
+    /// so only the user's own pick leads here.
+    fn replace_helper(&mut self) {
+        self.stop();
+        self.start();
+        if self.run.is_some() {
+            self.status.problem = Some(Problem::SwitchedToCompatible);
+        }
+    }
+
+    /// Has the running capture mode capture anew. One without the rights that
+    /// takes by now (Npcap installed again, for administrators only) ends
+    /// sync instead: a retry never raises an elevation prompt, the user's
+    /// next start does.
     fn restart_capture(&mut self) {
+        if self.run.as_ref().is_some_and(|run| !run.elevated) && self.needs_elevation() {
+            self.stop();
+            self.status.problem = Some(Problem::Declined);
+            return;
+        }
         let command = self.start_command();
         if let Some(run) = &mut self.run {
             run.capture = Capture::Starting;
@@ -1374,15 +1413,11 @@ impl Supervisor {
         if self.raw_starved(now) {
             self.switch_to_etw();
         }
-        let command = self.start_command();
         let Some(run) = &mut self.run else {
             return;
         };
         match run.capture {
-            Capture::Failed { retry_at } if now >= retry_at => {
-                run.capture = Capture::Starting;
-                let _ = run.link.send(&command);
-            }
+            Capture::Failed { retry_at } if now >= retry_at => self.restart_capture(),
             Capture::Running => {
                 let last_frame = run.last_frame.load(Ordering::Relaxed);
                 let fresh = last_frame >= run.frames_from_ms;
@@ -1402,8 +1437,7 @@ impl Supervisor {
                         "no frames for a minute while the game runs; restarting capture"
                     );
                     run.silence_restarted = true;
-                    run.capture = Capture::Starting;
-                    let _ = run.link.send(&command);
+                    self.restart_capture();
                 }
             }
             Capture::Failed { .. } | Capture::Starting => {}
@@ -1617,6 +1651,12 @@ impl Supervisor {
     }
 }
 
+/// Whether capturing with `method` takes administrator rights: all but Npcap
+/// do, and Npcap when it was installed so.
+fn needs_elevation(method: Method, npcap_admin_only: impl FnOnce() -> bool) -> bool {
+    method != Method::Npcap || npcap_admin_only()
+}
+
 /// Whether a login with its key at `login_at` was lost to pktmon's missed
 /// writes, the last at `missed_at` (unix ms): still unread `NARROW_AFTER`
 /// after the key, with writes missed from `MISSED_BEFORE_LOGIN` before it on.
@@ -1694,6 +1734,15 @@ mod tests {
         assert!(!login_is_of(game, Some(500), Some(true)));
         assert!(!login_is_of(game, None, Some(true)));
         assert!(!login_is_of(game, Some(2_000), None));
+    }
+
+    #[test]
+    fn only_npcap_open_to_everyone_captures_without_administrator_rights() {
+        assert!(!needs_elevation(Method::Npcap, || false));
+        assert!(needs_elevation(Method::Npcap, || true));
+        for method in [Method::Auto, Method::Pktmon, Method::Compatible] {
+            assert!(needs_elevation(method, || panic!("not asked")));
+        }
     }
 
     #[test]

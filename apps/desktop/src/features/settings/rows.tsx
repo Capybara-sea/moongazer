@@ -10,6 +10,7 @@ import { useWishAccount } from "@/features/wishes/wishAccount"
 import { LANG_NAMES, type Lang, lang, text } from "@/i18n"
 import { formatNumber, shownUid } from "@/lib/format"
 import { useAppearanceStore } from "@/stores/appearanceStore"
+import { needsNoPermission, useCaptureMethodStore } from "@/stores/captureMethodStore"
 import { useCaptureStore } from "@/stores/captureStore"
 import { useIconStore } from "@/stores/iconStore"
 import { useMessageStore } from "@/stores/messageStore"
@@ -130,14 +131,19 @@ export function GrantRow() {
   const error = useCaptureStore(s => s.grantError)
   const busy = useCaptureStore(s => s.grantBusy)
   const helper = useCaptureStore(s => s.status?.helper)
+  const unneeded = useCaptureMethodStore(needsNoPermission)
+  useEffect(() => {
+    void useCaptureMethodStore.getState().load()
+  }, [])
   useEffect(() => {
     if (helper !== "starting") void useCaptureStore.getState().loadGrant()
   }, [helper])
   const t = text.settings
   const available = info?.available !== false
-  const failure = grant && available ? info?.failure : null
+  const failure = grant && available && !unneeded ? info?.failure : null
   let detail: string | null = null
-  if (!available) detail = t.grantUnavailable
+  if (unneeded) detail = t.grantUnneeded
+  else if (!available) detail = t.grantUnavailable
   else if (grant && !failure && info?.state) detail = t.grantStates[info.state]
   let failed: string | null = null
   if (error?.kind === "syncOn") failed = t.grantSyncOn

@@ -66,8 +66,9 @@ pnpm --filter @moongazer/desktop tauri dev      # run the app
 3. Ask before adding a dependency (Cargo or npm), installing a global tool, updating the Rust
    toolchain or installing the Tauri CLI.
 4. The capture code is always compiled in; there is no Cargo feature for it.
-5. Capturing needs administrator rights, and only one part of the program has them: the main
-   exe started again, elevated, with a dedicated argument. That mode branches off on the first
+5. Capturing needs administrator rights (Npcap usually does not, and then the part below runs
+   without), and only one part of the program has them: the main exe started again, elevated,
+   with a dedicated argument. That mode branches off on the first
    line of `main`, before logging, Tauri or the database start; it captures frames and sends
    them through a pipe, and it never decodes, shows UI, or reads keys or the capture pack. The UI
    and decoding never run elevated.

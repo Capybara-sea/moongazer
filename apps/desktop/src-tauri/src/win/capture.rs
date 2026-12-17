@@ -41,7 +41,7 @@ use windows_sys::Win32::UI::Shell::{
     SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AllowSetForegroundWindow, SHOW_WINDOW_CMD, SW_HIDE, SW_SHOWNORMAL,
+    AllowSetForegroundWindow, GetForegroundWindow, SHOW_WINDOW_CMD, SW_HIDE, SW_SHOWNORMAL,
 };
 
 use super::wide;
@@ -156,6 +156,13 @@ pub fn open_game(exe: &Path, owner: Option<isize>) -> Result<u32, ElevateError> 
 pub fn allow_foreground(pid: u32) {
     // SAFETY: a plain argument; failing only leaves the window behind.
     unsafe { AllowSetForegroundWindow(pid) };
+}
+
+/// Whether `window` is the one the user is in. Windows puts an elevation
+/// prompt in front only for a program that is.
+pub fn in_front(window: isize) -> bool {
+    // SAFETY: takes no arguments.
+    unsafe { GetForegroundWindow() as isize == window }
 }
 
 pub fn is_game_binary(exe: &Path) -> bool {

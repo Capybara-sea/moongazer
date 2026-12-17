@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed automatic updates installing Moongazer on drive C when the portable version's `portable` file was missing. If yours is missing, update by hand this time: download the zip and replace only `Moongazer.exe`.
 - Fixed some wish archives that could not be deleted.
 - Fixed the Cryo icon not showing on some networks, and redrew the element icons.
+- Fixed the administrator prompt sometimes opening behind other windows when sync turns on with Moongazer.
 
 ## [0.7.0] - 2026-12-17
 

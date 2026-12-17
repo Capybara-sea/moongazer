@@ -392,7 +392,11 @@ pub fn relaunch(app: &AppHandle, args: &[OsString]) -> std::io::Result<()> {
     if queued.is_err() || wait.recv().is_err() {
         tracing::warn!("the single-instance lock was not released");
     }
-    Command::new(&exe).args(args).spawn()?;
+    let _new = Command::new(&exe).args(args).spawn()?;
+    // The user clicked in this one. Its window closes about when the new one
+    // opens, which then may not come to the front by itself.
+    #[cfg(windows)]
+    crate::win::capture::allow_foreground(_new.id());
     app.exit(0);
     Ok(())
 }

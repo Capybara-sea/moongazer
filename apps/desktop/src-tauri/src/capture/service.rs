@@ -29,6 +29,7 @@ use teyvatme_protocol::KeyState;
 use super::carry::{self, Carry};
 use super::causes::Cause;
 use super::decoder::{Account, Decoder, Exported};
+use super::grant::State;
 use super::ipc::{Command, Report};
 use super::link::{Link, LinkError, Start};
 use super::now_ms;
@@ -56,6 +57,11 @@ pub(crate) const GAME_PROCESSES: [&str; 2] = [CHINESE_CLIENT, "GenshinImpact.exe
 const CHINESE_CLIENT: &str = "YuanShen.exe";
 
 const TICK: Duration = Duration::from_secs(1);
+/// How long a start with the app holds its elevation prompt back for the main
+/// window to come to the front, and how often it looks. Asked for behind
+/// another window, the prompt only flashes in the taskbar.
+const FRONT_WAIT: Duration = Duration::from_secs(10);
+const FRONT_CHECK: Duration = Duration::from_millis(100);
 const GAME_SCAN: Duration = Duration::from_secs(2);
 const RETRY_BASE: Duration = Duration::from_secs(3);
 const RETRY_MAX: Duration = Duration::from_secs(30);
@@ -287,8 +293,9 @@ pub struct AutoSync {
 impl AutoSync {
     /// `owner` is the main window, which the elevation prompt belongs to.
     /// Taken on the main thread: the supervisor asking for it later could
-    /// wait on a main thread that is waiting for the supervisor.
-    pub fn spawn(app: &AppHandle, owner: Option<isize>) -> Self {
+    /// wait on a main thread that is waiting for the supervisor. `shown`: the
+    /// window is, rather than the app starting into the tray.
+    pub fn spawn(app: &AppHandle, owner: Option<isize>, shown: bool) -> Self {
         let (events, rx) = mpsc::channel();
         let status = Arc::new(Mutex::new(Status::default()));
         let batches = Arc::new(Mutex::new(Vec::new()));
@@ -302,7 +309,7 @@ impl AutoSync {
         );
         std::thread::Builder::new()
             .name("moongazer-sync".to_owned())
-            .spawn(move || supervisor.run())
+            .spawn(move || supervisor.run(shown))
             .expect("a thread can be started");
         Self {
             events,
@@ -513,6 +520,8 @@ struct Supervisor {
     /// The id the next run gets.
     next_run: u64,
     starting: bool,
+    /// A start with the app waits for the window to be in front, until then.
+    front_by: Option<Instant>,
     interrupted: bool,
     /// The game's server when an interrupted sync ended, still shown.
     lost_server: Option<Server>,
@@ -572,6 +581,7 @@ impl Supervisor {
             run: None,
             next_run: 0,
             starting: false,
+            front_by: None,
             interrupted: false,
             lost_server: None,
             game: None,
@@ -586,15 +596,27 @@ impl Supervisor {
         }
     }
 
-    fn run(&mut self) {
+    fn run(&mut self, shown: bool) {
         if settings::auto_start(&self.app) {
-            self.start();
+            if shown && self.start_asks() {
+                self.front_by = Some(Instant::now() + FRONT_WAIT);
+            } else {
+                self.start();
+            }
         }
         loop {
-            match self.rx.recv_timeout(TICK) {
+            let wait = self.front_by.map_or(TICK, |_| FRONT_CHECK);
+            match self.rx.recv_timeout(wait) {
                 Ok(event) => self.handle(event),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
+            }
+            if let Some(by) = self.front_by {
+                let in_front = in_front(self.owner);
+                if in_front || Instant::now() >= by {
+                    tracing::info!(in_front, "starting sync with the app");
+                    self.start();
+                }
             }
             self.tick();
             self.publish();
@@ -688,7 +710,16 @@ impl Supervisor {
         self.run.as_ref().is_some_and(|current| current.id == run)
     }
 
+    /// Whether a start now raises the elevation prompt.
+    fn start_asks(&self) -> bool {
+        self.needs_elevation()
+            && !settings::grant(&self.app)
+                .is_some_and(|grant| grant.state().is_ok_and(|state| state == State::Ready))
+    }
+
     fn start(&mut self) {
+        // Whoever starts, the one that waited is done.
+        self.front_by = None;
         if self.run.is_some() {
             return;
         }
@@ -825,6 +856,7 @@ impl Supervisor {
     /// Stops sync on request: saves what changed since the last snapshot,
     /// then lets the capture mode go. True when it exited.
     fn stop(&mut self) -> bool {
+        self.front_by = None;
         if self.run.is_none() {
             self.interrupted = false;
             self.status.problem = None;
@@ -1649,6 +1681,18 @@ impl Supervisor {
         }
         status
     }
+}
+
+/// Whether the main window is the one the user is in.
+#[cfg(windows)]
+fn in_front(window: Option<isize>) -> bool {
+    window.is_none_or(crate::win::capture::in_front)
+}
+
+/// polkit's prompt does not depend on it.
+#[cfg(target_os = "linux")]
+fn in_front(_window: Option<isize>) -> bool {
+    true
 }
 
 /// Whether capturing with `method` takes administrator rights: all but Npcap

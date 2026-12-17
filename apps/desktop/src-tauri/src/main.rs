@@ -175,7 +175,8 @@ fn main() {
                 window.set_background_color(Some(DARK_BACKGROUND))?;
             }
             // Started by Windows it stays in the tray, if set so.
-            if startup::launched(std::env::args_os()) {
+            let in_tray = startup::launched(std::env::args_os());
+            if in_tray {
                 background::set_page_shown(app.handle(), false);
             } else {
                 window.show()?;
@@ -195,7 +196,11 @@ fn main() {
             let owner = window.hwnd().ok().map(|hwnd| hwnd.0 as isize);
             #[cfg(target_os = "linux")]
             let owner = None;
-            app.manage(capture::service::AutoSync::spawn(app.handle(), owner));
+            app.manage(capture::service::AutoSync::spawn(
+                app.handle(),
+                owner,
+                !in_tray,
+            ));
             tracing::info!(
                 version = %app.package_info().version,
                 portable = is_portable,

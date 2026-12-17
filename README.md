@@ -197,7 +197,7 @@ Get-FileHash .\Moongazer*
 
 ## 交流与反馈
 
-如遇问题或有建议，欢迎加入 QQ 群 90376195（[点击加入](https://qm.qq.com/q/knbjLmXja0)）。也可使用 GitHub 账号在 [Issues](https://github.com/Capybara-sea/moongazer/issues) 中反馈。
+如遇问题或有建议，欢迎加入 QQ 群 90376195（[点击加入](https://qm.qq.com/q/knbjLmXja0)）或 QQ 频道“望月”（频道号 pd68494360，[点击进入](https://pd.qq.com/s/0ed4duqwl5)）。也可使用 GitHub 账号在 [Issues](https://github.com/Capybara-sea/moongazer/issues) 中反馈。
 
 ## 从源码构建（面向开发者）
 

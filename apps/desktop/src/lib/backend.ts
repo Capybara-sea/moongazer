@@ -434,6 +434,11 @@ export async function openGroupChat() {
   await call("open_group_chat")
 }
 
+/** The QQ channel's page; its address is fixed on the Rust side. */
+export async function openChannel() {
+  await call("open_channel")
+}
+
 /** A video search for `keyword`, Bilibili's or in English YouTube's; fixed on the Rust side. */
 export async function openVideoSearch(keyword: string) {
   await call("open_video_search", { keyword })

@@ -1,22 +1,32 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import channelQr from "@community/qq-channel.svg"
+import groupQr from "@community/qq-group.svg"
 import { Button } from "@heroui/react"
-import { Compass, ExternalLink, FolderOpen, type LucideIcon, Users } from "lucide-react"
+import {
+  Compass,
+  ExternalLink,
+  FolderOpen,
+  type LucideIcon,
+  MessagesSquare,
+  Users,
+} from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { AnimatedLogo } from "@/components/brand/AnimatedLogo"
+import { CopyLink } from "@/components/CopyLink"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { text } from "@/i18n"
-import { openGroupChat, openHomepage, openLogDir, toBackendError } from "@/lib/backend"
+import { openChannel, openGroupChat, openHomepage, openLogDir, toBackendError } from "@/lib/backend"
 import { WINDOWS } from "@/lib/platform"
 import { useRoute } from "@/lib/route"
 import { useUpdateStore } from "@/stores/updateStore"
 import { useWelcomeStore } from "@/stores/welcomeStore"
 import { ChangelogPage } from "./ChangelogPage"
 import { FaqPage } from "./FaqPage"
-import { GroupChatHint, GroupQrButton } from "./GroupChat"
 import { LicensesPage } from "./LicensesPage"
+import { QrButton } from "./QrButton"
 import { SUBPAGES, SubpageLink } from "./subpages"
 import { UpdateCard } from "./UpdateCard"
 
@@ -95,12 +105,57 @@ function About() {
         />
         <ActionRow
           title={text.about.groupChat}
-          hint={<GroupChatHint />}
+          hint={
+            <>
+              {text.about.groupChatJoin}{" "}
+              <CopyLink
+                value={text.about.groupNumber}
+                label={text.about.copyGroupNumber}
+                copiedLabel={text.about.groupNumberCopied}
+              />
+              {text.about.groupChatRest}
+            </>
+          }
           icon={Users}
           label={text.about.joinGroupChat}
           failed={text.about.openHomepageFailed}
           run={openGroupChat}
-          beside={<GroupQrButton />}
+          beside={
+            <QrButton
+              label={text.about.showGroupQr}
+              title={text.about.groupChat}
+              src={groupQr}
+              alt={text.about.groupQrAlt}
+              hint={text.about.groupQrHint}
+            />
+          }
+        />
+        <ActionRow
+          title={text.about.channel}
+          hint={
+            <>
+              {text.about.channelName}{" "}
+              <CopyLink
+                value={text.about.channelNumber}
+                label={text.about.copyChannelNumber}
+                copiedLabel={text.about.channelNumberCopied}
+              />
+              {text.about.channelRest}
+            </>
+          }
+          icon={MessagesSquare}
+          label={text.about.openChannel}
+          failed={text.about.openHomepageFailed}
+          run={openChannel}
+          beside={
+            <QrButton
+              label={text.about.showChannelQr}
+              title={text.about.channel}
+              src={channelQr}
+              alt={text.about.channelQrAlt}
+              hint={text.about.channelQrHint}
+            />
+          }
         />
         <ActionRow
           title={text.welcome.label}

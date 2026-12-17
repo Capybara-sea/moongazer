@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Account data can be exported as a GOOD file.
 - Wish records can be saved as a screenshot to share.
+- The About page links to the QQ channel (in Chinese).
 
 ### Changed
 

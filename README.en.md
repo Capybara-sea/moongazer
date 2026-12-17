@@ -198,7 +198,7 @@ Compare the Hash shown with the value starting with sha256: next to that file on
 
 ## Community and feedback
 
-Questions and suggestions are welcome in the QQ group 90376195 ([join](https://qm.qq.com/q/knbjLmXja0)), in Chinese, or in [Issues](https://github.com/Capybara-sea/moongazer/issues) with a GitHub account.
+Questions and suggestions are welcome in the QQ group 90376195 ([join](https://qm.qq.com/q/knbjLmXja0)) or the QQ channel pd68494360 ([open](https://pd.qq.com/s/0ed4duqwl5)), both in Chinese, or in [Issues](https://github.com/Capybara-sea/moongazer/issues) with a GitHub account.
 
 ## Building from source (for developers)
 

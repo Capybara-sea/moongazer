@@ -1,39 +1,33 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import qrCode from "@community/qq-group.svg"
 import { AlertDialog, Button } from "@heroui/react"
 import { QrCode } from "lucide-react"
 import { useState } from "react"
-import { CopyLink } from "@/components/CopyLink"
 import { text } from "@/i18n"
 
-const t = text.about
-
-/** The group's line under its title, the number a link that copies it. */
-export function GroupChatHint() {
-  return (
-    <>
-      {t.groupChatJoin}{" "}
-      <CopyLink value={t.groupNumber} label={t.copyGroupNumber} copiedLabel={t.groupNumberCopied} />
-      {t.groupChatRest}
-    </>
-  )
+type Props = {
+  /** Names the button, which shows only an icon. */
+  label: string
+  title: string
+  src: string
+  alt: string
+  hint: string
 }
 
 /**
- * Shows the QQ group's QR code, to scan with a phone. Dark on white in both
- * themes (the svg has its own white ground): not every scanner reads a light
- * code on a dark ground.
+ * Shows a QR code, to scan with a phone. Dark on white in both themes (the
+ * svg has its own white ground): not every scanner reads a light code on a
+ * dark ground.
  */
-export function GroupQrButton() {
+export function QrButton({ label, title, src, alt, hint }: Props) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <Button
         variant="outline"
         isIconOnly
-        aria-label={t.showGroupQr}
+        aria-label={label}
         onPress={() => setOpen(true)}
         className="flex-none"
       >
@@ -44,22 +38,22 @@ export function GroupQrButton() {
           <AlertDialog.Container>
             <AlertDialog.Dialog className="max-w-[320px]">
               <AlertDialog.Header>
-                <AlertDialog.Heading>{t.groupChat}</AlertDialog.Heading>
+                <AlertDialog.Heading>{title}</AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body className="flex flex-col items-center gap-3 text-[13px]">
                 <img
-                  src={qrCode}
-                  alt={t.groupQrAlt}
+                  src={src}
+                  alt={alt}
                   width={208}
                   height={208}
                   draggable={false}
                   className="size-52 rounded-[12px]"
                 />
-                <p className="text-center text-muted">{t.groupQrHint}</p>
+                <p className="text-center text-muted">{hint}</p>
               </AlertDialog.Body>
               <AlertDialog.Footer>
                 <Button variant="tertiary" onPress={() => setOpen(false)}>
-                  {t.closeGroupQr}
+                  {text.about.closeQr}
                 </Button>
               </AlertDialog.Footer>
             </AlertDialog.Dialog>

@@ -20,7 +20,9 @@ import {
 import {
   moveGoal,
   moveGoals,
+  moveShownGoal,
   moveSummaryGroup,
+  removeDone,
   removeGoals,
   replaceCustom,
   replaceCustomWeapon,
@@ -69,6 +71,33 @@ describe("several goals", () => {
 
   it("are deleted together", () => {
     expect(ids(removeGoals(before, new Set(["a", "d", "x"])))).toBe("bce")
+  })
+})
+
+describe("the completed goals", () => {
+  const before = plan([
+    sword("a"),
+    character("b", "HuTao", 80, 6),
+    character("c", "RaidenShogun", 80, 6),
+    character("d", "Furina", 90, 6),
+  ])
+  const raised = (key: string): Character => ({
+    key,
+    level: 80,
+    ascension: 6,
+    constellation: 0,
+    talent: { auto: 1, skill: 1, burst: 1 },
+  })
+  const cards = planCards(
+    before,
+    account(["HuTao", "RaidenShogun", "Furina"].map(raised)),
+    new Map(),
+  )
+  const ids = (after: Plan) => after.goals.map(goal => goal.id).join("")
+
+  it("are deleted alone", () => {
+    expect(ids(removeDone(before, cards, new Set(["a", "b", "c", "d"])))).toBe("ad")
+    expect(ids(removeDone(before, cards, new Set(["a", "c"])))).toBe("abd")
   })
 })
 
@@ -149,6 +178,19 @@ describe("moving goals", () => {
       expect(moveGoal(before, from, to)).toBe(before)
     }
     expect(ids(before)).toBe("abc")
+  })
+
+  it("among those shown goes right by the one there, the ones not shown staying in order", () => {
+    // x and y, between the others, are not shown.
+    const before = plan(["a", "x", "b", "y", "c", "d"].map(id => sword(id)))
+    const move = (from: number, to: number) =>
+      ids(moveShownGoal(before, ["a", "b", "c", "d"], from, to))
+    expect(move(0, 1)).toBe("xbaycd")
+    expect(move(0, 3)).toBe("xbycda")
+    expect(move(3, 0)).toBe("daxbyc")
+    expect(move(2, 1)).toBe("axcbyd")
+    expect(moveShownGoal(before, ["a", "b", "c", "d"], 0, 4)).toBe(before)
+    expect(moveShownGoal(before, ["a", "b", "c", "d"], 0, -1)).toBe(before)
   })
 })
 

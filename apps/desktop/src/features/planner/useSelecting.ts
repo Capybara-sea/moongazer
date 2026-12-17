@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useMemo, useRef, useState } from "react"
-import type { Plan } from "@/domain/plan"
-import { moveGoal } from "@/domain/planEdits"
+import type { Card, Plan } from "@/domain/plan"
+import { moveShownGoal } from "@/domain/planEdits"
 import { motionAllowed } from "@/lib/motion"
 import { useDragOrder } from "@/lib/useDragOrder"
 import { usePlannerStore } from "@/stores/plannerStore"
@@ -11,13 +11,15 @@ import { usePlannerStore } from "@/stores/plannerStore"
 const BAR_OUT_MS = 150
 
 /**
- * Selecting several goals of an account's plan, and the cards' order, which
- * the bar for it needs: as it comes and goes, the cards slide to make room.
+ * Selecting several goals of an account's plan, and the order of the cards not
+ * completed, which the bar for it needs: as it comes and goes, the cards slide
+ * to make room.
  */
-export function useSelecting(uid: number | null, plan: Plan) {
-  const drag = useDragOrder((from, to) =>
-    usePlannerStore.getState().change(p => moveGoal(p, from, to)),
-  )
+export function useSelecting(uid: number | null, plan: Plan, cards: readonly Card[]) {
+  const drag = useDragOrder((from, to) => {
+    const shown = cards.filter(card => !card.done).map(card => card.goal.id)
+    usePlannerStore.getState().change(p => moveShownGoal(p, shown, from, to))
+  })
   const bar = useRef<HTMLElement>(null)
   const [state, setState] = useState<{ uid: number | null; ids: ReadonlySet<string> } | null>(null)
   /** Undefined while none are being selected. */

@@ -41,7 +41,8 @@ const STEPS: Record<string, number> = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1
  * order is saved with `onMove` at once and every item slides from where it is
  * drawn to its new place; Escape or a lost pointer slides them all back.
  * `rearrange` runs another change to the list (one removed, one resized) with
- * the same slide. With motion off, items jump.
+ * the same slide. What follows the list, given to `below`, slides along as the
+ * list's height changes. With motion off, items jump.
  */
 export function useDragOrder(onMove: (from: number, to: number) => void) {
   const latest = useRef(onMove)
@@ -82,10 +83,15 @@ function dragOrder(move: (from: number, to: number) => void) {
   const items: (HTMLElement | null)[] = []
   const refs: ((el: HTMLElement | null) => void)[] = []
   const running = new Map<HTMLElement, Animation>()
+  let follower: HTMLElement | null = null
   let press: Press | null = null
   let frame = 0
 
   const listed = () => items.filter((el): el is HTMLElement => el !== null)
+  const sliding = (els: HTMLElement[]) => (follower ? [...els, follower] : els)
+  const below = (el: HTMLElement | null) => {
+    follower = el
+  }
 
   function item(index: number): DragItemProps {
     const ref =
@@ -116,7 +122,12 @@ function dragOrder(move: (from: number, to: number) => void) {
 
   /** Runs `change`, which re-renders the items, and slides each from where it was. */
   function rearrange(change: () => void) {
-    const before = listed()
+    // A drag under way places the items itself.
+    if (press?.live) {
+      flushSync(change)
+      return
+    }
+    const before = sliding(listed())
     const first = before.map(el => el.getBoundingClientRect())
     const moved = commit(before, change)
     slide(before, first)
@@ -246,7 +257,11 @@ function dragOrder(move: (from: number, to: number) => void) {
     end()
     if (p.live && !p.dropped) {
       render(p, false)
-      settle(p, p.live.to)
+      // Back where it was when the list changed under the drag: its places are no longer those.
+      const now = listed()
+      const same =
+        now.length === p.live.items.length && p.live.items.every((el, i) => el === now[i])
+      settle(p, same ? p.live.to : p.index)
     }
     // The click this release makes comes in the same task; later ones go through.
     if (p.live) setTimeout(() => window.removeEventListener("click", swallow, { capture: true }))
@@ -289,8 +304,9 @@ function dragOrder(move: (from: number, to: number) => void) {
     const live = p.live
     if (!live) return
     const lift = Number.parseFloat(getComputedStyle(p.item).scale) || 1
-    const first = live.items.map(el => el.getBoundingClientRect())
-    const moved = to === p.index ? [] : commit(live.items, () => move(p.index, to))
+    const els = sliding(live.items)
+    const first = els.map(el => el.getBoundingClientRect())
+    const moved = to === p.index ? [] : commit(els, () => move(p.index, to))
     p.item.removeAttribute("data-dragging")
     for (const el of live.items) {
       el.style.translate = ""
@@ -298,7 +314,7 @@ function dragOrder(move: (from: number, to: number) => void) {
       el.style.transition = ""
       el.style.zIndex = ""
     }
-    slide(live.items, first, { item: p.item, lift })
+    slide(els, first, { item: p.item, lift })
     for (const el of moved) el.removeAttribute("data-moved")
   }
 
@@ -347,7 +363,7 @@ function dragOrder(move: (from: number, to: number) => void) {
     window.removeEventListener("click", swallow, { capture: true })
   }
 
-  return { item, handle, rearrange, dispose }
+  return { item, handle, below, rearrange, dispose }
 }
 
 /** The nearest ancestor that scrolls vertically, looked for once as a drag begins. */

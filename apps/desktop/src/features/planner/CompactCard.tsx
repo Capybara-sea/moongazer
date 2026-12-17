@@ -27,6 +27,8 @@ type Props = {
   selection?: Selection
   /** Takes the card's element, which slides as the list changes. */
   slideRef?: (el: HTMLElement | null) => void
+  /** Inside a panel: a box in its glass, without glass of its own. */
+  inset?: boolean
   onEdit: () => void
 }
 
@@ -36,7 +38,7 @@ type Props = {
  * part but its controls.
  */
 export function CompactCard(props: Props) {
-  const { card, resin, flash, drag, selection, slideRef, onEdit } = props
+  const { card, resin, flash, drag, selection, slideRef, inset, onEdit } = props
   const { goal, from, caps, off, wielder } = card
   const name = goalName(goal)
   const face = goalFace(goal)
@@ -50,11 +52,15 @@ export function CompactCard(props: Props) {
       ref={slideRef}
       data-goal={goal.id}
       data-flash={flash || undefined}
+      data-rise={inset || undefined}
       // Focused by the upgrade panel's jump, so the keyboard carries on from the card.
       tabIndex={-1}
       aria-labelledby={goalTitleId(goal.id)}
       className={cn(
-        "glass group relative rounded-[16px] border border-border bg-surface px-3 py-2 outline-none",
+        "group relative border border-border px-3 py-2 outline-none",
+        inset
+          ? "glass-inset rounded-[12px] bg-surface-secondary"
+          : "glass rounded-[16px] bg-surface",
         selectedLook(selection),
       )}
     >

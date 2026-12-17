@@ -11,14 +11,19 @@ const VIEW_KEY = "moongazer:planner:view"
 
 type PlannerViewState = {
   view: PlannerView
+  /** Whether the completed goals are shown; folded again at each start. */
+  doneOpen: boolean
   setView: (view: PlannerView) => void
+  setDoneOpen: (open: boolean) => void
 }
 
-/** How the planner shows its goals, remembered for every account. */
+/** How the planner shows its goals, for every account; the view is remembered. */
 export const usePlannerViewStore = create<PlannerViewState>(set => ({
   view: readStored(VIEW_KEY) === "compact" ? "compact" : "cards",
+  doneOpen: false,
   setView(view) {
     set({ view })
     writeStored(VIEW_KEY, view)
   },
+  setDoneOpen: doneOpen => set({ doneOpen }),
 }))

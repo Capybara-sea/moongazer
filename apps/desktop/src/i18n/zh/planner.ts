@@ -88,6 +88,12 @@ export const planner = {
   noUidDetail: "规划按 UID 分别保存，导出文件不含 UID 时无法使用规划。",
   loadFailed: "读取规划失败",
   saveFailed: "保存规划失败，最近的更改尚未保存",
+  completed: {
+    title: (count: number) => `已完成 ${n(count)} 个`,
+    all: "所有目标均已完成。",
+    remove: "全部移除",
+    removeTitle: (count: number) => `删除已完成的 ${n(count)} 个目标？`,
+  },
   empty: "暂无目标",
   emptyDetail: "点击上方的“添加角色”或“添加武器”。",
   tags: {

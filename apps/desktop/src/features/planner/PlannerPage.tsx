@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
 import { useSnapshotTime } from "@/components/SnapshotLine"
-import { type Goal, planCards } from "@/domain/plan"
+import { type Card, type Goal, type Plan, planCards } from "@/domain/plan"
 import { replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
 import { domainDay } from "@/domain/planner"
 import { estimateResin, resinTerms } from "@/domain/resinEstimate"
@@ -14,6 +14,7 @@ import { motionAllowed } from "@/lib/motion"
 import { useRoute } from "@/lib/route"
 import { useNow } from "@/lib/useNow"
 import { usePlannerStore } from "@/stores/plannerStore"
+import { usePlannerViewStore } from "@/stores/plannerViewStore"
 import { AddGoal, type Adding } from "./AddGoal"
 import { GoalBoard } from "./GoalBoard"
 import { GoalEditor, type Update } from "./GoalEditor"
@@ -28,26 +29,39 @@ const t = text.planner
 const FLASH_MS = 1600
 
 /**
- * #/planner/<goal id>, from the upgrade panel: once the cards are there, scrolls
+ * #/planner/<goal id>, from the upgrade panel or a character: once the cards are there, scrolls
  * that goal's card into view, focuses it and outlines it a moment, then drops the id from
- * the address so the same jump works again. Returns the goal outlined.
+ * the address so the same jump works again. Unfolds the completed goals for one of them.
+ * Returns the goal outlined.
  */
-function useJump(ready: boolean) {
+function useJump(ready: boolean, cards: readonly Card[]) {
   const route = useRoute()
   const target = route.page === "planner" ? route.param : undefined
   const [flash, setFlash] = useState<string>()
+  const doneOpen = usePlannerViewStore(s => s.doneOpen)
+  const folded = !doneOpen && cards.some(card => card.done && card.goal.id === target)
   useEffect(() => {
     if (!ready || target === undefined) return
+    if (folded) {
+      usePlannerViewStore.getState().setDoneOpen(true)
+      return
+    }
     // Replaced, not pushed, so going back skips the jump.
     location.replace("#/planner")
     const card = [...document.querySelectorAll<HTMLElement>("[data-goal]")].find(
       el => el.dataset.goal === target,
     )
     if (!card) return
-    card.scrollIntoView({ block: "center", behavior: motionAllowed() ? "smooth" : "auto" })
-    card.focus({ preventScroll: true })
-    setFlash(target)
-  }, [ready, target])
+    const show = () => {
+      card.scrollIntoView({ block: "center", behavior: motionAllowed() ? "smooth" : "auto" })
+      card.focus({ preventScroll: true })
+      setFlash(target)
+    }
+    // The page cannot scroll to a card in a fold still opening.
+    const opening = card.closest(".mg-fold")?.getAnimations() ?? []
+    if (opening.length === 0) show()
+    else void Promise.allSettled(opening.map(animation => animation.finished)).then(show)
+  }, [ready, target, folded])
   useEffect(() => {
     if (flash === undefined) return
     const timer = setTimeout(() => setFlash(undefined), FLASH_MS)
@@ -75,8 +89,8 @@ export function PlannerPage() {
   }, [account, plan, takenAt, now, totals, cards])
   const error = usePlannerStore(s => s.error)
   const saveError = usePlannerStore(s => s.saveError)
-  const flash = useJump(ready)
-  const selecting = useSelecting(uid, plan)
+  const flash = useJump(ready, cards)
+  const selecting = useSelecting(uid, plan, cards)
   const [adding, setAdding] = useState<Adding | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   /** Kept out of the plan till the editor's Add. */
@@ -90,9 +104,12 @@ export function PlannerPage() {
         : undefined,
     [account, draftGoal, plan.focus],
   )
+  // A goal edited may be completed by it, or no longer be, so the other cards slide.
+  const change = (edit: (plan: Plan) => Plan) =>
+    selecting.drag.rearrange(() => usePlannerStore.getState().change(edit))
   const update: Update = edit => {
     if (draft) return setDraft(d => d && { ...d, goal: edit(d.goal) })
-    usePlannerStore.getState().change(p => ({
+    change(p => ({
       ...p,
       goals: p.goals.map(goal => (goal.id === editing ? edit(goal) : goal)),
     }))
@@ -178,11 +195,10 @@ export function PlannerPage() {
           onClose={() => setAdding(null)}
           onPickMany={added => {
             setAdding(null)
-            usePlannerStore.getState().change(p => ({ ...p, goals: [...p.goals, ...added] }))
+            change(p => ({ ...p, goals: [...p.goals, ...added] }))
           }}
           onPick={(goal, weapon) => {
             setAdding(null)
-            const { change } = usePlannerStore.getState()
             const replacing = adding?.replacing
             if (replacing !== undefined) {
               if (goal.kind === "character") change(p => replaceCustom(p, replacing, goal.key))
@@ -211,7 +227,7 @@ export function PlannerPage() {
             ? () => {
                 const { goal, weapon } = draft
                 const added = weapon ? [goal, weapon] : [goal]
-                usePlannerStore.getState().change(p => ({ ...p, goals: [...p.goals, ...added] }))
+                change(p => ({ ...p, goals: [...p.goals, ...added] }))
                 setDraft(null)
               }
             : undefined

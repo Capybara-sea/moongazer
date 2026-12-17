@@ -103,6 +103,12 @@ export const planner: Text["planner"] = {
   noUidDetail: "Plans are saved per UID; the planner is unavailable when the export has no UID.",
   loadFailed: "Failed to load the plan",
   saveFailed: "Failed to save the plan; recent changes are not saved",
+  completed: {
+    title: (count: number) => `${n(count)} completed`,
+    all: "All goals are completed.",
+    remove: "Delete all",
+    removeTitle: (count: number) => `Delete the ${counted(count, "completed goal")}?`,
+  },
   empty: "No goals",
   emptyDetail: 'Click "Add character" or "Add weapon" above.',
   tags: {

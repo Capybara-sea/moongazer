@@ -10,27 +10,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Entries on the Quests page open to show which quests are missing, with a video search, related achievements and what they need.
-- Stygian Onslaught shows the season's enemies and, while closed, the next season's dates and enemies.
-- A new Fishing Exchange page under Collection, with what each region exchanges for fish and the fish you still need.
-- The planner estimates how much resin and about how many days your goals still take, with settings to leave out Mora, EXP, world bosses or Domains.
-- With "Read the wish history" on, wishes made while auto sync runs show at once, and turn into official records after you open the history in game.
-- The wishes page says when wishes have waited over 7 days for their official records.
+- Entries on the Quests page open to show which quests are missing, with a video search, related achievements and more.
+- A new Fishing Exchange page under Collection.
+- The planner estimates the resin and days your goals still take.
+- With "Read the wish history" on, wishes show as soon as they are made, and can turn into official records by themselves.
+- Stygian Onslaught shows the enemies of this season and the next.
 
 ### Changed
 
 - The Quests page groups more world quests by their series.
 - 5-stars on the wish cards are now only marked UP or Radiance.
-- The wish history link is kept until it expires, so records can still be updated after a new login or a restart.
+- The wish history link is kept until it expires.
 - Auto sync now links Teyvat.me Capture v1.18.13.
 
 ### Fixed
 
-- Fixed "The Moon Adorning the Night" counting as not completed once it can no longer be taken.
-- Fixed furnishing blueprints learned in game not showing until the next login.
-- Fixed Stygian Onslaught still showing days left after it has ended.
-- Fixed Stygian Onslaught showing the latest record as the best one, not the hardest.
-- Fixed two new weekly boss materials from version 7.3 missing from custom characters.
+- Fixed "The Moon Adorning the Night" counting as not completed.
+- Fixed furnishing blueprints learned in game not showing at once.
+- Fixed the days left and the best record of Stygian Onslaught.
+- Fixed two weekly boss materials missing from custom characters.
 - Fixed Statues, waypoints and bosses in other players' worlds being recorded as yours after many co-op visits.
 
 ## [0.6.8] - 2026-12-16

@@ -2,21 +2,34 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import type { FishingFilter } from "@/domain/fishing"
+import type { FishingFilter, FishingRegion } from "@/domain/fishing"
+import type { Sort } from "@/lib/sortRows"
+
+export type FishingSortKey = "name" | "type" | "region" | "status"
 
 /** How the fishing exchange page is filtered, kept while other pages show. */
 type FishingListState = {
+  /** Null for every region. */
+  region: FishingRegion | null
   filter: FishingFilter
   query: string
+  sort: Sort<FishingSortKey>
+  setRegion: (region: FishingRegion | null) => void
   setFilter: (filter: FishingFilter) => void
   setQuery: (query: string) => void
+  setSort: (sort: Sort<FishingSortKey>) => void
+  /** Puts the filters and search back; the sort stays. */
   reset: () => void
 }
 
 export const useFishingListStore = create<FishingListState>(set => ({
+  region: null,
   filter: "all",
   query: "",
+  sort: null,
+  setRegion: region => set({ region }),
   setFilter: filter => set({ filter }),
   setQuery: query => set({ query }),
-  reset: () => set({ filter: "all", query: "" }),
+  setSort: sort => set({ sort }),
+  reset: () => set({ region: null, filter: "all", query: "" }),
 }))

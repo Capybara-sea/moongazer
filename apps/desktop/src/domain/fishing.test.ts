@@ -3,7 +3,13 @@
 
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "./account"
-import { FISHING_GOODS, FISHING_REGIONS, fishingView, listedFishing } from "./fishing"
+import {
+  FISHING_GOODS,
+  FISHING_REGIONS,
+  type FishingRegion,
+  fishingView,
+  listedFishing,
+} from "./fishing"
 
 const good = (kind: string) => {
   const found = FISHING_GOODS.find(g => g.kind === kind)
@@ -95,7 +101,7 @@ describe("fishingView", () => {
     expect(had([5], 1)).toBe(refiner.limit)
   })
 
-  it("is ready with fish for one, and sums the fish all the rest take", () => {
+  it("is ready with fish for one, and sums the fish all the rest still lack", () => {
     const found = read({
       materials: fishFor(refiner),
       weapons: [{ key: weapon.key, refinement: 2 }],
@@ -111,8 +117,15 @@ describe("fishingView", () => {
         have: count,
       })
     }
-    const lacking = found.fish.map(f => Math.max(0, f.need - f.have))
+    const lacking = found.fish.map(f => f.need - f.have)
     expect(lacking).toEqual(lacking.toSorted((a, b) => b - a))
+  })
+
+  it("leaves out the fish there are enough of", () => {
+    const [enough, ...others] = read({}).fish
+    if (!enough) throw new Error("the bundled table takes no fish")
+    const found = read({ materials: { [enough.key]: enough.need } })
+    expect(found.fish.map(f => f.key).toSorted()).toEqual(others.map(f => f.key).toSorted())
   })
 
   it("does not take a missing part of the snapshot for one not exchanged", () => {
@@ -139,10 +152,20 @@ describe("listedFishing", () => {
     formulas: [formula.id ?? 0],
   })
 
-  it("keeps those not exchanged, or those there are fish for", () => {
-    expect(listedFishing(found, "all", "")).toHaveLength(FISHING_GOODS.length)
-    expect(listedFishing(found, "todo", "")).toHaveLength(FISHING_GOODS.length - 2)
-    const ready = listedFishing(found, "ready", "")
+  it("keeps a region's, or what every region has", () => {
+    const keysOf = (region: FishingRegion) =>
+      listedFishing(found, region, "all", "").map(r => r.good)
+    for (const { id } of FISHING_REGIONS) {
+      expect(keysOf(id)).toEqual(FISHING_GOODS.filter(g => g.city === id))
+    }
+    expect(keysOf("any")).toEqual([anywhere])
+  })
+
+  it("keeps those not exchanged, exchanged, or those there are fish for", () => {
+    expect(listedFishing(found, null, "all", "")).toHaveLength(FISHING_GOODS.length)
+    expect(listedFishing(found, null, "todo", "")).toHaveLength(FISHING_GOODS.length - 2)
+    expect(listedFishing(found, null, "done", "")).toHaveLength(2)
+    const ready = listedFishing(found, null, "ready", "")
     expect(ready).toHaveLength(found.ready)
     expect(ready.length).toBeGreaterThan(0)
     expect(ready.every(r => r.status === "ready")).toBe(true)
@@ -150,9 +173,9 @@ describe("listedFishing", () => {
 
   it("searches the goods' names and their fish", () => {
     const name = rowOf(found, weapon)?.name ?? ""
-    expect(listedFishing(found, "all", ` ${name} `).map(r => r.good)).toEqual([weapon])
+    expect(listedFishing(found, null, "all", ` ${name} `).map(r => r.good)).toEqual([weapon])
     const fish = rowOf(found, weapon)?.fish[0]
     const takers = FISHING_GOODS.filter(g => g.cost.some(c => c.key === fish?.key))
-    expect(listedFishing(found, "all", fish?.name ?? "").map(r => r.good)).toEqual(takers)
+    expect(listedFishing(found, null, "all", fish?.name ?? "").map(r => r.good)).toEqual(takers)
   })
 })

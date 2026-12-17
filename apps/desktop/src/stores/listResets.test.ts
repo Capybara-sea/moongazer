@@ -136,9 +136,19 @@ describe("clearing a list's filters", () => {
   })
 
   it("puts the fishing exchange's filter and search back", () => {
-    useFishingListStore.setState({ filter: "ready", query: "x" })
+    useFishingListStore.setState({
+      region: "any",
+      filter: "ready",
+      query: "x",
+      sort: { key: "name", desc: true },
+    })
     useFishingListStore.getState().reset()
-    expect(useFishingListStore.getState()).toMatchObject({ filter: "all", query: "" })
+    expect(useFishingListStore.getState()).toMatchObject({
+      region: null,
+      filter: "all",
+      query: "",
+      sort: { key: "name", desc: true },
+    })
   })
 
   it("puts the quests' filters back and keeps the sort and the open series", () => {

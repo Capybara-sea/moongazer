@@ -3,7 +3,8 @@
 
 import { useMemo } from "react"
 import { CardHeader } from "@/components/CardHeader"
-import { ClearFilters, EmptyState } from "@/components/EmptyState"
+import { ColumnHeader } from "@/components/ColumnHeader"
+import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { Notice } from "@/components/Notice"
@@ -13,33 +14,51 @@ import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import {
   FISHING_REGIONS,
+  type FishingFilter,
+  type FishingRegion,
   type FishingRow,
   type FishingStatus,
   type FishingView,
   fishingView,
   listedFishing,
+  regionOf,
 } from "@/domain/fishing"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
+import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
-import { useFishingListStore } from "@/stores/fishingListStore"
+import { type FishingSortKey, useFishingListStore } from "@/stores/fishingListStore"
 import { MaterialList } from "./FurnishingDetail"
-import { AccountNotices, BackLink, HeadStat, PageHead } from "./parts"
+import { AccountNotices, BackLink, ChipCount, HeadStat, PageHead } from "./parts"
 
 const t = text.fishingPage
-const FILTERS = ["all", "todo", "ready"] as const
-const REGIONS = [...FISHING_REGIONS, { id: undefined, name: t.everyRegion }]
+const FILTERS: FishingFilter[] = ["all", "todo", "ready", "done"]
+const REGIONS: { id: FishingRegion; name: string }[] = [
+  ...FISHING_REGIONS,
+  { id: "any", name: t.anyRegion },
+]
+const STATUS_ORDER: FishingStatus[] = ["ready", "short", "done", "notRead"]
 const STATUS_TONES: Record<FishingStatus, string> = {
   done: "text-(--ok)",
   ready: "text-(--accent-text)",
   short: "text-muted",
   notRead: "text-muted",
 }
+const SORT_VALUES: SortValues<FishingRow, FishingSortKey> = {
+  name: r => r.name,
+  type: typeText,
+  region: r => REGIONS.findIndex(({ id }) => id === regionOf(r.good)),
+  status: r => STATUS_ORDER.indexOf(r.status),
+}
+
+function typeText({ type }: FishingRow) {
+  return type ?? t.weapon
+}
 
 /**
  * What each region's Fishing Association gives for fish: what was exchanged, what there are
- * enough fish for, and the fish all the rest still takes.
+ * enough fish for, and the fish still lacking for the rest.
  */
 export function FishingPage() {
   const { account } = useCurrentAccount()
@@ -63,106 +82,149 @@ export function FishingPage() {
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.notRead > 0 && <Notice title={t.someNotRead(view.notRead)} />}
-      {view && (
+      {view && view.fish.length > 0 && (
         <Panel>
           <CardHeader title={t.fish}>
             <span className="text-[12px] text-muted">{t.fishNote}</span>
           </CardHeader>
-          <MaterialList materials={view.fish} empty={t.noFish} />
+          <MaterialList materials={view.fish} />
         </Panel>
       )}
-      {view && <List view={view} />}
+      {view && <Toolbar view={view} />}
+      {view && <Table view={view} />}
     </div>
   )
 }
 
-/** The toolbar and, under it, a card for each region with the goods the filters leave. */
-function List({ view }: { view: FishingView }) {
+/** The rows the toolbar and the status column's filter leave. */
+function useListed(view: FishingView) {
+  const region = useFishingListStore(s => s.region)
   const filter = useFishingListStore(s => s.filter)
   const query = useFishingListStore(s => s.query)
-  const { setFilter, setQuery, reset } = useFishingListStore.getState()
-  const rows = useMemo(() => listedFishing(view, filter, query), [view, filter, query])
-  const allDone = filter === "todo" && query.trim() === "" && view.done === view.rows.length
+  return listedFishing(view, region, filter, query)
+}
+
+function Toolbar({ view }: { view: FishingView }) {
+  const region = useFishingListStore(s => s.region)
+  const query = useFishingListStore(s => s.query)
+  const { setRegion, setQuery } = useFishingListStore.getState()
+  const shown = useListed(view).length
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <fieldset aria-label={t.filterLabel} className="flex flex-wrap gap-1.5">
-          {FILTERS.map(value => (
-            <FilterChip key={value} pressed={filter === value} onPress={() => setFilter(value)}>
-              {t.filters[value]}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <fieldset aria-label={t.regions} className="flex flex-wrap gap-1.5">
+        <FilterChip pressed={region === null} onPress={() => setRegion(null)}>
+          {t.allRegions}
+        </FilterChip>
+        {REGIONS.map(({ id, name }) => {
+          const rows = view.rows.filter(r => regionOf(r.good) === id)
+          return (
+            <FilterChip key={id} pressed={region === id} onPress={() => setRegion(id)}>
+              {name}
+              <ChipCount
+                done={rows.filter(r => r.status === "done").length}
+                total={rows.length}
+                pressed={region === id}
+              />
             </FilterChip>
-          ))}
-        </fieldset>
-        <div className="flex flex-wrap items-center gap-3">
-          <SearchBox value={query} label={t.search} onChange={setQuery} />
-          <ShownCount shown={rows.length} total={view.rows.length} format={t.shown} />
-        </div>
+          )
+        })}
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
+        <ShownCount shown={shown} total={view.rows.length} format={t.shown} />
       </div>
-      {rows.length === 0 &&
-        (allDone ? (
-          <EmptyState>{t.allDone}</EmptyState>
-        ) : (
-          <EmptyState action={<ClearFilters onPress={reset} />}>{t.noMatch}</EmptyState>
-        ))}
-      {REGIONS.map(({ id, name }) => {
-        const of = rows.filter(row => row.good.city === id)
-        if (of.length === 0) return null
-        const all = view.rows.filter(row => row.good.city === id)
-        return (
-          <Panel key={name} aria-label={name} className="gap-0 py-3">
-            <CardHeader title={name}>
-              <span className="text-[12px] text-muted tabular">
-                {t.progress(all.filter(row => row.status === "done").length, all.length)}
-              </span>
-            </CardHeader>
-            <ul className="text-[13px]">
-              {of.map(row => (
-                <Good key={row.good.key} row={row} />
-              ))}
-            </ul>
-          </Panel>
-        )
-      })}
-    </>
+    </div>
+  )
+}
+
+function Table({ view }: { view: FishingView }) {
+  const region = useFishingListStore(s => s.region)
+  const filter = useFishingListStore(s => s.filter)
+  const query = useFishingListStore(s => s.query)
+  const sort = useFishingListStore(s => s.sort)
+  const { setFilter, setSort, reset } = useFishingListStore.getState()
+  const rows = sortRows(useListed(view), sort, SORT_VALUES)
+  const allDone =
+    filter === "todo" && region === null && query.trim() === "" && view.done === view.rows.length
+  const sortBy = (key: FishingSortKey) => ({ key, sort, onSort: setSort })
+  return (
+    <Panel className="p-2">
+      <table className="w-full text-[13px]">
+        <thead>
+          <tr>
+            <ColumnHeader label={t.columns.item} sortBy={sortBy("name")} />
+            <ColumnHeader label={t.columns.type} sortBy={sortBy("type")} />
+            <ColumnHeader label={t.columns.region} sortBy={sortBy("region")} />
+            <ColumnHeader label={t.columns.cost} />
+            <ColumnHeader
+              label={t.columns.status}
+              end
+              sortBy={sortBy("status")}
+              filterBy={{
+                value: filter,
+                options: FILTERS.map(value => ({ value, label: t.filters[value] })),
+                onPick: value => setFilter(FILTERS.find(f => f === value) ?? "all"),
+              }}
+            />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(row => (
+            <Good key={row.good.key} row={row} />
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && (
+        <EmptyLine
+          action={allDone ? undefined : <ClearFilters onPress={reset} />}
+          className="border-border border-t px-2.5"
+        >
+          {allDone ? t.allDone : t.noMatch}
+        </EmptyLine>
+      )}
+    </Panel>
   )
 }
 
 function Good({ row }: { row: FishingRow }) {
   const { good, status, had } = row
+  const done = status === "done"
   return (
-    <li
-      className={cn(
-        "grid grid-cols-[32%_minmax(0,1fr)_96px] items-center gap-3 border-border border-t py-2",
-        status === "done" && "text-muted",
-      )}
-    >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <GameIcon
-          icon={row.icon}
-          label={row.name}
-          className={cn("size-9 rounded-[7px]", iconTone(row.rarity))}
-        />
-        <span className="flex min-w-0 flex-col">
-          <span>{row.name}</span>
-          <span className="text-[12px] text-muted">{row.type ?? t.weapon}</span>
+    <tr className={cn("border-border border-t", done && "text-muted")}>
+      <td className="px-2.5 py-1.5">
+        <span className="flex min-w-[150px] items-center gap-2.5">
+          <GameIcon
+            icon={row.icon}
+            label={row.name}
+            className={cn("size-8 flex-none rounded-[7px] text-[13px]", iconTone(row.rarity))}
+          />
+          <span className="font-medium">{row.name}</span>
         </span>
-      </div>
-      <ul aria-label={t.cost} className="flex flex-wrap gap-x-4 gap-y-1.5">
-        {row.fish.map(fish => (
-          <Fish key={fish.key} fish={fish} done={status === "done"} />
-        ))}
-      </ul>
-      <span className="flex flex-col text-right">
-        <span className={STATUS_TONES[status]}>{t.status[status]}</span>
-        {good.limit > 1 && had !== undefined && (
-          <span className="text-[12px] text-muted tabular">
-            {status === "done"
-              ? `${formatNumber(had)} / ${formatNumber(good.limit)}`
-              : t.progress(had, good.limit)}
-          </span>
-        )}
-      </span>
-    </li>
+      </td>
+      <td className="break-keep px-2.5 py-1.5">{typeText(row)}</td>
+      <td className="whitespace-nowrap px-2.5 py-1.5">
+        {REGIONS.find(({ id }) => id === regionOf(good))?.name}
+      </td>
+      <td className="px-2.5 py-1.5">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+          {row.fish.map(fish => (
+            <Fish key={fish.key} fish={fish} done={done} />
+          ))}
+        </ul>
+      </td>
+      <td className="whitespace-nowrap px-2.5 py-1.5 text-right">
+        <span className="flex flex-col">
+          <span className={STATUS_TONES[status]}>{t.status[status]}</span>
+          {good.limit > 1 && had !== undefined && (
+            <span className="text-[12px] text-muted tabular">
+              {done
+                ? `${formatNumber(had)} / ${formatNumber(good.limit)}`
+                : t.progress(had, good.limit)}
+            </span>
+          )}
+        </span>
+      </td>
+    </tr>
   )
 }
 

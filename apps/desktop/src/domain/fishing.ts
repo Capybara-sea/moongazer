@@ -57,7 +57,7 @@ export type FishingView = {
   /** Goods there are enough fish for, each taken alone. */
   ready: number
   notRead: number
-  /** The fish that all not exchanged yet take together, the most lacking first. */
+  /** The fish lacking for all not exchanged yet together, the most lacking first. */
   fish: { key: string; need: number; have: number }[]
 }
 
@@ -98,7 +98,8 @@ export function fishingView(account: Account): FishingView | undefined {
     notRead,
     fish: [...need]
       .map(([key, need]) => ({ key, need, have: bag?.get(key) ?? 0 }))
-      .sort((a, b) => Math.max(0, b.need - b.have) - Math.max(0, a.need - a.have)),
+      .filter(f => f.need > f.have)
+      .sort((a, b) => b.need - b.have - (a.need - a.have)),
   }
 }
 
@@ -141,14 +142,33 @@ function exchanged(
   return held === undefined ? undefined : Math.min(limit, held)
 }
 
-export type FishingFilter = "all" | "todo" | "ready"
+/** A region's id, or "any" for what every association has. */
+export type FishingRegion = number | "any"
+export const regionOf = ({ city }: FishingGood): FishingRegion => city ?? "any"
 
-/** The rows the filter keeps whose name, or a fish they take, has the search in it. */
-export function listedFishing(view: FishingView, filter: FishingFilter, search: string) {
+export type FishingFilter = "all" | "todo" | "ready" | "done"
+const KEPT: Record<FishingFilter, readonly FishingStatus[]> = {
+  all: ["done", "ready", "short", "notRead"],
+  todo: ["ready", "short"],
+  ready: ["ready"],
+  done: ["done"],
+}
+
+/**
+ * The rows of the region (null for every one) the filter keeps whose name, or a fish they take,
+ * has the search in it.
+ */
+export function listedFishing(
+  view: FishingView,
+  region: FishingRegion | null,
+  filter: FishingFilter,
+  search: string,
+) {
   const query = search.trim().toLowerCase()
   return view.rows.filter(
-    ({ name, fish, status }) =>
-      (filter === "all" || status === "ready" || (filter === "todo" && status === "short")) &&
+    ({ good, name, fish, status }) =>
+      (region === null || regionOf(good) === region) &&
+      KEPT[filter].includes(status) &&
       (query === "" || [name, ...fish.map(f => f.name)].some(n => n.toLowerCase().includes(query))),
   )
 }

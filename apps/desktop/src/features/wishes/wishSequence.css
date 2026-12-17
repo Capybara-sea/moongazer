@@ -21,9 +21,14 @@
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
-.pool-head-tag[data-tone="gold"] {
-  --ink: var(--gold-fg);
-  background: var(--gold-bg);
+.pool-head-tag[data-tone="fate"] {
+  --ink: var(--fate-fg);
+  border-color: var(--fate-line);
+  background: linear-gradient(to bottom right, var(--fate-bg-from), var(--fate-bg-to)) border-box;
+}
+/* A button, so it answers the pointer: the wash a little stronger. */
+.pool-head-tag[data-tone="fate"]:is(:hover, [aria-expanded="true"]) {
+  box-shadow: inset 0 0 0 25px color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .pool-head-tag[data-tone="accent"] {
   --ink: var(--accent-text);

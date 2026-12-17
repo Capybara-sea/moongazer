@@ -14,12 +14,12 @@ export function itemView(itemId: number, fallback = "") {
   return { name, icon, kind: item.kind }
 }
 
-/** The tags' colors: won green, guaranteed blue, lost outlined, radiance gold. */
+/** The tags' colors: won green, guaranteed blue, lost outlined, radiance pale pink and blue. */
 export const TAG_TONES: Record<Tag, TagStyle> = {
   won: { tone: "ok" },
   guaranteed: { tone: "accent" },
   lost: { outline: true },
-  radiance: { tone: "gold" },
+  radiance: { tone: "fate" },
 }
 
 /** A pity number's color by luck. */

@@ -4,7 +4,7 @@
 import type { HTMLAttributes } from "react"
 import { cn } from "@/lib/cn"
 
-export type TagTone = "default" | "accent" | "ok" | "warn" | "err" | "gold" | "purple"
+export type TagTone = "default" | "accent" | "ok" | "warn" | "err" | "gold" | "purple" | "fate"
 
 export interface TagStyle {
   tone?: TagTone
@@ -24,6 +24,7 @@ const TONES: Record<TagTone, string> = {
   err: "bg-[color-mix(in_srgb,var(--err)_16%,transparent)] text-(--err)",
   gold: "bg-(--gold-bg) text-(--gold-fg)",
   purple: "bg-(--purple-bg) text-(--purple-fg)",
+  fate: "bg-linear-to-br from-(--fate-bg-from) to-(--fate-bg-to) text-(--fate-fg)",
 }
 
 /** The Kit's small tag (radius 6, 11 px); for elements such as Tip that take a class. */

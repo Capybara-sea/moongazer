@@ -10,7 +10,7 @@ import { TAG_TONES } from "./items"
 const t = text.wishes.tags
 
 /** How the pool cards mark a five-star: Radiance, or UP for any other featured one; a lost 50/50 not at all. */
-function markOf(tag: PullTagKey | undefined): "radiance" | "up" | undefined {
+export function markOf(tag: PullTagKey | undefined): "radiance" | "up" | undefined {
   if (!tag || tag === "lost") return undefined
   return tag === "radiance" ? "radiance" : "up"
 }
@@ -25,7 +25,7 @@ export function PullTag({ tag }: { tag?: PullTagKey }) {
   const mark = markOf(tag)
   if (!mark) return null
   return (
-    <Tag small {...(mark === "radiance" ? TAG_TONES.radiance : { tone: "accent" })}>
+    <Tag small {...(mark === "radiance" ? TAG_TONES.radiance : { tone: "gold" })}>
       {t[mark]}
     </Tag>
   )
@@ -39,7 +39,9 @@ export function PullBadge({ tag }: { tag?: PullTagKey }) {
     <b
       className={cn(
         "absolute top-0 right-0 rounded-tr-[8px] rounded-bl-[6px] px-1 font-semibold text-[10px] leading-[15px]",
-        mark === "radiance" ? "bg-(--deck-gold) text-black/85" : "bg-accent text-(--on-accent)",
+        mark === "radiance"
+          ? "bg-linear-to-br from-(--fate-from) to-(--fate-to) text-(--fate-ink)"
+          : "bg-(--deck-gold) text-black/85",
       )}
     >
       {mark === "radiance" ? t.radianceShort : t.up}

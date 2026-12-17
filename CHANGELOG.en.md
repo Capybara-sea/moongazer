@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.9] - 2026-12-17
+
 ### Added
 
 - Entries on the Quests page open to show which quests are missing, with a video search, related achievements and more.
@@ -692,7 +694,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...HEAD
+[0.6.9]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/Capybara-sea/moongazer/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/Capybara-sea/moongazer/compare/v0.6.6...v0.6.7
 [0.6.6]: https://github.com/Capybara-sea/moongazer/compare/v0.6.5...v0.6.6

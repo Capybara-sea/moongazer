@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.6.9] - 2026-12-17
+
 ### 新增
 
 - 任务页可展开查看缺少的任务，并新增视频搜索、相关成就等。
@@ -563,7 +565,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...HEAD
+[0.6.9]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/Capybara-sea/moongazer/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/Capybara-sea/moongazer/compare/v0.6.6...v0.6.7
 [0.6.6]: https://github.com/Capybara-sea/moongazer/compare/v0.6.5...v0.6.6

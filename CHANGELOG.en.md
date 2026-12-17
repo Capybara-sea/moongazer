@@ -17,15 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Simpler page headers.
-- In the wish records, UP marks are now gold and Radiance pink and blue.
-- Completed goals in the planner now have a section of their own, and can be deleted together.
+- In the wish records, UP is now gold and Radiance pink and blue.
+- Completed goals in the planner have a section of their own.
 - Artifact scores on character cards are now on the weapon line.
 
 ### Fixed
 
 - Fixed some quests that can't be accepted counting as not completed on the Quests page.
 - The Quests page no longer lists the weekly repeats of the Selenic Chronicles.
-- Fixed weekly boss discounts showing as left after four or more weekly bosses in a week.
+- Fixed weekly boss discounts showing as 4.
 
 ## [0.6.9] - 2026-12-17
 

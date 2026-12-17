@@ -43,7 +43,7 @@ type HeadProps = {
 export function PageHead({ title, extra, line, children }: HeadProps) {
   const { snapshot } = useCurrentAccount()
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center gap-2.5">
           <h1 className="font-semibold text-[20px] leading-[1.3]">{title}</h1>

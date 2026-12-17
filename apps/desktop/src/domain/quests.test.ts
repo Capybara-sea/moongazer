@@ -292,6 +292,52 @@ describe("questView", () => {
     expect(statusOf([after, id])).toBe("done")
   })
 
+  it("lists An Unwavering Culinary Dream once, without its guide", () => {
+    expect(QUESTS.some(q => q.quests.includes(73246))).toBe(false)
+    expect(QUESTS.filter(q => q.quests.includes(73013)).length).toBe(1)
+  })
+
+  describe("the quests of who did not finish the event that gave the Cinnabar Spindle", () => {
+    const ids = [70802, 70803]
+    const viewOf = (weapon: string, finished: number[] = [], active: number[] = []) => {
+      const view = questView(
+        parseAccount({
+          format: "GOOD",
+          weapons: [{ key: weapon, level: 1, ascension: 0, refinement: 1 }],
+          gi_collections: { quests: { finished, active } },
+        }),
+      )
+      if (!view) throw new Error("no view")
+      return view
+    }
+    const statuses = (view: ReturnType<typeof viewOf>) =>
+      ids.map(id => view.rows.find(r => r.info.quests[0] === id)?.status)
+    const all: QuestFilters = { kind: "world", city: "all", status: "all", query: "" }
+    const itemOf = (view: ReturnType<typeof viewOf>) =>
+      questItems(view, all).find(i => i.rows.some(r => r.info.quests[0] === ids[0]))
+
+    it("are to do without the weapon", () => {
+      const view = viewOf("DullBlade")
+      expect(statuses(view)).toEqual(["todo", "todo"])
+      expect(itemOf(view)).toMatchObject({ status: "todo", done: 0, total: 2 })
+    })
+
+    it("are missed with it, not counted, and listed under all only", () => {
+      const view = viewOf("CinnabarSpindle")
+      expect(statuses(view)).toEqual(["missed", "missed"])
+      expect(view.kinds.world?.total).toBe((viewOf("DullBlade").kinds.world?.total ?? 0) - 2)
+      expect(itemOf(view)).toMatchObject({ status: "missed", done: 0, total: 0 })
+      expect(itemOf(view)?.rows.length).toBe(2)
+      const listed = (status: QuestFilters["status"]) =>
+        listedQuests(view, { ...all, status }).some(r => ids.includes(r.info.quests[0] ?? 0))
+      for (const status of ["todo", "progress", "done"] as const) expect(listed(status)).toBe(false)
+    })
+
+    it("keep their status once done or under way", () => {
+      expect(statuses(viewOf("CinnabarSpindle", [70802], [70803]))).toEqual(["done", "progress"])
+    })
+  })
+
   it("leaves a missed quest out of the counts and the status filters, but lists it", () => {
     const of = (finished: number[]) => {
       const view = questView(account({ quests: { finished } }))

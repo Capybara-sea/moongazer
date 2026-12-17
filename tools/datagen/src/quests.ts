@@ -43,6 +43,8 @@ type QuestEntry = {
   missedAfter?: number
   /** True when that quest also removes it while under way. */
   missedActive?: boolean
+  /** The weapon, by GOOD key, whose owner is taken to have missed it, unless under way. */
+  missedWith?: string
 }
 export type Quests = { quests: QuestEntry[] }
 
@@ -122,13 +124,14 @@ const KIND_ORDER: QuestKind[] = ["archon", "story", "world", "hangout"]
 /**
  * World quests listed on their own that no one can play or that repeat another: unplayed ones
  * (310, 423, 73044, 73046), steps of 418 (419, 420, 422), a second id of a chapter's quest
- * (73248), and those of ended events that the tables mark as plain world quests: the 1.2
+ * (73248), the guide to a chapter's first quest, a lone step without a reward that no account keeps
+ * (73246), and those of ended events that the tables mark as plain world quests: the 1.2
  * treasure-seeker (70652), the 1.3 Lantern Rite (71033, 71815-71824), the 2.1 Moonchase Festival
  * (70501, 71500) and the 6.4 fungus reunion (73355).
  */
 const DROPPED = new Set([
   310, 419, 420, 422, 423, 70501, 70652, 71033, 71500, 71815, 71816, 71817, 71818, 71819, 71820,
-  71821, 71822, 71823, 71824, 73044, 73046, 73248, 73355,
+  71821, 71822, 71823, 71824, 73044, 73046, 73246, 73248, 73355,
 ])
 /**
  * Quests left out of a world quest chapter, by the chapter's lowest quest id. The Chasm Delvers'
@@ -148,12 +151,17 @@ const CHOICES = [
   [76126, 76138],
 ]
 /**
- * World quests that can be missed, with the main quest after which they are; see QuestEntry. 76086,
- * a later visit to the Silvermoon Hall, is offered only while 76122's quest variable is still 0
- * (FlowerLandReputationTaskExcelConfigData), so from some step of 76122 on; nothing says that it is
- * removed while under way.
+ * World quests that can be missed, by the main quest after which, or the weapon with which, they
+ * are; see QuestEntry. 76086, a later visit to the Silvermoon Hall, is offered only while 76122's
+ * quest variable is still 0 (FlowerLandReputationTaskExcelConfigData), so from some step of 76122
+ * on; nothing says that it is removed while under way. 70802 and 70803, which follows it, come only
+ * to accounts that did not finish the 2.3 event Shadows Amidst Snowstorms. Exports do not keep the
+ * event's quests; its weapon, which nothing else gives, stands in for them, though its first act was
+ * enough to get it.
  */
-const MISSABLE: Record<number, Pick<QuestEntry, "missedAfter" | "missedActive">> = {
+const MISSABLE: Record<number, Pick<QuestEntry, "missedAfter" | "missedActive" | "missedWith">> = {
+  70802: { missedWith: "CinnabarSpindle" },
+  70803: { missedWith: "CinnabarSpindle" },
   75169: { missedAfter: 75148 },
   76086: { missedAfter: 76122 },
   76125: { missedAfter: 6016, missedActive: true },
@@ -293,9 +301,13 @@ function orderSeries(entries: QuestEntry[], rankOf: (e: QuestEntry) => number | 
  * The Archon Quests' and story quests' acts from ChapterExcelConfigData's style, in the table's
  * order; then the world quests, in id order, one entry per chapter where they have one; then the
  * hangouts. Hidden, unplayed, repeatable and time-limited quests are left out. `characters` are the
- * playable ones' GOOD keys.
+ * playable ones' GOOD keys, `weapons` the weapons'.
  */
-export async function buildQuests(g: Game, characters: Set<string>): Promise<Quests> {
+export async function buildQuests(
+  g: Game,
+  characters: Set<string>,
+  weapons: Set<string>,
+): Promise<Quests> {
   const [mainQuests, chapters, achievements, moonTasks] = await Promise.all([
     g.table("MainQuestExcelConfigData.json"),
     g.table("ChapterExcelConfigData.json"),
@@ -475,8 +487,12 @@ export async function buildQuests(g: Game, characters: Set<string>): Promise<Que
   }
   for (const [id, missed] of Object.entries(MISSABLE)) {
     const e = single.get(Number(id))
-    if (!e || !entries.some(a => a.quests.includes(missed.missedAfter ?? 0)))
-      throw new Error(`missable world quest ${id} is not a single quest after a listed one`)
+    if (!e) throw new Error(`missable world quest ${id} is not a single quest`)
+    const { missedAfter, missedWith } = missed
+    if (missedAfter && !entries.some(a => a.quests.includes(missedAfter)))
+      throw new Error(`missable world quest ${id} comes after ${missedAfter}, not a listed one`)
+    if (missedWith && !weapons.has(missedWith))
+      throw new Error(`missable world quest ${id} is missed with ${missedWith}, not a weapon`)
     Object.assign(e, missed)
   }
   for (const ids of CHOICES) {

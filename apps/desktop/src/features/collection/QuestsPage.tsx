@@ -210,7 +210,7 @@ function SeriesLines({ item, tagged, opened, onToggle }: SeriesProps) {
         className={cn(
           GRID,
           "w-full cursor-pointer rounded-[8px] py-2 text-left transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none",
-          item.status === "done" && "text-muted",
+          (item.status === "done" || item.status === "missed") && "text-muted",
         )}
       >
         <ChevronRight

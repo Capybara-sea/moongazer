@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Simpler page headers.
 - In the wish records, UP marks are now gold and Radiance pink and blue.
 
+### Fixed
+
+- Fixed some quests that can't be accepted counting as not completed on the Quests page.
+
 ## [0.6.9] - 2026-12-17
 
 ### Added

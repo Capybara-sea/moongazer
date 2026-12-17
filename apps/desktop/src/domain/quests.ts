@@ -52,6 +52,8 @@ export type QuestInfo = {
   missedAfter?: number
   /** True when that quest also removes it while under way. */
   missedActive?: boolean
+  /** The weapon, by GOOD key, whose owner is taken to have missed it, unless under way. */
+  missedWith?: string
 }
 
 const isKind = (kind: string): kind is QuestKind => QUEST_KINDS.some(k => k === kind)
@@ -117,6 +119,7 @@ export function questView(account: Account): QuestView | undefined {
     return achievements?.length ? { achievements } : {}
   }
   const levels = new Map(account.characters.map(c => [c.key, c.level]))
+  const weapons = new Set(account.weapons.map(w => w.key))
   const met = ({ needs }: QuestInfo) => {
     if (!needs?.characters || levels.size === 0) return {}
     const ready = (key: string) => (levels.get(key) ?? 0) >= (needs.level ?? 1)
@@ -134,10 +137,10 @@ export function questView(account: Account): QuestView | undefined {
     const done = info.quests.filter(id => finished.has(id)).length
     const total = info.quests.length
     const accepted = info.quests.some(id => active?.has(id))
-    const missed =
-      info.missedAfter !== undefined &&
-      finished.has(info.missedAfter) &&
-      (info.missedActive || !accepted)
+    const passed =
+      (info.missedAfter !== undefined && finished.has(info.missedAfter)) ||
+      (info.missedWith !== undefined && weapons.has(info.missedWith))
+    const missed = passed && (info.missedActive || !accepted)
     const open = missed ? "missed" : done > 0 || accepted ? "progress" : "todo"
     const parts = info.parts?.map((name, i): QuestPart => {
       const id = info.quests[i] ?? 0
@@ -305,11 +308,13 @@ export function questItems(view: QuestView, filters: QuestFilters): QuestItem[] 
     const done = counted.filter(m => m.status === "done").length
     const status = counted.some(m => !m.status)
       ? undefined
-      : done === counted.length
-        ? "done"
-        : counted.some(m => m.status !== "todo")
-          ? "progress"
-          : "todo"
+      : counted.length === 0
+        ? "missed"
+        : done === counted.length
+          ? "done"
+          : counted.some(m => m.status !== "todo")
+            ? "progress"
+            : "todo"
     items.set(key, {
       key,
       kind: r.info.kind,

@@ -473,7 +473,6 @@ export const zh = {
     summary: (total: string, five: string, four: string) =>
       `共 ${total} 个 · 5★ ${five} · 4★ ${four}`,
     snapshotAt: (when: string) => `快照 ${when}`,
-    openHint: "点击卡片查看详情",
     byElement: "按元素筛选",
     byRarity: "按星级筛选",
     rarity: (stars: number) => `${stars}★`,

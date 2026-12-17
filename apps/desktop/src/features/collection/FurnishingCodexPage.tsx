@@ -37,9 +37,7 @@ export function FurnishingCodexPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <BackLink />
-      <PageHead title={t.title} line={[t.placedNote]}>
-        {view && <Stats view={view} />}
-      </PageHead>
+      <PageHead title={t.title}>{view && <Stats view={view} />}</PageHead>
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.learned === undefined && <Notice title={t.noBlueprints} />}

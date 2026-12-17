@@ -33,7 +33,7 @@ function readParts(added: [number, number][]) {
 }
 
 /** A banner's name as reads show it; Miliastra Wonderland's two kinds are 1000 and 2000. */
-export function bannerName(banner: number): string {
+function bannerName(banner: number): string {
   if (banner === 1000) return t.ugcPools.standard
   if (banner === 2000) return t.ugcPools.event
   const pool = poolOf(banner)

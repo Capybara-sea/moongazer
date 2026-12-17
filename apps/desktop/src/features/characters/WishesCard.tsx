@@ -46,8 +46,8 @@ export function WishesCard({ uid, characterKey }: { uid: number; characterKey: s
   if (itemId === undefined || storeUid !== uid) return null
   if (status === "failed") {
     return (
-      <Panel aria-label={t.views.records} className="gap-1 px-4.5 py-4">
-        <CardHeader title={t.views.records} />
+      <Panel aria-label={t.character.title} className="gap-1 px-4.5 py-4">
+        <CardHeader title={t.character.title} />
         <p className="text-(--err) text-[13px]">{text.withReason(t.loadFailed, error ?? "")}</p>
       </Panel>
     )
@@ -56,9 +56,9 @@ export function WishesCard({ uid, characterKey }: { uid: number; characterKey: s
   const featured = lastFeatured(itemId)
   if (pulls.length === 0 && !featured && !isStandard(itemId)) return null
   return (
-    <Panel aria-label={t.views.records} className="gap-1 px-4.5 py-4">
+    <Panel aria-label={t.character.title} className="gap-1 px-4.5 py-4">
       <CardHeader
-        title={t.views.records}
+        title={t.character.title}
         lead={
           pulls.length > 0 && (
             <span className="text-[12px] text-muted tabular">{t.summary.total(pulls.length)}</span>

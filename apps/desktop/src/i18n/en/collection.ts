@@ -187,11 +187,10 @@ export const furnishingPage: Text["furnishingPage"] = {
 export const furnishingCodexPage: Text["furnishingCodexPage"] = {
   shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Furnishing Archive",
-  placedNote: "Furnishings placed in the realm cannot be read and are not in the inventory counts",
   learned: "Blueprints learned",
   learnedLine: "Counts only the furnishings crafted from a blueprint",
   held: "In inventory",
-  heldLine: "Furnishings placed in the realm are not included",
+  heldLine: "Furnishings placed in the realm cannot be read and are not in the inventory counts",
   kinds: "types",
   noBlueprints: "Learned furnishing blueprints were not read in this snapshot.",
   noBag:

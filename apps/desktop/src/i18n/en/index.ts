@@ -496,7 +496,6 @@ export const en: Text = {
     summary: (total: string, five: string, four: string) =>
       `Total ${total} · 5★ ${five} · 4★ ${four}`,
     snapshotAt: (when: string) => `Snapshot ${when}`,
-    openHint: "Click a card for details",
     byElement: "Filter by element",
     byRarity: "Filter by rarity",
     rarity: (stars: number) => `${stars}★`,

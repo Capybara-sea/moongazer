@@ -34,18 +34,29 @@ export function ReadingDetail({ progress }: { progress: WishProgress }) {
   )
 }
 
-/** What a read waits for, with a countdown to its start or retry. */
-export function WaitText({ wait }: { wait: WishWait }) {
-  return wait.kind === "slow" ? t.slow : <Countdown wait={wait} />
+type WaitProps<W = WishWait> = {
+  wait: W
+  /** In a few words, for the page header. */
+  short?: boolean
 }
 
-function Countdown({ wait }: { wait: Exclude<WishWait, { kind: "slow" }> }) {
+/** What a read waits for, with a countdown to its start or retry. */
+export function WaitText({ wait, short }: WaitProps) {
+  if (wait.kind === "slow") return short ? t.short.slow : t.slow
+  return <Countdown wait={wait} short={short} />
+}
+
+function Countdown({ wait, short }: WaitProps<Exclude<WishWait, { kind: "slow" }>>) {
   const now = useNow(1000)
   const seconds = Math.max(1, Math.ceil((wait.until - now) / 1000))
   return (
     // Both places it shows in are live regions: the seconds are not read out.
     <span aria-live="off" className="tabular">
-      {wait.kind === "start" ? t.start(seconds) : t.retry(seconds, wait.retry, wait.of)}
+      {wait.kind === "start"
+        ? (short ? t.short : t).start(seconds)
+        : short
+          ? t.short.retry(seconds)
+          : t.retry(seconds, wait.retry, wait.of)}
     </span>
   )
 }

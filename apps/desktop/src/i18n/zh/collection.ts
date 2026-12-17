@@ -159,11 +159,10 @@ export const furnishingPage = {
 export const furnishingCodexPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "摆设图鉴",
-  placedNote: "已摆放在洞天中的摆设无法读取，不计入背包数量",
   learned: "已学会图纸",
   learnedLine: "仅统计可以通过图纸制作的摆设",
   held: "背包持有",
-  heldLine: "不含已摆放在洞天中的摆设",
+  heldLine: "已摆放在洞天中的摆设无法读取，不计入背包数量",
   kinds: "种",
   noBlueprints: "此快照未读取到已学会的摆设图纸。",
   noBag: "此快照未读取到背包中的摆设数量。使用望月的自动同步登录游戏后即可读取。",

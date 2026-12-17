@@ -10,8 +10,7 @@ export const wishes = {
   nav: "祈愿",
   /** Names in a sentence, joined by the enumeration comma. */
   list: (items: readonly string[]) => items.join("、"),
-  subtitle: (name: string, count: number, from: string, to: string) =>
-    `${name} · ${n(count)} 条 · ${from} 至 ${to}`,
+  count: (count: number) => `${n(count)} 条`,
   views: {
     records: "祈愿记录",
     summary: "祈愿总结",
@@ -36,6 +35,7 @@ export const wishes = {
   },
   /** The character page's card. */
   character: {
+    title: "祈愿记录",
     lastUp: (version: string, second: boolean) => `最近 UP：${version} ${second ? "下半" : "上半"}`,
     none: "祈愿记录中暂无该角色。",
   },
@@ -94,24 +94,29 @@ export const wishes = {
     },
   },
   autoRead: {
-    on: "读取已开启",
-    off: "读取祈愿记录未开启",
+    off: "读取未开启",
+    turnOn: "去开启",
+    never: "尚未读取",
     hint: "自动同步运行时，在游戏中打开一次「祈愿 → 历史记录」，之后点“更新记录”即可读取",
     last: (when: string) => `上次读取 ${when}`,
-    live: (count: number) => `实时记录 ${n(count)} 抽`,
+    live: (count: number) => `实时 ${n(count)} 抽`,
     liveHint:
       "自动同步运行时抽取的祈愿会立即显示。在游戏中打开一次「祈愿 → 历史记录」，即会自动替换为官方记录，在此之前不会导出。自动同步未运行时的祈愿不在其中，已垫抽数以更新后为准。",
-    settings: "设置 ›",
     reading: "正在读取祈愿记录",
     waiting: "等待读取祈愿记录",
     start: (seconds: number) => `${n(seconds)} 秒后开始读取`,
-    pending: "读取中…",
-    bannerAdded: (count: number) => `新增 ${n(count)} 条`,
     slow: "官方接口响应较慢，请稍候",
     retry: (seconds: number, retry: number, of: number) =>
       `官方接口繁忙或未响应，${n(seconds)} 秒后重试（第 ${n(retry)}/${n(of)} 次）`,
     cancel: "取消",
     cancelLabel: "取消读取祈愿记录",
+    /** The page header's few words for the above; the whole sentence is in the tip. */
+    short: {
+      reading: (at: number, of: number) => `正在读取 ${n(at)}/${n(of)}`,
+      start: (seconds: number) => `${n(seconds)} 秒后开始`,
+      slow: "接口响应较慢",
+      retry: (seconds: number) => `${n(seconds)} 秒后重试`,
+    },
   },
   /** Wishes recorded live that have waited a week or more for their official records. */
   stale: {
@@ -330,7 +335,7 @@ export const wishes = {
   autoReadSwitch: "读取祈愿记录",
   calc: {
     title: "祈愿预测",
-    sub: (when: string) => `按 ${when} 的背包 · 三个活动卡池共用`,
+    sub: (when: string) => `按 ${when} 的背包 · 活动卡池共用`,
     noBag: "暂无背包数据，资源按 0 计算",
     total: "活动祈愿共可抽",
     unit: "抽",

@@ -36,7 +36,7 @@ const t = text.anecdotePage
 /**
  * The anecdotes by character: what is recorded, the seals, how many days the
  * rest take at least, and what each one left says to look for. Back link,
- * header, notices, stats, areas and body are the page root's children, so
+ * header, notices, stats, areas, toolbar and body are the page root's children, so
  * they rise in one after another.
  */
 export function AnecdotesPage() {
@@ -62,9 +62,7 @@ export function AnecdotesPage() {
               : []),
           ]
         }
-      >
-        {view && <Toolbar />}
-      </PageHead>
+      />
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
@@ -73,6 +71,7 @@ export function AnecdotesPage() {
       )}
       {view && <Stats view={view} />}
       {view && <Areas view={view} />}
+      {view && <Toolbar />}
       {view && <AnecdoteBody view={view} />}
     </div>
   )

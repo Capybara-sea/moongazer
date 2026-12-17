@@ -14,17 +14,17 @@ const counted = (value: number, one: string, many = `${one}s`) =>
 export const wishes: Text["wishes"] = {
   nav: "Wishes",
   list: (items: readonly string[]) => items.join(", "),
-  subtitle: (name: string, count: number, from: string, to: string) =>
-    `${name} · ${counted(count, "record")} · ${from} to ${to}`,
+  count: (count: number) => counted(count, "record"),
   views: {
-    records: "Wish records",
-    summary: "Wish summary",
-    predict: "Wish forecast",
-    banners: "Past banners",
-    history: "Banner history",
+    records: "Records",
+    summary: "Summary",
+    predict: "Forecast",
+    banners: "Banners",
+    history: "Reruns",
   },
   /** The character page's card. */
   character: {
+    title: "Wish records",
     lastUp: (version: string, second: boolean) =>
       `Last featured: ${version}, ${second ? "second half" : "first half"}`,
     none: "The wish records do not hold this character.",
@@ -99,24 +99,28 @@ export const wishes: Text["wishes"] = {
     },
   },
   autoRead: {
-    on: "Reading on",
-    off: "Reading the wish history is off",
+    off: "Reading off",
+    turnOn: "Turn on",
+    never: "Not read yet",
     hint: 'While auto sync runs, open "Wish → History" in the game once, then click Update records to read',
     last: (when: string) => `Last read ${when}`,
-    live: (count: number) => `${n(count)} recorded live`,
+    live: (count: number) => `${n(count)} live`,
     liveHint:
       'Wishes made while auto sync runs show at once. Open "Wish → History" in the game once and the official records replace them; until then they are not exported. Wishes made without auto sync are missing, so the pity counts are certain only after an update.',
-    settings: "Settings ›",
     reading: "Reading the wish history",
     waiting: "Waiting to read the wish history",
     start: (seconds: number) => `Reading starts in ${n(seconds)} s`,
-    pending: "Reading…",
-    bannerAdded: (count: number) => `${n(count)} new`,
     slow: "The wish history service is slow to respond. Please wait.",
     retry: (seconds: number, retry: number, of: number) =>
       `The wish history service is busy or not responding. Retrying in ${n(seconds)} s (${n(retry)} of ${n(of)}).`,
     cancel: "Cancel",
     cancelLabel: "Cancel reading the wish history",
+    short: {
+      reading: (at: number, of: number) => `Reading ${n(at)}/${n(of)}`,
+      start: (seconds: number) => `Starts in ${n(seconds)} s`,
+      slow: "Slow response",
+      retry: (seconds: number) => `Retry in ${n(seconds)} s`,
+    },
   },
   stale: {
     title: (count: number, days: number) =>
@@ -344,8 +348,8 @@ export const wishes: Text["wishes"] = {
   autoReadSwitch: "Read the wish history",
   calc: {
     title: "Wish forecast",
-    sub: (when: string) => `From the bag as of ${when} · shared by the three event banners`,
-    noBag: "No bag data; currencies are counted as 0",
+    sub: (when: string) => `Bag of ${when} · for event banners`,
+    noBag: "No bag data; currencies count as 0",
     total: "Event wishes available",
     unit: "wishes",
     parts: { have: "have", refund: "given back", extra: "extra" },
@@ -408,7 +412,7 @@ export const wishes: Text["wishes"] = {
       share >= 0.9995 ? "100%" : share < 0.001 ? "< 0.1%" : `${(share * 100).toFixed(1)}%`,
   },
   banners: {
-    subtitle: "Featured items of each banner and the wishes made during it",
+    subtitle: "Featured items and wishes of each banner",
     filters: {
       all: "All",
       character: "Character Event",
@@ -438,7 +442,7 @@ export const wishes: Text["wishes"] = {
     version: (version: string) => `Version ${version}`,
   },
   history: {
-    subtitle: "Featured versions of each character and weapon, and time since the last rerun",
+    subtitle: "Featured versions and time since rerun",
     kinds: { characters: "Characters", weapons: "Weapons" },
     kindLabel: "Kind",
     stars: { 5: "5-star", 4: "4-star" },

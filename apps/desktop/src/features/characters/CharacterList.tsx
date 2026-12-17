@@ -83,7 +83,6 @@ function subtitle(account: Account, takenAt: number) {
   return [
     t.summary(formatNumber(rarities.length), formatNumber(count(5)), formatNumber(count(4))),
     t.snapshotAt(formatDateTime(takenAt)),
-    t.openHint,
   ].join(" · ")
 }
 

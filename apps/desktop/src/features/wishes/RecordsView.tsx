@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Check, CircleHelp, LoaderCircle, X } from "lucide-react"
+import { LoaderCircle, X } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 import { Tip } from "@/components/Tip"
 import {
@@ -15,7 +15,7 @@ import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { revealFile } from "@/lib/backend/wishes"
 import { cn } from "@/lib/cn"
-import { formatDateTime, shownUid } from "@/lib/format"
+import { formatDateTime, formatMonthDay, formatTime, shownUid } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useWishStore, type WishNotice } from "@/stores/wishStore"
@@ -26,7 +26,6 @@ import { PoolDisplay } from "./PoolDisplay"
 import { type CardKey, poolCard, ugcCards } from "./poolCards"
 import { ReadMenu } from "./ReadMenu"
 import { cancelRead, WaitText } from "./ReadProgress"
-import { bannerName } from "./readNotice"
 
 const t = text.wishes
 
@@ -80,8 +79,18 @@ export function RecordsView({ uid, name, records, pools }: Props) {
   )
 }
 
-/** Whether the game's history is read by itself, when it last was and the wishes it lacks yet; with a read under way, how it goes. */
-export function AutoReadLine({ uid }: { uid: number }) {
+const DOT = (
+  <span aria-hidden className="flex-none whitespace-pre">
+    {" · "}
+  </span>
+)
+const LINK = "flex-none cursor-pointer text-(--accent-text) hover:underline"
+
+/**
+ * After the count under the title: the wishes the game's history lacks yet and when it was last
+ * read, or that reading is off; with a read under way, how it goes and Cancel. The rest is in tips.
+ */
+export function ReadStatus({ uid }: { uid: number }) {
   const autoRead = useWishStore(s => s.autoRead)
   const readAt = useWishStore(s => s.readAt)
   const progress = useWishStore(s => s.progress)
@@ -90,91 +99,73 @@ export function AutoReadLine({ uid }: { uid: number }) {
   // A link's account is 0 until its first records come.
   if (progress && (progress.uid === uid || progress.uid === 0)) {
     const { banners, wait } = progress
+    const at = Math.min(banners.filter(banner => banner.done).length + 1, banners.length)
+    const held = wait !== null && wait.kind !== "start"
     return (
-      <div
-        role="status"
-        // Cancel and the spinner always fit; the pools give way first, then the text.
-        className="flex min-w-16 items-center gap-x-2.5 overflow-hidden text-[12px] text-muted"
-      >
-        <span className="flex min-w-3.5 items-center gap-1.5 font-medium text-foreground">
+      <>
+        {DOT}
+        {/* Cancel and the spinner always fit; the text gives way. */}
+        <div role="status" className="flex min-w-3.5 items-center gap-1.5 text-foreground">
           <LoaderCircle
             aria-hidden
             size={14}
             className="flex-none animate-spin motion-reduce:animate-none"
           />
-          <span className={cn("truncate", wait && wait.kind !== "start" && "text-(--warn)")}>
-            {wait ? <WaitText wait={wait} /> : t.autoRead.reading}
-          </span>
-        </span>
+          <Tip
+            content={held && <WaitText wait={wait} />}
+            className={cn("truncate", held && "text-(--warn)")}
+            tabIndex={held ? 0 : undefined}
+          >
+            {wait ? <WaitText wait={wait} short /> : t.autoRead.short.reading(at, banners.length)}
+          </Tip>
+        </div>
+        {DOT}
         <button
           type="button"
           aria-label={t.autoRead.cancelLabel}
           onClick={cancelRead}
-          className="flex-none cursor-pointer text-(--accent-text) hover:underline"
+          className={LINK}
         >
           {t.autoRead.cancel}
         </button>
-        {/* Left out while it waits: the reason needs the room. */}
-        {!wait && (
-          <span className="flex min-w-0 shrink-[9999] items-center gap-x-3 overflow-hidden">
-            {banners.map(({ banner, added, done }, index) => {
-              const busy = !done && banners.slice(0, index).every(b => b.done)
-              return (
-                <span
-                  key={banner}
-                  className={cn("flex flex-none items-center gap-1", done && "text-foreground")}
-                >
-                  {done && <Check aria-hidden size={13} className="text-(--ok)" />}
-                  {bannerName(banner)}
-                  <span className="tabular">
-                    {done || added > 0
-                      ? t.autoRead.bannerAdded(added)
-                      : busy
-                        ? t.autoRead.pending
-                        : ""}
-                  </span>
-                </span>
-              )
-            })}
-          </span>
-        )}
-      </div>
+      </>
     )
   }
   return (
-    <div className="flex min-w-0 items-center gap-x-2.5 text-[12px] text-muted">
+    <>
       {live > 0 && (
+        <>
+          {DOT}
+          <Tip content={t.autoRead.liveHint} className="flex-none" tabIndex={0}>
+            {t.autoRead.live(live)}
+          </Tip>
+        </>
+      )}
+      {DOT}
+      {autoRead ? (
         <Tip
-          content={t.autoRead.liveHint}
-          className="flex flex-none items-center gap-1"
+          content={
+            readAt === null
+              ? t.autoRead.hint
+              : `${t.autoRead.last(formatDateTime(readAt))}\n${t.autoRead.hint}`
+          }
+          className="truncate"
           tabIndex={0}
         >
-          {t.autoRead.live(live)}
-          <CircleHelp aria-hidden size={13} />
+          {readAt === null
+            ? t.autoRead.never
+            : t.autoRead.last(`${formatMonthDay(readAt)} ${formatTime(readAt)}`)}
         </Tip>
-      )}
-      {autoRead ? (
-        <>
-          <span className="flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--ok)_16%,transparent)] px-2 text-(--ok)">
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
-            {t.autoRead.on}
-          </span>
-          <Tip content={t.autoRead.hint} className="flex items-center" tabIndex={0}>
-            <CircleHelp aria-label={t.autoRead.hint} size={13} className="text-muted" />
-          </Tip>
-          {readAt !== null && <span>{t.autoRead.last(formatDateTime(readAt))}</span>}
-        </>
       ) : (
-        <span>{t.autoRead.off}</span>
+        <>
+          <span className="truncate">{t.autoRead.off}</span>
+          {DOT}
+          <button type="button" onClick={() => navigate("settings", "wishes")} className={LINK}>
+            {t.autoRead.turnOn}
+          </button>
+        </>
       )}
-      <button
-        type="button"
-        onClick={() => navigate("settings", "wishes")}
-        className="cursor-pointer text-(--accent-text) hover:underline"
-      >
-        {t.autoRead.settings}
-      </button>
-    </div>
+    </>
   )
 }
 

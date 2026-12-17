@@ -8,7 +8,7 @@ import { TabFrame } from "@/components/TabFrame"
 import { summarizeAll } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDate, formatDateTime } from "@/lib/format"
+import { formatDateTime } from "@/lib/format"
 import { navigate, useRoute } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useWishStore } from "@/stores/wishStore"
@@ -16,7 +16,7 @@ import { BannersView } from "./BannersView"
 import { EmptyWishes } from "./EmptyWishes"
 import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
-import { AutoReadLine, NoticeBar, RecordsView } from "./RecordsView"
+import { NoticeBar, ReadStatus, RecordsView } from "./RecordsView"
 import { StaleNotice } from "./StaleWishes"
 import { SummaryView } from "./SummaryView"
 import { WishCalc } from "./WishCalc"
@@ -57,15 +57,11 @@ export function WishesPage() {
   }, [uid])
   const ready = status === "ready" && storeUid === uid && uid !== null
   const pools = useMemo(() => summarizeAll(ready ? records : []), [ready, records])
-  const first = records[0]
-  const last = records.at(-1)
-  const subtitle =
-    ready && first && last && name
-      ? t.subtitle(name, records.length, formatDate(first.time), formatDate(last.time))
-      : name
+  // Whose records they are, when the side menu's account does not say it.
+  const owner = uid !== current.snapshot?.uid && name
   const line =
     view === "records" || view === "summary"
-      ? subtitle
+      ? [owner, ready && t.count(records.length)].filter(Boolean).join(" · ")
       : view === "predict"
         ? snapshot && account
           ? t.calc.sub(formatDateTime(snapshot.takenAt))
@@ -87,15 +83,11 @@ export function WishesPage() {
       <header className="flex items-center gap-5">
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="truncate font-semibold text-[20px] leading-[1.3]">{t.views[view]}</h1>
-          {subtitle && (
-            <div className="flex min-w-0 items-center gap-2.5 overflow-hidden whitespace-nowrap text-[12px] text-muted">
-              <span className="truncate tabular">{line}</span>
-              {view === "records" && snapshot && uid !== null && (
-                <>
-                  <span aria-hidden className="h-3 w-px flex-none bg-(--separator)" />
-                  <AutoReadLine uid={uid} />
-                </>
-              )}
+          {uid !== null && (
+            // Its height is kept while the records load, so the title does not move.
+            <div className="flex h-[18px] min-w-0 items-center overflow-hidden whitespace-nowrap text-[12px] text-muted tabular">
+              <span className="truncate">{line}</span>
+              {view === "records" && ready && snapshot && <ReadStatus uid={uid} />}
             </div>
           )}
         </div>

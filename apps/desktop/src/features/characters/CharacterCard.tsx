@@ -63,22 +63,27 @@ export function CharacterCard({ character, info }: { character: Character; info:
       </span>
       <span className="flex w-full flex-col gap-1.5 border-(--separator) border-t pt-2.5 text-[12px]">
         {info.weapon ? (
-          <span className="flex items-center gap-2">
-            <WeaponIcon weapon={info.weapon} className="size-6" />
-            <span className="min-w-0 flex-1 truncate">{info.weapon.name}</span>
-            <span className="flex-none text-muted tabular">
-              {t.refinement(info.weapon.refinement)}
+          <span className="flex items-center gap-3">
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              <WeaponIcon weapon={info.weapon} className="size-6" />
+              <span className="min-w-0 truncate">{info.weapon.name}</span>
+              <span className="flex-none text-muted tabular">
+                {t.refinement(info.weapon.refinement)}
+              </span>
             </span>
+            {info.mark && <Mark mark={info.mark} />}
           </span>
         ) : (
-          <span className="truncate text-muted">{t.noWeapon}</span>
+          <span className="flex items-center gap-3">
+            <span className="min-w-0 flex-1 truncate text-muted">{t.noWeapon}</span>
+            {info.mark && <Mark mark={info.mark} />}
+          </span>
         )}
         {info.sets === undefined ? (
           <span className="truncate text-muted">{t.noArtifacts}</span>
         ) : (
-          (info.sets.length > 0 || info.mark) && (
+          info.sets.length > 0 && (
             <span className="flex min-h-6 min-w-0 items-center gap-3">
-              {info.sets.length === 0 && <span className="text-muted">{t.artifacts}</span>}
               {info.sets.map(set => (
                 <span key={set.key} className="flex min-w-0 items-center gap-2">
                   <SetIcon set={set} className="size-6" />
@@ -86,7 +91,6 @@ export function CharacterCard({ character, info }: { character: Character; info:
                   <span className="flex-none text-muted tabular">{t.pieces(set.count)}</span>
                 </span>
               ))}
-              {info.mark && <Mark mark={info.mark} className="ml-auto" />}
             </span>
           )
         )}
@@ -105,12 +109,10 @@ export function Talents({ talents }: { talents: CardInfo["talents"] }) {
   ))
 }
 
-type MarkProps = { mark: NonNullable<CardInfo["mark"]>; className?: string }
-
 /** The artifacts' total score and its grade. */
-export function Mark({ mark, className }: MarkProps) {
+export function Mark({ mark }: { mark: NonNullable<CardInfo["mark"]> }) {
   return (
-    <span className={cn("flex flex-none items-baseline gap-1.5 font-semibold", className)}>
+    <span className="flex flex-none items-baseline gap-1.5 font-semibold">
       <span className="sr-only">{text.characterDetail.mark}</span>
       <span className="tabular">{mark.total.toFixed(1)}</span>
       <span className={gradeTone(mark.grade)}>{mark.grade}</span>

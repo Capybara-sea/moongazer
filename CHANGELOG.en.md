@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Simpler page headers.
 - In the wish records, UP marks are now gold and Radiance pink and blue.
 - Completed goals in the planner now have a section of their own, and can be deleted together.
+- Artifact scores on character cards are now on the weapon line.
 
 ### Fixed
 

@@ -194,8 +194,8 @@ describe("questView", () => {
   })
 
   it.each([
-    // Selenic Chronicles, in the game's order: the later visits follow the first ones.
-    { count: 22, order: [76035, 76036, 76029, 76050, 76052, 76083, 76086, 76122, 76118, 76678] },
+    // Selenic Chronicles, in the game's order.
+    { count: 17, order: [76035, 76036, 76029, 76050, 76052, 76122, 76118, 76123] },
     // Secret Tsarist Assignment.
     { count: 19, order: [77664, 77669, 77681, 77686, 77689, 77694] },
     // The Meeting Points: each one's opening quest, then its last.
@@ -209,24 +209,6 @@ describe("questView", () => {
     const ids = QUESTS.filter(q => q.kind === "world" && q.series === name).map(q => q.quests[0])
     expect(ids.length).toBe(count)
     expect(ids.filter(id => order.includes(id ?? 0))).toEqual(order)
-  })
-
-  it("leaves a missed quest out of its series' progress, but lists it", () => {
-    const name = QUESTS.find(q => q.quests[0] === 76086)?.series
-    const all = QUESTS.filter(q => q.series === name).flatMap(q => q.quests)
-    const itemOf = (finished: number[]) => {
-      const view = questView(account({ quests: { finished } }))
-      if (!view) throw new Error("no view")
-      const filters: QuestFilters = { kind: "world", city: "all", status: "all", query: "" }
-      return questItems(view, filters).find(i => i.series === name)
-    }
-    const rest = all.filter(id => id !== 76086)
-    const total = all.length - 1
-    expect(itemOf([])).toMatchObject({ status: "todo", done: 0, total: all.length })
-    expect(itemOf([76122])).toMatchObject({ status: "progress", done: 1, total })
-    expect(itemOf(rest)).toMatchObject({ status: "done", done: total, total })
-    expect(itemOf(rest)?.rows.length).toBe(all.length)
-    expect(itemOf(all)).toMatchObject({ status: "done", done: all.length, total: all.length })
   })
 
   it("counts a choice once, done when one of its quests is, and lists it together", () => {
@@ -279,7 +261,6 @@ describe("questView", () => {
 
   it.each([
     { id: 75169, after: 75148, underWay: "progress" },
-    { id: 76086, after: 76122, underWay: "progress" },
     { id: 76125, after: 6016, underWay: "missed" },
   ])("marks $id missed after $after unless it was done", ({ id, after, underWay }) => {
     const statusOf = (finished: number[], active: number[] = []) =>
@@ -295,6 +276,11 @@ describe("questView", () => {
   it("lists An Unwavering Culinary Dream once, without its guide", () => {
     expect(QUESTS.some(q => q.quests.includes(73246))).toBe(false)
     expect(QUESTS.filter(q => q.quests.includes(73013)).length).toBe(1)
+  })
+
+  it("leaves out the Selenic Chronicles' weekly repeats", () => {
+    for (const id of [76083, 76084, 76085, 76086, 76678])
+      expect(QUESTS.some(q => q.quests.includes(id))).toBe(false)
   })
 
   describe("the quests of who did not finish the event that gave the Cinnabar Spindle", () => {
@@ -331,6 +317,12 @@ describe("questView", () => {
       const listed = (status: QuestFilters["status"]) =>
         listedQuests(view, { ...all, status }).some(r => ids.includes(r.info.quests[0] ?? 0))
       for (const status of ["todo", "progress", "done"] as const) expect(listed(status)).toBe(false)
+    })
+
+    it("leave the series' progress to the other where one is missed", () => {
+      const item = itemOf(viewOf("CinnabarSpindle", [70802]))
+      expect(item).toMatchObject({ status: "done", done: 1, total: 1 })
+      expect(item?.rows.length).toBe(2)
     })
 
     it("keep their status once done or under way", () => {

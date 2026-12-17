@@ -67,7 +67,7 @@ const STYLES: Record<string, QuestKind> = {
 const MINIMUM: Record<QuestKind, number> = { archon: 53, story: 80, world: 550, hangout: 19 }
 /** World quests of each series the game marks with a tag, as of 7.3. */
 const TAGGED_MINIMUM: Record<string, number> = {
-  MAINQUEST_TAG_FLOWERLAND: 22,
+  MAINQUEST_TAG_FLOWERLAND: 17,
   MAINQUEST_TAG_SNEZ_QUEEN: 19,
   MAINQUEST_TAG_THESPIA: 26,
 }
@@ -127,11 +127,13 @@ const KIND_ORDER: QuestKind[] = ["archon", "story", "world", "hangout"]
  * (73248), the guide to a chapter's first quest, a lone step without a reward that no account keeps
  * (73246), and those of ended events that the tables mark as plain world quests: the 1.2
  * treasure-seeker (70652), the 1.3 Lantern Rite (71033, 71815-71824), the 2.1 Moonchase Festival
- * (70501, 71500) and the 6.4 fungus reunion (73355).
+ * (70501, 71500) and the 6.4 fungus reunion (73355). Also the Selenic Chronicles'
+ * weekly visits that fill the weeks and give nothing: four of its quests again (76083-76086), and
+ * 76678, which comes after those.
  */
 const DROPPED = new Set([
   310, 419, 420, 422, 423, 70501, 70652, 71033, 71500, 71815, 71816, 71817, 71818, 71819, 71820,
-  71821, 71822, 71823, 71824, 73044, 73046, 73246, 73248, 73355,
+  71821, 71822, 71823, 71824, 73044, 73046, 73246, 73248, 73355, 76083, 76084, 76085, 76086, 76678,
 ])
 /**
  * Quests left out of a world quest chapter, by the chapter's lowest quest id. The Chasm Delvers'
@@ -152,18 +154,14 @@ const CHOICES = [
 ]
 /**
  * World quests that can be missed, by the main quest after which, or the weapon with which, they
- * are; see QuestEntry. 76086, a later visit to the Silvermoon Hall, is offered only while 76122's
- * quest variable is still 0 (FlowerLandReputationTaskExcelConfigData), so from some step of 76122
- * on; nothing says that it is removed while under way. 70802 and 70803, which follows it, come only
- * to accounts that did not finish the 2.3 event Shadows Amidst Snowstorms. Exports do not keep the
- * event's quests; its weapon, which nothing else gives, stands in for them, though its first act was
- * enough to get it.
+ * are; see QuestEntry. 70802 and 70803, which follows it, come only to accounts that did not finish
+ * the 2.3 event Shadows Amidst Snowstorms. Exports do not keep the event's quests; its weapon, which
+ * nothing else gives, stands in for them, though its first act was enough to get it.
  */
 const MISSABLE: Record<number, Pick<QuestEntry, "missedAfter" | "missedActive" | "missedWith">> = {
   70802: { missedWith: "CinnabarSpindle" },
   70803: { missedWith: "CinnabarSpindle" },
   75169: { missedAfter: 75148 },
-  76086: { missedAfter: 76122 },
   76125: { missedAfter: 6016, missedActive: true },
 }
 /**

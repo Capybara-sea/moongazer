@@ -932,6 +932,31 @@ export const en: Text = {
       "Starward protocol not detected. Check that Starward is installed and set up.",
     starwardFailed:
       "The game started, but Starward could not be reached. This session may not be recorded.",
+    grant: "Do not ask for administrator permission at launch",
+    grantHint:
+      "Asks once when turned on, then again only after Moongazer updates or the game moves.",
+    grantStates: {
+      missing: "Not allowed yet; confirm the next time you launch the game from Moongazer.",
+      outdated:
+        "Moongazer was updated; confirm once more the next time you launch the game from it.",
+      moved:
+        "The game's path changed; confirm once more the next time you launch it from Moongazer.",
+      ready: "Allowed.",
+    },
+    grantNoGame: "Choose a valid game file first.",
+    grantDeclined: "Administrator permission was not granted, so this stays off.",
+    grantFailed: "Setup failed, so this stays off",
+    grantAsked: "The last launch still asked",
+    grantAskedNext: ". If this happens again, turn this off and on again.",
+    grantReasons: {
+      folder: (folder: string) =>
+        `the folder "${folder}" holds other files; move them out, then try again`,
+      unprotected:
+        "other programs can change the Program Files folder, so the copy this needs cannot be kept there",
+      authorize: "the copy or the scheduled tasks could not be created",
+      task: "the scheduled task did not start the game",
+      refused: "the game file did not pass the check of its path and digital signature",
+    },
     pick: "Choose file",
     change: "Change",
     clear: "Clear",

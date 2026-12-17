@@ -10,10 +10,13 @@ import {
   type Client,
   configureGame,
   GAME_FILES,
+  getLaunchGrant,
   type LauncherStatus,
+  type LaunchGrant,
   launcherStatus,
   launchGame,
   resetCorruptLauncher,
+  setLaunchGrant,
   setStarward,
 } from "@/lib/backend/launcher"
 
@@ -45,6 +48,12 @@ type LauncherState = {
   repair: Client | null
   error: string | null
   starwardWarning: boolean
+  /** Null until read. */
+  grant: LaunchGrant | null
+  /** Why turning the grant on or off failed. */
+  grantError: { on: boolean; kind: string; message: string } | null
+  loadGrant: () => Promise<void>
+  setGrant: (on: boolean) => Promise<void>
   toggleStarward: (enabled: boolean) => Promise<void>
   refresh: () => Promise<void>
   resetCorrupt: () => Promise<void>
@@ -75,6 +84,27 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
   repair: null,
   error: null,
   starwardWarning: false,
+  grant: null,
+  grantError: null,
+  async loadGrant() {
+    try {
+      set({ grant: await getLaunchGrant() })
+    } catch {
+      // Not read yet, the switch stays off-limits; damaged settings say so on the page.
+    }
+  },
+  async setGrant(on) {
+    if (get().editing || get().launching) return
+    set({ editing: true, grantError: null })
+    try {
+      await setLaunchGrant(on)
+    } catch (e) {
+      const { kind, message } = toBackendError(e)
+      set({ grantError: { on, kind, message } })
+    }
+    await get().loadGrant()
+    set({ editing: false })
+  },
   async toggleStarward(enabled) {
     const { status, editing, launching, loadError } = get()
     if (editing || launching || loadError || !status?.starwardAvailable) return

@@ -45,7 +45,7 @@ impl From<io::Error> for LinkError {
 }
 
 /// How a capture mode is started. Linux always asks through polkit.
-#[allow(dead_code, reason = "shared with the Windows call site")]
+#[expect(dead_code, reason = "shared with the Windows call site")]
 pub enum Start<'a> {
     Plain,
     Elevated(Option<&'a Grant>),

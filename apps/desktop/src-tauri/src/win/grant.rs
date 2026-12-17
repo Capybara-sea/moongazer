@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Windows calls for starting the sync helper without the elevation prompt
-//! (`capture::grant`): this process's token, folders from the machine's own
+//! Windows calls for starting the sync helper or the game without the
+//! elevation prompt (`capture::grant`): this process's token, folders from the machine's own
 //! registry (never from environment variables, which the user can change),
 //! and which exe a process runs.
 
 use std::ffi::OsString;
+use std::fs::{File, OpenOptions};
 use std::io;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
 
-use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HANDLE, LocalFree};
+use windows_sys::Win32::Foundation::{
+    ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION, ERROR_SUCCESS, HANDLE, LocalFree,
+};
 use windows_sys::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT,
     SetNamedSecurityInfoW,
@@ -23,6 +27,10 @@ use windows_sys::Win32::Security::{
     OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
     TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS, TOKEN_QUERY, TOKEN_USER, TokenElevationType,
     TokenElevationTypeLimited, TokenSessionId, TokenUser,
+};
+use windows_sys::Win32::Storage::FileSystem::{
+    DELETE, FILE_DELETE_CHILD, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_READ,
+    GetFinalPathNameByHandleW, WRITE_DAC, WRITE_OWNER,
 };
 use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
 use windows_sys::Win32::System::Threading::{
@@ -236,6 +244,63 @@ fn apply_descriptor(dir: &Path, descriptor: PSECURITY_DESCRIPTOR) -> io::Result<
     Ok(())
 }
 
+/// Whether this process may rename `dir` or a folder above it, or give
+/// itself the right to.
+pub fn replaceable(dir: &Path) -> io::Result<bool> {
+    for dir in dir.ancestors() {
+        // One at a time: asked for together, one denied denies them all.
+        for right in [DELETE, FILE_DELETE_CHILD, WRITE_DAC, WRITE_OWNER] {
+            if has_right(dir, right)? {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn has_right(dir: &Path, right: u32) -> io::Result<bool> {
+    let opened = OpenOptions::new()
+        .access_mode(right)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(dir);
+    let Err(err) = opened else { return Ok(true) };
+    match err.raw_os_error().map(i32::cast_unsigned) {
+        Some(ERROR_ACCESS_DENIED) => Ok(false),
+        // The right is there, but another program has the folder open.
+        Some(ERROR_SHARING_VIOLATION) => Ok(true),
+        _ => Err(err),
+    }
+}
+
+/// Opens `file` so that nobody can write, delete or rename it, or rename a
+/// folder above it, until the handle drops; and its path with every link in
+/// it followed, which therefore keeps leading to this very file.
+pub fn hold(file: &Path) -> io::Result<(File, PathBuf)> {
+    let held = OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(file)?;
+    let mut buffer = vec![0u16; 32 * 1024];
+    let size = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+    // SAFETY: the handle is open and the buffer holds `size` UTF-16 units;
+    // flags 0 asks for the drive letter form.
+    let length =
+        unsafe { GetFinalPathNameByHandleW(held.as_raw_handle(), buffer.as_mut_ptr(), size, 0) };
+    if length == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let path = usize::try_from(length)
+        .ok()
+        .and_then(|length| buffer.get(..length))
+        .map(String::from_utf16)
+        .and_then(Result::ok)
+        // "\\?\D:\..." as programs know it; not a network share.
+        .and_then(|path| path.strip_prefix(r"\\?\").map(str::to_owned))
+        .filter(|path| path.as_bytes().get(1) == Some(&b':'))
+        .ok_or_else(|| io::Error::other("the file is not on a drive"))?;
+    Ok((held, PathBuf::from(path)))
+}
+
 /// Opens process `pid` to wait for it and read its exit code, and tells
 /// which exe it runs. Works on an elevated process too.
 pub fn open_process(pid: u32) -> io::Result<(OwnedHandle, PathBuf)> {
@@ -282,6 +347,76 @@ mod tests {
     fn the_machine_folders_come_from_the_registry() {
         assert!(program_files().unwrap().join("Common Files").is_dir());
         assert!(schtasks().unwrap().is_file());
+    }
+
+    #[test]
+    fn a_folder_this_user_made_is_replaceable_and_the_system_folder_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(replaceable(dir.path()).unwrap());
+        // Elevated, as CI runs, everything is.
+        if limited_admin() {
+            assert!(!replaceable(&win32_dir()).unwrap());
+        }
+    }
+
+    #[test]
+    fn a_right_to_a_folder_in_use_still_counts() {
+        let dir = tempfile::tempdir().unwrap();
+        let _in_use = OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(dir.path())
+            .unwrap();
+        assert!(has_right(dir.path(), DELETE).unwrap());
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_checked_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(replaceable(&dir.path().join("missing")).is_err());
+    }
+
+    fn win32_dir() -> PathBuf {
+        crate::win::capture::system_dir().unwrap()
+    }
+
+    #[test]
+    fn a_held_file_stays_the_one_its_path_leads_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real");
+        let file = real.join("YuanShen.exe");
+        std::fs::create_dir(&real).unwrap();
+        std::fs::write(&file, b"one").unwrap();
+        // A junction to its folder, which anyone can make.
+        let link = dir.path().join("link");
+        let made = std::process::Command::new(win32_dir().join("cmd.exe"))
+            .args(["/d", "/c", "mklink", "/J"])
+            .args([&link, &real])
+            .stdout(std::process::Stdio::null())
+            .status()
+            .unwrap();
+        assert!(made.success());
+
+        let (held, path) = hold(&link.join("YuanShen.exe")).unwrap();
+        assert!(path.ends_with(r"real\YuanShen.exe"));
+        assert!(!path.to_str().unwrap().starts_with(r"\\"));
+        assert!(std::fs::write(&file, b"two").is_err());
+        assert!(std::fs::remove_file(&file).is_err());
+        assert!(std::fs::rename(&file, real.join("other.exe")).is_err());
+        assert!(std::fs::rename(&real, dir.path().join("moved")).is_err());
+        // It can still be read, as a check or a start does.
+        assert_eq!(std::fs::read(&path).unwrap(), b"one");
+        drop(held);
+        std::fs::rename(&real, dir.path().join("moved")).unwrap();
+    }
+
+    #[test]
+    fn a_file_open_for_writing_is_not_held() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("YuanShen.exe");
+        let _writer = File::create(&file).unwrap();
+        assert!(hold(&file).is_err());
     }
 
     #[test]

@@ -14,6 +14,8 @@ use crate::capture::service::GAME_PROCESSES;
 use crate::snapshots::Storage;
 use crate::win::{self, ElevateError, capture::Running};
 
+pub mod grant;
+
 const KEY: &str = "game-launcher";
 const CHANGED: &str = "launcher-changed";
 
@@ -83,6 +85,15 @@ struct Preferences {
 }
 
 impl Preferences {
+    fn path(&self, client: Client) -> Option<&Path> {
+        match client {
+            Client::Cn => &self.cn,
+            Client::Global => &self.global,
+        }
+        .path
+        .as_deref()
+    }
+
     fn load(storage: &Storage) -> Result<Self, Error> {
         match storage.read_setting(KEY).map_err(|_| Error::Storage)? {
             Some(json) => serde_json::from_str(&json).map_err(|_| Error::Corrupt),
@@ -290,6 +301,11 @@ impl Launcher {
         self.status.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn prefs(&self) -> Result<Preferences, Error> {
+        let state = self.lock();
+        Ok(state.as_ref().ok_or(Error::Storage)?.prefs.clone())
+    }
+
     fn snapshot(&self, storage: &Storage, reset_corrupt: bool) -> Result<Status, Error> {
         let mut state = self.lock();
         if let Some(status) = &*state {
@@ -470,36 +486,28 @@ fn launch_checked(
     Ok(LaunchOutcome::Started)
 }
 
+/// The main window, which elevation prompts belong to.
+fn owner(app: &AppHandle) -> Option<isize> {
+    let window = app.get_webview_window("main")?;
+    window.hwnd().ok().map(|hwnd| hwnd.0 as isize)
+}
+
 #[tauri::command]
 pub async fn launch_game(app: AppHandle, client: Client) -> Result<LaunchOutcome, Error> {
     tauri::async_runtime::spawn_blocking(move || {
         let launcher = app.state::<Launcher>();
         let _guard = launcher.launching.try_lock().map_err(|_| Error::Running)?;
-        let (path, starward) = {
-            let state = launcher.lock();
-            let prefs = &state.as_ref().ok_or(Error::Storage)?.prefs;
-            let path = match client {
-                Client::Cn => &prefs.cn,
-                Client::Global => &prefs.global,
-            }
-            .path
-            .clone()
-            .ok_or(Error::InvalidGame)?;
-            (path, prefs.starward)
-        };
-        client.validate(&path)?;
-        let owner = app
-            .get_webview_window("main")
-            .and_then(|w| w.hwnd().ok())
-            .map(|h| h.0 as isize);
+        let prefs = launcher.prefs()?;
+        let path = prefs.path(client).ok_or(Error::InvalidGame)?;
+        client.validate(path)?;
         launch_checked(
             client,
-            starward,
+            prefs.starward,
             || {
                 win::capture::find_processes(&GAME_PROCESSES, &mut Vec::new())
                     .map(|ps| !ps.is_empty())
             },
-            || win::capture::open_game(&path, owner),
+            || grant::launch(&app, &prefs, client, path, owner(&app)),
             win::starward::available,
             win::starward::send_playtime,
         )

@@ -33,7 +33,7 @@ use windows_sys::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION;
 use super::backend::{
     self, CapturedFrame, DUPLICATES_DROPPED, MERGED_DATAGRAMS_SEEN, PORT_RANGE, WIFI_FRAMES_SEEN,
 };
-use super::grant::{self, AUTHORIZE_ARG, REVOKE_ARG, TASK_ARG};
+use super::grant::{self, AUTHORIZE_ARG, Job, REVOKE_ARG, TASK_ARG};
 use super::ipc::{Command, PROTOCOL, Report};
 use crate::win;
 
@@ -82,8 +82,10 @@ pub fn run_if_asked() -> Option<i32> {
             };
             (grant::task_pipe(identifier, session), None)
         }
-        (Some(REVOKE_ARG), [identifier]) if grant::valid_identifier(identifier) => {
-            return Some(if grant::revoke(identifier).is_ok() {
+        (Some(REVOKE_ARG), [identifier, job @ ..])
+            if grant::valid_identifier(identifier) && job.len() <= 1 =>
+        {
+            return Some(if grant::revoke(identifier, job.first().copied()).is_ok() {
                 0
             } else {
                 EXIT_FAILED
@@ -151,7 +153,7 @@ fn run(name: &str, authorize: Option<&str>) -> Result<(), Failure> {
     tracing::info!("capture mode ready");
     // Capturing goes on either way: a failed grant is asked for at the next start.
     if let Some(identifier) = authorize {
-        match grant::authorize(identifier) {
+        match grant::authorize(identifier, Job::Sync, None) {
             Ok(()) => tracing::info!("sync helper authorized"),
             Err(err) => {
                 tracing::warn!(error = %format!("{err:#}"), "authorizing failed");

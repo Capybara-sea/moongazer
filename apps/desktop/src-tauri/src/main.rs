@@ -59,9 +59,13 @@ use tauri_plugin_dialog::DialogExt;
 const DARK_BACKGROUND: Color = Color(0x14, 0x1c, 0x30, 0xff);
 
 fn main() {
-    // The elevated capture mode is this exe too, and branches off before
-    // anything of the app's own runs.
+    // The elevated capture and launch modes are this exe too, and branch off
+    // before anything of the app's own runs.
     if let Some(code) = capture::helper::run_if_asked() {
+        std::process::exit(code);
+    }
+    #[cfg(windows)]
+    if let Some(code) = launcher::grant::run_if_asked() {
         std::process::exit(code);
     }
     text::init();
@@ -213,6 +217,10 @@ fn main() {
             launcher::set_starward,
             #[cfg(windows)]
             launcher::launch_game,
+            #[cfg(windows)]
+            launcher::grant::launch_grant,
+            #[cfg(windows)]
+            launcher::grant::set_launch_grant,
             background::set_language,
             background::set_close_quits,
             startup::start_with_windows,

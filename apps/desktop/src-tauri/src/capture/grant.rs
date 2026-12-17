@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Starting the sync helper without the elevation prompt, after one prompt
-//! allowed it. [`authorize`], run elevated, copies this exe into Program
-//! Files, where only administrators can write, and registers a scheduled task
-//! that runs the copy's capture mode with the highest privileges; starting
-//! that task asks nothing. What runs elevated is the copy, never the exe the
-//! user can replace, and the task passes fixed arguments, so whoever starts
-//! it gets a capture mode and nothing more. Once this exe changes (an
-//! update), the copy no longer matches and the next start authorizes again.
+//! Starting the sync helper, or the game, without the elevation prompt, after
+//! one prompt allowed it. [`authorize`], run elevated, copies this exe into
+//! Program Files, where only administrators can write, and registers a
+//! scheduled task that runs the copy's capture mode (or its launch mode, see
+//! `launcher::grant`) with the highest privileges; starting that task asks
+//! nothing. What runs elevated is the copy, never the exe the user can
+//! replace, and the task passes fixed arguments, so whoever starts it gets
+//! that mode and nothing more. Once this exe changes (an update), the copy no
+//! longer matches and the next start authorizes again. Syncing and launching
+//! are allowed apart, each with a copy and tasks of its own.
 
 use std::fs;
 use std::io;
@@ -29,13 +31,37 @@ use crate::win::grant as sys;
 pub const TASK_ARG: &str = "--capture-task";
 /// After the capture mode's pipe name: authorize first.
 pub const AUTHORIZE_ARG: &str = "--authorize";
-/// Removes the task and the copy, then exits: `--unauthorize <identifier>`.
+/// Removes tasks and copies, then exits: `--unauthorize <identifier>` for
+/// all of the app's, with a job's name after it only that job's.
 pub const REVOKE_ARG: &str = "--unauthorize";
+/// Starts a game for its task: `--launch-task <identifier> <client>`.
+pub const LAUNCH_ARG: &str = "--launch-task";
+/// The clients [`LAUNCH_ARG`] takes.
+pub const CLIENTS: [&str; 2] = ["cn", "global"];
+/// Next to the copy that launches: the only games it starts.
+pub const GAMES: &str = "games.json";
 
 const EXE: &str = "moongazer.exe";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// After the prompt: deleting a task and a folder.
 const REVOKE_WAIT: Duration = Duration::from_secs(30);
+
+/// What a grant lets start without the prompt.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Job {
+    Sync,
+    Launch,
+}
+
+impl Job {
+    /// As [`REVOKE_ARG`] takes it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Sync => "sync",
+            Self::Launch => "launch",
+        }
+    }
+}
 
 /// The app's identifier, which keeps the task, the copy and the pipe of a
 /// test or dev build apart: it goes into a path, a task name and a pipe name,
@@ -52,10 +78,11 @@ pub fn valid_identifier(identifier: &str) -> bool {
         })
 }
 
-/// The task and the copy of one app (by its identifier) for this user.
+/// One job's tasks and copy, of one app (by its identifier) for this user.
 pub struct Grant {
     identifier: String,
     sid: String,
+    job: Job,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -73,18 +100,19 @@ impl Grant {
     /// The grant this user can have; `None` unless they are an administrator
     /// whose elevation takes only a yes, as only then the task gets the
     /// highest privileges.
-    pub fn for_user(identifier: &str) -> Option<Self> {
+    pub fn for_user(identifier: &str, job: Job) -> Option<Self> {
         if !valid_identifier(identifier) || !sys::limited_admin() {
             return None;
         }
-        Self::elevated(identifier).ok()
+        Self::elevated(identifier, job).ok()
     }
 
     /// The same, from the elevated process the yes started.
-    fn elevated(identifier: &str) -> io::Result<Self> {
+    pub fn elevated(identifier: &str, job: Job) -> io::Result<Self> {
         Ok(Self {
             identifier: identifier.to_owned(),
             sid: sys::user_sid()?,
+            job,
         })
     }
 
@@ -92,28 +120,42 @@ impl Grant {
         &self.identifier
     }
 
-    /// Program Files\Moongazer, the app's folder in it, and this user's in
-    /// that: one copy per app and user, so users on different versions do not
-    /// replace or remove each other's.
+    /// The job's folder in Program Files, the app's folder in it, and this
+    /// user's in that: one copy per app and user, so users on different
+    /// versions do not replace or remove each other's. The jobs share no
+    /// folder: v0.7.0 refuses to authorize sync next to [`GAMES`].
     fn folders(&self) -> io::Result<[PathBuf; 3]> {
-        let root = sys::program_files()?.join("Moongazer");
+        let root = sys::program_files()?.join(match self.job {
+            Job::Sync => "Moongazer",
+            Job::Launch => "Moongazer Launch",
+        });
         let app = root.join(&self.identifier);
         let user = app.join(&self.sid);
         Ok([root, app, user])
     }
 
-    fn dir(&self) -> io::Result<PathBuf> {
+    pub fn dir(&self) -> io::Result<PathBuf> {
         let [_, _, user] = self.folders()?;
         Ok(user)
     }
 
-    /// The copy the task runs.
+    /// The copy the tasks run.
     pub fn exe(&self) -> io::Result<PathBuf> {
         Ok(self.dir()?.join(EXE))
     }
 
-    fn task_name(&self) -> String {
-        format!(r"\Moongazer\{} {}", self.identifier, self.sid)
+    /// What sets the job's tasks apart: nothing for sync's one, the client
+    /// for a launch.
+    fn clients(&self) -> &'static [Option<&'static str>] {
+        match self.job {
+            Job::Sync => &[None],
+            Job::Launch => &[Some(CLIENTS[0]), Some(CLIENTS[1])],
+        }
+    }
+
+    fn task_name(&self, client: Option<&str>) -> String {
+        let client = client.map_or(String::new(), |client| format!(" launch {client}"));
+        format!(r"\Moongazer\{} {}{client}", self.identifier, self.sid)
     }
 
     pub fn state(&self) -> Result<State> {
@@ -133,17 +175,29 @@ impl Grant {
         foreign(&root, 0)
     }
 
-    /// Starts the task, which returns as soon as it is started.
-    pub fn run_task(&self) -> Result<()> {
-        schtasks(&["/Run", "/TN", &self.task_name()]).context("starting the task")
+    /// Whether this user can put another folder in the place of one above the
+    /// copy without being an administrator, which would run what they put
+    /// there. No lock on the copy's own folders stops that. Program Files
+    /// moved to another drive can be like this. Run by the app, not elevated.
+    pub fn replaceable(&self) -> io::Result<bool> {
+        let program_files = sys::program_files()?;
+        // Where a link leads as well as the link itself.
+        Ok(sys::replaceable(&program_files)?
+            || sys::replaceable(&fs::canonicalize(&program_files)?)?)
     }
 
-    /// Removes the task and the copy through an elevated [`REVOKE_ARG`],
+    /// Starts the task (a launch's for `client`), which returns as soon as it
+    /// is started.
+    pub fn run_task(&self, client: Option<&str>) -> Result<()> {
+        schtasks(&["/Run", "/TN", &self.task_name(client)]).context("starting the task")
+    }
+
+    /// Removes the tasks and the copy through an elevated [`REVOKE_ARG`],
     /// which asks the user (`owner` is the window the prompt belongs to).
     pub fn revoke_elevated(&self, owner: Option<isize>) -> Result<(), ElevateError> {
         let exe = std::env::current_exe().map_err(ElevateError::Failed)?;
-        let process =
-            win::capture::run_elevated(&exe, &format!("{REVOKE_ARG} {}", self.identifier), owner)?;
+        let parameters = format!("{REVOKE_ARG} {} {}", self.identifier, self.job.name());
+        let process = win::capture::run_elevated(&exe, &parameters, owner)?;
         match win::capture::exit_code(&process.process, REVOKE_WAIT) {
             Some(0) => Ok(()),
             code => Err(ElevateError::Failed(io::Error::other(format!(
@@ -172,9 +226,10 @@ fn schtasks(args: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// Elevated: copies this exe and registers the task that runs the copy.
-pub fn authorize(identifier: &str) -> Result<()> {
-    let grant = Grant::elevated(identifier).context("reading the user")?;
+/// Elevated: copies this exe and registers the tasks that run the copy, all
+/// or nothing. `games` is what a launch's [`GAMES`] holds.
+pub fn authorize(identifier: &str, job: Job, games: Option<&[u8]>) -> Result<()> {
+    let grant = Grant::elevated(identifier, job).context("reading the user")?;
     let folders = grant.folders().context("finding Program Files")?;
     // From the top down: once a folder is locked, only an administrator can
     // swap the one checked in it next.
@@ -186,12 +241,23 @@ pub fn authorize(identifier: &str) -> Result<()> {
         locked_folder(folder)?;
     }
     let [_, _, dir] = folders;
+    let done = set_up(&grant, &dir, games);
+    if done.is_err() {
+        // Some of it could start without a prompt while the app says it failed.
+        let _ = revoke_job(&grant);
+    }
+    done
+}
+
+/// Fills the locked `dir` and registers the tasks.
+fn set_up(grant: &Grant, dir: &Path, games: Option<&[u8]>) -> Result<()> {
     let exe = dir.join(EXE);
     let new = dir.join(format!("{EXE}.new"));
     let xml = dir.join("task.xml");
-    // Left from before the lock, either could be a link that carries the
+    let list = dir.join(GAMES);
+    // Left from before the lock, each could be a link that carries the
     // writes below into another file.
-    for stale in [&new, &xml] {
+    for stale in [&new, &xml, &list] {
         match fs::remove_file(stale) {
             Err(err) if err.kind() != io::ErrorKind::NotFound => {
                 return Err(anyhow::Error::from(err).context("clearing the folder"));
@@ -201,17 +267,25 @@ pub fn authorize(identifier: &str) -> Result<()> {
     }
     fs::copy(std::env::current_exe()?, &new).context("copying the exe")?;
     fs::rename(&new, &exe).context("replacing the copy")?;
-    fs::write(&xml, utf16(&task_xml(&grant, &exe))).context("writing the task")?;
-    let registered = schtasks(&[
-        "/Create",
-        "/TN",
-        &grant.task_name(),
-        "/XML",
-        &xml.to_string_lossy(),
-        "/F",
-    ]);
-    let _ = fs::remove_file(&xml);
-    registered.context("registering the task")
+    if let Some(games) = games {
+        fs::write(&list, games).context("writing the games")?;
+    }
+    for client in grant.clients() {
+        // One made under this name before could keep letting its maker change it.
+        let _ = schtasks(&["/Delete", "/TN", &grant.task_name(*client), "/F"]);
+        fs::write(&xml, utf16(&task_xml(grant, *client, &exe))).context("writing the task")?;
+        let registered = schtasks(&[
+            "/Create",
+            "/TN",
+            &grant.task_name(*client),
+            "/XML",
+            &xml.to_string_lossy(),
+            "/F",
+        ]);
+        let _ = fs::remove_file(&xml);
+        registered.context("registering the task")?;
+    }
+    Ok(())
 }
 
 /// The folder, from `folder` at `depth` in [`Grant::folders`] down, that holds
@@ -234,7 +308,7 @@ fn foreign(folder: &Path, depth: usize) -> Result<Option<PathBuf>> {
         let ours = match depth {
             0 => is_dir && valid_identifier(&name),
             1 => is_dir && name.starts_with("S-1-"),
-            _ => !is_dir && [EXE, &format!("{EXE}.new"), "task.xml"].contains(&&*name),
+            _ => !is_dir && [EXE, &format!("{EXE}.new"), "task.xml", GAMES].contains(&&*name),
         };
         if !ours {
             return Ok(Some(folder.to_path_buf()));
@@ -263,11 +337,32 @@ fn locked_folder(folder: &Path) -> Result<()> {
     sys::lock_folder(folder).context("locking a folder for the copy")
 }
 
-/// Elevated: removes the task and the copy.
-pub fn revoke(identifier: &str) -> Result<()> {
-    let grant = Grant::elevated(identifier).context("reading the user")?;
-    // Fails when there is no task, which is the goal anyway.
-    let _ = schtasks(&["/Delete", "/TN", &grant.task_name(), "/F"]);
+/// Elevated: removes the tasks and the copy of the job named `job`, or of
+/// every job.
+pub fn revoke(identifier: &str, job: Option<&str>) -> Result<()> {
+    let jobs = [Job::Sync, Job::Launch];
+    ensure!(
+        job.is_none_or(|name| jobs.iter().any(|job| job.name() == name)),
+        "no such job"
+    );
+    let mut result = Ok(());
+    for known in jobs {
+        if job.is_none_or(|name| known.name() == name) {
+            let revoked = Grant::elevated(identifier, known)
+                .context("reading the user")
+                .and_then(|grant| revoke_job(&grant));
+            // The first error, after trying every job.
+            result = result.and(revoked);
+        }
+    }
+    result
+}
+
+fn revoke_job(grant: &Grant) -> Result<()> {
+    for client in grant.clients() {
+        // Fails when there is no task, which is the goal anyway.
+        let _ = schtasks(&["/Delete", "/TN", &grant.task_name(*client), "/F"]);
+    }
     let dir = grant.dir().context("finding Program Files")?;
     if dir.exists() {
         fs::remove_dir_all(&dir).context("removing the copy")?;
@@ -296,12 +391,22 @@ fn escape(text: &str) -> String {
 
 /// Run on demand only, as this user, in their session, with the highest
 /// privileges they have, for as long as sync runs.
-fn task_xml(grant: &Grant, exe: &Path) -> String {
+fn task_xml(grant: &Grant, client: Option<&str>, exe: &Path) -> String {
+    let (what, arguments) = match client {
+        None => (
+            "Moongazer's sync helper",
+            format!("{TASK_ARG} {}", grant.identifier),
+        ),
+        Some(client) => (
+            "Genshin Impact from Moongazer",
+            format!("{LAUNCH_ARG} {} {client}", grant.identifier),
+        ),
+    };
     format!(
         r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Starts Moongazer's sync helper without asking for administrator permission each time.</Description>
+    <Description>Starts {what} without asking for administrator permission each time.</Description>
   </RegistrationInfo>
   <Principals>
     <Principal id="User">
@@ -321,14 +426,14 @@ fn task_xml(grant: &Grant, exe: &Path) -> String {
   <Actions Context="User">
     <Exec>
       <Command>"{exe}"</Command>
-      <Arguments>{TASK_ARG} {identifier}</Arguments>
+      <Arguments>{arguments}</Arguments>
     </Exec>
   </Actions>
 </Task>
 "#,
         sid = escape(&grant.sid),
         exe = escape(&exe.to_string_lossy()),
-        identifier = escape(&grant.identifier),
+        arguments = escape(&arguments),
     )
 }
 
@@ -359,14 +464,20 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_task_runs_the_copy_with_fixed_arguments() {
-        let grant = Grant {
+    fn grant(job: Job) -> Grant {
+        Grant {
             identifier: "io.example.test".to_owned(),
             sid: "S-1-5-21-1-2-3-1001".to_owned(),
-        };
+            job,
+        }
+    }
+
+    #[test]
+    fn the_task_runs_the_copy_with_fixed_arguments() {
+        let grant = grant(Job::Sync);
         let xml = task_xml(
             &grant,
+            None,
             Path::new(r"C:\Program Files\Moongazer\a&b\moongazer.exe"),
         );
         assert!(
@@ -379,9 +490,31 @@ mod tests {
         assert!(xml.contains("<RunLevel>HighestAvailable</RunLevel>"));
         assert!(!xml.contains("<Triggers>"));
         assert_eq!(
-            grant.task_name(),
+            grant.task_name(None),
             r"\Moongazer\io.example.test S-1-5-21-1-2-3-1001"
         );
+    }
+
+    /// The tasks name a client, never a game's path, and share nothing with
+    /// sync's, so either grant can go without the other.
+    #[test]
+    fn launching_has_a_copy_and_a_task_per_client_of_its_own() {
+        let launch = grant(Job::Launch);
+        assert_ne!(launch.dir().unwrap(), grant(Job::Sync).dir().unwrap());
+        assert_eq!(launch.clients(), CLIENTS.map(Some));
+        for client in CLIENTS {
+            let xml = task_xml(&launch, Some(client), &launch.exe().unwrap());
+            assert!(xml.contains(&format!(
+                "<Arguments>--launch-task io.example.test {client}</Arguments>"
+            )));
+            assert!(xml.contains(
+                r#"\Moongazer Launch\io.example.test\S-1-5-21-1-2-3-1001\moongazer.exe"</Command>"#
+            ));
+            assert_eq!(
+                launch.task_name(Some(client)),
+                format!(r"\Moongazer\io.example.test S-1-5-21-1-2-3-1001 launch {client}")
+            );
+        }
     }
 
     #[test]
@@ -393,6 +526,7 @@ mod tests {
         let user = app.join("S-1-5-21-1-2-3-1001");
         fs::create_dir_all(&user).unwrap();
         fs::write(user.join(EXE), b"").unwrap();
+        fs::write(user.join(GAMES), b"").unwrap();
         assert_eq!(foreign(&top, 0).unwrap(), None);
         // A copy right in the app's folder, not in a user's.
         fs::write(app.join(EXE), b"").unwrap();

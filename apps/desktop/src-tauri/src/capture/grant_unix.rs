@@ -15,6 +15,11 @@ use crate::win::ElevateError;
 /// The task and the copy of one app (by its identifier) for this user.
 pub struct Grant;
 
+/// Only syncing: the app does not start the game on Linux.
+pub enum Job {
+    Sync,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 #[allow(
@@ -29,7 +34,7 @@ pub enum State {
 
 impl Grant {
     /// Linux has no grant: the next start always asks through polkit.
-    pub fn for_user(_identifier: &str) -> Option<Self> {
+    pub fn for_user(_identifier: &str, _job: Job) -> Option<Self> {
         None
     }
 

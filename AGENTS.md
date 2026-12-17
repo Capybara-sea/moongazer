@@ -66,12 +66,21 @@ pnpm --filter @moongazer/desktop tauri dev      # run the app
 3. Ask before adding a dependency (Cargo or npm), installing a global tool, updating the Rust
    toolchain or installing the Tauri CLI.
 4. The capture code is always compiled in; there is no Cargo feature for it.
-5. Capturing needs administrator rights (Npcap usually does not, and then the part below runs
-   without), and only one part of the program has them: the main exe started again, elevated,
-   with a dedicated argument. That mode branches off on the first
-   line of `main`, before logging, Tauri or the database start; it captures frames and sends
-   them through a pipe, and it never decodes, shows UI, or reads keys or the capture pack. The UI
-   and decoding never run elevated.
+5. Only one program ever runs as administrator: the main exe started again, elevated, with a
+   dedicated argument. That mode branches off on the first line of `main`, before logging, Tauri
+   or the database start, and it never decodes, shows UI, or reads keys or the capture pack. It
+   does these jobs and no others:
+   - capture frames and send them through a pipe (through Npcap this usually runs without
+     administrator rights);
+   - allow itself to start without a prompt, or take that back: a locked copy in Program Files
+     and its scheduled tasks;
+   - start the game, when the user turned that on: only an exe whose path was fixed when they
+     allowed it, kept where only administrators can write, and only after checking its
+     signature, which keeps out a wrong file, not a program that can change the game's DLLs or
+     this user's trusted certificates. It takes no path or other argument from a process that is
+     not elevated.
+
+   The UI and decoding never run elevated.
 6. Nothing in any text says the app is "safe", "secure", "won't get banned" or "undetectable".
 7. **Don't over-engineer.** Write only what the current task needs. Ask first before adding
    forward compatibility, extra hardening beyond these rules, generic abstractions, options or

@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
-use super::grant::{self, Grant};
-use super::service::{AutoSync, Phase};
+use super::grant::{self, Grant, Job};
+use super::service::{AutoSync, Phase, needs_elevation};
 use crate::snapshots::{SnapshotError, Storage};
 use crate::win::ElevateError;
 
@@ -82,7 +82,7 @@ pub fn grant(app: &AppHandle) -> Option<Grant> {
     if !grant_on(&app.state::<Storage>()) {
         return None;
     }
-    Grant::for_user(&app.config().identifier)
+    Grant::for_user(&app.config().identifier, Job::Sync)
 }
 
 pub fn set_grant_failed(app: &AppHandle, failed: bool) {
@@ -185,7 +185,7 @@ fn grant_failure(
 
 #[tauri::command]
 pub async fn sync_grant(app: AppHandle) -> GrantInfo {
-    let read = move || match Grant::for_user(&app.config().identifier) {
+    let read = move || match Grant::for_user(&app.config().identifier, Job::Sync) {
         Some(grant) => {
             let state = grant.state().ok();
             let foreign = grant.foreign_folder().ok().flatten();
@@ -225,11 +225,16 @@ pub enum GrantError {
 #[tauri::command]
 pub async fn set_sync_grant(app: AppHandle, on: bool) -> Result<(), GrantError> {
     let storage = app.state::<Storage>();
-    if !on && let Some(grant) = Grant::for_user(&app.config().identifier) {
+    if !on && let Some(grant) = Grant::for_user(&app.config().identifier, Job::Sync) {
         let granted = grant.exe().is_ok_and(|exe| exe.exists());
         let sync = app.state::<AutoSync>();
         // Also while a start waits on its prompt: it could authorize again right after.
-        if granted && sync.status().phase != Phase::Off {
+        let in_use = match sync.status().phase {
+            Phase::Off => false,
+            Phase::Starting => true,
+            _ => needs_elevation(capture_method(&app), super::backend::npcap_admin_only),
+        };
+        if granted && in_use {
             return Err(GrantError::SyncOn);
         }
         if granted {

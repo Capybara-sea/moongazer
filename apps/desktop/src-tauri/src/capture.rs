@@ -42,7 +42,7 @@ pub mod helper;
 pub mod helper;
 mod ipc;
 #[cfg(windows)]
-mod link;
+pub mod link;
 #[cfg(target_os = "linux")]
 #[path = "capture/link_unix.rs"]
 mod link;

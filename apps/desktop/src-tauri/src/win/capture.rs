@@ -40,7 +40,9 @@ use windows_sys::Win32::System::WindowsProgramming::{
 use windows_sys::Win32::UI::Shell::{
     SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::{SHOW_WINDOW_CMD, SW_HIDE, SW_SHOWNORMAL};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    AllowSetForegroundWindow, SHOW_WINDOW_CMD, SW_HIDE, SW_SHOWNORMAL,
+};
 
 use super::wide;
 
@@ -147,6 +149,13 @@ pub fn run_installer(exe: &Path, owner: Option<isize>) -> Result<Started, Elevat
 /// Let the game's own manifest decide whether Windows needs to show UAC.
 pub fn open_game(exe: &Path, owner: Option<isize>) -> Result<u32, ElevateError> {
     execute(exe, "", owner, SW_SHOWNORMAL, "open", exe.parent()).map(|game| game.pid)
+}
+
+/// Lets process `pid` bring its window to the front, which this app may do as
+/// long as its own is there.
+pub fn allow_foreground(pid: u32) {
+    // SAFETY: a plain argument; failing only leaves the window behind.
+    unsafe { AllowSetForegroundWindow(pid) };
 }
 
 pub fn is_game_binary(exe: &Path) -> bool {

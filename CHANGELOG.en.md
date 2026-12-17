@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Launching the game from Moongazer can ask for administrator permission only once. Off by default; turn it on under Settings › Game launch.
+
 ### Changed
 
 - Column filters can take several options at once.

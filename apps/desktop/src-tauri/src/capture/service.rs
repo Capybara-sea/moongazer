@@ -1653,7 +1653,7 @@ impl Supervisor {
 
 /// Whether capturing with `method` takes administrator rights: all but Npcap
 /// do, and Npcap when it was installed so.
-fn needs_elevation(method: Method, npcap_admin_only: impl FnOnce() -> bool) -> bool {
+pub fn needs_elevation(method: Method, npcap_admin_only: impl FnOnce() -> bool) -> bool {
     method != Method::Npcap || npcap_admin_only()
 }
 

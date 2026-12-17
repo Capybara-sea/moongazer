@@ -168,6 +168,17 @@ export const en: Text = {
     imported: "Imported",
     importFile: "Import file",
     importing: (done: number, total: number) => `Importing ${done}/${total}…`,
+    export: {
+      more: "More actions",
+      good: "Export GOOD file",
+      hint: "The current snapshot, for Genshin Optimizer and other tools",
+      noSnapshot: "No snapshot to export",
+      notKept: "Only a summary of this snapshot is kept, so it cannot be exported",
+      exported: (characters: number, weapons: number, artifacts: number) =>
+        `Exported ${characters} ${plural(characters, "character", "characters")}, ${weapons} ${plural(weapons, "weapon", "weapons")} and ${artifacts} ${plural(artifacts, "artifact", "artifacts")}`,
+      failed: "Export failed",
+      reveal: "Show in folder",
+    },
     emptyTitle: "No snapshots",
     emptyBody: (syncOn: boolean) =>
       syncOn

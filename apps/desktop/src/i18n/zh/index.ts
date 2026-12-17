@@ -148,6 +148,17 @@ export const zh = {
     imported: "文件导入",
     importFile: "导入文件",
     importing: (done: number, total: number) => `正在导入 ${done}/${total}…`,
+    export: {
+      more: "更多操作",
+      good: "导出 GOOD 文件",
+      hint: "导出当前快照，可导入 Genshin Optimizer 等工具",
+      noSnapshot: "暂无快照，无法导出",
+      notKept: "此快照仅保留摘要，无法导出",
+      exported: (characters: number, weapons: number, artifacts: number) =>
+        `已导出 ${characters} 个角色、${weapons} 把武器、${artifacts} 件圣遗物`,
+      failed: "导出失败",
+      reveal: "打开所在文件夹",
+    },
     emptyTitle: "暂无快照",
     emptyBody: (syncOn: boolean) =>
       syncOn

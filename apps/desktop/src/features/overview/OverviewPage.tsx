@@ -21,6 +21,7 @@ import { CollectionGrid } from "./CollectionGrid"
 import { ConfirmImport } from "./ConfirmImport"
 import { CountTiles } from "./CountTiles"
 import { DailyCard } from "./DailyCard"
+import { ExportMenu } from "./ExportMenu"
 import { useEmptyBody } from "./emptyBody"
 import { ImportButton } from "./ImportButton"
 import { ImportResults } from "./ImportResults"
@@ -113,7 +114,7 @@ function Header({ snapshot, list }: { snapshot?: Snapshot; list?: Snapshot[] }) 
       <div className="flex flex-wrap gap-2">
         <ChallengeHistory uid={snapshot?.uid ?? null} />
         <SnapshotPicker />
-        <ImportButton />
+        <ImportButton menu={<ExportMenu snapshot={snapshot} />} />
       </div>
     </div>
   )

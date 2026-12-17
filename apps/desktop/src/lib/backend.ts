@@ -348,6 +348,27 @@ export async function getSnapshotExport(id: number): Promise<unknown> {
   }
 }
 
+/**
+ * Saves a snapshot as a plain GOOD file where the user picks: where, and how
+ * many of each it lists; null when they cancel. Fails with `notKept` once
+ * only the snapshot's summary is kept.
+ */
+export async function exportGoodFile(id: number, fileName: string) {
+  const value = await call("export_good_file", { id, fileName })
+  if (value === null) return null
+  if (
+    isRecord(value) &&
+    typeof value.path === "string" &&
+    isNumber(value.characters) &&
+    isNumber(value.weapons) &&
+    isNumber(value.artifacts)
+  ) {
+    const { path, characters, weapons, artifacts } = value
+    return { path, characters, weapons, artifacts }
+  }
+  throw protocolError("GOOD export")
+}
+
 /** Clears a snapshot's review mark. */
 export async function keepSnapshot(id: number) {
   await call("keep_snapshot", { id })

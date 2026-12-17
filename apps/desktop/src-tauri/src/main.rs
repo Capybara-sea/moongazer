@@ -218,6 +218,7 @@ fn main() {
             snapshots::delete_account,
             snapshots::list_snapshots,
             snapshots::snapshot_export,
+            snapshots::export_good_file,
             snapshots::session_timeline,
             data_location::data_dir,
             data_location::plan_data_dir,

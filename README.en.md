@@ -67,7 +67,7 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 <details>
 <summary>All features in detail</summary>
 
-- **Overview** (总览): daily tasks (Original Resin, Daily Commissions, Realm Currency and more), Spiral Abyss and other challenge progress, Mora and Primogem trends, and the changes from each login.
+- **Overview** (总览): daily tasks (Original Resin, Daily Commissions, Realm Currency and more), Spiral Abyss and other challenge progress, Mora and Primogem trends, and the changes from each login; exports account data as a GOOD file that Genshin Optimizer and other tools can import.
 - **Characters, weapons, artifacts and inventory**: synced automatically, with filters.
 - **Collection** (收集): achievements, Travelers' Tales, furnishing sets, spincrystals and cooking.
 - **Wishes** (祈愿): wish history by banner with pity and past banners, UIGF import and export, and what the wishes you have are likely to bring.

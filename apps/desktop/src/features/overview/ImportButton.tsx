@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Button } from "@heroui/react"
+import { Button, ButtonGroup } from "@heroui/react"
 import { Upload } from "lucide-react"
-import { useRef } from "react"
+import { type ReactNode, useRef } from "react"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { navigate } from "@/lib/route"
@@ -17,15 +17,32 @@ export function ImportButton({
   label = text.overview.importFile,
   quiet = false,
   onChosen,
+  menu,
 }: {
   label?: string
   /** Second to another action: no fill, muted text. */
   quiet?: boolean
   /** Files were chosen, before the overview opens to import them. */
   onChosen?: () => void
+  /** A menu button joined to the end. */
+  menu?: ReactNode
 }) {
   const progress = useSnapshotStore(s => s.progress)
   const input = useRef<HTMLInputElement>(null)
+  const button = (
+    <Button
+      variant={quiet ? "ghost" : "primary"}
+      isDisabled={progress !== null}
+      onPress={() => input.current?.click()}
+      className={cn(
+        "gap-2 px-3.5 font-medium text-[13px]",
+        quiet && "font-normal text-muted hover:text-foreground",
+      )}
+    >
+      <Upload aria-hidden className="m-0 size-4" />
+      {progress ? text.overview.importing(progress.done, progress.total) : label}
+    </Button>
+  )
   return (
     <>
       <input
@@ -44,18 +61,14 @@ export function ImportButton({
           void useSnapshotStore.getState().importFiles(files)
         }}
       />
-      <Button
-        variant={quiet ? "ghost" : "primary"}
-        isDisabled={progress !== null}
-        onPress={() => input.current?.click()}
-        className={cn(
-          "gap-2 px-3.5 font-medium text-[13px]",
-          quiet && "font-normal text-muted hover:text-foreground",
-        )}
-      >
-        <Upload aria-hidden className="m-0 size-4" />
-        {progress ? text.overview.importing(progress.done, progress.total) : label}
-      </Button>
+      {menu ? (
+        <ButtonGroup variant="primary">
+          {button}
+          {menu}
+        </ButtonGroup>
+      ) : (
+        button
+      )}
     </>
   )
 }

@@ -84,13 +84,16 @@ function slide(el: HTMLElement, was: Place, place: Place) {
   })
 }
 
-/** Puts an item React took out back where it was, out of the flow, to fade out. */
+/**
+ * Puts an item React took out back where it was, out of the flow, to fade out. It may be a row
+ * now outside its list, so it says itself that it has no marker.
+ */
 function leave(el: HTMLElement, { x, y, width, parent }: Place) {
   // With the item around it gone too, it fades in that one.
   if (el.isConnected || el.parentNode || !parent?.isConnected) return
   el.removeAttribute("data-glide")
   el.inert = true
-  el.style.cssText = `position:absolute;margin:0;left:${x}px;top:${y}px;width:${width}px`
+  el.style.cssText = `position:absolute;margin:0;list-style:none;left:${x}px;top:${y}px;width:${width}px`
   parent.append(el)
   const fade = el.animate([{}, { opacity: 0 }], { duration: OUT_MS, fill: "forwards" })
   const gone = () => el.remove()

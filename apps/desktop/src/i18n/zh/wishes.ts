@@ -335,7 +335,8 @@ export const wishes = {
   autoReadSwitch: "读取祈愿记录",
   calc: {
     title: "祈愿预测",
-    sub: (when: string) => `按 ${when} 的背包 · 活动卡池共用`,
+    bag: (when: string, old: boolean) => `按 ${when} 的${old ? "旧" : ""}背包`,
+    shared: "活动卡池共用",
     noBag: "暂无背包数据，资源按 0 计算",
     total: "活动祈愿共可抽",
     unit: "抽",

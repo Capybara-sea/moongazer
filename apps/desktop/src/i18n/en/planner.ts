@@ -23,9 +23,9 @@ const DOING: Record<string, string> = {
 
 export const planner: Text["planner"] = {
   title: "Planner",
-  subtitle: (time: string, goals: number, off: number) =>
-    `Inventory: ${time} · ${counted(goals, "goal")}${off > 0 ? ` (${n(off)} disabled)` : ""}`,
-  live: "Live",
+  bagAt: (when: string) => `Inventory: ${when}`,
+  goals: (goals: number, off: number) =>
+    `${counted(goals, "goal")}${off > 0 ? ` (${n(off)} disabled)` : ""}`,
   settings: "Settings",
   settingsLabel: "Planner settings",
   focusLabel: "Recommendation order",

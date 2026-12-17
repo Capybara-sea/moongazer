@@ -9,10 +9,11 @@ import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
+import { SnapshotLine } from "@/components/SnapshotLine"
 import { MATERIAL_TABS, type MaterialTab } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount, usePreviousAccount } from "@/stores/accountStore"
 import { useMaterialListStore } from "@/stores/materialListStore"
@@ -58,13 +59,13 @@ export function MaterialsPage() {
         <div className="flex flex-col">
           <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
           {rows && snapshot && (
-            <span className="text-[12px] text-muted tabular">
-              {[
+            <SnapshotLine
+              snapshot={snapshot}
+              parts={[
                 t.summary(formatNumber(rows.length)),
                 hasCompared ? t.compared : t.notCompared,
-                text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-              ].join(" · ")}
-            </span>
+              ]}
+            />
           )}
         </div>
       </div>

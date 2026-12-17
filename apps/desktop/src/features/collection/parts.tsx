@@ -6,11 +6,12 @@ import type { ReactNode } from "react"
 import { Bar } from "@/components/Bar"
 import { Notice } from "@/components/Notice"
 import { RollingNumber } from "@/components/RollingNumber"
+import { SnapshotLine } from "@/components/SnapshotLine"
 import { Tip } from "@/components/Tip"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
@@ -38,8 +39,8 @@ type HeadProps = {
   children?: ReactNode
 }
 
-/** A collection page's title, a line under it ending in the snapshot's time, and what sits right. */
-export function PageHead({ title, extra, line = [], children }: HeadProps) {
+/** A collection page's title, the snapshot's line under it, and what sits right. */
+export function PageHead({ title, extra, line, children }: HeadProps) {
   const { snapshot } = useCurrentAccount()
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
@@ -48,11 +49,7 @@ export function PageHead({ title, extra, line = [], children }: HeadProps) {
           <h1 className="font-semibold text-[20px] leading-[1.3]">{title}</h1>
           {extra}
         </div>
-        {snapshot && (
-          <span className="text-[12px] text-muted tabular">
-            {[...line, text.characters.snapshotAt(formatDateTime(snapshot.takenAt))].join(" · ")}
-          </span>
-        )}
+        {snapshot && <SnapshotLine snapshot={snapshot} parts={line} />}
       </div>
       {children && <div className="flex flex-wrap items-stretch gap-2.5">{children}</div>}
     </div>

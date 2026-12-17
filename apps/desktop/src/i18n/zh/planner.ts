@@ -9,9 +9,9 @@ const GROUP_DAYS = ["周一/周四", "周二/周五", "周三/周六"]
 
 export const planner = {
   title: "规划",
-  subtitle: (time: string, goals: number, off: number) =>
-    `背包 ${time} · ${n(goals)} 个目标${off > 0 ? `（${n(off)} 个已停用）` : ""}`,
-  live: "实时",
+  bagAt: (when: string) => `背包 ${when}`,
+  goals: (goals: number, off: number) =>
+    `${n(goals)} 个目标${off > 0 ? `（${n(off)} 个已停用）` : ""}`,
   settings: "设置",
   settingsLabel: "规划设置",
   focusLabel: "优先顺序",

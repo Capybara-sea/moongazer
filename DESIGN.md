@@ -199,6 +199,9 @@ controls 36, centered. Switches are 44 x 24. Progress bars are 6 high.
   the right, nothing on a line of its own under the title. A block made of many small tiles
   (regions, collections, achievement categories) is one card whose tiles are inset boxes
   (`glass-inset rounded-[12px] bg-surface-secondary`), not glass cards of their own.
+- The gray line under an account page's `h1` is `components/SnapshotLine.tsx`. It ends in the
+  snapshot's time, left out while auto sync reads the account and the newest is shown, and in
+  `--warn` for an older one. It keeps its height when empty.
 - Exceptions: the bag page's group titles sit outside the cards; the achievements page keeps its
   own layout.
 - Dialog footers align every button to the right, with no exception.

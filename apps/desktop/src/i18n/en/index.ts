@@ -234,6 +234,8 @@ export const en: Text = {
     notRead: "Not read",
     live: "Live",
     lastSync: (at: string) => `Last synced ${at}`,
+    at: (when: string) => `Snapshot ${when}`,
+    older: (when: string) => `Older snapshot ${when}`,
     newerTitle: "Newer account data is available",
     newerBody: "You are viewing an older snapshot.",
   },
@@ -495,7 +497,6 @@ export const en: Text = {
     title: "Characters",
     summary: (total: string, five: string, four: string) =>
       `Total ${total} · 5★ ${five} · 4★ ${four}`,
-    snapshotAt: (when: string) => `Snapshot ${when}`,
     byElement: "Filter by element",
     byRarity: "Filter by rarity",
     rarity: (stars: number) => `${stars}★`,

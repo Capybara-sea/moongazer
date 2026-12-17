@@ -11,11 +11,12 @@ import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { Pager } from "@/components/Pager"
 import { ShownCount } from "@/components/ShownCount"
+import { SnapshotLine } from "@/components/SnapshotLine"
 import { SLOT_ICONS, SLOTS } from "@/domain/good"
 import { lookup } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { lang, text } from "@/i18n"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { usePages } from "@/lib/usePages"
 import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { useArtifactListStore } from "@/stores/artifactListStore"
@@ -50,9 +51,7 @@ export function ArtifactsPage() {
     <div className="flex flex-col gap-4 p-6">
       <div className="flex flex-col">
         <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {rows && snapshot && (
-          <span className="text-[12px] text-muted tabular">{subtitle(rows, snapshot.takenAt)}</span>
-        )}
+        {rows && snapshot && <SnapshotLine snapshot={snapshot} parts={[subtitle(rows)]} />}
       </div>
       {loadError && !snapshots && (
         <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
@@ -69,12 +68,9 @@ export function ArtifactsPage() {
   )
 }
 
-function subtitle(rows: readonly ArtifactRow[], takenAt: number) {
+function subtitle(rows: readonly ArtifactRow[]) {
   const { total, maxed, equipped } = artifactCounts(rows)
-  return [
-    t.summary(formatNumber(total), formatNumber(maxed), formatNumber(equipped)),
-    text.characters.snapshotAt(formatDateTime(takenAt)),
-  ].join(" · ")
+  return t.summary(formatNumber(total), formatNumber(maxed), formatNumber(equipped))
 }
 
 /** The toolbar, one page of cards and the pager. */

@@ -3,12 +3,13 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
+import { useSnapshotTime } from "@/components/SnapshotLine"
 import { type Goal, planCards } from "@/domain/plan"
 import { replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
 import { domainDay } from "@/domain/planner"
 import { estimateResin, resinTerms } from "@/domain/resinEstimate"
 import { text } from "@/i18n"
-import { formatDateTime } from "@/lib/format"
+import { cn } from "@/lib/cn"
 import { motionAllowed } from "@/lib/motion"
 import { useRoute } from "@/lib/route"
 import { useNow } from "@/lib/useNow"
@@ -96,7 +97,7 @@ export function PlannerPage() {
       goals: p.goals.map(goal => (goal.id === editing ? edit(goal) : goal)),
     }))
   }
-  const when = snapshot && (snapshot.live ? t.live : formatDateTime(snapshot.takenAt))
+  const time = useSnapshotTime(snapshot)
   // Most of the page, left as it is while a dialog opens, closes or edits a draft.
   const board = useMemo(
     () => (
@@ -140,9 +141,17 @@ export function PlannerPage() {
       <header className="flex flex-wrap items-end gap-3">
         <div className="flex flex-[1_1_320px] flex-col">
           <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-          {account && ready && when && (
+          {account && ready && (
             <span className="text-[12px] text-muted tabular">
-              {t.subtitle(when, plan.goals.length, plan.goals.filter(goal => goal.off).length)}
+              {time && (
+                <>
+                  <span className={cn(time.old && "text-(--warn)")}>
+                    {time.old ? text.snapshot.older(time.at) : t.bagAt(time.at)}
+                  </span>
+                  {" · "}
+                </>
+              )}
+              {t.goals(plan.goals.length, plan.goals.filter(goal => goal.off).length)}
             </span>
           )}
         </div>

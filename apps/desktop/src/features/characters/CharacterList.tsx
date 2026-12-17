@@ -10,13 +10,14 @@ import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
+import { SnapshotLine } from "@/components/SnapshotLine"
 import { ViewToggle } from "@/components/ViewToggle"
 import type { Account } from "@/domain/account"
 import { ELEMENT_ICONS, ELEMENTS } from "@/domain/elements"
 import { characterData } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
 import {
   type CharacterSort,
@@ -51,11 +52,7 @@ export function CharacterList() {
     <div className="flex flex-col gap-4 p-6">
       <div className="flex flex-col">
         <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {account && snapshot && (
-          <span className="text-[12px] text-muted tabular">
-            {subtitle(account, snapshot.takenAt)}
-          </span>
-        )}
+        {account && snapshot && <SnapshotLine snapshot={snapshot} parts={[subtitle(account)]} />}
       </div>
       {loadError && !snapshots && (
         <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
@@ -77,13 +74,10 @@ export function CharacterList() {
   )
 }
 
-function subtitle(account: Account, takenAt: number) {
+function subtitle(account: Account) {
   const rarities = account.characters.map(character => characterData(character.key).rarity)
   const count = (rarity: number) => rarities.filter(r => r === rarity).length
-  return [
-    t.summary(formatNumber(rarities.length), formatNumber(count(5)), formatNumber(count(4))),
-    t.snapshotAt(formatDateTime(takenAt)),
-  ].join(" · ")
+  return t.summary(formatNumber(rarities.length), formatNumber(count(5)), formatNumber(count(4)))
 }
 
 /** The toolbar and the cards or rows, or a note when the filters leave none. */

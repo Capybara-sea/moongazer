@@ -348,7 +348,8 @@ export const wishes: Text["wishes"] = {
   autoReadSwitch: "Read the wish history",
   calc: {
     title: "Wish forecast",
-    sub: (when: string) => `Bag of ${when} · for event banners`,
+    bag: (when: string, old: boolean) => `${old ? "Old bag" : "Bag"} of ${when}`,
+    shared: "Event banners",
     noBag: "No bag data; currencies count as 0",
     total: "Event wishes available",
     unit: "wishes",

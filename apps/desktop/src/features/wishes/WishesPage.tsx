@@ -4,11 +4,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
 import { Segmented } from "@/components/Segmented"
+import { useSnapshotTime } from "@/components/SnapshotLine"
 import { TabFrame } from "@/components/TabFrame"
 import { summarizeAll } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime } from "@/lib/format"
 import { navigate, useRoute } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useWishStore } from "@/stores/wishStore"
@@ -16,7 +16,7 @@ import { BannersView } from "./BannersView"
 import { EmptyWishes } from "./EmptyWishes"
 import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
-import { NoticeBar, ReadStatus, RecordsView } from "./RecordsView"
+import { DOT, NoticeBar, ReadStatus, RecordsView } from "./RecordsView"
 import { StaleNotice } from "./StaleWishes"
 import { SummaryView } from "./SummaryView"
 import { WishCalc } from "./WishCalc"
@@ -59,14 +59,7 @@ export function WishesPage() {
   const pools = useMemo(() => summarizeAll(ready ? records : []), [ready, records])
   // Whose records they are, when the side menu's account does not say it.
   const owner = uid !== current.snapshot?.uid && name
-  const line =
-    view === "records" || view === "summary"
-      ? [owner, ready && t.count(records.length)].filter(Boolean).join(" · ")
-      : view === "predict"
-        ? snapshot && account
-          ? t.calc.sub(formatDateTime(snapshot.takenAt))
-          : t.calc.noBag
-        : t[view].subtitle
+  const bagTime = useSnapshotTime(snapshot)
   const hasRecords = ready && records.length > 0
   const hasUnknownRanks = ready && records.some(record => record.rank === 0)
 
@@ -86,8 +79,34 @@ export function WishesPage() {
           {uid !== null && (
             // Its height is kept while the records load, so the title does not move.
             <div className="flex h-[18px] min-w-0 items-center overflow-hidden whitespace-nowrap text-[12px] text-muted tabular">
-              <span className="truncate">{line}</span>
-              {view === "records" && ready && snapshot && <ReadStatus uid={uid} />}
+              {(view === "records" || view === "summary") && (
+                <>
+                  {owner && <span className="truncate">{owner}</span>}
+                  {owner && ready && DOT}
+                  {ready && <span className="flex-none">{t.count(records.length)}</span>}
+                  {view === "records" && ready && snapshot && <ReadStatus uid={uid} />}
+                </>
+              )}
+              {view === "predict" && (
+                <span className="truncate">
+                  {!account ? (
+                    t.calc.noBag
+                  ) : (
+                    <>
+                      {bagTime && (
+                        <span className={cn(bagTime.old && "text-(--warn)")}>
+                          {t.calc.bag(bagTime.at, bagTime.old)}
+                        </span>
+                      )}
+                      {bagTime && " · "}
+                      {t.calc.shared}
+                    </>
+                  )}
+                </span>
+              )}
+              {(view === "banners" || view === "history") && (
+                <span className="truncate">{t[view].subtitle}</span>
+              )}
             </div>
           )}
         </div>

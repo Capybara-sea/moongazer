@@ -212,6 +212,9 @@ export const zh = {
     notRead: "未读取到",
     live: "实时",
     lastSync: (at: string) => `最后同步 ${at}`,
+    /** Under a page's title. */
+    at: (when: string) => `快照 ${when}`,
+    older: (when: string) => `正在查看旧快照 ${when}`,
     newerTitle: "账号有新的状态",
     newerBody: "当前正在查看旧状态。",
   },
@@ -472,7 +475,6 @@ export const zh = {
     title: "角色",
     summary: (total: string, five: string, four: string) =>
       `共 ${total} 个 · 5★ ${five} · 4★ ${four}`,
-    snapshotAt: (when: string) => `快照 ${when}`,
     byElement: "按元素筛选",
     byRarity: "按星级筛选",
     rarity: (stars: number) => `${stars}★`,

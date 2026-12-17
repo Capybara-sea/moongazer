@@ -79,7 +79,7 @@ export function RecordsView({ uid, name, records, pools }: Props) {
   )
 }
 
-const DOT = (
+export const DOT = (
   <span aria-hidden className="flex-none whitespace-pre">
     {" · "}
   </span>

@@ -17,6 +17,8 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 const RESIN_EVERY = 8 * MINUTE
 export const RESIN_CAP = 200
+/** Weekly boss claims at half price, a week. */
+export const WEEKLY_DISCOUNTS = 3
 
 type Resin = NonNullable<Tasks["resin"]>
 type Realm = NonNullable<Tasks["realm"]>

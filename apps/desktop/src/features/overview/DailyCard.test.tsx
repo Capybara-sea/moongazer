@@ -3,7 +3,7 @@
 
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import type { Account, Tasks } from "@/domain/account"
+import { type Account, parseAccount, type Tasks } from "@/domain/account"
 import { RESIN_CAP, realmFullNote } from "@/domain/daily"
 import data from "@/generated/overview.json"
 import { text } from "@/i18n"
@@ -47,6 +47,17 @@ describe("DailyCard", () => {
       )
       expect(html.split(note)).toHaveLength(2)
     }
+  })
+
+  it("shows three weekly boss discounts, all used, after four claims", () => {
+    const four = parseAccount({
+      ...{ format: "GOOD", version: 3, leyline: 1 },
+      gi_tasks: { weeklyBosses: { left: 1, used: 3, limit: 4 } },
+    })
+    const html = renderToStaticMarkup(<DailyCard account={four} takenAt={Date.now()} uid={null} />)
+    expect(html).toContain(t.bossesLeft(0, 3))
+    expect(html).toContain(t.bossesUsed(3))
+    expect(html.split("w-[26px]")).toHaveLength(1 + 3)
   })
 
   it("says when realm currency will be full from its Adeptal Energy, else how much fits", () => {

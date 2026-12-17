@@ -16,6 +16,18 @@ describe("parseAccount on the task board's parts", () => {
     expect(tasks?.weeklyBosses).toEqual({ left: 1, limit: 3 })
   })
 
+  it("has no weekly boss discounts left once the claims pass the limit", () => {
+    const read = (weeklyBosses: Record<string, number>) =>
+      leyline({ gi_tasks: { weeklyBosses } }).tasks?.weeklyBosses
+    for (const used of [0, 1, 2, 3]) {
+      expect(read({ left: 3 - used, used, limit: 3 })).toEqual({ left: 3 - used, limit: 3 })
+    }
+    // Four and five claims, which Capture gives as the limit; the last as an old export has it.
+    expect(read({ left: 1, used: 3, limit: 4 })).toEqual({ left: 0, limit: 3 })
+    expect(read({ left: 2, used: 3, limit: 5 })).toEqual({ left: 0, limit: 3 })
+    expect(read({ left: 3, limit: 4 })).toEqual({ left: 0, limit: 3 })
+  })
+
   it("reads the Epitomized Path, its weapon and points", () => {
     const { tasks } = leyline({
       gi_tasks: { wishPath: { weapon: "FakeBow", points: 1, max: 1 } },

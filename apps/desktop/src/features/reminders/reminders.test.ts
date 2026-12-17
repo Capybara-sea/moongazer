@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import type { Account, Tasks } from "@/domain/account"
+import { type Account, parseAccount, type Tasks } from "@/domain/account"
 import type { ActivityGroup } from "@/domain/activities"
 import { gameDayOf, nextDailyReset } from "@/domain/gameTime"
 import { abyssPeriodAt, realmRate, STYGIAN_SEASONS, theaterEnd } from "@/domain/overviewData"
@@ -173,6 +173,16 @@ describe("reminders", () => {
     expect(kinds({ weeklyBosses: { left: 0, limit: 3 } })).toEqual([])
     const nextWeek = one({ weeklyBosses: { left: 0, limit: 3 } }, { now: cst(11, 17, 10) })
     expect(nextWeek.message).toMatchObject({ at: cst(11, 22, 4), title: t.bossesLeft(3) })
+  })
+
+  it("has no weekly boss discounts to remind of after four claims, till the next week", () => {
+    const { tasks = {} } = parseAccount({
+      ...{ format: "GOOD", version: 3, leyline: 1 },
+      gi_tasks: { weeklyBosses: { left: 1, used: 3, limit: 4 } },
+    })
+    expect(kinds(tasks)).toEqual([])
+    const nextWeek = one(tasks, { now: cst(11, 17, 10) })
+    expect(nextWeek.message.title).toBe(t.bossesLeft(3))
   })
 
   it("reminds when the last expedition is done, if turned on", () => {

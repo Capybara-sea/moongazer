@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import { parseAccount } from "@/domain/account"
 import data from "@/generated/overview.json"
 import { text } from "@/i18n"
 import {
@@ -151,6 +152,20 @@ describe("resets after the snapshot", () => {
       used: 0,
       reset: true,
     })
+  })
+
+  it("gives three weekly boss discounts back after a week of four claims", () => {
+    const { tasks } = parseAccount({
+      ...{ format: "GOOD", version: 3, leyline: 1 },
+      gi_tasks: { weeklyBosses: { left: 1, used: 3, limit: 4 } },
+    })
+    const bosses = tasks?.weeklyBosses
+    if (!bosses) throw new Error("no weekly bosses")
+    const takenAt = cst(11, 15, 21)
+    const before = currentBosses(bosses, takenAt, cst(11, 16, 3))
+    expect(before).toEqual({ left: 0, limit: 3, used: 3, reset: false })
+    const after = currentBosses(bosses, takenAt, cst(11, 16, 4))
+    expect(after).toEqual({ left: 3, limit: 3, used: 0, reset: true })
   })
 })
 

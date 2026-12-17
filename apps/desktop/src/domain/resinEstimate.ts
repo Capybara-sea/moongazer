@@ -12,7 +12,7 @@
 import type { Account } from "@/domain/account"
 import { familyOptions } from "@/domain/customCharacter"
 import { weaponFamilyOptions } from "@/domain/customWeapon"
-import { currentBosses, projectResin } from "@/domain/daily"
+import { currentBosses, projectResin, WEEKLY_DISCOUNTS } from "@/domain/daily"
 import { planner as data } from "@/domain/gameData"
 import { lastWeeklyReset } from "@/domain/gameTime"
 import {
@@ -33,8 +33,6 @@ const RESIN_AN_ITEM = 60
 /** Every source gives this much Mora a resin on top; a weekly boss for its full price, always. */
 const MORA_A_RESIN = 50
 const WEEKLY_PRICE = { half: 30, full: 60 }
-/** Half-price claims a week, where the snapshot does not say. */
-const HALF_PRICED = 3
 
 /** Where resin goes, in the order the planner lists it, with a claim's price. */
 const PRICES = { book: 20, weapon: 20, worldBoss: 40, weeklyBoss: 60, exp: 20, mora: 20 }
@@ -136,7 +134,7 @@ function weeklyResin(runs: readonly number[], half: ResinTerms["halfPriced"]) {
   let resin = 0
   for (let week = 1; week <= Math.max(0, ...runs); week++) {
     const claims = runs.filter(count => count >= week).length
-    const limit = half?.limit ?? HALF_PRICED
+    const limit = half?.limit ?? WEEKLY_DISCOUNTS
     const cheap = Math.min(claims, week === 1 ? (half?.left ?? limit) : limit)
     resin += cheap * WEEKLY_PRICE.half + (claims - cheap) * WEEKLY_PRICE.full
   }

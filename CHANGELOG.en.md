@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed some quests that can't be accepted counting as not completed on the Quests page.
 - The Quests page no longer lists the weekly repeats of the Selenic Chronicles.
+- Fixed weekly boss discounts showing as left after four or more weekly bosses in a week.
 
 ## [0.6.9] - 2026-12-17
 

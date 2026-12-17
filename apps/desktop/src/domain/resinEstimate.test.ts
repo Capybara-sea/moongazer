@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import type { Account } from "@/domain/account"
+import { type Account, parseAccount } from "@/domain/account"
 import { type Goal, materialTotals, planCards, type ResinOption, summaryGroup } from "@/domain/plan"
 import { CHARACTER_EXP, plannerBag } from "@/domain/planner"
 import {
@@ -187,6 +187,18 @@ describe("an account's estimates", () => {
     const bare = { ...account, player: undefined, tasks: undefined, materials: new Map() }
     expect(resinStock(bare, NOW)).toBe(0)
     expect(resinTerms(bare, {}, NOW, NOW).worldLevel).toBeUndefined()
+  })
+
+  it("has no half-price claims left after four in the week", () => {
+    const four = parseAccount({
+      ...{ format: "GOOD", version: 3, leyline: 1 },
+      gi_tasks: { weeklyBosses: { left: 1, used: 3, limit: 4 } },
+    })
+    const now = resinTerms(four, {}, NOW - 1000, NOW)
+    expect(now.halfPriced).toMatchObject({ left: 0, limit: 3 })
+    expect(estimate({ [TAIL]: 0.8 }, now).resin).toBe(60)
+    const nextWeek = resinTerms(four, {}, NOW, NOW + 7 * 86_400_000)
+    expect(nextWeek.halfPriced).toMatchObject({ left: 3, limit: 3 })
   })
 
   it("leaves goals switched off out of the total", () => {

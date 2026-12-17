@@ -6,7 +6,7 @@
  * the account: a malformed field reads as missing. Times are milliseconds.
  */
 
-import { RESIN_CAP } from "@/domain/daily"
+import { RESIN_CAP, WEEKLY_DISCOUNTS } from "@/domain/daily"
 import { count, list, ms, num, record, str } from "@/domain/json"
 
 export type Fate = { item: string; currency: string; bought: number; limit?: number }
@@ -47,6 +47,9 @@ export type GameEvent = {
 
 function weeklyBosses(raw: Record<string, unknown>): NonNullable<Tasks["weeklyBosses"]> {
   const limit = count(raw.limit)
+  // Capture takes the larger of the two counts for the limit, but claims go on past it at full
+  // price: a limit over the game's is the claims made.
+  if (limit > WEEKLY_DISCOUNTS) return { left: 0, limit: WEEKLY_DISCOUNTS }
   // Capture 1.13.2 and before had no `used` and wrote the discounts used as `left`.
   const left = num(raw.used) === undefined ? limit - count(raw.left) : count(raw.left)
   return { left: Math.max(0, left), limit }

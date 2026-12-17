@@ -30,17 +30,6 @@ export function weaponRows(weapons: readonly Weapon[]): WeaponRow[] {
   }))
 }
 
-/** The numbers in the page's subtitle. */
-export function weaponCounts(rows: readonly WeaponRow[]) {
-  const count = (test: (row: WeaponRow) => boolean) => rows.filter(test).length
-  return {
-    total: rows.length,
-    five: count(row => row.rarity === 5),
-    four: count(row => row.rarity === 4),
-    equipped: count(row => row.weapon.location !== ""),
-  }
-}
-
 /** The sort options, in the priority ties fall back on. */
 export const WEAPON_SORTS: readonly WeaponSort[] = ["rarity", "level", "refinement"]
 

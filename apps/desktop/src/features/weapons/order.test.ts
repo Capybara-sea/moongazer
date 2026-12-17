@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest"
 import type { Weapon } from "@/domain/good"
 import { text } from "@/i18n"
-import { visibleWeapons, type WeaponRow, weaponCounts, weaponRows } from "./order"
+import { visibleWeapons, type WeaponRow, weaponRows } from "./order"
 
 const weapon = (key: string, location = ""): Weapon => ({
   key,
@@ -56,19 +56,6 @@ describe("weaponRows", () => {
 
   it("numbers the rows in the export's order", () => {
     expect(weaponRows([weapon("FakeA"), weapon("FakeA")]).map(r => r.id)).toEqual([0, 1])
-  })
-})
-
-describe("weaponCounts", () => {
-  it("counts all, five stars, four stars and equipped weapons", () => {
-    const rows = [
-      row("A", { rarity: 5, location: "FakeHero" }),
-      row("B", { rarity: 4 }),
-      row("C", { rarity: 4, location: "FakeOther" }),
-      row("D", { rarity: 3 }),
-      row("E", {}),
-    ]
-    expect(weaponCounts(rows)).toEqual({ total: 5, five: 1, four: 2, equipped: 2 })
   })
 })
 

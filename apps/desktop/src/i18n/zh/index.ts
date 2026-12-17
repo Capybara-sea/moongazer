@@ -473,8 +473,7 @@ export const zh = {
   },
   characters: {
     title: "角色",
-    summary: (total: string, five: string, four: string) =>
-      `共 ${total} 个 · 5★ ${five} · 4★ ${four}`,
+    summary: (total: string) => `共 ${total} 个`,
     byElement: "按元素筛选",
     byRarity: "按星级筛选",
     rarity: (stars: number) => `${stars}★`,
@@ -501,8 +500,7 @@ export const zh = {
   },
   weapons: {
     title: "武器",
-    summary: (total: string, five: string, four: string, equipped: string) =>
-      `共 ${total} 把 · 5★ ${five} · 4★ ${four} · 已装备 ${equipped}`,
+    summary: (equipped: string, total: string) => `已装备 ${equipped} / ${total}`,
     byType: "按类型筛选",
     all: "全部",
     onlyFree: "仅显示未装备",
@@ -530,8 +528,7 @@ export const zh = {
   },
   artifacts: {
     title: "圣遗物",
-    summary: (total: string, maxed: string, equipped: string) =>
-      `共 ${total} 件 · +20 的 ${maxed} 件 · 已装备 ${equipped}`,
+    summary: (equipped: string, total: string) => `已装备 ${equipped} / ${total}`,
     bySlot: "按部位筛选",
     all: "全部",
     set: "套装",

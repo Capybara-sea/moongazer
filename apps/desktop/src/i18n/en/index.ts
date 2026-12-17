@@ -495,8 +495,7 @@ export const en: Text = {
   },
   characters: {
     title: "Characters",
-    summary: (total: string, five: string, four: string) =>
-      `Total ${total} · 5★ ${five} · 4★ ${four}`,
+    summary: (total: string) => `Total ${total}`,
     byElement: "Filter by element",
     byRarity: "Filter by rarity",
     rarity: (stars: number) => `${stars}★`,
@@ -524,8 +523,7 @@ export const en: Text = {
   },
   weapons: {
     title: "Weapons",
-    summary: (total: string, five: string, four: string, equipped: string) =>
-      `Total ${total} · 5★ ${five} · 4★ ${four} · ${equipped} equipped`,
+    summary: (equipped: string, total: string) => `${equipped} / ${total} equipped`,
     byType: "Filter by type",
     all: "All",
     onlyFree: "Unequipped only",
@@ -553,8 +551,7 @@ export const en: Text = {
   },
   artifacts: {
     title: "Artifacts",
-    summary: (total: string, maxed: string, equipped: string) =>
-      `Total ${total} · ${maxed} at +20 · ${equipped} equipped`,
+    summary: (equipped: string, total: string) => `${equipped} / ${total} equipped`,
     bySlot: "Filter by slot",
     all: "All",
     set: "Set",

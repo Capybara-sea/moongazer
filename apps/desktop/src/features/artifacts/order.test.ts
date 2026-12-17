@@ -4,13 +4,7 @@
 import { describe, expect, it } from "vitest"
 import type { Artifact } from "@/domain/good"
 import { text } from "@/i18n"
-import {
-  type ArtifactRow,
-  artifactCounts,
-  artifactRows,
-  setOptions,
-  visibleArtifacts,
-} from "./order"
+import { type ArtifactRow, artifactRows, setOptions, visibleArtifacts } from "./order"
 
 const artifact = (fields: Partial<Artifact> = {}): Artifact => ({
   setKey: "FakeSet",
@@ -64,18 +58,6 @@ describe("artifactRows", () => {
       artifact({ level: 20, setKey: "FakeA", slotKey: "plume" }),
     ])
     expect(ids(rows)).toEqual([4, 5, 3, 2, 1, 0])
-  })
-})
-
-describe("artifactCounts", () => {
-  it("counts all, those at +20 and equipped ones", () => {
-    const rows = [
-      row({ level: 20, location: "FakeHero" }),
-      row({ level: 20 }),
-      row({ level: 16, location: "FakeOther" }),
-      row(),
-    ]
-    expect(artifactCounts(rows)).toEqual({ total: 4, maxed: 2, equipped: 2 })
   })
 })
 

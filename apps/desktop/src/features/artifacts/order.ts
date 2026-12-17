@@ -39,15 +39,6 @@ export function artifactRows(artifacts: readonly Artifact[]): ArtifactRow[] {
     )
 }
 
-/** The numbers in the page's subtitle. */
-export function artifactCounts(rows: readonly ArtifactRow[]) {
-  return {
-    total: rows.length,
-    maxed: rows.filter(row => row.artifact.level === 20).length,
-    equipped: rows.filter(row => row.artifact.location !== "").length,
-  }
-}
-
 /** The sets in the rows, by name, with how many pieces of each, as options of the set filter. */
 export function setOptions(rows: readonly ArtifactRow[]) {
   const sets = new Map<string, { value: string; label: string; count: number }>()

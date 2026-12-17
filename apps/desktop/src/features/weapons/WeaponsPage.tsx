@@ -20,7 +20,7 @@ import { formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useWeaponListStore, type WeaponView } from "@/stores/weaponListStore"
-import { visibleWeapons, WEAPON_SORTS, type WeaponRow, weaponCounts, weaponRows } from "./order"
+import { visibleWeapons, WEAPON_SORTS, type WeaponRow, weaponRows } from "./order"
 import { WeaponCards } from "./WeaponCards"
 import { WeaponTable } from "./WeaponTable"
 
@@ -64,13 +64,8 @@ export function WeaponsPage() {
 }
 
 function subtitle(rows: readonly WeaponRow[]) {
-  const { total, five, four, equipped } = weaponCounts(rows)
-  return t.summary(
-    formatNumber(total),
-    formatNumber(five),
-    formatNumber(four),
-    formatNumber(equipped),
-  )
+  const equipped = rows.filter(row => row.weapon.location !== "").length
+  return t.summary(formatNumber(equipped), formatNumber(rows.length))
 }
 
 /** The toolbar and the table or the cards. */

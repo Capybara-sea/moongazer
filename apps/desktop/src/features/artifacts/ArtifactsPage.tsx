@@ -22,13 +22,7 @@ import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { useArtifactListStore } from "@/stores/artifactListStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { ArtifactCard } from "./ArtifactCard"
-import {
-  type ArtifactRow,
-  artifactCounts,
-  artifactRows,
-  setOptions,
-  visibleArtifacts,
-} from "./order"
+import { type ArtifactRow, artifactRows, setOptions, visibleArtifacts } from "./order"
 
 const t = text.artifacts
 /** Cards a page; 60 fills the last row at three to six cards a row. */
@@ -69,8 +63,8 @@ export function ArtifactsPage() {
 }
 
 function subtitle(rows: readonly ArtifactRow[]) {
-  const { total, maxed, equipped } = artifactCounts(rows)
-  return t.summary(formatNumber(total), formatNumber(maxed), formatNumber(equipped))
+  const equipped = rows.filter(row => row.artifact.location !== "").length
+  return t.summary(formatNumber(equipped), formatNumber(rows.length))
 }
 
 /** The toolbar, one page of cards and the pager. */

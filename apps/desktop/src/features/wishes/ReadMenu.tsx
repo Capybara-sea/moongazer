@@ -7,9 +7,10 @@ import { useState } from "react"
 import { MenuHighlight } from "@/components/MenuHighlight"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
-import { readWishLink, refreshWishes, wishLink } from "@/lib/backend/wishes"
+import { readWishLink, wishLink } from "@/lib/backend/wishes"
 import { cn } from "@/lib/cn"
 import { useWishStore } from "@/stores/wishStore"
+import { updateRecords } from "./updateRecords"
 
 const t = text.wishes.read
 
@@ -26,19 +27,8 @@ export function ReadMenu({ uid }: { uid: number }) {
   const [linkOpen, setLinkOpen] = useState(false)
   const update = async (all: boolean) => {
     setAsking(true)
-    try {
-      const result = await refreshWishes(uid, all)
-      if (result !== "reading") {
-        toast(result === "off" ? t.off : t.noKey, {
-          description: result === "off" ? t.offDetail : t.noKeyDetail,
-          variant: "warning",
-        })
-      }
-    } catch (err) {
-      toast(toBackendError(err).message, { variant: "danger", timeout: 0 })
-    } finally {
-      setAsking(false)
-    }
+    await updateRecords(uid, all)
+    setAsking(false)
   }
   const copy = async () => {
     try {

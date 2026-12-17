@@ -7,7 +7,8 @@
 //! app then reads the history from the game's own API: each banner from the
 //! newest record back to the first one already stored, or all of it. Wishes
 //! made while auto sync runs are stored at once, from the game's own replies,
-//! until the records of them are read.
+//! until the records of them are read; while there are any, the app also reads
+//! on its own when it has a key (`wish_auto`).
 //!
 //! The keys are kept by `wish_keys` until they expire: never logged, and sent
 //! nowhere but the game's API. Upstream's hub tells the wish key from the
@@ -34,6 +35,7 @@ use tokio::sync::oneshot;
 
 use super::pack::Pack;
 use super::ugc_wishes;
+use super::wish_auto::AutoReads;
 use super::wish_keys::{Held, KeyStore, WishKeys};
 use super::wish_waits::{BACKOFF, Progress, Report, SLOW, Wait, Watched, until_cancelled};
 use crate::snapshots::Storage;
@@ -162,6 +164,9 @@ pub struct Reader {
     told: Option<u32>,
     /// The next read goes through every page, not only to the records stored.
     all: bool,
+    /// The next read was not asked for by the user.
+    unasked: bool,
+    auto: AutoReads,
     keys: Arc<Mutex<WishKeys>>,
     /// Whose key the next read goes with; `None` is the one whose account is
     /// not known yet.
@@ -178,6 +183,15 @@ pub enum Refresh {
     NoKey,
     /// Reading the wish history is turned off, and no link was given.
     Off,
+}
+
+/// What the page hears of a read; one not asked for shows no notifications of
+/// its own unless it found something.
+#[derive(Clone, Serialize)]
+struct Told<T> {
+    #[serde(flatten)]
+    news: T,
+    unasked: bool,
 }
 
 /// News of a read held back.
@@ -202,6 +216,11 @@ struct ReadEnd {
 impl Reader {
     pub fn new(on: bool, store: Box<dyn KeyStore>) -> Self {
         let (hub, receivers) = WishHub::new(Arc::new(|| {}));
+        let keys = WishKeys::load(store, now_ms());
+        let mut auto = AutoReads::default();
+        for uid in keys.uids() {
+            auto.on_key(uid, Instant::now());
+        }
         Self {
             hub,
             receivers,
@@ -211,7 +230,9 @@ impl Reader {
             cancel: None,
             told: None,
             all: false,
-            keys: Arc::new(Mutex::new(WishKeys::load(store, now_ms()))),
+            unasked: false,
+            auto,
+            keys: Arc::new(Mutex::new(keys)),
             account: None,
         }
     }
@@ -221,12 +242,14 @@ impl Reader {
         if !on {
             self.hub.new_login();
             lock(&self.keys).clear();
+            self.auto.clear();
         }
     }
 
     /// The account `uid` is deleted: its key goes, with a read asked for.
     pub fn forget(&mut self, uid: u64) {
         lock(&self.keys).remove(uid);
+        self.auto.remove(uid);
         if self.account == Some(uid) {
             self.cancel();
         }
@@ -241,7 +264,7 @@ impl Reader {
 
     /// Stores the wishes auto sync saw made, and tells the page. They stand in
     /// until the official records of them are read.
-    pub fn made(&self, app: &AppHandle, wishes: &[LiveWish], uid: Option<u32>) {
+    pub fn made(&mut self, app: &AppHandle, wishes: &[LiveWish], uid: Option<u32>) {
         let (true, Some(uid)) = (self.on, uid) else {
             return;
         };
@@ -254,6 +277,7 @@ impl Reader {
             Ok(()) => {
                 tracing::info!(wishes = wishes.len(), "wishes stored as they were made");
                 let _ = app.emit(LIVE_EVENT, uid);
+                self.auto.on_wish(u64::from(uid), Instant::now());
             }
             Err(err) => tracing::error!(?err, "a wish just made was not stored"),
         }
@@ -261,14 +285,17 @@ impl Reader {
 
     /// Takes over the key the hub caught. One whose account it does not know
     /// stays there as well, as the hub tells the account later.
-    fn take_game_key(&self) {
+    fn take_game_key(&mut self) {
         let Some(key) = self.receivers.key_rx.borrow().clone() else {
             return;
         };
         if key.uid().is_some() {
             self.hub.key_sender().send_replace(None);
         }
-        lock(&self.keys).receive(key, false, now_ms());
+        let account = lock(&self.keys).receive(key, false, now_ms());
+        if let Some(uid) = account {
+            self.auto.on_key(uid, Instant::now());
+        }
     }
 
     /// Reads every banner of the account `uid`, on the user's asking, with
@@ -296,7 +323,27 @@ impl Reader {
         // Another account's read held back gives way.
         self.all = all || (self.all && self.account == account);
         self.account = account;
+        self.unasked = false;
         self.schedule.on_new_key(Instant::now());
+    }
+
+    /// Asks for a read on the app's own account when one is due and a wish
+    /// waits for its record, unless another read is wanted.
+    fn ask_unasked(&mut self, storage: &Storage, now: Instant) {
+        if !self.on || self.schedule.next_due().is_some() {
+            return;
+        }
+        let Some(uid) = self.auto.take_due(now) else {
+            return;
+        };
+        let waiting = storage.with_db(|db| Ok(!db.live_wishes(uid)?.is_empty()));
+        if matches!(waiting, Ok(true)) && self.key(Some(uid)).is_some() {
+            tracing::info!("wish history: reading the records of wishes seen made");
+            self.ask(Some(uid), false);
+            self.unasked = true;
+        } else {
+            self.auto.remove(uid);
+        }
     }
 
     /// Stops the read under way or held back, on the user's asking: the
@@ -349,7 +396,7 @@ impl Reader {
             (Some(due), Some(held)) => {
                 let left = due.saturating_duration_since(now);
                 let uid = held.key.uid().unwrap_or(0);
-                if self.told == Some(uid) || left < SHORT_WAIT {
+                if self.unasked || self.told == Some(uid) || left < SHORT_WAIT {
                     return None;
                 }
                 self.told = Some(uid);
@@ -379,8 +426,8 @@ impl Reader {
     fn take_triggers(&mut self) {
         while let Ok(trigger) = self.receivers.trigger_rx.try_recv() {
             match trigger {
-                // Reads start only when the user asks (`refresh`), as the user
-                // chose: opening the history in the game just hands over the key.
+                // Reads start when the user asks (`refresh`), as the user chose,
+                // or for wishes without a record yet (`ask_unasked`).
                 Trigger::NewKey | Trigger::Wish(_) => {}
                 Trigger::Cleared => {
                     self.schedule.clear();
@@ -398,6 +445,7 @@ impl Reader {
         if self.busy.load(Ordering::Acquire) {
             return;
         }
+        self.ask_unasked(&app.state::<Storage>(), now);
         match self.held_back(now) {
             Some(HeldBack::Waiting(progress)) => {
                 let _ = app.emit(PROGRESS_EVENT, progress);
@@ -412,6 +460,7 @@ impl Reader {
         }
         let banners = self.schedule.take_due(now);
         let all = std::mem::take(&mut self.all);
+        let unasked = std::mem::take(&mut self.unasked);
         let Some(Held { key, pasted, .. }) = self.key(self.account) else {
             return;
         };
@@ -431,7 +480,8 @@ impl Reader {
                 let kinds = banners.iter().chain(&ugc_wishes::KINDS).copied();
                 let emitter = app.clone();
                 let report = Report::new(uid.unwrap_or(0), kinds, move |progress| {
-                    let _ = emitter.emit(PROGRESS_EVENT, progress);
+                    let news = progress.clone();
+                    let _ = emitter.emit(PROGRESS_EVENT, Told { news, unasked });
                 });
                 let end = match Http::new() {
                     Ok(http) => {
@@ -467,7 +517,7 @@ impl Reader {
                     let key = crate::wishes::read_at_key(u64::from(end.uid));
                     let _ = app.state::<Storage>().set_setting(&key, &at);
                 }
-                let _ = app.emit(READ_EVENT, end);
+                let _ = app.emit(READ_EVENT, Told { news: end, unasked });
                 busy.store(false, Ordering::Release);
             });
         if spawned.is_ok() {

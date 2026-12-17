@@ -64,6 +64,9 @@ export const wishes: Text["wishes"] = {
   exportFile: "Export UIGF file…",
   exportLine: (name: string, count: number) =>
     `${name} · every banner · ${counted(count, "record")}`,
+  exportUpdate: "Update records first",
+  exportMissing: (count: number) =>
+    `${counted(count, "wish", "wishes")} without an official record left out`,
   aboutUigf: "About the UIGF format",
   exportName: (name: string, date: string) => `UIGF_${name}_${date}.json`,
   itemTypes: { characters: "Character", weapons: "Weapon" },
@@ -102,7 +105,7 @@ export const wishes: Text["wishes"] = {
     last: (when: string) => `Last read ${when}`,
     live: (count: number) => `${n(count)} recorded live`,
     liveHint:
-      "Wishes made while auto sync runs show at once. The official records replace them when you click Update records; until then they are not exported. Wishes made without auto sync are missing, so the pity counts are certain only after an update.",
+      'Wishes made while auto sync runs show at once. Open "Wish → History" in the game once and the official records replace them; until then they are not exported. Wishes made without auto sync are missing, so the pity counts are certain only after an update.',
     settings: "Settings ›",
     reading: "Reading the wish history",
     waiting: "Waiting to read the wish history",
@@ -114,6 +117,15 @@ export const wishes: Text["wishes"] = {
       `The wish history service is busy or not responding. Retrying in ${n(seconds)} s (${n(retry)} of ${n(of)}).`,
     cancel: "Cancel",
     cancelLabel: "Cancel reading the wish history",
+  },
+  stale: {
+    title: (count: number, days: number) =>
+      `${counted(count, "wish", "wishes")} without an official record, the oldest for ${counted(days, "day")}`,
+    detail:
+      'While auto sync runs, open "Wish → History" in the game once to update them. The game keeps only about 6 months of records.',
+    detailOff:
+      'Turn on "Read the wish history" in Settings, then open "Wish → History" in the game once while auto sync runs. The game keeps only about 6 months of records.',
+    nav: "wish records to update",
   },
   notice: {
     close: "Close",
@@ -475,7 +487,7 @@ export const wishes: Text["wishes"] = {
     title: "Wishes",
     autoRead: "Read the wish history",
     autoReadHint:
-      "Needs auto sync. Open the wish history in the game, then click Update records on the wishes page to read it online. Wishes made while auto sync runs show at once.",
+      "Needs auto sync. Open the wish history in the game, then click Update records on the wishes page to read it online. Wishes made while auto sync runs show at once, and update when you next open the history.",
     files: "Import / export",
     filesNoAccount: "Sync or import an account first",
     filesHintOf: (name: string) => `Import UIGF v2 to v4 files; export ${name}'s wish history`,

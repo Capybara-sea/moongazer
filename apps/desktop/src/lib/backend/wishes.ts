@@ -5,7 +5,7 @@
 
 import { listen, type UnlistenFn } from "@tauri-apps/api/event"
 import type { UgcRecord } from "@/domain/ugcWishes"
-import type { WishRecord } from "@/domain/wishes"
+import type { WaitingWishes, WishRecord } from "@/domain/wishes"
 import { call, isNullableNumber, isNumber, isRecord, protocolError } from "@/lib/backend/shared"
 
 type StoredWish = Omit<WishRecord, "rank">
@@ -43,11 +43,15 @@ export type WishProgress = {
   banners: { banner: number; added: number; page: number; done: boolean }[]
   /** Of the first banner not done; null while it goes as usual. */
   wait: WishWait | null
+  /** The app reads on its own, for wishes without a record yet. */
+  unasked?: boolean
 }
 export type WishReadEnd = {
   uid: number
   added: [number, number][]
   error: "expired" | "busy" | "failed" | "otherAccount" | "stopped" | null
+  /** As in `WishProgress`. */
+  unasked?: boolean
 }
 
 const RADIANCE = { radiance: true } as const
@@ -165,7 +169,8 @@ export function parseProgress(value: unknown): WishProgress | null {
       ? [{ banner: item.banner, added: item.added, page: item.page, done: item.done }]
       : [],
   )
-  return { uid: value.uid, banners, wait: parseWait(value.wait) }
+  const wait = parseWait(value.wait)
+  return { uid: value.uid, banners, wait, unasked: value.unasked === true }
 }
 
 function parseWait(value: unknown): WishWait | null {
@@ -193,11 +198,24 @@ export function parseReadEnd(value: unknown): WishReadEnd | null {
     Array.isArray(pair) && isNumber(pair[0]) && isNumber(pair[1]) ? [[pair[0], pair[1]]] : [],
   )
   const error = READ_ERRORS.find(kind => kind === value.error) ?? null
-  return { uid: value.uid, added, error }
+  return { uid: value.uid, added, error, unasked: value.unasked === true }
 }
 
 export async function getWishes(uid: number) {
   return parseStoredWishes(await call("wish_records", { uid }))
+}
+
+/** Each account's wishes made from `since` on that have no official record yet, by UID. */
+export async function getWaitingWishes(since: number): Promise<Record<number, WaitingWishes>> {
+  const value = await call("waiting_wishes", { since })
+  if (!Array.isArray(value)) throw protocolError("waiting wishes")
+  return Object.fromEntries(
+    value.map(row => {
+      if (!Array.isArray(row) || !row.every(isNumber)) throw protocolError("waiting wishes")
+      const [uid, count, oldest] = row
+      return [uid, { count, oldest }]
+    }),
+  )
 }
 
 export async function getWishUids(): Promise<number[]> {

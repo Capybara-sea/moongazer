@@ -25,6 +25,7 @@ import { lookup } from "@/domain/names"
 import { abyssPeriodAt, STYGIAN_SEASONS, theaterEnd } from "@/domain/overviewData"
 import { type LeadSetting, leadMs, type ReminderSettings } from "@/domain/reminderSettings"
 import { isPending, onTodo, rowCountdown, rowName, type TasksDoc, taskRows } from "@/domain/tasks"
+import { HISTORY_KEPT, WAITING_LAST_CALL, WAITING_STALE, type WaitingWishes } from "@/domain/wishes"
 import { text } from "@/i18n"
 import type { GameNotice } from "@/lib/backend/notices"
 import { formatMonthDay, formatNumber, formatTime } from "@/lib/format"
@@ -303,6 +304,30 @@ export function reminders(input: ReminderInput): Reminder[] {
   }
 
   return out
+}
+
+/**
+ * That the account's wishes seen as they were made still wait for their official records: after
+ * a week, and once more before the game no longer has them.
+ */
+export function wishReminders({ count, oldest }: WaitingWishes, token: number): Reminder[] {
+  const t = text.reminders.messages
+  const remind = (after: number, until: number, kind: "warn" | "danger", title: string) => ({
+    message: {
+      id: `${token}:wishes:${oldest}:${after}`,
+      kind,
+      title,
+      body: t.wishesWaitingBody,
+      at: oldest + after,
+      page: "wishes" as const,
+      account: token,
+    },
+    until: oldest + until,
+  })
+  return [
+    remind(WAITING_STALE, WAITING_LAST_CALL, "warn", t.wishesWaiting(count)),
+    remind(WAITING_LAST_CALL, HISTORY_KEPT, "danger", t.wishesLastCall(count)),
+  ]
 }
 
 /** Reminders to record at `now`: due, and not past their `until`. */

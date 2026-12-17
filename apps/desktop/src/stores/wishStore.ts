@@ -3,13 +3,21 @@
 
 import { create } from "zustand"
 import { type UgcRecord, ugcItem } from "@/domain/ugcWishes"
-import { misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
+import {
+  HISTORY_KEPT,
+  misfiledIds,
+  rankOf,
+  WAITING_STALE,
+  type WaitingWishes,
+  type WishRecord,
+} from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { getSyncSettings, setWishAutoRead } from "@/lib/backend/sync"
 import {
   type ArchiveDeleteResult,
   deleteWishArchive,
+  getWaitingWishes,
   getWishes,
   getWishUids,
   refileWishes,
@@ -18,6 +26,7 @@ import {
   type WishReadEnd,
 } from "@/lib/backend/wishes"
 import { readStored, writeStored } from "@/lib/storage"
+import { useNow } from "@/lib/useNow"
 
 const HIDE_EMPTY_KEY = "moongazer:wishes:hideEmpty"
 const HIDE_NOVICE_KEY = "moongazer:wishes:hideNovice"
@@ -43,6 +52,8 @@ type WishState = {
   /** Accounts with local wish records, including those without a snapshot. */
   wishUids: number[]
   records: WishRecord[]
+  /** Every account's wishes that wait for their official records, by UID. */
+  waiting: Record<number, WaitingWishes>
   /** Miliastra Wonderland's records, oldest first. */
   ugc: UgcRecord[]
   readAt: number | null
@@ -63,6 +74,7 @@ type WishState = {
   displayOpen: boolean
   load: (uid: number, again?: boolean) => Promise<void>
   refreshUids: () => Promise<void>
+  refreshWaiting: () => Promise<void>
   /** Moves the records some exports wrote as 301 to the second character banner, saved too; how many. */
   refile: () => Promise<number>
   loadAutoRead: () => Promise<void>
@@ -100,12 +112,23 @@ export function sameWishArchive(state: WishState, target: WishArchiveTarget) {
   )
 }
 
+/** The account's wishes that waited too long for their records, while the game still has them. */
+export function useStaleWishes(uid: number | null) {
+  const now = useNow(3_600_000)
+  const waiting = useWishStore(s => (uid === null ? undefined : s.waiting[uid]))
+  const age = waiting ? now - waiting.oldest : 0
+  if (!waiting || age < WAITING_STALE || age >= HISTORY_KEPT) return null
+  return { count: waiting.count, days: Math.floor(age / 86_400_000) }
+}
+
 let wishRequest = 0
+let waitingRequest = 0
 let uidRequest = 0
 
 export const useWishStore = create<WishState>((set, get) => ({
   uid: null,
   wishUids: [],
+  waiting: {},
   records: [],
   ugc: [],
   readAt: null,
@@ -178,6 +201,7 @@ export const useWishStore = create<WishState>((set, get) => ({
     }
   },
   async refreshUids() {
+    void get().refreshWaiting()
     const request = ++uidRequest
     try {
       const wishUids = await getWishUids()
@@ -189,6 +213,15 @@ export const useWishStore = create<WishState>((set, get) => ({
         const message = text.withReason(text.hutao.uidsFailed, toBackendError(error).message)
         set({ notice: { kind: "error", message } })
       }
+    }
+  },
+  async refreshWaiting() {
+    const request = ++waitingRequest
+    try {
+      const waiting = await getWaitingWishes(Date.now() - HISTORY_KEPT)
+      if (request === waitingRequest) set({ waiting })
+    } catch {
+      // Only a reminder goes by it: it is read again with the next change.
     }
   },
   async refile() {
@@ -236,10 +269,12 @@ export const useWishStore = create<WishState>((set, get) => ({
   },
   onRead(end) {
     set({ progress: null })
+    void get().refreshWaiting()
     const uid = get().uid
     if (uid === end.uid) void get().load(uid, true)
   },
   onLive(uid) {
+    void get().refreshWaiting()
     if (get().uid === uid) void get().load(uid, true)
   },
 }))

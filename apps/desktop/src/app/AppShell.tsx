@@ -20,6 +20,7 @@ import { RollReset } from "@/components/RollingNumber"
 import { GameLaunchButton } from "@/features/launcher/GameLaunchButton"
 import { MessageCenter } from "@/features/messages/MessageCenter"
 import { SyncShade } from "@/features/sync/SyncCard"
+import { StaleDot } from "@/features/wishes/StaleWishes"
 import { text } from "@/i18n"
 import { setWindowTitle } from "@/lib/backend"
 import { cn } from "@/lib/cn"
@@ -200,6 +201,7 @@ function SideMenu({ page }: { page: PageKey }) {
             >
               <Icon size={17} aria-hidden />
               {p.label}
+              {p.key === "wishes" && <StaleDot />}
             </button>
           </div>
         )

@@ -78,6 +78,19 @@ impl Db {
         items(&self.conn, uid)
     }
 
+    /// Each account's wishes without an official record made from `since` on:
+    /// its UID, how many and when the oldest was made.
+    pub fn waiting_wishes(&self, since: i64) -> Result<Vec<(u64, usize, i64)>> {
+        Ok(self
+            .conn
+            .prepare(
+                "SELECT uid, COUNT(*), min(time) FROM live_wishes
+                 WHERE time >= ?1 GROUP BY uid",
+            )?
+            .query_map([since], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+            .collect::<rusqlite::Result<_>>()?)
+    }
+
     /// The ids of the account's records whose wish had Capturing Radiance.
     pub fn radiance_wishes(&self, uid: u64) -> Result<Vec<u64>> {
         Ok(self
@@ -201,6 +214,10 @@ mod tests {
         assert_eq!(left(&db), [(0, 11_301), (0, 13_303), (0, 11_301)]);
         assert!(db.live_wishes(2).unwrap().is_empty());
         assert_eq!(db.wish_count(1).unwrap(), 0);
+        db.add_live_wish(1, &live(T + 5_000, 200, &[11_301], false))
+            .unwrap();
+        assert_eq!(db.waiting_wishes(T).unwrap(), [(1, 4, T)]);
+        assert_eq!(db.waiting_wishes(T + 1).unwrap(), [(1, 1, T + 5_000)]);
     }
 
     #[test]

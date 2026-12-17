@@ -190,6 +190,16 @@ pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<Strin
     .to_string())
 }
 
+/// The accounts' wishes without an official record yet made from `since` on
+/// (Unix ms), each `[uid, how many, when the oldest was made]`.
+#[tauri::command]
+pub async fn waiting_wishes(
+    storage: State<'_, Storage>,
+    since: i64,
+) -> Result<Vec<(u64, usize, i64)>, SnapshotError> {
+    storage.with_db(|db| db.waiting_wishes(since))
+}
+
 /// Moves the account's wishes `ids` (as text) from the character event's
 /// first banner to its second: records some exports wrote as 301, which the
 /// page finds by the banner data. How many moved.

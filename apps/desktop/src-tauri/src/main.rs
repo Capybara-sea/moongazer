@@ -248,6 +248,7 @@ fn main() {
             reminders::reminders_data,
             reminders::save_reminders_data,
             wishes::wish_records,
+            wishes::waiting_wishes,
             wishes::wish_uids,
             wishes::refile_wishes,
             wishes::delete_wish_archive,

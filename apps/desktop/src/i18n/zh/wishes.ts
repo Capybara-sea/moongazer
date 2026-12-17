@@ -60,6 +60,8 @@ export const wishes = {
   exportButton: "导出",
   exportFile: "导出 UIGF 文件…",
   exportLine: (name: string, count: number) => `${name} · 全部卡池 · ${n(count)} 条`,
+  exportUpdate: "更新记录后再导出",
+  exportMissing: (count: number) => `另有 ${n(count)} 抽尚无官方记录，不会导出`,
   aboutUigf: "关于 UIGF 格式",
   exportName: (name: string, date: string) => `UIGF_${name}_${date}.json`,
   /** UIGF's item types, which the file is written with. */
@@ -98,7 +100,7 @@ export const wishes = {
     last: (when: string) => `上次读取 ${when}`,
     live: (count: number) => `实时记录 ${n(count)} 抽`,
     liveHint:
-      "自动同步运行时抽取的祈愿会立即显示，点“更新记录”读取到官方记录后自动替换，在此之前不会导出。自动同步未运行时的祈愿不在其中，已垫抽数以更新后为准。",
+      "自动同步运行时抽取的祈愿会立即显示。在游戏中打开一次「祈愿 → 历史记录」，即会自动替换为官方记录，在此之前不会导出。自动同步未运行时的祈愿不在其中，已垫抽数以更新后为准。",
     settings: "设置 ›",
     reading: "正在读取祈愿记录",
     waiting: "等待读取祈愿记录",
@@ -110,6 +112,16 @@ export const wishes = {
       `官方接口繁忙或未响应，${n(seconds)} 秒后重试（第 ${n(retry)}/${n(of)} 次）`,
     cancel: "取消",
     cancelLabel: "取消读取祈愿记录",
+  },
+  /** Wishes recorded live that have waited a week or more for their official records. */
+  stale: {
+    title: (count: number, days: number) =>
+      `有 ${n(count)} 抽尚未更新为官方记录，最早的已 ${n(days)} 天`,
+    detail:
+      "自动同步运行时，在游戏中打开一次「祈愿 → 历史记录」，即会自动更新。游戏只保留约 6 个月的记录，过期后无法补全。",
+    detailOff:
+      "请先在设置中开启“读取祈愿记录”，再于自动同步运行时在游戏中打开一次「祈愿 → 历史记录」。游戏只保留约 6 个月的记录，过期后无法补全。",
+    nav: "有祈愿记录待更新",
   },
   notice: {
     close: "关闭提示",
@@ -452,7 +464,7 @@ export const wishes = {
     title: "祈愿",
     autoRead: "读取祈愿记录",
     autoReadHint:
-      "需开启自动同步。在游戏中打开祈愿历史记录，再到祈愿页点“更新记录”，即可联网读取。自动同步运行时抽取的祈愿会立即显示。",
+      "需开启自动同步。在游戏中打开祈愿历史记录，再到祈愿页点“更新记录”，即可联网读取。自动同步运行时抽取的祈愿会立即显示，之后打开历史记录即自动更新。",
     files: "导入 / 导出",
     filesNoAccount: "需先同步或导入一个账号",
     filesHintOf: (name: string) => `导入 UIGF v2 至 v4 文件；导出 ${name} 的祈愿记录`,

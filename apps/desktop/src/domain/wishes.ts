@@ -28,6 +28,15 @@ export type WishRecord = {
   radiance?: true
 }
 
+const DAY = 86_400_000
+/** An account's wishes seen as they were made that wait for their official records. */
+export type WaitingWishes = { count: number; oldest: number }
+/** Waiting this long, the user is told to update the records, and again at the second. */
+export const WAITING_STALE = 7 * DAY
+export const WAITING_LAST_CALL = 150 * DAY
+/** The game's history goes back about six months: what is older gets no record any more. */
+export const HISTORY_KEPT = 180 * DAY
+
 export const POOLS = ["character", "weapon", "chronicled", "standard", "novice"] as const
 export type PoolKey = (typeof POOLS)[number]
 

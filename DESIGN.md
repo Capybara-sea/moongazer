@@ -192,7 +192,8 @@ controls 36, centered. Switches are 44 x 24. Progress bars are 6 high.
 - The shell is a custom title bar (window buttons from tauri-plugin-decorum, which keep their
   system glyphs) and a sidebar; the page area scrolls beside them.
 - Sidebar items are 36 high, 32 in windows under 740 high and 28 under 650, so that the account
-  block and the launch button (size L, full width) below them still fit the smallest window.
+  block and the launch button (size L, full width) below them still fit the smallest window. An
+  8px `--warn` dot at an item's right end says its page has something to see to.
 - A page has an `h1` outside any card, then blocks. A block is one card (`Panel`) with its title
   inside, top left, through `CardHeader`: one line, title on the left, a gray note or buttons on
   the right, nothing on a line of its own under the title. A block made of many small tiles

@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stygian Onslaught shows the season's enemies and, while closed, the next season's dates and enemies.
 - A new Fishing Exchange page under Collection, with what each region exchanges for fish and the fish you still need.
 - The planner estimates how much resin and about how many days your goals still take, with settings to leave out Mora, EXP, world bosses or Domains.
-- With "Read the wish history" on, wishes made while auto sync runs show at once.
+- With "Read the wish history" on, wishes made while auto sync runs show at once, and turn into official records after you open the history in game.
+- The wishes page says when wishes have waited over 7 days for their official records.
 
 ### Changed
 

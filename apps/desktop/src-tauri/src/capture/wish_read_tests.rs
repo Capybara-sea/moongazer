@@ -486,3 +486,49 @@ fn deleting_an_account_drops_its_key_and_its_read() {
     assert!(reader.link(UID.into()).is_none());
     assert!(links(&reader, OTHER, "other"));
 }
+
+#[test]
+fn opening_the_history_reads_by_itself_only_while_a_wish_waits_for_its_record() {
+    let dir = tempfile::tempdir().unwrap();
+    let storage = Storage::open(dir.path().into());
+    let wish = |uid: u32| {
+        let wish = LiveWish {
+            time: 1,
+            gacha_type: 301,
+            items: vec![11_301],
+            radiance: false,
+        };
+        storage
+            .with_db(|db| db.add_live_wish(u64::from(uid), &wish))
+            .unwrap();
+    };
+    let (mut reader, _) = reader(true);
+    game_key(&mut reader, "fake", Some(UID));
+    let now = Instant::now();
+    reader.ask_unasked(&storage, now);
+    assert!(!reader.has_pending_read(), "no wish waits");
+
+    wish(OTHER);
+    game_key(&mut reader, "again", Some(UID));
+    reader.ask_unasked(&storage, Instant::now());
+    assert!(!reader.has_pending_read(), "another account's wish waits");
+
+    wish(UID);
+    game_key(&mut reader, "once more", Some(UID));
+    reader.ask_unasked(&storage, Instant::now());
+    assert!(reader.has_pending_read() && reader.unasked);
+    assert_eq!(reader.account, Some(UID.into()));
+
+    // Asking for it makes it the user's own.
+    assert_eq!(reader.refresh(UID.into(), true), Refresh::Reading);
+    assert!(!reader.unasked);
+}
+
+#[test]
+fn a_read_not_asked_for_is_held_back_without_a_word() {
+    let (mut reader, now) = asked_again(Duration::from_secs(20));
+    reader.unasked = true;
+    assert!(reader.held_back(now).is_none());
+    reader.cancel();
+    assert!(reader.held_back(now).is_none());
+}

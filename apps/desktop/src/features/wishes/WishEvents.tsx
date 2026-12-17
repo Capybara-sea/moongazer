@@ -20,6 +20,7 @@ type ToastOptions = NonNullable<Parameters<typeof toast>[1]>
 export function WishEvents() {
   useEffect(() => {
     void useWishStore.getState().loadAutoRead()
+    void useWishStore.getState().refreshWaiting()
     // One toast at a time: a read takes over the last one's.
     let shown: string | null = null
     let reading = false
@@ -30,6 +31,8 @@ export function WishEvents() {
     const listening = [
       onWishProgress(progress => {
         useWishStore.getState().onProgress(progress)
+        // The page's header shows it; nobody asked to be told.
+        if (progress.unasked) return
         if (!reading) closed = false
         reading = true
         // Closed by the user: only the read's end shows again.
@@ -47,6 +50,7 @@ export function WishEvents() {
       }),
       onWishRead(end => {
         useWishStore.getState().onRead(end)
+        if (end.unasked && !end.added.some(([, count]) => count > 0)) return
         const [title = "", detail] = readLines(end)
         show(title, {
           description: detail,

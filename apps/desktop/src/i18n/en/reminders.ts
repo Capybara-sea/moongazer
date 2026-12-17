@@ -68,6 +68,12 @@ export const reminders: Text["reminders"] = {
   leadLabel: (name: string) => `${name}: how long before`,
   unitLabel: (name: string) => `${name}: unit`,
   messages: {
+    wishesWaiting: (n: number) =>
+      `${n.toLocaleString("en-US")} ${n === 1 ? "wish has" : "wishes have"} no official record yet`,
+    wishesLastCall: (n: number) =>
+      `The official ${n === 1 ? "record of 1 wish" : `records of ${n.toLocaleString("en-US")} wishes`} will soon be gone`,
+    wishesWaitingBody:
+      'While auto sync runs, open "Wish → History" in the game once to update. The game keeps about 6 months of records.',
     resinReached: (n: number) => `Original Resin has reached ${n}`,
     resinReachedBody: (full: string) => `Full in about ${full}.`,
     resinFull: "Original Resin is full",

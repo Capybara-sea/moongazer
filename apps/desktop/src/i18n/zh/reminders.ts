@@ -68,6 +68,10 @@ export const reminders = {
   leadLabel: (name: string) => `${name}：提前多久提醒`,
   unitLabel: (name: string) => `${name}：时间单位`,
   messages: {
+    wishesWaiting: (n: number) => `有 ${n.toLocaleString("en-US")} 抽尚未更新为官方记录`,
+    wishesLastCall: (n: number) => `有 ${n.toLocaleString("en-US")} 抽的官方记录即将无法获取`,
+    wishesWaitingBody:
+      "自动同步运行时，在游戏中打开一次「祈愿 → 历史记录」即可更新。游戏只保留约 6 个月的记录。",
     resinReached: (n: number) => `原粹树脂已达到 ${n}`,
     resinReachedBody: (full: string) => `约 ${full}后回满。`,
     resinFull: "原粹树脂已回满",

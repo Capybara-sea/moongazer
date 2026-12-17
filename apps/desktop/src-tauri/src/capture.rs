@@ -58,6 +58,7 @@ pub mod settings;
 mod settle;
 mod stall;
 mod ugc_wishes;
+mod wish_auto;
 mod wish_keys;
 mod wish_waits;
 mod wishes;

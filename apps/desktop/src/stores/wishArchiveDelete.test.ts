@@ -16,6 +16,7 @@ import { useWishStore, wishArchiveTarget } from "./wishStore"
 vi.mock("@/lib/backend/wishes", async load => ({
   ...(await load<object>()),
   deleteWishArchive: vi.fn(),
+  getWaitingWishes: vi.fn(async () => ({})),
   getWishes: vi.fn(),
   getWishUids: vi.fn(),
 }))

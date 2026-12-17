@@ -17,6 +17,7 @@ import { EmptyWishes } from "./EmptyWishes"
 import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
 import { AutoReadLine, NoticeBar, RecordsView } from "./RecordsView"
+import { StaleNotice } from "./StaleWishes"
 import { SummaryView } from "./SummaryView"
 import { WishCalc } from "./WishCalc"
 import { useWishAccount } from "./wishAccount"
@@ -111,6 +112,7 @@ export function WishesPage() {
       {status === "failed" && storeUid === uid && (
         <Notice tone="err" title={t.loadFailed} detail={error ?? ""} />
       )}
+      {ready && uid !== null && <StaleNotice uid={uid} />}
       <TabFrame
         value={view}
         order={VIEWS}

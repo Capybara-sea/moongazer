@@ -135,6 +135,11 @@ impl WishKeys {
         keys
     }
 
+    /// The accounts with a key.
+    pub fn uids(&self) -> impl Iterator<Item = u64> {
+        self.accounts.keys().copied()
+    }
+
     /// The fresh key of the account `uid`; `None` asks for the one whose
     /// account is not known.
     pub fn get(&self, uid: Option<u64>, now: i64) -> Option<&Held> {

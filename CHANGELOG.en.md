@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
 ### Added
 
 - Account data can be exported as a GOOD file.
@@ -713,7 +715,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/Capybara-sea/moongazer/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/Capybara-sea/moongazer/compare/v0.6.6...v0.6.7

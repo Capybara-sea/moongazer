@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
 ### 新增
 
 - 支持导出 GOOD 格式的文件。
@@ -584,7 +586,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/Capybara-sea/moongazer/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/Capybara-sea/moongazer/compare/v0.6.6...v0.6.7

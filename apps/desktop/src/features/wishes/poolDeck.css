@@ -5,6 +5,7 @@
  * The wish pools as a stack of cards (PoolDeck): the cards in view side by
  * side, the rest stacked behind at both ends, smaller and dimmed. A card's
  * place, size, dimming, opacity and stacking come from PoolDeck as it moves.
+ * Only sharePen gives .pool-deck a theme of its own.
  */
 .pool-deck {
   --deck-base: #f4f7fd;
@@ -15,7 +16,8 @@
   --deck-dim: rgb(232 238 249);
   --deck-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
-.dark .pool-deck {
+.pool-deck.dark,
+.dark .pool-deck:not(.light) {
   --deck-base: #1c2846;
   --deck-track: #212e57;
   --deck-gold: #c99a3c;

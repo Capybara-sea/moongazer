@@ -29,6 +29,9 @@ disagree, fix whichever is wrong in the same change. Coding rules are in [AGENTS
 - Use only theme variables for color (Tailwind: `bg-surface`, `text-muted`,
   `border-border`, `bg-(--accent-soft)` ...). Game colors (rarity, elements) are variables too,
   defined once in `index.css`.
+- The wish records' screenshot can be in the theme the app is not in: `sharePen.ts` reads its colors
+  from an unseen element with that theme's class. A variable that depends on the theme must
+  therefore also be set for a `.light` or `.dark` element inside the page, not only on `:root`.
 
 ## Color
 

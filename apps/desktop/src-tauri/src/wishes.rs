@@ -7,7 +7,10 @@
 //! game's history (`capture::wishes`).
 
 use std::collections::HashMap;
+use std::path::Path;
 
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
 use serde::Serialize;
 use serde_json::{Value, json};
 pub use storage::wish_read_at_key as read_at_key;
@@ -375,11 +378,55 @@ pub async fn export_wish_file(
     let version = app.package_info().version.to_string();
     let ugc = with_ranks(ugc, &ugc_ranks);
     let json = to_uigf(uid, &wishes, &ugc, &items, &lang, now_ms() / 1000, &version);
+    let Some(path) = save_as(&app, &file_name, ("UIGF", "json"), json.as_bytes())? else {
+        return Ok(None);
+    };
+    tracing::info!(
+        records = wishes.len(),
+        ugc = ugc.len(),
+        "wish file exported"
+    );
+    Ok(Some(Exported {
+        path,
+        count: wishes.len() + ugc.len(),
+    }))
+}
+
+/// Writes the share image, a PNG in base64, where the user picks; its path,
+/// `None` when they cancel.
+#[tauri::command]
+pub async fn save_share_image(
+    app: AppHandle,
+    png: String,
+    file_name: String,
+) -> Result<Option<String>, WishFileError> {
+    let bytes = image_bytes(&png)?;
+    let path = save_as(&app, &file_name, ("PNG", "png"), &bytes)?;
+    if path.is_some() {
+        tracing::info!(bytes = bytes.len(), "share image saved");
+    }
+    Ok(path)
+}
+
+fn image_bytes(png: &str) -> Result<Vec<u8>, WishFileError> {
+    BASE64_STANDARD
+        .decode(png)
+        .map_err(|err| WishFileError::Save(err.to_string()))
+}
+
+/// Asks where to save and writes the file there; its path, `None` when the
+/// user cancels. `kind` is the filter's name and extension.
+fn save_as(
+    app: &AppHandle,
+    file_name: &str,
+    kind: (&str, &str),
+    bytes: &[u8],
+) -> Result<Option<String>, WishFileError> {
     let mut dialog = app
         .dialog()
         .file()
-        .set_file_name(&file_name)
-        .add_filter("UIGF", &["json"]);
+        .set_file_name(file_name)
+        .add_filter(kind.0, &[kind.1]);
     if let Some(window) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&window);
     }
@@ -389,16 +436,12 @@ pub async fn export_wish_file(
     let path = picked
         .into_path()
         .map_err(|err| WishFileError::Save(err.to_string()))?;
-    std::fs::write(&path, json).map_err(|err| WishFileError::Save(err.to_string()))?;
-    tracing::info!(
-        records = wishes.len(),
-        ugc = ugc.len(),
-        "wish file exported"
-    );
-    Ok(Some(Exported {
-        path: path.display().to_string(),
-        count: wishes.len() + ugc.len(),
-    }))
+    write_file(&path, bytes)?;
+    Ok(Some(path.display().to_string()))
+}
+
+fn write_file(path: &Path, bytes: &[u8]) -> Result<(), WishFileError> {
+    std::fs::write(path, bytes).map_err(|err| WishFileError::Save(err.to_string()))
 }
 
 /// Shows a file in its folder.
@@ -1015,5 +1058,23 @@ mod tests {
         let value: Value = serde_json::from_str(&json).unwrap();
         assert_eq!(value["hk4e_ugc"][0]["list"][0]["rank_type"], "3");
         assert_eq!(value["hk4e_ugc"][0]["list"][1]["rank_type"], "");
+    }
+
+    #[test]
+    fn a_share_image_is_decoded_and_written_and_a_failure_is_a_save_error() {
+        assert_eq!(image_bytes("iVBORw==").unwrap(), b"\x89PNG");
+        assert!(matches!(
+            image_bytes("not base64"),
+            Err(WishFileError::Save(_))
+        ));
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("share.png");
+        write_file(&path, b"\x89PNG").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"\x89PNG");
+        assert!(matches!(
+            write_file(&dir.path().join("missing").join("share.png"), b""),
+            Err(WishFileError::Save(_))
+        ));
     }
 }

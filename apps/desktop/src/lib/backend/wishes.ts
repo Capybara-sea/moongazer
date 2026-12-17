@@ -283,6 +283,13 @@ export async function exportWishFile(
   throw protocolError("wish export")
 }
 
+/** Writes a PNG, in base64, where the user picks: its path, null when they cancel. */
+export async function saveShareImage(png: string, fileName: string): Promise<string | null> {
+  const value = await call("save_share_image", { png, fileName })
+  if (value === null || typeof value === "string") return value
+  throw protocolError("share image")
+}
+
 export async function revealFile(path: string) {
   await call("reveal_file", { path })
 }

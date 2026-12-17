@@ -26,6 +26,7 @@ import { PoolDisplay } from "./PoolDisplay"
 import { type CardKey, poolCard, ugcCards } from "./poolCards"
 import { ReadMenu } from "./ReadMenu"
 import { cancelRead, WaitText } from "./ReadProgress"
+import { ShareButton } from "./ShareDialog"
 
 const t = text.wishes
 
@@ -63,6 +64,7 @@ export function RecordsView({ uid, name, records, pools }: Props) {
         tools={
           <>
             <PoolDisplay pools={pools} ugc={ugc} uid={uid} name={name} records={records} />
+            <ShareButton uid={uid} records={records} ugc={ugc} />
             <ReadMenu uid={uid} />
           </>
         }

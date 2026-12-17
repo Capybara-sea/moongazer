@@ -256,6 +256,7 @@ fn main() {
             wishes::read_wish_file,
             wishes::import_wish_file,
             wishes::export_wish_file,
+            wishes::save_share_image,
             wishes::reveal_file,
             wishes::open_uigf,
             wishes::refresh_wishes,

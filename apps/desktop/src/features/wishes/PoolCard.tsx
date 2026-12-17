@@ -12,10 +12,11 @@ import { ViewToggle } from "@/components/ViewToggle"
 import { luckOf } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDate, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import type { CardStat, CardView } from "@/stores/poolCardStore"
 import { ongoingInterval, presentPool } from "./archivePresentation"
-import { LUCK_TEXT, LUCK_TONES } from "./items"
+import { cardPities, cardRange, cardRate, cardStats, type PityFact, RANK_FILL } from "./cardFacts"
+import { LUCK_TONES } from "./items"
 import { markText, PullBadge } from "./PullTag"
 import { PullTip } from "./PullTip"
 import type { CardPull, PoolCardModel } from "./poolCards"
@@ -26,16 +27,14 @@ import { WishSequence } from "./WishSequence"
 const t = text.wishes
 const c = t.card
 
-const RANK_FILL: Record<number, string> = {
-  5: "var(--gold-fg)",
-  4: "var(--purple-fg)",
-  3: "color-mix(in srgb, var(--muted) 45%, transparent)",
-  2: "color-mix(in srgb, var(--muted) 28%, transparent)",
-}
-
 const pct = (value: number, of: number) => Math.min(100, (value / of) * 100)
-const rounded = (value: number | undefined) =>
-  value === undefined ? text.number.missing : value.toFixed(2)
+
+/** The ways a card can show its pulls. */
+export const CARD_VIEWS = [
+  { value: "list", label: c.views.list, icon: List },
+  { value: "grid", label: c.views.grid, icon: LayoutGrid },
+  { value: "bar", label: c.views.bar, icon: AlignLeft },
+] as const
 
 type Props = {
   card: PoolCardModel
@@ -50,15 +49,6 @@ type Props = {
 /** One pool's card: the wishes made, the pity, the numbers and the top-rank pulls in one of three views. */
 export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
   const top = c.rank(card.top)
-  const range =
-    card.first !== undefined && card.last !== undefined
-      ? t.row.range(formatDate(card.first), formatDate(card.last))
-      : t.row.empty
-  const views = [
-    { value: "list" as const, label: c.views.list, icon: List },
-    { value: "grid" as const, label: c.views.grid, icon: LayoutGrid },
-    { value: "bar" as const, label: c.views.bar, icon: AlignLeft },
-  ]
   return (
     <section
       aria-label={card.name}
@@ -66,9 +56,16 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
     >
       <div className="flex h-12 flex-none items-center gap-1.5 border-(--separator) border-b pr-1.5 pl-4">
         <h2 className="min-w-0 flex-none truncate font-semibold text-[15px]">{card.name}</h2>
-        <span className="min-w-0 flex-1 truncate text-[11px] text-muted tabular">{range}</span>
+        <span className="min-w-0 flex-1 truncate text-[11px] text-muted tabular">
+          {cardRange(card)}
+        </span>
         {onFull && <FullButton onPress={onFull} />}
-        <ViewToggle label={c.viewLabel(card.name)} value={view} options={views} onChange={onView} />
+        <ViewToggle
+          label={c.viewLabel(card.name)}
+          value={view}
+          options={CARD_VIEWS}
+          onChange={onView}
+        />
       </div>
 
       <div className="flex flex-none flex-col gap-2.5 border-(--separator) border-b px-4 py-3.5">
@@ -94,22 +91,9 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
           )}
         </div>
         <div className="grid grid-cols-2 gap-2 tabular">
-          <PityBar
-            label={card.novice ? t.row.made : c.since(top)}
-            value={card.pity}
-            of={card.of}
-            fill={card.top === 5 ? "var(--deck-gold)" : "var(--deck-purple)"}
-            on={card.top === 5 ? "#4f3422" : "#fff"}
-            tone={card.top === 5 ? "text-(--gold-fg)" : "text-(--purple-fg)"}
-          />
-          <PityBar
-            label={c.since(c.rank(card.second.rank))}
-            value={card.second.pity}
-            of={card.second.of}
-            fill={card.second.rank === 4 ? "var(--deck-purple)" : "var(--deck-blue)"}
-            on="#fff"
-            tone={card.second.rank === 4 ? "text-(--purple-fg)" : "text-(--accent-text)"}
-          />
+          {cardPities(card).map(pity => (
+            <PityBar key={pity.label} {...pity} />
+          ))}
         </div>
       </div>
 
@@ -124,7 +108,7 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
             { value: "ratio", label: <SegLabel icon={ChartPie} text={c.ratio} /> },
           ]}
         />
-        {stat === "stats" ? <Stats card={card} top={top} /> : <Ratio card={card} />}
+        {stat === "stats" ? <Stats card={card} /> : <Ratio card={card} />}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
@@ -165,20 +149,8 @@ function SegLabel({ icon: Icon, text }: { icon: typeof List; text: string }) {
   )
 }
 
-type PityProps = {
-  label: string
-  value: number
-  /** The wishes it comes within; none draws no fill. */
-  of?: number
-  fill: string
-  /** The text over the fill. */
-  on: string
-  /** The number's color over the track. */
-  tone: string
-}
-
 /** A pity as a bar whose label and number change color where the fill runs under them. */
-function PityBar({ label, value, of, fill, on, tone }: PityProps) {
+function PityBar({ label, value, of, fill, on, tone }: PityFact) {
   const width = of === undefined ? 0 : pct(value, of)
   return (
     <div className="pool-deck__pbox">
@@ -196,26 +168,8 @@ function PityBar({ label, value, of, fill, on, tone }: PityProps) {
   )
 }
 
-function Stats({ card, top }: { card: PoolCardModel; top: string }) {
-  const pities = card.tops.map(pull => pull.pity)
-  const worst = pities.length > 0 ? Math.max(...pities) : undefined
-  const best = pities.length > 0 ? Math.min(...pities) : undefined
-  const items: { label: string; value: string; tone?: string }[] = [
-    { label: c.average(top), value: rounded(card.average) },
-  ]
-  if (card.event) items.push({ label: c.averageUp, value: rounded(card.averageUp) })
-  items.push(
-    {
-      label: c.worst,
-      value: worst === undefined ? text.number.missing : String(worst),
-      tone: worst === undefined ? undefined : LUCK_TEXT[luckOf(worst, card.of)],
-    },
-    {
-      label: c.best,
-      value: best === undefined ? text.number.missing : String(best),
-      tone: best === undefined ? undefined : LUCK_TEXT[luckOf(best, card.of)],
-    },
-  )
+function Stats({ card }: { card: PoolCardModel }) {
+  const items = cardStats(card)
   return (
     <div
       className="grid gap-1.5 tabular"
@@ -238,12 +192,11 @@ function Stats({ card, top }: { card: PoolCardModel; top: string }) {
 }
 
 function Ratio({ card }: { card: PoolCardModel }) {
-  const rate = (count: number) => (card.total > 0 ? t.row.rate(count / card.total) : "")
   return (
     <div className="flex h-14 flex-col justify-center gap-2.5 rounded-[8px] bg-surface-secondary px-3 tabular">
       <div
         role="img"
-        aria-label={t.list(card.counts.map(r => `${c.rank(r.rank)} ${rate(r.count)}`))}
+        aria-label={t.list(card.counts.map(r => `${c.rank(r.rank)} ${cardRate(card, r.count)}`))}
         className="flex h-2 gap-0.5 overflow-hidden rounded-[4px]"
       >
         {card.counts.map(r => (
@@ -263,7 +216,7 @@ function Ratio({ card }: { card: PoolCardModel }) {
             <i className="size-2 rounded-[2px]" style={{ background: RANK_FILL[r.rank] }} />
             <span className="text-muted">{c.rank(r.rank)}</span>
             <b className="font-semibold">{formatNumber(r.count)}</b>
-            <small className="text-[11px] text-muted">{rate(r.count)}</small>
+            <small className="text-[11px] text-muted">{cardRate(card, r.count)}</small>
           </span>
         ))}
       </div>

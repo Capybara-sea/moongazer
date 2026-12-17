@@ -62,7 +62,7 @@ export function GameIcon({ icon, label, placeholder, className, glyph = false }:
 }
 
 /** The first letter or digit, so a name that opens with a bracket does not show the bracket. */
-function initial(label: string) {
+export function initial(label: string) {
   const chars = Array.from(label)
   return chars.find(char => /[\p{L}\p{N}]/u.test(char)) ?? chars[0]
 }

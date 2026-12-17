@@ -22,15 +22,12 @@ import { cn } from "@/lib/cn"
 import { formatDateTime } from "@/lib/format"
 import type { Fragment, PoolPresentation } from "./archivePresentation"
 import { LUCK_TEXT } from "./items"
+import { LANE, laneMarks, laneTicks, LANE_MID as MID, LANE_PAD as PAD } from "./laneMarks"
 import { PullTag } from "./PullTag"
 import type { CardPull } from "./poolCards"
 import "./wishSequence.css"
 
 const t = text.wishes.archive
-/** Room at each end of a lane for half a star. */
-const PAD = 7
-const MID = 11
-
 /**
  * Each run to one of the top rank as a lane of every wish in it, the lanes
  * aligned by the wish's place in the run; hovering one shows what it was.
@@ -67,10 +64,7 @@ export function WishSequence({
   const scale = Math.max(data.scale, of)
   const step = scale === 1 ? 0 : (width - 2 * PAD) / (scale - 1)
   const x = (index: number) => PAD + index * step
-  const stride = Math.max(5, Math.ceil(scale / Math.max(2, Math.floor(width / 56)) / 5) * 5)
-  const ticks = [1]
-  for (let i = stride; i < scale - stride / 2; i += stride) ticks.push(i)
-  if (scale > 1) ticks.push(scale)
+  const ticks = laneTicks(scale, width)
   return (
     <section aria-label={t.sequence} className="pt-2">
       <div ref={measure} className="wish-seq-axis mx-4" aria-hidden>
@@ -309,24 +303,18 @@ const Marks = memo(function Marks({
   const gradient = useId()
   const length = end - start
   const endX = PAD + Math.max(0, length - 1) * step
-  // One path per rarity; a large imported archive need not create a DOM node per pull.
-  // The top rank is a star, the one below a tick, the rest dots; the colors stay those of the rank.
-  const paths = { dot: "", tick3: "", tick4: "", star4: "", star5: "", unknown: "" }
+  const paths = laneMarks(pulls, top, start, end, step)
   // The last stretch of the run fades into the item, fainter when it was lost.
   const tail = ended ? Math.min(endX - PAD, width * 0.08) : 0
   const color = top >= 5 ? "var(--gold-fg)" : "var(--purple-fg)"
-  for (let i = start; i < end; i++) {
-    const x = (PAD + (i - start) * step).toFixed(2)
-    const rank = pulls[i]?.rank ?? 0
-    if (!rank) paths.unknown += `M${x} 8v6`
-    else if (rank >= top)
-      paths[rank >= 5 ? "star5" : "star4"] +=
-        `M${x} 4l1.8 5.2 4.8 1.8-4.8 1.8-1.8 5.2-1.8-5.2L${Number(x) - 6.6} 11l4.8-1.8z`
-    else if (rank === top - 1) paths[rank === 4 ? "tick4" : "tick3"] += `M${x} 7v8`
-    else paths.dot += `M${x} 10.4v1.2`
-  }
   return (
-    <svg width={width} height={22} viewBox={`0 0 ${width} 22`} aria-hidden="true" focusable="false">
+    <svg
+      width={width}
+      height={LANE}
+      viewBox={`0 0 ${width} ${LANE}`}
+      aria-hidden="true"
+      focusable="false"
+    >
       <line className="wish-track-base" x1={PAD} y1={MID} x2={width - PAD} y2={MID} />
       {length > 1 && <line className="wish-track-run" x1={PAD} y1={MID} x2={endX} y2={MID} />}
       {tail > 0 && (

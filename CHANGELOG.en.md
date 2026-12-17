@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Account data can be exported as a GOOD file.
+- Wish records can be saved as a screenshot to share.
 
 ### Changed
 

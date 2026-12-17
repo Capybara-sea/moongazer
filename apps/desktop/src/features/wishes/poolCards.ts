@@ -18,7 +18,10 @@ import {
   type PoolKey,
   type PoolSummary,
   type Pull,
+  pullsByPool,
+  summarizeAll,
   type Tag,
+  type WishRecord,
 } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { presentRadiance, type Radiance } from "./archivePresentation"
@@ -195,6 +198,18 @@ export function ugcCards(records: readonly UgcRecord[], hideEmpty: boolean): Poo
         records.filter(record => ugcPoolOf(record.op) === pool.key),
       ),
     )
+}
+
+/** The cards of every pool with records, hidden ones too, in the page's order. */
+export function recordedCards(
+  records: readonly WishRecord[],
+  ugc: readonly UgcRecord[],
+): PoolCardModel[] {
+  const pulls = pullsByPool(records)
+  const genshin = summarizeAll(records)
+    .filter(pool => pool.total > 0)
+    .map(pool => poolCard(pool, pulls[pool.key]))
+  return [...genshin, ...ugcCards(ugc, true)]
 }
 
 /** The names of the pools without records; the odes count only for an account with records of either. */

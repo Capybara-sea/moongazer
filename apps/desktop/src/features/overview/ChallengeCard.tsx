@@ -7,13 +7,13 @@ import type { ReactNode } from "react"
 import { Bar } from "@/components/Bar"
 import { CardHeader } from "@/components/CardHeader"
 import { DoneBadge } from "@/components/DoneBadge"
+import { ElementIcon } from "@/components/ElementIcon"
 import { GameIcon } from "@/components/GameIcon"
 import { HoverPreview } from "@/components/HoverPreview"
 import { Panel } from "@/components/Panel"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { allStars, currentStygian } from "@/domain/challenges"
-import { ELEMENT_ICONS } from "@/domain/elements"
 import { serverMonthDay } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import {
@@ -388,13 +388,7 @@ function Cast({ cast }: { cast: TheaterCast }) {
     <>
       <Labeled label={t.elements} className="gap-[5px]">
         {cast.elements.map(element => (
-          <GameIcon
-            key={element}
-            icon={ELEMENT_ICONS[element]}
-            label={text.game.elementLong(text.game.elements[element])}
-            className="size-5 text-[10px]"
-            glyph
-          />
+          <ElementIcon key={element} element={element} className="size-5 text-[10px]" />
         ))}
       </Labeled>
       <Labeled label={t.guests}>

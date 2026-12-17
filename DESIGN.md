@@ -103,7 +103,8 @@ Delete buttons use HeroUI's own solid danger red, not `--err`.
   they are tags, Radiance's a wash (`--fate-bg-from` → `--fate-bg-to`) with `--fate-fg` and the
   border `--fate-line`.
 - Elements: `--el-<element>` (text), `--el-<element>-bg`, `--el-<element>-line`, for pyro,
-  hydro, anemo, electro, dendro, cryo and geo.
+  hydro, anemo, electro, dendro, cryo and geo. Their icons use `--el-<element>-glyph`, `-glow`
+  and `-edge`.
 - Currencies: `--c-mora`, `--c-primo`.
 
 ### Background glows
@@ -267,6 +268,9 @@ errors and toasts with buttons stay until closed.
 
 - Lucide (`lucide-react`) only; no emoji. Ask before adding any other icon set.
 - Game icons are downloaded and cached at run time, never taken from an icon library.
+- Element icons are always `components/ElementIcon.tsx`: the game's white glyph in the element's
+  color, on a round glow, with a thin dark edge whose color differs per theme. Until the glyph
+  loads, and when it can't, the element's first character shows instead.
 - An icon inside a round badge differs from the badge's size by an even number of pixels, so it
   sits on whole pixels.
 

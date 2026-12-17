@@ -200,7 +200,9 @@
 
   /*
    * The 4-star purple, and the elements: text colours per theme, and tinted
-   * backgrounds and borders (the same in both) for avatars and filters.
+   * backgrounds and borders (the same in both) for avatars and filters. The
+   * icons' glyphs and glows are the same in both, their edge colors are not;
+   * glows and edges are bare channels, for .element-icon to set the opacity.
    */
   :root,
   .light,
@@ -214,6 +216,13 @@
     --el-dendro: #3f7f1c;
     --el-cryo: #2a8aa8;
     --el-geo: #9a6f12;
+    --el-pyro-edge: 194 80 12;
+    --el-hydro-edge: 7 132 180;
+    --el-anemo-edge: 31 154 112;
+    --el-electro-edge: 138 70 196;
+    --el-dendro-edge: 95 138 6;
+    --el-cryo-edge: 31 159 180;
+    --el-geo-edge: 181 122 6;
   }
   .dark,
   [data-theme="dark"] {
@@ -226,6 +235,13 @@
     --el-dendro: #7cc24a;
     --el-cryo: #8fd3ea;
     --el-geo: #e0b450;
+    --el-pyro-edge: 110 37 3;
+    --el-hydro-edge: 3 74 107;
+    --el-anemo-edge: 11 79 57;
+    --el-electro-edge: 67 24 122;
+    --el-dendro-edge: 48 74 0;
+    --el-cryo-edge: 10 79 94;
+    --el-geo-edge: 94 60 0;
   }
   :root {
     --el-pyro-bg: rgb(226 83 58 / 0.22);
@@ -242,6 +258,20 @@
     --el-cryo-line: rgb(108 192 220 / 0.55);
     --el-geo-bg: rgb(212 162 58 / 0.22);
     --el-geo-line: rgb(212 162 58 / 0.55);
+    --el-pyro-glyph: #ffa870;
+    --el-pyro-glow: 235 95 5;
+    --el-hydro-glyph: #08e5ff;
+    --el-hydro-glow: 0 188 248;
+    --el-anemo-glyph: #a7f5cd;
+    --el-anemo-glow: 50 210 156;
+    --el-electro-glyph: #debaff;
+    --el-electro-glow: 202 122 254;
+    --el-dendro-glyph: #b2eb29;
+    --el-dendro-glow: 140 200 3;
+    --el-cryo-glyph: #cdfeff;
+    --el-cryo-glow: 122 240 246;
+    --el-geo-glyph: #f3d760;
+    --el-geo-glow: 239 161 4;
   }
 
   /*
@@ -328,6 +358,43 @@
 .light .glyph > img {
   filter: drop-shadow(0 0 0.6px rgb(20 28 48 / 0.9)) drop-shadow(0 0 0.6px rgb(20 28 48 / 0.6))
     saturate(1.4);
+}
+
+/*
+ * ElementIcon: a round glow behind the glyph, and an edge that follows the
+ * glyph's shape. The glyph is a mask, so the edge has to be on its parent: a
+ * filter on the same element is cut off by the mask.
+ */
+.element-icon {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle closest-side,
+    rgb(var(--glow) / 0.81) 30%,
+    rgb(var(--glow) / 0.75) 38%,
+    rgb(var(--glow) / 0.65) 45%,
+    rgb(var(--glow) / 0.53) 55%,
+    rgb(var(--glow) / 0.37) 65%,
+    rgb(var(--glow) / 0.21) 75%,
+    rgb(var(--glow) / 0.08) 85%,
+    transparent 95%
+  );
+}
+.element-icon > span {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 0.4px rgb(var(--edge))) drop-shadow(0 0 1px rgb(var(--edge) / 0.45));
+}
+.element-icon > span::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  translate: var(--x) var(--y);
+  background: var(--color);
+  mask: var(--icon) center / contain no-repeat;
 }
 
 html,

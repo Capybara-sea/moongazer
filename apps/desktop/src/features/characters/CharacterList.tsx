@@ -3,9 +3,9 @@
 
 import { LayoutGrid, List, type LucideIcon } from "lucide-react"
 import { useMemo } from "react"
+import { ElementIcon } from "@/components/ElementIcon"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
-import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { SearchBox } from "@/components/SearchBox"
@@ -13,7 +13,7 @@ import { ShownCount } from "@/components/ShownCount"
 import { SnapshotLine } from "@/components/SnapshotLine"
 import { ViewToggle } from "@/components/ViewToggle"
 import type { Account } from "@/domain/account"
-import { ELEMENT_ICONS, ELEMENTS } from "@/domain/elements"
+import { ELEMENTS } from "@/domain/elements"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
@@ -181,12 +181,7 @@ function ElementFilter() {
             className="w-[34px] justify-center px-0"
           >
             <span aria-hidden>
-              <GameIcon
-                icon={ELEMENT_ICONS[option]}
-                label={name}
-                className="size-[18px] text-[10px]"
-                glyph
-              />
+              <ElementIcon element={option} className="size-[18px] text-[10px]" />
             </span>
           </FilterChip>
         )

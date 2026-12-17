@@ -12,8 +12,8 @@ const RELIC = /^UI_RelicIcon_(\d+)_\d$/
 
 /**
  * Every icon a page may show for any account, to download ahead of time: the
- * game data's icons, each artifact set's five pieces, the elements, the
- * weapon type and artifact piece glyphs, the Lunar Arcana's back and
+ * game data's icons, each artifact set's five pieces, the element, weapon
+ * type and artifact piece glyphs, the Lunar Arcana's back and
  * background and the question mark. Name cards and profile frames are left out, since only the
  * account's own show.
  */

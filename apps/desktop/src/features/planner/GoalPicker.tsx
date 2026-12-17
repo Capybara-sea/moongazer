@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react"
 import { TickBox } from "@/components/CheckboxField"
+import { ElementIcon } from "@/components/ElementIcon"
 import { ClearFilters } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
@@ -10,7 +11,7 @@ import { GlyphIcon } from "@/components/GlyphIcon"
 import { iconTone } from "@/components/RarityChip"
 import { useTip } from "@/components/Tip"
 import { UNKNOWN_ICON } from "@/domain/customCharacter"
-import { ELEMENT_ICONS, ELEMENTS, WEAPON_TYPE_ICONS, WEAPON_TYPES } from "@/domain/elements"
+import { ELEMENTS, WEAPON_TYPE_ICONS, WEAPON_TYPES } from "@/domain/elements"
 import { characterData, lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -46,7 +47,7 @@ export function GoalPicker(props: Props) {
             options={ELEMENTS.map(element => ({
               value: element,
               label: text.game.elementLong(text.game.elements[element]),
-              icon: ELEMENT_ICONS[element],
+              icon: <ElementIcon element={element} className="size-4 text-[10px]" />,
             }))}
             onChange={element => set({ element })}
           />
@@ -109,7 +110,7 @@ export function GoalPicker(props: Props) {
 type ChipGroupProps<T> = {
   label: string
   value: T | null
-  options: readonly { value: T; label: string; icon?: string; glyph?: string }[]
+  options: readonly { value: T; label: string; icon?: ReactNode; glyph?: string }[]
   onChange: (value: T | null) => void
 }
 
@@ -134,14 +135,7 @@ function ChipGroup<T extends string | number>({
             label={option.label}
             className="h-7 w-7 justify-center px-0"
           >
-            <span aria-hidden>
-              <GameIcon
-                icon={option.icon}
-                label={option.label}
-                className="size-4 text-[10px]"
-                glyph
-              />
-            </span>
+            <span aria-hidden>{option.icon}</span>
           </FilterChip>
         ) : (
           <FilterChip

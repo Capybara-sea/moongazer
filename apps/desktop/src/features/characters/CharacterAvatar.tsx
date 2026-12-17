@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { ElementIcon } from "@/components/ElementIcon"
 import { GameIcon } from "@/components/GameIcon"
-import { ELEMENT_ICONS } from "@/domain/elements"
 import { characterData } from "@/domain/names"
-import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { ELEMENT_TINT } from "./elementStyles"
 
@@ -50,12 +49,7 @@ export function CharacterAvatar({ characterKey, size, className }: Props) {
             sizes.badge,
           )}
         >
-          <GameIcon
-            icon={ELEMENT_ICONS[data.element]}
-            label={text.game.elementLong(text.game.elements[data.element])}
-            className={cn("text-[9px]", sizes.icon)}
-            glyph
-          />
+          <ElementIcon element={data.element} className={cn("text-[9px]", sizes.icon)} />
         </span>
       )}
     </span>

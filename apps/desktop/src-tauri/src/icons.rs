@@ -378,9 +378,9 @@ impl Host {
 
 /// The folder Snap Hutao's icon host keeps an icon in, as its
 /// `/meta.json` lists them, or `None` for the kinds it does not have:
-/// furnishings, element and profile frame icons among them.
+/// furnishings and profile frame icons among them.
 fn snap_dir(name: &str) -> Option<&'static str> {
-    const DIRS: [(&str, &str); 16] = [
+    const DIRS: [(&str, &str); 17] = [
         ("UI_AvatarIcon_", "AvatarIcon"),
         // The game's question mark, apart from the other items' icons.
         ("UI_ItemIcon_None", "Bg"),
@@ -398,6 +398,8 @@ fn snap_dir(name: &str) -> Option<&'static str> {
         ("UI_GachaTypeIcon_", "GachaTypeIcon"),
         ("UI_BtnIcon_RelicType", "RelicTypeIcon"),
         ("UI_ChapterIcon_", "ChapterIcon"),
+        // The elements' white glyphs, which no other host has.
+        ("UI_Icon_Element_", "IconElement"),
     ];
     // The Lunar Arcana: a compact face (_01), its full art (_01_1), the back and the background.
     if let Some(card) = name.strip_prefix("UI_RoleCombat_Tarot_") {
@@ -415,16 +417,15 @@ fn snap_dir(name: &str) -> Option<&'static str> {
         .map(|&(_, dir)| dir)
 }
 
-/// Snap Hutao's host goes first for the icons it has. After it, item, element,
-/// profile frame and achievement goal icons try Project Amber first: Enka is
-/// missing some of them, the Cryo icon among them and 33 of the 75 goal icons.
+/// Snap Hutao's host goes first for the icons it has. After it, item, profile
+/// frame and achievement goal icons try Project Amber first: Enka is missing
+/// some of them, 33 of the 75 goal icons among them.
 /// So does name card art, which Enka has only at half size. Enka has no
 /// furnishing or furnishing set icons, and only half of the animals one can place.
 fn hosts(name: &str) -> Vec<Host> {
     let snap = snap_dir(name).map(|_| Host::Snap);
-    const AMBER_FIRST: [&str; 8] = [
+    const AMBER_FIRST: [&str; 7] = [
         "UI_ItemIcon_",
-        "UI_Buff_Element_",
         "UI_AvatarFrameIcon_",
         "UI_NameCardPic_",
         "UI_AchievementIcon_",
@@ -579,9 +580,9 @@ mod tests {
     }
 
     #[test]
-    fn snap_goes_first_then_item_element_frame_and_name_card_icons_try_project_amber() {
+    fn snap_goes_first_then_item_frame_and_name_card_icons_try_project_amber() {
         use Host::{Enka, Snap, Yatta};
-        assert_eq!(hosts("UI_Buff_Element_Ice"), [Yatta, Enka]);
+        assert_eq!(hosts("UI_Icon_Element_Ice"), [Snap, Enka, Yatta]);
         assert_eq!(hosts("UI_AvatarFrameIcon_001"), [Yatta, Enka]);
         assert_eq!(
             hosts("UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0"),
@@ -665,8 +666,8 @@ mod tests {
             "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Bp1_P.png"
         );
         assert_eq!(
-            Host::Yatta.url("UI_Buff_Element_Ice"),
-            "https://gi.yatta.moe/assets/UI/UI_Buff_Element_Ice.png"
+            Host::Snap.url("UI_Icon_Element_Ice"),
+            "https://static-tiny.snapgenshin.cn/IconElement/UI_Icon_Element_Ice.png"
         );
         assert_eq!(
             Host::Yatta.url("UI_AchievementIcon_A001"),
@@ -704,7 +705,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("moongazer-icons-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let icons = Icons::new().unwrap();
-        for name in ["UI_Buff_Element_Ice", "UI_AvatarIcon_Shougun"] {
+        for name in ["UI_Icon_Element_Ice", "UI_AvatarIcon_Shougun"] {
             let downloaded =
                 tauri::async_runtime::block_on(download(&icons.client, &dir, name, true));
             let Download::Found(bytes) = downloaded else {

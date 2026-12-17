@@ -2,9 +2,9 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronRight } from "lucide-react"
+import { ElementIcon } from "@/components/ElementIcon"
 import { GameIcon } from "@/components/GameIcon"
 import { RarityChip } from "@/components/RarityChip"
-import { ELEMENT_ICONS } from "@/domain/elements"
 import type { Character } from "@/domain/good"
 import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
@@ -93,12 +93,7 @@ function Row({ character, info }: { character: Character; info: CardInfo }) {
             <span className="flex min-w-0 items-center gap-1 text-[12px] text-muted">
               {data.element && (
                 <span aria-hidden className="contents">
-                  <GameIcon
-                    icon={ELEMENT_ICONS[data.element]}
-                    label={text.game.elementLong(text.game.elements[data.element])}
-                    className="size-3 text-[8px]"
-                    glyph
-                  />
+                  <ElementIcon element={data.element} className="size-3 text-[8px]" />
                 </span>
               )}
               <span className="truncate">{traits(data)}</span>

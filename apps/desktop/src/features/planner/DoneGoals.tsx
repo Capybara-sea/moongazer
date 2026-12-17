@@ -58,7 +58,7 @@ export function DoneGoals({ cards, forced, selecting, cardProps }: Props) {
         <Panel
           ref={el => {
             panel.current = el
-            selecting.drag.below(el)
+            return selecting.drag.below(el)
           }}
           aria-label={title}
           className="gap-0 px-3.5 py-2.5"

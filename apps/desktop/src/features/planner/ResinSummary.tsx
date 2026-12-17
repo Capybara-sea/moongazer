@@ -75,7 +75,7 @@ export function ResinTotal({ account, plan, estimate, now }: ResinTotalProps) {
   const { days, weeks } = resinDays(estimate, now, resinStock(account, now))
   const how = howLines(account, plan)
   return (
-    <p className="tabular flex flex-wrap items-baseline gap-x-2">
+    <p data-glide className="tabular flex flex-wrap items-baseline gap-x-2">
       <span className="font-semibold text-[17px]">
         <ResinAmount amount={estimate.resin} iconClass="h-5 min-w-5" />
       </span>

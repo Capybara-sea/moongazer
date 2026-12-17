@@ -3,7 +3,7 @@
 
 import { ArrowRight, ChevronRight, Plus } from "lucide-react"
 import { GameIcon } from "@/components/GameIcon"
-import { Panel } from "@/components/Panel"
+import { GLIDES, Panel } from "@/components/Panel"
 import { type Card, type Goal, goalName } from "@/domain/plan"
 import {
   type Amount,
@@ -16,6 +16,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatAmount } from "@/lib/format"
 import { navigate } from "@/lib/route"
+import { useListGlide } from "@/lib/useListGlide"
 import { goalFace } from "./FaceGroup"
 import { lineView, MaterialIcon } from "./MaterialCell"
 import { targetText } from "./upgradeText"
@@ -25,11 +26,14 @@ const u = text.upgrade
 /** Up to five goals with steps their materials cover; each jumps to its card. */
 export function UpgradePanel({ cards }: { cards: readonly Card[] }) {
   const rows = upgradeRows(cards)
+  const panel = useListGlide<HTMLElement>(cards)
   return (
-    <Panel aria-label={u.title}>
+    <Panel ref={panel} aria-label={u.title} className={GLIDES}>
       <h2 className="font-semibold text-[15px]">{u.title}</h2>
       {rows.length === 0 ? (
-        <p className="text-[12px] text-muted">{u.none}</p>
+        <p data-glide className="text-[12px] text-muted">
+          {u.none}
+        </p>
       ) : (
         <ul className="-mx-2 flex flex-col">
           {rows.map(row => (
@@ -53,7 +57,7 @@ function targetKey(target: UpgradeTarget) {
 function Upgrade({ row }: { row: UpgradeRow }) {
   const { goal } = row.card
   return (
-    <li>
+    <li data-glide>
       <button
         type="button"
         onClick={() => navigate("planner", goal.id)}

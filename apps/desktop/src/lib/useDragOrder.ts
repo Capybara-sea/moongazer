@@ -83,14 +83,18 @@ function dragOrder(move: (from: number, to: number) => void) {
   const items: (HTMLElement | null)[] = []
   const refs: ((el: HTMLElement | null) => void)[] = []
   const running = new Map<HTMLElement, Animation>()
-  let follower: HTMLElement | null = null
+  const followers = new Set<HTMLElement>()
   let press: Press | null = null
   let frame = 0
 
   const listed = () => items.filter((el): el is HTMLElement => el !== null)
-  const sliding = (els: HTMLElement[]) => (follower ? [...els, follower] : els)
+  const sliding = (els: HTMLElement[]) => [...els, ...followers]
   const below = (el: HTMLElement | null) => {
-    follower = el
+    if (!el) return
+    followers.add(el)
+    return () => {
+      followers.delete(el)
+    }
   }
 
   function item(index: number): DragItemProps {

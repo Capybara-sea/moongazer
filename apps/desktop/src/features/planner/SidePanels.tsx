@@ -4,7 +4,7 @@
 import { DoorOpen, GripVertical } from "lucide-react"
 import { useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
-import { Panel } from "@/components/Panel"
+import { GLIDES, Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { Tip, useTip } from "@/components/Tip"
 import { isConvertCost } from "@/domain/convert"
@@ -28,6 +28,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatMonthDay, formatTime } from "@/lib/format"
 import { useDragOrder } from "@/lib/useDragOrder"
+import { useListGlide } from "@/lib/useListGlide"
 import { usePlannerStore } from "@/stores/plannerStore"
 import {
   amountTip,
@@ -126,7 +127,7 @@ export function TotalCell({ total }: { total: MaterialTotal }) {
     materialTip(view.name, amount, lines, total.goals, recipe, view.drops),
   )
   return (
-    <li {...tip.props} className="flex w-[48px] flex-col items-center gap-0.5">
+    <li {...tip.props} data-glide className="flex w-[48px] flex-col items-center gap-0.5">
       <span className={cn("relative", met && "opacity-40")}>
         <MaterialIcon view={view} className="size-11 rounded-[10px] text-[16px]" />
         {converted && <Mark>{t.convertMark}</Mark>}
@@ -152,8 +153,9 @@ export function TotalCell({ total }: { total: MaterialTotal }) {
 export function TodayPanel({ totals, day }: { totals: Totals; day: DomainDay }) {
   const { weekday, allOpen } = day
   const open = farmToday(totals, day)
+  const panel = useListGlide<HTMLElement>(totals)
   return (
-    <Panel>
+    <Panel ref={panel} className={GLIDES}>
       <h2 className="font-semibold text-[15px]">{t.today(weekday)}</h2>
       {allOpen === undefined ? <Weekdays today={weekday} /> : <AllOpen until={allOpen} />}
       <p className="text-[12px] text-muted">
@@ -246,21 +248,29 @@ export function SummaryPanel({ totals, order, resin }: SummaryProps) {
   const drag = useDragOrder((from, to) =>
     usePlannerStore.getState().change(plan => moveSummaryGroup(plan, ids, from, to)),
   )
+  // Not their order, which a drag slides itself.
+  const shown = [...groups].map(([id, { items }]) => `${id} ${items.length}`).toSorted()
+  const panel = useListGlide<HTMLElement>([...shown, resin?.estimate.rows.length].join())
   return (
-    <Panel>
+    <Panel ref={panel} className={GLIDES}>
       <div className="flex items-center gap-2">
         <h2 className="flex-1 font-semibold text-[15px]">{t.summary}</h2>
         <CheckboxField checked={onlyShort} label={t.onlyShort} onChange={setOnlyShort} />
       </div>
       {resin && <ResinTotal {...resin} />}
-      {ids.length === 0 && <p className="text-[12px] text-muted">{t.summaryEmpty}</p>}
+      {ids.length === 0 && (
+        <p data-glide className="text-[12px] text-muted">
+          {t.summaryEmpty}
+        </p>
+      )}
       {ids.map((id, index) => {
         const name = groupName(id)
         return (
           <section
             key={id}
             {...(ids.length > 1 ? drag.item(index) : {})}
-            className="-mx-2 -my-1 flex flex-col gap-1.5 rounded-[12px] px-2 py-1 transition-[background-color] duration-200 ease-(--ease-out-soft) data-dragging:bg-overlay motion-reduce:transition-none"
+            data-glide
+            className="relative -mx-2 -my-1 flex flex-col gap-1.5 rounded-[12px] px-2 py-1 transition-[background-color] duration-200 ease-(--ease-out-soft) data-dragging:bg-overlay motion-reduce:transition-none"
           >
             <div className="flex items-center gap-2">
               <h3 className="flex min-w-0 items-center gap-0.5 text-[12px] text-muted">

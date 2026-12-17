@@ -348,7 +348,8 @@ In JS, read these through `timingOf` in `lib/motion.ts` and call `el.animate` di
 - Width and height only in these places: the held switch knob, a button's changing text, the
   selected block's width, the menu highlight's height, the tab frame's height, a toast's height
   when its content changes, fold height, rolling number digits appearing, the sync panel
-  summary's height, and the launch button's when it appears or goes. Everything else leaves
+  summary's height, the launch button's when it appears or goes, and the height of the planner's
+  side panels as their lists change. Everything else leaves
   layout properties alone.
 - Positions of highlights and selected blocks are measured in JS and written as `translate`.
 - SVG details (stars, water glints, mist, logo parts) fade only through `fill-opacity` /
@@ -383,7 +384,9 @@ In JS, read these through `timingOf` in `lib/motion.ts` and call `el.animate` di
   component loses its look. HeroUI's internal class
   names, variables and data attributes may be used only in `heroui-overrides.css` (and the toast
   rules in `index.css`), listed in that file's header for checking on each HeroUI upgrade.
-- Height animations on flex children go through `lib/useHeightGlide.ts`.
+- Height animations on flex children go through `lib/useHeightGlide.ts`; a panel whose list grows and
+  shrinks uses `lib/useListGlide.ts` on top: it glides to its height, new items (`data-glide`) fade
+  up, ones gone fade out in place and the rest slide.
 - Content that arrives as a whole (a tab panel, an opened fold, a swapped block) marks itself
   `data-arriving` (TabFrame uses `data-entering`) so its `data-rise` rows don't rise again.
 - New glass inside a tab panel must carry the `glass` class, so TabFrame animates it on its own.

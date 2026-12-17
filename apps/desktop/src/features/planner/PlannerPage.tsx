@@ -120,7 +120,7 @@ export function PlannerPage() {
     () => (
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[304px_1fr]">
         {/* Under the cards in a narrow window, where they would push the cards out of view. */}
-        <div className="order-last flex flex-col gap-4 lg:order-first">
+        <div ref={selecting.drag.below} className="order-last flex flex-col gap-4 lg:order-first">
           {cards.length > 0 && <UpgradePanel cards={cards} />}
           <TodayPanel totals={totals} day={day} />
           <SummaryPanel

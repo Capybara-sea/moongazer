@@ -14,7 +14,9 @@ import type { WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { revealFile, saveShareImage } from "@/lib/backend/wishes"
+import { cn } from "@/lib/cn"
 import { formatDate } from "@/lib/format"
+import { useDragScroll } from "@/lib/useDragScroll"
 import { useAccountStore } from "@/stores/accountStore"
 import { looksOf, useAppearanceStore } from "@/stores/appearanceStore"
 import { type CardView, usePoolCardStore } from "@/stores/poolCardStore"
@@ -105,6 +107,7 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const { handlers, dragging } = useDragScroll<HTMLDivElement>()
   const shown = useMemo(
     () =>
       cards
@@ -171,7 +174,13 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
   return (
     <>
       <AlertDialog.Body className="flex gap-5 text-[13px] max-[760px]:flex-col">
-        <div className="flex h-[min(560px,60vh)] min-w-0 flex-1 overflow-auto rounded-[12px] border border-(--separator) bg-surface-secondary p-3 [scrollbar-width:thin]">
+        <div
+          {...handlers}
+          className={cn(
+            "flex h-[min(560px,60vh)] min-w-0 flex-1 select-none overflow-auto rounded-[12px] border border-(--separator) bg-surface-secondary p-3 [scrollbar-width:thin]",
+            ready && (dragging ? "cursor-grabbing" : "cursor-grab"),
+          )}
+        >
           {ready ? (
             <canvas
               ref={canvas}
@@ -223,8 +232,8 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
               value={theme}
               onPick={setTheme}
               options={[
-                { value: "dark", label: t.dark },
                 { value: "light", label: t.light },
+                { value: "dark", label: t.dark },
               ]}
             />
           </div>

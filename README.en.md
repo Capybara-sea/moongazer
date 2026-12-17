@@ -151,7 +151,7 @@ Auto sync reads the network data between the game and its server. Some accelerat
 2. In **Settings → Auto sync → Reading method** (设置 → 自动同步 → 读取方式), pick Npcap and install Npcap as prompted, then return to the title screen and enter again.
 3. Turn the accelerator off for one login, and turn it back on once the account has been read. Changes in the game after that are synced the next time you log in with the accelerator off.
 
-If it still cannot be read, click **Open log folder** (打开日志文件夹) on the About page and send the newest log file to the developer (for example in the community group below), together with the accelerator and mode you use.
+If it still cannot be read, click **Open log folder** (打开日志文件夹) on the About page and send the newest log file to the developer (for example in the QQ group or channel below), together with the accelerator and mode you use.
 
 </details>
 

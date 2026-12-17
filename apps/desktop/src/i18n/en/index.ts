@@ -946,13 +946,17 @@ export const en: Text = {
     grantNoGame: "Choose a valid game file first.",
     grantDeclined: "Administrator permission was not granted, so this stays off.",
     grantFailed: "Setup failed, so this stays off",
+    grantUnprotected:
+      "Cannot be set up, so Windows still asks at each launch. The copy this needs has to be kept in the Program Files folder, which other programs can change, or that could not be checked.",
+    grantUnprotectedLeft:
+      "No longer used, so Windows still asks at each launch: other programs can change the Program Files folder, or that could not be checked. What was set up before is still there, and other programs can still use it; turn this off to delete it.",
     grantAsked: "The last launch still asked",
     grantAskedNext: ". If this happens again, turn this off and on again.",
     grantReasons: {
       folder: (folder: string) =>
         `the folder "${folder}" holds other files; move them out, then try again`,
       unprotected:
-        "other programs can change the Program Files folder, so the copy this needs cannot be kept there",
+        "other programs can change the Program Files folder, or that could not be checked, so the copy this needs cannot be kept there",
       authorize: "the copy or the scheduled tasks could not be created",
       task: "the scheduled task did not start the game",
       refused: "the game file did not pass the check of its path and digital signature",
@@ -997,6 +1001,10 @@ export const en: Text = {
       "Npcap does not need administrator permission, so Windows does not ask when sync turns on.",
     grantFolder: (folder: string) =>
       `Cannot be set up, so Windows still asks each time sync turns on. The folder "${folder}" holds other files; move them out, then turn sync on again.`,
+    grantUnprotected:
+      "Cannot be set up, so Windows still asks each time sync turns on. The copy this needs has to be kept in the Program Files folder, which other programs can change, or that could not be checked.",
+    grantUnprotectedLeft:
+      "No longer used, so Windows still asks each time sync turns on: other programs can change the Program Files folder, or that could not be checked. What was set up before is still there, and other programs can still use it; turn this off to delete it.",
     grantNotSetUp:
       "Setup failed, so Windows still asks each time sync turns on. Moongazer will try again the next time.",
     grantUnavailable:

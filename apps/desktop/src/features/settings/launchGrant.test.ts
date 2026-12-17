@@ -41,6 +41,16 @@ it("never says allowed when the last launch still asked", () => {
   expect(launchGrantLines(before, null, true).error).toBeNull()
 })
 
+it("says that what was allowed before is still there when it is no longer used", () => {
+  const failure = { kind: "unprotected", message: null }
+  for (const state of ["ready", "outdated", "moved"] as const) {
+    const lines = launchGrantLines({ ...ready, state, failure }, null, true)
+    expect(lines).toEqual({ detail: null, error: t.grantUnprotectedLeft })
+  }
+  const missing = launchGrantLines({ ...ready, state: "missing", failure }, null, true)
+  expect(missing.error).toBe(t.grantUnprotected)
+})
+
 it("tells a no when turning it on from one when turning it off", () => {
   const declined = (on: boolean) =>
     launchGrantLines(on ? off : ready, { on, kind: "declined", message: "declined" }, true).error

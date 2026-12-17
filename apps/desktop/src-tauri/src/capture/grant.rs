@@ -179,11 +179,17 @@ impl Grant {
     /// copy without being an administrator, which would run what they put
     /// there. No lock on the copy's own folders stops that. Program Files
     /// moved to another drive can be like this. Run by the app, not elevated.
-    pub fn replaceable(&self) -> io::Result<bool> {
+    fn replaceable(&self) -> io::Result<bool> {
         let program_files = sys::program_files()?;
         // Where a link leads as well as the link itself.
         Ok(sys::replaceable(&program_files)?
             || sys::replaceable(&fs::canonicalize(&program_files)?)?)
+    }
+
+    /// Whether only an administrator can replace what the tasks run. Not when
+    /// that cannot be told.
+    pub fn protected(&self) -> bool {
+        self.replaceable().is_ok_and(|replaceable| !replaceable)
     }
 
     /// Starts the task (a launch's for `client`), which returns as soon as it

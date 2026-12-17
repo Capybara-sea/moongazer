@@ -249,13 +249,23 @@ fn apply_descriptor(dir: &Path, descriptor: PSECURITY_DESCRIPTOR) -> io::Result<
 pub fn replaceable(dir: &Path) -> io::Result<bool> {
     for dir in dir.ancestors() {
         // One at a time: asked for together, one denied denies them all.
-        for right in [DELETE, FILE_DELETE_CHILD, WRITE_DAC, WRITE_OWNER] {
+        for &right in swapping_rights(dir) {
             if has_right(dir, right)? {
                 return Ok(true);
             }
         }
     }
     Ok(false)
+}
+
+/// The rights that let a folder be put in the place of `dir` or of one in it.
+fn swapping_rights(dir: &Path) -> &'static [u32] {
+    const RIGHTS: [u32; 4] = [FILE_DELETE_CHILD, WRITE_DAC, WRITE_OWNER, DELETE];
+    // A drive's root cannot be renamed, though everyone may have DELETE on it.
+    match dir.parent() {
+        Some(_) => &RIGHTS,
+        None => &RIGHTS[..3],
+    }
 }
 
 fn has_right(dir: &Path, right: u32) -> io::Result<bool> {
@@ -369,6 +379,15 @@ mod tests {
             .open(dir.path())
             .unwrap();
         assert!(has_right(dir.path(), DELETE).unwrap());
+    }
+
+    #[test]
+    fn a_drive_cannot_be_renamed() {
+        for root in [r"D:\", r"\\?\D:\"] {
+            assert!(!swapping_rights(Path::new(root)).contains(&DELETE));
+            let folder = Path::new(root).join("Program Files");
+            assert!(swapping_rights(&folder).contains(&DELETE));
+        }
     }
 
     #[test]

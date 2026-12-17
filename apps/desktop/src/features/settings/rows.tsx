@@ -150,7 +150,9 @@ export function GrantRow() {
   else if (error?.kind === "declined") failed = t.grantDeclined
   else if (error) failed = text.withReason(t.grantFailed, error.message)
   else if (failure?.kind === "folder") failed = t.grantFolder(failure.path)
-  else if (failure) failed = t.grantNotSetUp
+  else if (failure?.kind === "unprotected") {
+    failed = info?.state === "missing" ? t.grantUnprotected : t.grantUnprotectedLeft
+  } else if (failure) failed = t.grantNotSetUp
   return (
     <Row title={t.grant} hint={t.grantHint} detail={detail} error={failed}>
       <Switch

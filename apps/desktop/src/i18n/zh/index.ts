@@ -905,11 +905,15 @@ export const zh = {
     grantNoGame: "请先选择有效的游戏文件。",
     grantDeclined: "未获得管理员权限，未开启。",
     grantFailed: "授权失败，未开启",
+    grantUnprotected:
+      "无法授权，每次启动仍需确认。授权用的副本须存放在 Program Files 文件夹中，但此文件夹可被其他程序更改，或无法确认。",
+    grantUnprotectedLeft:
+      "授权已停用，每次启动仍需确认。Program Files 文件夹可被其他程序更改，或无法确认。以前的授权还在，其他程序仍可使用，关闭此项即可删除。",
     grantAsked: "上次启动仍需确认",
     grantAskedNext: "。如再次出现，请关闭此项后重新开启。",
     grantReasons: {
       folder: (folder: string) => `文件夹“${folder}”中有其他文件，请移走后重试`,
-      unprotected: "其他程序可更改 Program Files 文件夹，无法在其中存放授权用的副本",
+      unprotected: "Program Files 文件夹可被其他程序更改，或无法确认，不能在其中存放授权用的副本",
       authorize: "未能创建副本或计划任务",
       task: "计划任务未能启动游戏",
       refused: "游戏文件未通过核对，路径或数字签名不符",
@@ -952,6 +956,10 @@ export const zh = {
     grantUnneeded: "读取方式为 Npcap 时不需要管理员权限，开启同步不会询问。",
     grantFolder: (folder: string) =>
       `无法授权，每次开启同步仍需确认。文件夹“${folder}”中有其他文件，请移走后重新开启同步。`,
+    grantUnprotected:
+      "无法授权，每次开启同步仍需确认。授权用的副本须存放在 Program Files 文件夹中，但此文件夹可被其他程序更改，或无法确认。",
+    grantUnprotectedLeft:
+      "授权已停用，每次开启同步仍需确认。Program Files 文件夹可被其他程序更改，或无法确认。以前的授权还在，其他程序仍可使用，关闭此项即可删除。",
     grantNotSetUp: "授权失败，每次开启同步仍需确认。下次开启时将重新尝试授权。",
     grantUnavailable: "当前 Windows 账户无法使用此功能，需为开启了用户账户控制的管理员账户。",
     grantSyncOn: "请先停止自动同步。",

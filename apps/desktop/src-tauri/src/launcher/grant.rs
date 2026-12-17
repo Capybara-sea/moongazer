@@ -141,7 +141,7 @@ impl Report {
 pub enum Failure {
     /// This folder for the copy holds files that are not the grant's.
     Folder(String),
-    /// Programs can replace the folder the copy would be in.
+    /// Other programs can replace Program Files, or that cannot be told.
     Unprotected,
     /// The elevated part did not copy itself or register the tasks.
     Authorize,
@@ -298,6 +298,7 @@ pub(super) fn launch(
     let ready = grant
         .state()
         .is_ok_and(|state| state == grant::State::Ready)
+        && grant.protected()
         && Games::read(&grant).is_some_and(|games| games.allows(client, path));
     let (result, failure) = launch_by(
         ready,
@@ -349,10 +350,8 @@ fn launch_by(
 /// Asks the user to allow the games set, those that are still there.
 fn allow(grant: &Grant, prefs: &Preferences, owner: Option<isize>) -> Result<(), Stop> {
     let failed = |failure| Err(Stop::Failure(failure));
-    match grant.replaceable() {
-        Ok(false) => {}
-        Ok(true) => return failed(Failure::Unprotected),
-        Err(_) => return failed(Failure::Authorize),
+    if !grant.protected() {
+        return failed(Failure::Unprotected);
     }
     if let Ok(Some(folder)) = grant.foreign_folder() {
         return failed(Failure::Folder(folder.display().to_string()));
@@ -487,6 +486,8 @@ pub async fn launch_grant(app: AppHandle) -> Result<LaunchGrant, Error> {
         let prefs = app.state::<Launcher>().prefs()?;
         let grant = Grant::for_user(&app.config().identifier, Job::Launch);
         let on = grant.as_ref().is_some_and(|grant| is_on(&storage, grant));
+        // The next launch asks, however the last one went.
+        let unprotected = on && grant.as_ref().is_some_and(|grant| !grant.protected());
         Ok(LaunchGrant {
             available: grant.is_some(),
             on,
@@ -495,10 +496,14 @@ pub async fn launch_grant(app: AppHandle) -> Result<LaunchGrant, Error> {
                 let games = Games::read(&grant);
                 Some(state(copy, games.as_ref(), &prefs, Path::is_file))
             }),
-            failure: storage
-                .setting(FAILURE)
-                .and_then(|json| serde_json::from_str::<Option<Failure>>(&json).ok())
-                .flatten(),
+            failure: if unprotected {
+                Some(Failure::Unprotected)
+            } else {
+                storage
+                    .setting(FAILURE)
+                    .and_then(|json| serde_json::from_str::<Option<Failure>>(&json).ok())
+                    .flatten()
+            },
         })
     })
     .await

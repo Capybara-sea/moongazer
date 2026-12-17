@@ -129,6 +129,7 @@ describe("auto sync responses", () => {
       { available: true, state: "ready", failure: null },
       { available: true, state: "outdated", failure: { kind: "folder", path: "D:\\Moongazer" } },
       { available: true, state: "missing", failure: { kind: "other" } },
+      { available: true, state: "ready", failure: { kind: "unprotected" } },
       { available: false, state: null, failure: null },
     ]) {
       expect(parseSyncGrant(grant)).toEqual(grant)

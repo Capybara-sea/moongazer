@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Column filters can take several options at once.
 - Auto sync no longer needs administrator permission when it reads through Npcap.
+- When other programs can change the Program Files folder (for example after it was moved to another drive), turning sync on asks each time again, and Settings says why.
 
 ### Fixed
 

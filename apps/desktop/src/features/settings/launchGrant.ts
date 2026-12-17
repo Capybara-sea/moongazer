@@ -34,6 +34,8 @@ export function launchGrantLines(
   else if (error?.kind === "noGame") shown = t.grantNoGame
   else if (error) {
     shown = text.withReason(error.on ? t.grantFailed : text.settings.grantFailed, reason(error))
+  } else if (failure?.kind === "unprotected") {
+    shown = grant.state === "missing" ? t.grantUnprotected : t.grantUnprotectedLeft
   } else if (failure) shown = text.withReason(t.grantAsked, reason(failure)) + t.grantAskedNext
   return { detail, error: shown }
 }

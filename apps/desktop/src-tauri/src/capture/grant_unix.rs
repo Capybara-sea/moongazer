@@ -49,6 +49,10 @@ impl Grant {
         Ok(State::Missing)
     }
 
+    pub fn protected(&self) -> bool {
+        false
+    }
+
     pub fn foreign_folder(&self) -> Result<Option<PathBuf>> {
         Ok(None)
     }

@@ -22,6 +22,10 @@ export type WishRecord = {
   time: number
   /** As the source wrote it, kept only for a record without an item id. */
   name: string
+  /** Seen as it was made, without an official record yet; the id is the page's own. */
+  live?: true
+  /** The game said its wish, one or ten items, had Capturing Radiance. */
+  radiance?: true
 }
 
 export const POOLS = ["character", "weapon", "chronicled", "standard", "novice"] as const
@@ -139,15 +143,16 @@ export function bannerOf(record: WishRecord): Banner | undefined {
 /**
  * The ids of records typed 301 that were wished on the character event's
  * second banner (400): a five-star featured only there, and the rest of its
- * wish, whose records share its time. The others cannot be told apart.
+ * wish, whose records share its time. The others cannot be told apart. One seen
+ * as it was made has its banner from the game.
  */
 export function misfiledIds(records: readonly WishRecord[]): string[] {
   const times = new Set(
     records
-      .filter(r => r.gachaType === 301 && r.rank === 5 && bannerOf(r)?.type === 400)
+      .filter(r => !r.live && r.gachaType === 301 && r.rank === 5 && bannerOf(r)?.type === 400)
       .map(r => r.time),
   )
-  return records.filter(r => r.gachaType === 301 && times.has(r.time)).map(r => r.id)
+  return records.filter(r => !r.live && r.gachaType === 301 && times.has(r.time)).map(r => r.id)
 }
 
 /** A record in its pool, with its place in the pity counts. */
@@ -224,11 +229,14 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
         // history in at one made-up time.
         const up = !isStandard(record.itemId) || !!bannerOf(record)?.up5.includes(record.itemId)
         const counted = pool === "character" && record.time >= RADIANCE_FROM
-        if (guaranteed[pool]) {
+        // What the game said goes over what the records before add up to.
+        const radiant = pool === "character" && up && record.radiance === true
+        if (guaranteed[pool] && !radiant) {
           pull.tag = "guaranteed"
           guaranteed[pool] = !up
         } else if (up) {
-          pull.tag = counted && radiance >= RADIANCE_LIMIT ? "radiance" : "won"
+          pull.tag = radiant || (counted && radiance >= RADIANCE_LIMIT) ? "radiance" : "won"
+          guaranteed[pool] = false
           if (counted) radiance = nextRadiance(radiance, pull.tag)
         } else {
           pull.tag = "lost"

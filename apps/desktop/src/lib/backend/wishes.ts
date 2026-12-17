@@ -8,9 +8,11 @@ import type { UgcRecord } from "@/domain/ugcWishes"
 import type { WishRecord } from "@/domain/wishes"
 import { call, isNullableNumber, isNumber, isRecord, protocolError } from "@/lib/backend/shared"
 
-/** The records as stored; the store gives each its rank. */
+type StoredWish = Omit<WishRecord, "rank">
+/** The records as stored, oldest first; the store gives each its rank. */
 export type StoredWishes = {
-  records: Omit<WishRecord, "rank">[]
+  /** The official records, and the wishes seen as they were made that have none yet. */
+  records: StoredWish[]
   /** Miliastra Wonderland's; the store gives the unranked their rank. */
   ugc: UgcRecord[]
   readAt: number | null
@@ -48,6 +50,8 @@ export type WishReadEnd = {
   error: "expired" | "busy" | "failed" | "otherAccount" | "stopped" | null
 }
 
+const RADIANCE = { radiance: true } as const
+
 export function parseStoredWishes(text: unknown): StoredWishes {
   if (typeof text !== "string") throw protocolError("wish records")
   let value: unknown
@@ -59,7 +63,8 @@ export function parseStoredWishes(text: unknown): StoredWishes {
   if (!isRecord(value) || !Array.isArray(value.records) || !isNullableNumber(value.readAt)) {
     throw protocolError("wish records")
   }
-  const records = value.records.map(row => {
+  const radiance = new Set(Array.isArray(value.radiance) ? value.radiance : [])
+  const records = value.records.map((row): StoredWish => {
     if (!Array.isArray(row)) throw protocolError("wish record")
     const [id, gachaType, itemId, time, name] = row
     if (
@@ -71,7 +76,22 @@ export function parseStoredWishes(text: unknown): StoredWishes {
     ) {
       throw protocolError("wish record")
     }
-    return { id, gachaType, itemId, time, name }
+    return { id, gachaType, itemId, time, name, ...(radiance.has(id) && RADIANCE) }
+  })
+  const live = (Array.isArray(value.live) ? value.live : []).map((row): StoredWish => {
+    if (!Array.isArray(row)) throw protocolError("live wish")
+    const [gachaType, itemId, time, place, radiant] = row
+    if (
+      !isNumber(gachaType) ||
+      !isNumber(itemId) ||
+      !isNumber(time) ||
+      !isNumber(place) ||
+      typeof radiant !== "boolean"
+    ) {
+      throw protocolError("live wish")
+    }
+    const id = `live:${gachaType}:${time}:${place}`
+    return { id, gachaType, itemId, time, name: "", live: true, ...(radiant && RADIANCE) }
   })
   const ugc = (Array.isArray(value.ugc) ? value.ugc : []).map(row => {
     if (!Array.isArray(row)) throw protocolError("wish record")
@@ -88,7 +108,9 @@ export function parseStoredWishes(text: unknown): StoredWishes {
     }
     return { id, op, itemId, time, rank, name }
   })
-  return { records, ugc, readAt: value.readAt }
+  // Both are sorted already; the sort is stable, so a ten-wish keeps its order.
+  const all = live.length > 0 ? [...records, ...live].sort((a, b) => a.time - b.time) : records
+  return { records: all, ugc, readAt: value.readAt }
 }
 
 function parseFileAccounts(value: unknown): FileAccount[] {
@@ -291,5 +313,12 @@ export function onWishRead(handler: (end: WishReadEnd) => void): Promise<Unliste
   return listen<unknown>("wishes-read", event => {
     const end = parseReadEnd(event.payload)
     if (end) handler(end)
+  })
+}
+
+/** Wishes of the account `uid` were seen made just now, and stored. */
+export function onWishLive(handler: (uid: number) => void): Promise<UnlistenFn> {
+  return listen<unknown>("wishes-live", event => {
+    if (isNumber(event.payload)) handler(event.payload)
   })
 }

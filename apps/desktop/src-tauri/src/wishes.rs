@@ -114,7 +114,7 @@ pub async fn delete_wish_archive(
     ordinary: Vec<String>,
     ugc: Vec<String>,
 ) -> Result<DeleteArchiveResult, SnapshotError> {
-    if uid == 0 || (ordinary.is_empty() && ugc.is_empty()) {
+    if uid == 0 {
         return Ok(DeleteArchiveResult::Changed);
     }
     let selection = ArchiveSelection {
@@ -144,8 +144,10 @@ fn stored_wishes(storage: &Storage, uid: u64) -> Result<Vec<Wish>, SnapshotError
 /// time, name]` with the id as text (it does not fit a JS number) and the
 /// name only of those without an item id; the page looks the rest up;
 /// Miliastra Wonderland's, oldest first, each `[id, op_gacha_type, item_id,
-/// time, rank, item_name]` (rank 0 when not known); and when the history
-/// was last read from the game (Unix ms).
+/// time, rank, item_name]` (rank 0 when not known); the wishes seen made that
+/// have no record yet, oldest first, each `[gacha_type, item_id, time, place,
+/// radiance]`; the ids of the records whose wish had Capturing Radiance; and
+/// when the history was last read from the game (Unix ms).
 #[tauri::command]
 pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<String, SnapshotError> {
     let wishes = stored_wishes(&storage, uid)?;
@@ -171,7 +173,21 @@ pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<Strin
             ])
         })
         .collect();
-    Ok(json!({ "records": rows, "ugc": ugc, "readAt": read_at }).to_string())
+    let (live, radiance) =
+        storage.with_db(|db| Ok((db.live_wishes(uid)?, db.radiance_wishes(uid)?)))?;
+    let live: Vec<Value> = live
+        .iter()
+        .map(|w| json!([w.gacha_type, w.item_id, w.time, w.place, w.radiance]))
+        .collect();
+    let radiance: Vec<String> = radiance.iter().map(u64::to_string).collect();
+    Ok(json!({
+        "records": rows,
+        "ugc": ugc,
+        "live": live,
+        "radiance": radiance,
+        "readAt": read_at
+    })
+    .to_string())
 }
 
 /// Moves the account's wishes `ids` (as text) from the character event's

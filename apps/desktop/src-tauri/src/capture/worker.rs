@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
+use storage::LiveWish;
 use teyvatme_core::decode::KeyReport;
 use teyvatme_core::delta::{self, Keyed};
 use teyvatme_core::wish::hub::WishEvent;
@@ -72,6 +73,8 @@ pub enum Output {
     ExportFailed,
     /// Wish history messages, with the login's UID when known.
     Wish(Vec<WishEvent>, Option<u32>),
+    /// Wishes made, with the login's UID when known.
+    LiveWishes(Vec<LiveWish>, Option<u32>),
 }
 
 /// Shared with the supervisor: when commands under the session key last
@@ -174,6 +177,12 @@ pub fn run(
                 }
                 if !fed.wish.is_empty() {
                     out(Output::Wish(std::mem::take(&mut fed.wish), decoder.uid()));
+                }
+                if !fed.live.is_empty() {
+                    out(Output::LiveWishes(
+                        std::mem::take(&mut fed.live),
+                        decoder.uid(),
+                    ));
                 }
                 if fed.one_way {
                     out(Output::OneWay);

@@ -106,6 +106,19 @@ describe("wish pools", () => {
     expect(summary.radiance).toBe(1)
   })
 
+  it("goes by the game on Capturing Radiance, over the counter and a guarantee", () => {
+    const radiant = wishes(0, 5, featured).map(r => ({ ...r, radiance: true as const }))
+    for (const before of [[], wishes(0, 5, standard)]) {
+      const pulls = pullsByPool([...before, ...radiant]).character
+      expect(pulls.at(-1)?.tag).toBe("radiance")
+      const summary = summarize("character", pulls)
+      expect([summary.radiance, summary.guaranteed]).toEqual([1, false])
+      expect(
+        pullsByPool([...before, ...radiant, ...wishes(0, 5, standard)]).character.at(-1)?.tag,
+      ).toBe("lost")
+    }
+  })
+
   it("a won 50/50 takes 1 off the counter, not below 0", () => {
     const records = [
       ...wishes(0, 5, standard),
@@ -160,6 +173,7 @@ describe("wish pools", () => {
     ]
     expect(misfiledIds(records)).toEqual(records.slice(1, 11).map(r => r.id))
     expect(misfiledIds(wishes(9, 5, featured))).toEqual([])
+    expect(misfiledIds(records.map(r => ({ ...r, live: true as const })))).toEqual([])
   })
 
   it("lists every pool, the novice wish counting wishes made", () => {

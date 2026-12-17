@@ -80,6 +80,13 @@ describe("deleting the active local wish archive", () => {
     expect(deleteWishArchive).not.toHaveBeenCalled()
   })
 
+  it("leaves wishes without a record out of the confirmed IDs", async () => {
+    vi.mocked(deleteWishArchive).mockResolvedValue("deleted")
+    useWishStore.setState({ records: [ordinary, { ...ordinary, id: "live:301:2:0", live: true }] })
+    expect(await state().deleteArchive(select())).toBe("deleted")
+    expect(deleteWishArchive).toHaveBeenCalledWith(A, [ordinary.id], [ugc.id])
+  })
+
   it("refuses an account switch or even an equal-count reload after the prompt opened", async () => {
     const target = select()
     useWishStore.setState({ uid: B })

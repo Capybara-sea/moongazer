@@ -844,6 +844,27 @@ fn a_v9_database_upgrades_with_its_wishes_and_no_miliastra_wishes() {
 }
 
 #[test]
+fn a_v10_database_upgrades_empty_or_with_wishes_and_no_live_ones() {
+    for rows in [false, true] {
+        let dir = TempDir::new(&format!("v10-{rows}"));
+        let path = dir.0.join("moongazer.db");
+        let conn = old_database(&path, 10);
+        if rows {
+            conn.execute(
+                "INSERT INTO wishes VALUES (1, 1, 200, 11301, '', '', 1000)",
+                [],
+            )
+            .unwrap();
+        }
+        drop(conn);
+        let db = Db::open(&path).unwrap();
+        assert_eq!(db.wish_count(1).unwrap(), usize::from(rows));
+        assert!(db.radiance_wishes(1).unwrap().is_empty());
+        assert!(db.live_wishes(1).unwrap().is_empty());
+    }
+}
+
+#[test]
 fn a_v4_database_upgrades_empty_or_with_rows_and_has_no_wishes() {
     for rows in [false, true] {
         let dir = TempDir::new(&format!("v4-{rows}"));

@@ -954,6 +954,7 @@ impl Supervisor {
             Output::Batch(exported) => self.on_batch(exported),
             Output::ExportFailed => tracing::error!("an export failed"),
             Output::Wish(events, uid) => self.wishes.forward(events, uid),
+            Output::LiveWishes(wishes, uid) => self.wishes.made(&self.app, &wishes, uid),
         }
     }
 

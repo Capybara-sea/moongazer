@@ -96,6 +96,9 @@ export const wishes = {
     off: "读取祈愿记录未开启",
     hint: "自动同步运行时，在游戏中打开一次「祈愿 → 历史记录」，之后点“更新记录”即可读取",
     last: (when: string) => `上次读取 ${when}`,
+    live: (count: number) => `实时记录 ${n(count)} 抽`,
+    liveHint:
+      "自动同步运行时抽取的祈愿会立即显示，点“更新记录”读取到官方记录后自动替换，在此之前不会导出。自动同步未运行时的祈愿不在其中，已垫抽数以更新后为准。",
     settings: "设置 ›",
     reading: "正在读取祈愿记录",
     waiting: "等待读取祈愿记录",
@@ -449,7 +452,7 @@ export const wishes = {
     title: "祈愿",
     autoRead: "读取祈愿记录",
     autoReadHint:
-      "需开启自动同步。在游戏中打开祈愿历史记录，再到祈愿页点“更新记录”，即可联网读取。",
+      "需开启自动同步。在游戏中打开祈愿历史记录，再到祈愿页点“更新记录”，即可联网读取。自动同步运行时抽取的祈愿会立即显示。",
     files: "导入 / 导出",
     filesNoAccount: "需先同步或导入一个账号",
     filesHintOf: (name: string) => `导入 UIGF v2 至 v4 文件；导出 ${name} 的祈愿记录`,

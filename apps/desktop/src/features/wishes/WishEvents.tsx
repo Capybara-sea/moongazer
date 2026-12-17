@@ -4,7 +4,7 @@
 import { toast } from "@heroui/react"
 import { useEffect } from "react"
 import { text } from "@/i18n"
-import { onWishProgress, onWishRead, type WishReadEnd } from "@/lib/backend/wishes"
+import { onWishLive, onWishProgress, onWishRead, type WishReadEnd } from "@/lib/backend/wishes"
 import { useWishStore } from "@/stores/wishStore"
 import { ReadingDetail } from "./ReadProgress"
 import { readLines } from "./readNotice"
@@ -14,7 +14,8 @@ type ToastOptions = NonNullable<Parameters<typeof toast>[1]>
 /**
  * Takes the wish history reads' events, wherever the user is: a bottom-right
  * toast spins while a read is under way, with its Cancel, and then says how it
- * ended. Also reads the auto read setting. Renders nothing.
+ * ended. Also shows the wishes seen as they are made, and reads the auto read
+ * setting. Renders nothing.
  */
 export function WishEvents() {
   useEffect(() => {
@@ -56,6 +57,7 @@ export function WishEvents() {
         })
         reading = false
       }),
+      onWishLive(uid => useWishStore.getState().onLive(uid)),
     ]
     return () => {
       for (const unlisten of listening) void unlisten.then(stop => stop())

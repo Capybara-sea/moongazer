@@ -80,11 +80,12 @@ export function RecordsView({ uid, name, records, pools }: Props) {
   )
 }
 
-/** Whether the game's history is read by itself, and when it last was; with a read under way, how it goes. */
+/** Whether the game's history is read by itself, when it last was and the wishes it lacks yet; with a read under way, how it goes. */
 export function AutoReadLine({ uid }: { uid: number }) {
   const autoRead = useWishStore(s => s.autoRead)
   const readAt = useWishStore(s => s.readAt)
   const progress = useWishStore(s => s.progress)
+  const live = useWishStore(s => s.records.filter(record => record.live).length)
   if (autoRead === null) return null
   // A link's account is 0 until its first records come.
   if (progress && (progress.uid === uid || progress.uid === 0)) {
@@ -142,6 +143,16 @@ export function AutoReadLine({ uid }: { uid: number }) {
   }
   return (
     <div className="flex min-w-0 items-center gap-x-2.5 text-[12px] text-muted">
+      {live > 0 && (
+        <Tip
+          content={t.autoRead.liveHint}
+          className="flex flex-none items-center gap-1"
+          tabIndex={0}
+        >
+          {t.autoRead.live(live)}
+          <CircleHelp aria-hidden size={13} />
+        </Tip>
+      )}
       {autoRead ? (
         <>
           <span className="flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--ok)_16%,transparent)] px-2 text-(--ok)">

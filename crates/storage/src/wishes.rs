@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use anyhow::Result;
 use rusqlite::{Transaction, TransactionBehavior, params};
 
-use super::Db;
+use super::{Db, live_wishes};
 
 pub(super) fn create_wishes(tx: &Transaction<'_>) -> Result<()> {
     tx.execute_batch(
@@ -132,8 +132,9 @@ impl Db {
     /// Removes just the explicitly confirmed records of one local archive.
     /// A replaced or newly imported row invalidates the whole confirmation,
     /// even when the total count didn't change. No key or account wildcards.
+    /// The wishes still without an official record go along.
     pub fn delete_wish_archive(&mut self, uid: u64, wishes: &[u64], ugc: &[u64]) -> Result<bool> {
-        if uid == 0 || (wishes.is_empty() && ugc.is_empty()) {
+        if uid == 0 {
             return Ok(false);
         }
         let tx = self
@@ -155,6 +156,10 @@ impl Db {
         if tx.execute("DELETE FROM wishes WHERE uid = ?1", [uid])? != wishes.len()
             || tx.execute("DELETE FROM ugc_wishes WHERE uid = ?1", [uid])? != ugc.len()
         {
+            return Ok(false);
+        }
+        let live = tx.execute("DELETE FROM live_wishes WHERE uid = ?1", [uid])?;
+        if wishes.is_empty() && ugc.is_empty() && live == 0 {
             return Ok(false);
         }
         tx.execute(
@@ -344,7 +349,8 @@ impl Db {
 /// Adds `wishes` whose id is not stored. One whose id is new but whose banner
 /// (the character event's two counted as one), item and time match a stored
 /// record with an id not in `wishes` is taken as that record, one for one;
-/// with `adopt`, the stored record takes its id and banner type.
+/// with `adopt`, the stored record takes its id and banner type. The wishes
+/// seen made that the records now cover are dropped.
 pub(super) fn insert_wishes(
     tx: &Transaction<'_>,
     uid: u64,
@@ -403,6 +409,7 @@ pub(super) fn insert_wishes(
             wish.time
         ])?;
     }
+    live_wishes::drop_recorded(tx, uid)?;
     Ok(added)
 }
 

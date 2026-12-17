@@ -100,6 +100,9 @@ export const wishes: Text["wishes"] = {
     off: "Reading the wish history is off",
     hint: 'While auto sync runs, open "Wish → History" in the game once, then click Update records to read',
     last: (when: string) => `Last read ${when}`,
+    live: (count: number) => `${n(count)} recorded live`,
+    liveHint:
+      "Wishes made while auto sync runs show at once. The official records replace them when you click Update records; until then they are not exported. Wishes made without auto sync are missing, so the pity counts are certain only after an update.",
     settings: "Settings ›",
     reading: "Reading the wish history",
     waiting: "Waiting to read the wish history",
@@ -472,7 +475,7 @@ export const wishes: Text["wishes"] = {
     title: "Wishes",
     autoRead: "Read the wish history",
     autoReadHint:
-      "Needs auto sync. Open the wish history in the game, then click Update records on the wishes page to read it online.",
+      "Needs auto sync. Open the wish history in the game, then click Update records on the wishes page to read it online. Wishes made while auto sync runs show at once.",
     files: "Import / export",
     filesNoAccount: "Sync or import an account first",
     filesHintOf: (name: string) => `Import UIGF v2 to v4 files; export ${name}'s wish history`,

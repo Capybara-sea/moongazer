@@ -73,6 +73,7 @@ type WishState = {
   setDisplayOpen: (open: boolean) => void
   onProgress: (progress: WishProgress) => void
   onRead: (end: WishReadEnd) => void
+  onLive: (uid: number) => void
 }
 
 export type WishArchiveTarget = Pick<WishState, "records" | "ugc"> & { uid: number }
@@ -127,7 +128,7 @@ export const useWishStore = create<WishState>((set, get) => ({
     try {
       const outcome = await deleteWishArchive(
         target.uid,
-        target.records.map(r => r.id),
+        target.records.filter(r => !r.live).map(r => r.id),
         target.ugc.map(r => r.id),
       )
       if (outcome === "deleted") {
@@ -237,5 +238,8 @@ export const useWishStore = create<WishState>((set, get) => ({
     set({ progress: null })
     const uid = get().uid
     if (uid === end.uid) void get().load(uid, true)
+  },
+  onLive(uid) {
+    if (get().uid === uid) void get().load(uid, true)
   },
 }))

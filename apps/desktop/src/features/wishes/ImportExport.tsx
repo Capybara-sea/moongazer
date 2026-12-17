@@ -260,7 +260,7 @@ export function ExportMenu({ uid, name, records, className, outline = false, siz
           >
             <span>{t.exportFile}</span>
             <span className="text-[11px] text-muted tabular">
-              {t.exportLine(name, records.length)}
+              {t.exportLine(name, records.filter(record => !record.live).length)}
             </span>
           </button>
           <span aria-hidden className="mx-1.5 my-1 h-px bg-(--separator)" />

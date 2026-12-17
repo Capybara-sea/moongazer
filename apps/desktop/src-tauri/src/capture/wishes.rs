@@ -5,7 +5,9 @@
 //! (off by default), opening the game's wish history while auto sync runs
 //! hands the app the game's key; a wish history link pasted in does too. The
 //! app then reads the history from the game's own API: each banner from the
-//! newest record back to the first one already stored, or all of it.
+//! newest record back to the first one already stored, or all of it. Wishes
+//! made while auto sync runs are stored at once, from the game's own replies,
+//! until the records of them are read.
 //!
 //! The keys are kept by `wish_keys` until they expire: never logged, and sent
 //! nowhere but the game's API. Upstream's hub tells the wish key from the
@@ -19,7 +21,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use storage::Wish;
+use storage::{LiveWish, Wish};
 use tauri::{AppHandle, Emitter, Manager};
 use teyvatme_core::wish::Banner;
 use teyvatme_core::wish::api::{
@@ -41,6 +43,8 @@ use crate::wishes::{now_ms, parse_time, timezone};
 pub const PROGRESS_EVENT: &str = "wishes-progress";
 /// A read ended.
 pub const READ_EVENT: &str = "wishes-read";
+/// Wishes were made just now and stored; the account's UID.
+const LIVE_EVENT: &str = "wishes-live";
 
 /// More pages than any banner has: six months of wishes are a few hundred.
 pub(super) const MAX_PAGES: u32 = 2_000;
@@ -232,6 +236,26 @@ impl Reader {
         if self.on {
             self.hub.forward(events, uid);
             self.take_game_key();
+        }
+    }
+
+    /// Stores the wishes auto sync saw made, and tells the page. They stand in
+    /// until the official records of them are read.
+    pub fn made(&self, app: &AppHandle, wishes: &[LiveWish], uid: Option<u32>) {
+        let (true, Some(uid)) = (self.on, uid) else {
+            return;
+        };
+        let stored = app.state::<Storage>().with_db(|db| {
+            wishes
+                .iter()
+                .try_for_each(|wish| db.add_live_wish(u64::from(uid), wish))
+        });
+        match stored {
+            Ok(()) => {
+                tracing::info!(wishes = wishes.len(), "wishes stored as they were made");
+                let _ = app.emit(LIVE_EVENT, uid);
+            }
+            Err(err) => tracing::error!(?err, "a wish just made was not stored"),
         }
     }
 

@@ -184,7 +184,7 @@ function SlotFilter() {
       {SLOTS.map(option => (
         <FilterChip key={option} pressed={slot === option} onPress={() => setSlot(option)}>
           <GlyphIcon icon={SLOT_ICONS[option]} className="size-4" />
-          {text.game.slots[option]}
+          {text.game.slotsShort[option]}
         </FilterChip>
       ))}
     </fieldset>

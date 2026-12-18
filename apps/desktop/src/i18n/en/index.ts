@@ -505,6 +505,14 @@ export const en: Text = {
       goblet: "Goblet of Eonothem",
       circlet: "Circlet of Logos",
     },
+    /** For the artifact page's slot filter. */
+    slotsShort: {
+      flower: "Flower",
+      plume: "Plume",
+      sands: "Sands",
+      goblet: "Goblet",
+      circlet: "Circlet",
+    },
     stats,
     rarity: (stars: number) => `${stars}★`,
   },

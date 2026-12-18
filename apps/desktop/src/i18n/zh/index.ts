@@ -482,6 +482,8 @@ export const zh = {
       goblet: "空之杯",
       circlet: "理之冠",
     },
+    /** For the artifact page's slot filter. */
+    slotsShort: { flower: "花", plume: "羽", sands: "沙", goblet: "杯", circlet: "冠" },
     stats,
     rarity: (stars: number) => `${stars}★`,
   },

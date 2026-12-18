@@ -75,11 +75,11 @@ export const questPage = {
   settingsLabel: "任务列表设置",
   settingsLine: "未列出的任务仍计入统计。",
   onlyChosen: "互斥任务仅显示已选的",
-  onlyChosenHint: "选定其中一个后，其余的不再列出",
+  onlyChosenHint: "完成其中一个后，其余的不再列出",
   onlyOwned: "仅显示已拥有所需角色的",
   onlyOwnedHint: "缺少所需角色的未完成任务不再列出",
   peekAll: "显示全部概要",
-  peekAllHint: "未完成的任务也显示简介，可能剧透",
+  peekAllHint: "未完成的任务也显示概要，可能剧透",
 }
 
 export const furnishingPage = {

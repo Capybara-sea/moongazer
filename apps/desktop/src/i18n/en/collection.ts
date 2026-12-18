@@ -93,7 +93,7 @@ export const questPage: Text["questPage"] = {
   settingsLabel: "Quest list settings",
   settingsLine: "Quests not listed still count toward the totals.",
   onlyChosen: "Only the chosen quest of a choice",
-  onlyChosenHint: "Once one is chosen, the others are not listed",
+  onlyChosenHint: "Once one is done, the others are not listed",
   onlyOwned: "Only quests whose characters you have",
   onlyOwnedHint: "Unfinished quests needing a character you lack are not listed",
   peekAll: "Show all summaries",

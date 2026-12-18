@@ -27,7 +27,7 @@ function row(fields: Partial<Artifact> = {}, setName = "Fake"): ArtifactRow {
 }
 
 const ids = (rows: ArtifactRow[]) => rows.map(r => r.id)
-const all = { slot: null, set: null, onlyFree: false }
+const all = { slot: null, set: null, onlyEquipped: false, onlyFree: false, sort: "level" } as const
 
 describe("artifactRows", () => {
   it("names unknown sets as not in the data", () => {
@@ -100,6 +100,28 @@ describe("visibleArtifacts", () => {
     expect(visibleArtifacts(rows, { ...all, onlyFree: true })).toEqual([rows[1]])
   })
 
+  it("keeps only equipped artifacts when asked", () => {
+    const rows = [row({ location: "FakeHero" }), row()]
+    expect(visibleArtifacts(rows, { ...all, onlyEquipped: true })).toEqual([rows[0]])
+  })
+
+  it("sorts by activated substats, most first, ties in the rows' order", () => {
+    const sub = (key: string) => ({ key, value: 1 })
+    const rows = [
+      row({ substats: [sub("hp"), sub("atk")], unactivatedSubstats: [sub("def")] }),
+      row({ substats: [sub("hp"), sub("atk"), sub("def"), sub("enerRech_")] }),
+      row({ substats: [sub("hp"), sub("atk"), sub("def")] }),
+      row({ substats: [sub("hp"), sub("atk"), sub("def"), sub("critRate_")] }),
+    ]
+    expect(visibleArtifacts(rows, { ...all, sort: "substats" })).toEqual([
+      rows[1],
+      rows[3],
+      rows[2],
+      rows[0],
+    ])
+    expect(visibleArtifacts(rows, all)).toEqual(rows)
+  })
+
   it("applies all filters together and keeps the rows' order", () => {
     const rows = [
       row({ slotKey: "plume", setKey: "FakeA" }),
@@ -108,7 +130,7 @@ describe("visibleArtifacts", () => {
       row({ slotKey: "plume", setKey: "FakeB" }),
       row({ slotKey: "plume", setKey: "FakeA" }),
     ]
-    const options = { slot: "plume", set: "FakeA", onlyFree: true } as const
+    const options = { ...all, slot: "plume", set: "FakeA", onlyFree: true } as const
     expect(visibleArtifacts(rows, options)).toEqual([rows[0], rows[4]])
   })
 })

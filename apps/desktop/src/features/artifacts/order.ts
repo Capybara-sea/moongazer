@@ -4,6 +4,7 @@
 import { type Artifact, SLOTS, type SlotKey } from "@/domain/good"
 import { lookup } from "@/domain/names"
 import { lang } from "@/i18n"
+import type { ArtifactSort } from "@/stores/artifactListStore"
 
 /** An artifact with its set's and wielder's names, as a card shows it. */
 export type ArtifactRow = {
@@ -50,14 +51,30 @@ export function setOptions(rows: readonly ArtifactRow[]) {
   return [...sets.values()].sort((a, b) => byName(a.label, b.label))
 }
 
-type Options = { slot: SlotKey | null; set: string | null; onlyFree: boolean }
+type Options = {
+  slot: SlotKey | null
+  set: string | null
+  onlyEquipped: boolean
+  onlyFree: boolean
+  sort: ArtifactSort
+}
 
-/** The rows that pass the filters, in their order. */
-export function visibleArtifacts(rows: readonly ArtifactRow[], { slot, set, onlyFree }: Options) {
-  return rows.filter(
+/**
+ * The rows that pass the filters, in their order or, by substats, those with the most activated
+ * substats first, ties in their order.
+ */
+export function visibleArtifacts(
+  rows: readonly ArtifactRow[],
+  { slot, set, onlyEquipped, onlyFree, sort }: Options,
+) {
+  const kept = rows.filter(
     ({ artifact }) =>
       (slot === null || artifact.slotKey === slot) &&
       (set === null || artifact.setKey === set) &&
+      (!onlyEquipped || artifact.location !== "") &&
       (!onlyFree || artifact.location === ""),
   )
+  return sort === "substats"
+    ? kept.sort((a, b) => b.artifact.substats.length - a.artifact.substats.length)
+    : kept
 }

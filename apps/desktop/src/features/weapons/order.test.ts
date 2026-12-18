@@ -25,7 +25,15 @@ function row(name: string, fields: Fields): WeaponRow {
 }
 
 const names = (rows: WeaponRow[]) => rows.map(r => r.name)
-const all = { type: null, onlyFree: false, query: "", sort: "rarity" } as const
+const all = {
+  type: null,
+  onlyEquipped: false,
+  onlyFree: false,
+  onlyUnleveled: false,
+  query: "",
+  sort: "rarity",
+  desc: true,
+} as const
 
 describe("weaponRows", () => {
   it("names unknown keys as not in the data and gives them no rarity or type", () => {
@@ -81,6 +89,41 @@ describe("visibleWeapons", () => {
   it("keeps only unequipped weapons when asked", () => {
     const rows = [row("A", { location: "FakeHero" }), row("B", {})]
     expect(names(visibleWeapons(rows, { ...all, onlyFree: true }))).toEqual(["B"])
+  })
+
+  it("keeps only equipped weapons when asked", () => {
+    const rows = [row("A", { location: "FakeHero" }), row("B", {})]
+    expect(names(visibleWeapons(rows, { ...all, onlyEquipped: true }))).toEqual(["A"])
+  })
+
+  it("keeps only weapons below their rarity's top level when asked", () => {
+    const rows = [
+      row("A", { rarity: 5, level: 90 }),
+      row("B", { rarity: 5, level: 80 }),
+      row("C", { rarity: 2, level: 70 }),
+      row("D", { rarity: 1, level: 60 }),
+      row("E", { level: 70 }),
+    ]
+    expect(names(visibleWeapons(rows, { ...all, onlyUnleveled: true }))).toEqual(["B", "D", "E"])
+  })
+
+  it("sorts lowest first when asked, ties by name all the same", () => {
+    const rows = [
+      row("A", { rarity: 4, level: 90, refinement: 5 }),
+      row("B", { rarity: 5, level: 20 }),
+      row("C", { rarity: 4, level: 90, refinement: 1 }),
+      row("D", { level: 90 }),
+      row("F", { rarity: 4, level: 1 }),
+      row("E", { rarity: 4, level: 1 }),
+    ]
+    expect(names(visibleWeapons(rows, { ...all, desc: false }))).toEqual([
+      "D",
+      "E",
+      "F",
+      "C",
+      "A",
+      "B",
+    ])
   })
 
   it("sorts by rarity, then level, then refinement, highest first", () => {

@@ -19,7 +19,7 @@ import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
 import { usePages } from "@/lib/usePages"
 import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
-import { useArtifactListStore } from "@/stores/artifactListStore"
+import { type ArtifactSort, useArtifactListStore } from "@/stores/artifactListStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { ArtifactCard } from "./ArtifactCard"
 import { type ArtifactRow, artifactRows, setOptions, visibleArtifacts } from "./order"
@@ -29,10 +29,11 @@ const t = text.artifacts
 const PAGE = 60
 /** Cards a page shows again (the same row after a new snapshot or filter) are not drawn again. */
 const Card = memo(ArtifactCard)
+const SORTS: readonly ArtifactSort[] = ["level", "substats"]
 
 /**
- * The artifact cards: header, slot filter, set filter and the unequipped
- * toggle, then the cards. Blocks are direct children of the page's root so
+ * The artifact cards: header, slot filter, set filter, the equipped toggles
+ * and sort, then the cards. Blocks are direct children of the page's root so
  * they rise in one after another.
  */
 export function ArtifactsPage() {
@@ -73,7 +74,9 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
   const chosen = useAccountStore(s => s.shownSelected)
   const slot = useArtifactListStore(s => s.slot)
   const picked = useArtifactListStore(s => s.set)
+  const onlyEquipped = useArtifactListStore(s => s.onlyEquipped)
   const onlyFree = useArtifactListStore(s => s.onlyFree)
+  const sort = useArtifactListStore(s => s.sort)
   const sets = useMemo(() => setOptions(rows), [rows])
   const options = useMemo(
     () => [
@@ -102,18 +105,20 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
   // A set picked in another snapshot may be missing here, where the select could not show it.
   const set = sets.some(option => option.value === picked) ? picked : null
   const shown = useMemo(
-    () => visibleArtifacts(rows, { slot, set, onlyFree }),
-    [rows, slot, set, onlyFree],
+    () => visibleArtifacts(rows, { slot, set, onlyEquipped, onlyFree, sort }),
+    [rows, slot, set, onlyEquipped, onlyFree, sort],
   )
   const { visible, page, pages, setPage } = usePages(shown, PAGE, [
     token,
     chosen,
     slot,
     set,
+    onlyEquipped,
     onlyFree,
+    sort,
   ])
   const list = useRef<HTMLElement>(null)
-  const { setSet, setOnlyFree } = useArtifactListStore.getState()
+  const { setSet, setOnlyEquipped, setOnlyFree, setSort } = useArtifactListStore.getState()
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -126,7 +131,17 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
             onChange={value => setSet(value || null)}
             className={lang === "en" ? "w-72" : "w-50"}
           />
+          <CheckboxField checked={onlyEquipped} label={t.onlyEquipped} onChange={setOnlyEquipped} />
           <CheckboxField checked={onlyFree} label={t.onlyFree} onChange={setOnlyFree} />
+          <LabeledSelect
+            label={t.sort}
+            value={sort}
+            options={SORTS.map(option => ({ value: option, label: t.sorts[option] }))}
+            onChange={value => {
+              const picked = SORTS.find(option => option === value)
+              if (picked) setSort(picked)
+            }}
+          />
           <ShownCount shown={shown.length} total={rows.length} format={t.shown} />
         </div>
       </div>

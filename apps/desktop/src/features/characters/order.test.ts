@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 import type { Character } from "@/domain/good"
-import { type ListInfos, setOptions, visibleCharacters } from "./order"
+import { type ListInfos, setOptions, shownSet, visibleCharacters } from "./order"
 
 function character(key: string, level: number): Character {
   return {
@@ -66,6 +66,21 @@ describe("visibleCharacters", () => {
       "FakeHeroB",
       "FakeHeroE",
     ])
+  })
+})
+
+describe("shownSet", () => {
+  const infos: ListInfos = new Map([
+    ["FakeHeroA", { sets: [set("FakeSetX", 2)] }],
+    ["FakeHeroB", {}],
+  ])
+
+  it("keeps a set some card shows", () => {
+    expect(shownSet(infos, "FakeSetX")).toBe("FakeSetX")
+  })
+
+  it("drops a set no card shows, as one picked in another snapshot", () => {
+    expect(shownSet(infos, "FakeSetZ")).toBeNull()
   })
 })
 

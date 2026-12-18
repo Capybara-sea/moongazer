@@ -59,6 +59,18 @@ export function visibleCharacters(
 }
 
 /**
+ * The picked set, or null when no card shows it: a set picked in another snapshot is treated as
+ * no set, so the list and the detail page's order agree.
+ */
+export function shownSet(infos: ListInfos, set: string | null) {
+  if (set === null) return null
+  for (const info of infos.values()) {
+    if (info.sets?.some(s => s.key === set)) return set
+  }
+  return null
+}
+
+/**
  * The sets on the characters' cards, by name, with how many characters show each,
  * as options of the set filter.
  */

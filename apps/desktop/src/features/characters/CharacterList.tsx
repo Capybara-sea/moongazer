@@ -30,7 +30,7 @@ import { CharacterCard } from "./CharacterCard"
 import { CharacterTable } from "./CharacterTable"
 import { cardInfos } from "./cardInfo"
 import { ELEMENT_CHIP } from "./elementStyles"
-import { setOptions, visibleCharacters } from "./order"
+import { setOptions, shownSet, visibleCharacters } from "./order"
 
 const t = text.characters
 const SORTS: readonly CharacterSort[] = ["level", "rarity", "constellation", "mark"]
@@ -90,8 +90,7 @@ function Characters({ account }: { account: Account }) {
   const view = useCharacterListStore(s => s.view)
   const infos = useMemo(() => cardInfos(account), [account])
   const sets = useMemo(() => setOptions(infos), [infos])
-  // A set picked in another snapshot may be missing here, where the select could not show it.
-  const set = sets.some(option => option.value === picked) ? picked : null
+  const set = shownSet(infos, picked)
   const shown = useMemo(
     () => visibleCharacters(account.characters, { element, rarity, set, query, sort }, infos),
     [account, infos, element, rarity, set, query, sort],

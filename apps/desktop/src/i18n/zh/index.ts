@@ -385,7 +385,7 @@ export const zh = {
     sealsDetail: (left: number, claimed: number, primogems: number) =>
       left > 0
         ? `再记录 ${left} 条可领取原石 ×${primogems} · 已领取 ${claimed} 次`
-        : `可领取原石 ×${primogems}，领取后才会刷新新旅闻 · 已领取 ${claimed} 次`,
+        : `可领取原石 ×${primogems}，领取后才会出现新旅闻 · 已领取 ${claimed} 次`,
     claimable: "可领取",
     lastWish: "上次许愿",
     lastWishNote: "快照时的记录",

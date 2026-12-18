@@ -233,7 +233,7 @@ export const spincrystalPage = {
   bag: "在背包",
   bagLine: "放入尘歌壶后即可播放",
   notPlacedRead: "未读取到",
-  realmNote: "此快照不含已放入尘歌壶的旋曜玉帛列表（未放入任何玉帛时游戏不会发送），仅按背包计算。",
+  realmNote: "此快照不含已放入尘歌壶的旋曜玉帛列表（未放入任何玉帛时没有数据），仅按背包计算。",
   areas: "地区",
   allAreas: "全部",
   filters: { all: "全部", placed: "已拥有", bag: "在背包", none: "未拥有" },
@@ -364,7 +364,7 @@ export const anecdotePage = {
   onlyHidden: "仅显示隐藏",
   search: "搜索标题、描述、角色",
   full: (seals: number, primogems: number) =>
-    `逸闻印签已集满 ${seals} 枚，请在游戏中领取奖励（${primogems} 原石），领取后才会刷新新旅闻。`,
+    `逸闻印签已集满 ${seals} 枚，请在游戏中领取奖励（${primogems} 原石），领取后才会出现新旅闻。`,
   stats: "统计",
   done: "已完成",
   doneLine: (waiting: number, unmet: number) => `待完成 ${n(waiting)} · 未遇到 ${n(unmet)}`,

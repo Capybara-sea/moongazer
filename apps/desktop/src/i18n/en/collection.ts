@@ -267,7 +267,7 @@ export const spincrystalPage: Text["spincrystalPage"] = {
   bagLine: "Can be played once placed in the Serenitea Pot",
   notPlacedRead: "Not read",
   realmNote:
-    "This snapshot has no list of Spincrystals placed in the Serenitea Pot (the game does not send it while none are placed), so only the inventory is counted.",
+    "This snapshot has no list of Spincrystals placed in the Serenitea Pot (there is no data while none are placed), so only the inventory is counted.",
   areas: "Regions",
   allAreas: "All",
   filters: { all: "All", placed: "Owned", bag: "In inventory", none: "Not owned" },

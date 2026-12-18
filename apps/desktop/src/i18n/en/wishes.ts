@@ -514,7 +514,7 @@ export const wishes: Text["wishes"] = {
     title: "Wishes",
     autoRead: "Read the wish history",
     autoReadHint:
-      "Needs auto sync. Open the wish history in the game, then click Update records on the wishes page to read it online. Wishes made while auto sync runs show at once, and update when you next open the history.",
+      "Needs auto sync. Open the wish history in the game, then click Update records on the wishes page to read it online. New wishes show at once and update when you next open the history.",
     files: "Import / export",
     filesNoAccount: "Sync or import an account first",
     filesHintOf: (name: string) => `Import UIGF v2 to v4 files; export ${name}'s wish history`,

@@ -11,9 +11,13 @@ compile_error!("Moongazer's Unix support is Linux-only; macOS is not supported y
 mod background;
 mod capture;
 mod data_location;
+#[cfg(windows)]
+mod elevation;
 mod gear;
 mod hutao;
 mod icons;
+#[cfg(windows)]
+mod ingame;
 #[cfg(windows)]
 mod launcher;
 mod logging;
@@ -23,6 +27,7 @@ mod planner;
 mod portable;
 mod protocol;
 mod reminders;
+mod shell;
 mod snapshots;
 #[cfg(windows)]
 mod startup;
@@ -61,13 +66,13 @@ use tauri_plugin_dialog::DialogExt;
 const DARK_BACKGROUND: Color = Color(0x14, 0x1c, 0x30, 0xff);
 
 fn main() {
-    // The elevated capture and launch modes are this exe too, and branch off
-    // before anything of the app's own runs.
+    // The capture mode and the elevated jobs are this exe too, and branch
+    // off before anything of the app's own runs.
     if let Some(code) = capture::helper::run_if_asked() {
         std::process::exit(code);
     }
     #[cfg(windows)]
-    if let Some(code) = launcher::grant::run_if_asked() {
+    if let Some(code) = elevation::run_if_asked() {
         std::process::exit(code);
     }
     text::init();
@@ -91,11 +96,15 @@ fn main() {
         fatal(info.payload_as_str().unwrap_or("unknown error"));
     }));
 
+    let mut context = tauri::generate_context!();
+    #[cfg(windows)]
+    if let Some(code) = elevation::hand_off(&context.config().identifier) {
+        std::process::exit(code);
+    }
     #[cfg(windows)]
     if !webview2::check() {
         return;
     }
-    let mut context = tauri::generate_context!();
     let portable = portable::detect(data_location::in_use(&context.config().identifier));
     let data_beside = portable
         .as_ref()
@@ -163,6 +172,8 @@ fn main() {
             );
             app.manage(snapshots::Storage::open(data));
             #[cfg(windows)]
+            app.manage(ingame::Running::default());
+            #[cfg(windows)]
             app.manage(launcher::Launcher::new(&app.state::<snapshots::Storage>()));
             let window = app
                 .get_webview_window("main")
@@ -192,6 +203,10 @@ fn main() {
                     .title(labels.app_name)
                     .show(|_| {});
             }
+            #[cfg(windows)]
+            elevation::accept_starts(app.handle());
+            #[cfg(windows)]
+            elevation::clear_earlier_grants(app.handle());
             background::tray(app.handle())?;
             background::on_notification_click(app.handle())?;
             #[cfg(windows)]
@@ -225,9 +240,17 @@ fn main() {
             #[cfg(windows)]
             launcher::launch_game,
             #[cfg(windows)]
-            launcher::grant::launch_grant,
+            elevation::elevation_status,
             #[cfg(windows)]
-            launcher::grant::set_launch_grant,
+            elevation::set_elevation_grant,
+            #[cfg(windows)]
+            elevation::restart_elevated,
+            #[cfg(windows)]
+            elevation::take_resume_page,
+            #[cfg(windows)]
+            ingame::ingame_lock,
+            #[cfg(windows)]
+            ingame::ingame_cancel,
             background::set_language,
             background::set_close_quits,
             startup::start_with_windows,
@@ -312,8 +335,6 @@ fn main() {
             capture::npcap::install_npcap,
             capture::npcap::open_npcap_page,
             capture::npcap::check_npcap,
-            capture::settings::sync_grant,
-            capture::settings::set_sync_grant,
         ])
         .build(context);
 

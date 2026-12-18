@@ -14,7 +14,6 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use storage::Wish;
 use tauri::{AppHandle, Manager, State};
-use tauri_plugin_opener::OpenerExt;
 
 use crate::snapshots::Storage;
 use crate::wishes::{GACHA_TYPES, now_ms};
@@ -179,9 +178,7 @@ async fn login(
         let active = matching(&mut current, ticket)?;
         active.phase = AttemptPhase::LoggingIn(Some(pending));
         // Install listener BEFORE opening the system browser. Do not send this URL to JS.
-        app.opener()
-            .open_url(flow.url.as_str(), None::<&str>)
-            .map_err(|_| RestoreError::ServiceUnavailable)?;
+        crate::shell::open_url(flow.url.as_str()).map_err(|_| RestoreError::ServiceUnavailable)?;
     }
     let mut grant = state.gate.exchange(&client, flow).await?;
     {

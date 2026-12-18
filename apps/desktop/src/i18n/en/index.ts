@@ -16,6 +16,7 @@ import {
 } from "./collection"
 import { faq } from "./faq"
 import { hutao } from "./hutao"
+import { ingame } from "./ingame"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
@@ -437,6 +438,7 @@ export const en: Text = {
   cookingPage,
   questPage,
   planner,
+  ingame,
   tasks,
   reminders,
   resinPlan,
@@ -597,7 +599,7 @@ export const en: Text = {
     set: "Set",
     allSets: "All",
     sort: "Sort",
-    sorts: { level: "Level", substats: "Substats" },
+    sorts: { level: "Level", substats: "Substats", acquired: "Newest" },
     shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
     list: "Artifact list",
     level: (n: number) => `+${n}`,
@@ -1012,6 +1014,8 @@ export const en: Text = {
     },
     notes: {
       declined: "Administrator permission was not granted, so auto sync is off.",
+      noAdmin:
+        "This Windows account cannot run Moongazer as administrator. Change the reading method to Npcap in Settings.",
       launchFailed: "The sync helper failed to start. Try again; if it still fails, check the log.",
       packUnavailable:
         "This build lacks the data auto sync needs. Download and reinstall Moongazer, then try again.",
@@ -1087,7 +1091,7 @@ export const en: Text = {
     openLog: "View log",
     settings: "Sync settings",
     startNote:
-      "Windows may ask for administrator permission once; this can be changed in Settings. Only the separate sync helper uses it, to receive network data; it does not parse the data.",
+      "When administrator rights are needed, Moongazer restarts as administrator, and Windows may ask first. This can be changed in Settings.",
     failed: "Action failed",
   },
   launcher: {
@@ -1119,35 +1123,6 @@ export const en: Text = {
       "Starward protocol not detected. Check that Starward is installed and set up.",
     starwardFailed:
       "The game started, but Starward could not be reached. This session may not be recorded.",
-    grant: "Ask for administrator permission only once",
-    grantHint:
-      "Asks once when turned on, then again only after Moongazer updates or the game moves.",
-    grantStates: {
-      missing: "Not allowed yet; confirm the next time you launch the game from Moongazer.",
-      outdated:
-        "Moongazer was updated; confirm once more the next time you launch the game from it.",
-      moved:
-        "The game's path changed; confirm once more the next time you launch it from Moongazer.",
-      ready: "Allowed.",
-    },
-    grantNoGame: "Choose a valid game file first.",
-    grantDeclined: "Administrator permission was not granted, so this stays off.",
-    grantFailed: "Setup failed, so this stays off",
-    grantUnprotected:
-      "Cannot be set up, so Windows still asks at each launch. This needs a copy of Moongazer in the Program Files folder, which other programs may be able to change.",
-    grantUnprotectedLeft:
-      "Turned off by Moongazer, so Windows still asks at each launch: other programs may be able to change the Program Files folder. The earlier setup has not been deleted and other programs can still use it; turn this off to delete it.",
-    grantAsked: "The last launch still asked",
-    grantAskedNext: ". If this happens again, turn this off and on again.",
-    grantReasons: {
-      folder: (folder: string) =>
-        `the folder "${folder}" holds other files; move them out, then try again`,
-      unprotected:
-        "other programs may be able to change the Program Files folder, so the copy this needs cannot be kept there",
-      authorize: "the copy or the scheduled tasks could not be created",
-      task: "the scheduled task did not start the game",
-      refused: "the game file did not pass the check of its path and digital signature",
-    },
     pick: "Choose file",
     change: "Change",
     clear: "Clear",
@@ -1183,29 +1158,8 @@ export const en: Text = {
     sync: "Auto sync",
     autoStart: "Turn on when Moongazer opens",
     autoStartHint: "Starts syncing when Moongazer opens.",
-    grant: "Ask for administrator permission only once",
-    grantHint:
-      "Asks again after Moongazer updates. Once allowed, other programs on this PC can also start the sync helper.",
-    grantStates: {
-      missing: "Not allowed yet; confirm the next time sync turns on.",
-      outdated: "Moongazer was updated; confirm once more the next time sync turns on.",
-      ready: "Allowed.",
-    },
-    grantUnneeded:
-      "Npcap does not need administrator permission, so Windows does not ask when sync turns on.",
-    grantFolder: (folder: string) =>
-      `Cannot be set up, so Windows still asks each time sync turns on. The folder "${folder}" holds other files; move them out, then turn sync on again.`,
-    grantUnprotected:
-      "Cannot be set up, so Windows still asks each time sync turns on. This needs a copy of Moongazer in the Program Files folder, which other programs may be able to change.",
-    grantUnprotectedLeft:
-      "Turned off by Moongazer, so Windows still asks each time sync turns on: other programs may be able to change the Program Files folder. The earlier setup has not been deleted and other programs can still use it; turn this off to delete it.",
-    grantNotSetUp:
-      "Setup failed, so Windows still asks each time sync turns on. Moongazer will try again the next time.",
     grantUnavailable:
       "Not available for this Windows account: it must be an administrator with User Account Control on.",
-    grantSyncOn: "Stop auto sync first.",
-    grantDeclined: "No administrator permission; the task was not deleted.",
-    grantFailed: "Failed to delete the task",
     captureMethod: "Reading method",
     captureMethods: { auto: "Auto", pktmon: "pktmon", compatible: "Compatible", npcap: "Npcap" },
     captureMethodHints: {

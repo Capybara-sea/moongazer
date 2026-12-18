@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
+import { LockKeyhole } from "lucide-react"
 import { memo, useMemo, useState } from "react"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { EquipSelect } from "@/components/EquipSelect"
@@ -17,9 +19,11 @@ import { SLOT_ICONS, SLOTS } from "@/domain/good"
 import { lookup } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
+import { WINDOWS } from "@/lib/platform"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore } from "@/stores/accountStore"
 import { LEVEL_FILTERS, useGearViewStore } from "@/stores/gearViewStore"
+import { LockSuggestions } from "./LockSuggestions"
 import { ValueCard } from "./ValueCard"
 import { ValuePanel } from "./ValuePanel"
 import { mainOptions, rankedRows, setOptions, tableOf, type ValuedRow } from "./values"
@@ -29,13 +33,14 @@ const t = text.gear.value
 /** Cards shown again (the same row after a new snapshot or filter) are not drawn again. */
 const Card = memo(ValueCard)
 
-type Props = { account: Account; gear: GearData }
+type Props = { account: Account; gear: GearData; uid: number | null }
 
 /**
  * Every artifact by its value to the characters counted: the filters, the cards, and beside
  * them the one picked with its value to every character.
  */
-export function ValueView({ account, gear }: Props) {
+export function ValueView({ account, gear, uid }: Props) {
+  const [suggesting, setSuggesting] = useState(false)
   const token = useAccountStore(s => s.shownAccount)
   const chosen = useAccountStore(s => s.shownSelected)
   const slot = useGearViewStore(s => s.slot)
@@ -138,9 +143,18 @@ export function ValueView({ account, gear }: Props) {
           <EquipSelect value={equip} onChange={setEquip} />
           <WearerPicker wearers={table.wearers} />
           <SortDirection desc={!lowFirst} onChange={desc => setLowFirst(!desc)} />
+          {WINDOWS && uid !== null && (
+            <Button variant="outline" onPress={() => setSuggesting(true)}>
+              <LockKeyhole aria-hidden className="size-4" />
+              {text.ingame.suggest.open}
+            </Button>
+          )}
           <ShownCount shown={shown.length} total={rows.length} format={t.shown} />
         </div>
       </div>
+      {suggesting && uid !== null && (
+        <LockSuggestions table={table} uid={uid} onClose={() => setSuggesting(false)} />
+      )}
       {shown.length === 0 ? (
         <EmptyState action={<ClearFilters onPress={reset} />}>{t.none}</EmptyState>
       ) : (

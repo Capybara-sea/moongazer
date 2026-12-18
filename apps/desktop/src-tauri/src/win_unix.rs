@@ -165,18 +165,6 @@ fn show(flag: &str, title: &str, message: &str, question: bool) -> Option<bool> 
 /// already stops drawing when the window is hidden.
 pub fn set_webview_visible(_window: &tauri::WebviewWindow, _visible: bool) {}
 
-/// Why an elevated start failed.
-#[derive(Debug)]
-#[allow(
-    dead_code,
-    reason = "Linux has no grant to revoke; the settings code still matches"
-)]
-pub enum ElevateError {
-    /// The user said no to the authentication prompt.
-    Declined,
-    Failed(std::io::Error),
-}
-
 /// Windows Credential Manager has no counterpart here: nothing is kept.
 pub mod credentials {
     use std::io;

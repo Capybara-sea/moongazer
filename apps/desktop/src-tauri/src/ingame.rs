@@ -1,0 +1,426 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+//! Actions in the game by simulated clicks: locking and unlocking artifacts.
+//! Each click is checked by the server's reply that auto sync reads; the
+//! clicks go only into the game's window while it is in front, and stop when
+//! the user moves the mouse or presses the right button or Esc. The game runs
+//! elevated, so the app has to as well (see `elevation`).
+
+mod layout;
+mod lock;
+mod screen;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+use crate::capture::service::{AutoSync, GAME_PROCESSES, GameEvent, Phase};
+use crate::win::input::{self, GameWindow};
+use layout::Bag;
+use lock::{Failed, Failure, Game, Key, Stop, Target};
+use screen::Screen;
+
+/// Progress: a guid done, as text (guids pass 2^53).
+const DONE_EVENT: &str = "ingame://done";
+/// The end, `null` when all went well.
+const FINISHED_EVENT: &str = "ingame://finished";
+/// For the game to come to the front, or the user to switch to it.
+const FRONT_WAIT: Duration = Duration::from_secs(15);
+/// How long a finished run waits for auto sync to store its changes; the
+/// export alone may take up to 20 s.
+const SAVE_WAIT: Duration = Duration::from_secs(30);
+/// For the game to take the focus, and the user's hand to leave the mouse
+/// after the click that started it.
+const SETTLE: Duration = Duration::from_millis(1200);
+/// How long a press lasts: the game misses one shorter than a frame.
+const HOLD: Duration = Duration::from_millis(40);
+/// From the mouse arriving to the press.
+const HOVER: Duration = Duration::from_millis(40);
+/// How often a wait looks at the stop keys.
+const TICK: Duration = Duration::from_millis(30);
+/// Between wheel notches: the game takes every one however fast they come,
+/// and a gap lets a stop come through between them.
+const WHEEL_GAP: Duration = Duration::from_millis(2);
+/// How far the mouse may be from where it was put: absolute coordinates
+/// round.
+const CURSOR_SLACK: i32 = 2;
+/// For the mouse to get where it was sent.
+const ARRIVE_WAIT: Duration = Duration::from_millis(250);
+/// Moves a drag makes on its way: the game follows a moving press.
+const DRAG_STEPS: u32 = 8;
+
+fn near((x, y): (i32, i32), (at_x, at_y): (i32, i32)) -> bool {
+    (x - at_x).abs() <= CURSOR_SLACK && (y - at_y).abs() <= CURSOR_SLACK
+}
+
+/// The job running, which [`ingame_cancel`] stops.
+#[derive(Default)]
+pub struct Running(Mutex<Option<Arc<AtomicBool>>>);
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LockTarget {
+    guid: String,
+    lock: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", content = "message", rename_all = "camelCase")]
+pub enum IngameError {
+    /// The app does not run elevated.
+    NotElevated,
+    /// Auto sync is not reading this account in the game.
+    NotReading,
+    /// Another job runs.
+    Busy,
+    Invalid(String),
+}
+
+/// How a job ended, for the page.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Finished {
+    /// `null` when every target is done.
+    failure: Option<&'static str>,
+    /// The artifact whose lock may be left changed, as text.
+    changed: Option<String>,
+}
+
+fn parse_guid(text: &str) -> Result<u64, IngameError> {
+    text.parse()
+        .map_err(|_| IngameError::Invalid("not a guid".to_owned()))
+}
+
+/// Sets the lock of each 5-star target in the game's bag. `order` is the
+/// account's 5-star artifacts from the highest guid down, `total` all its
+/// artifacts. Returns once the job runs; it reports by events.
+#[tauri::command]
+pub fn ingame_lock(
+    app: AppHandle,
+    sync: State<'_, AutoSync>,
+    running: State<'_, Running>,
+    uid: u32,
+    order: Vec<String>,
+    total: usize,
+    targets: Vec<LockTarget>,
+) -> Result<(), IngameError> {
+    if !crate::win::grant::elevated() {
+        return Err(IngameError::NotElevated);
+    }
+    let status = sync.status();
+    let reading = status.phase == Phase::Connected
+        && status.entered
+        && status.account.as_ref().and_then(|account| account.uid) == Some(uid);
+    if !reading {
+        return Err(IngameError::NotReading);
+    }
+    let order = order
+        .iter()
+        .map(|guid| parse_guid(guid))
+        .collect::<Result<Vec<_>, _>>()?;
+    let targets = targets
+        .iter()
+        .map(|target| {
+            Ok(Target {
+                guid: parse_guid(&target.guid)?,
+                lock: target.lock,
+            })
+        })
+        .collect::<Result<Vec<_>, IngameError>>()?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut slot = running.0.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.is_some() {
+            return Err(IngameError::Busy);
+        }
+        *slot = Some(cancel.clone());
+    }
+    let events = sync.watch_game();
+    std::thread::Builder::new()
+        .name("moongazer-ingame".to_owned())
+        .spawn(move || {
+            let result = run_lock(&app, &events, &cancel, &order, total, &targets);
+            tracing::info!(
+                targets = targets.len(),
+                failure = result
+                    .as_ref()
+                    .err()
+                    .map_or("", |failed| failure_kind(&failed.failure)),
+                "the in-game locking ended"
+            );
+            // The run ends once its changes are in Moongazer's data, not
+            // only in the game's.
+            app.state::<AutoSync>().save_changes(SAVE_WAIT);
+            let finished = match result {
+                Ok(()) => Finished {
+                    failure: None,
+                    changed: None,
+                },
+                Err(failed) => Finished {
+                    failure: Some(failure_kind(&failed.failure)),
+                    changed: failed.changed.map(|guid| guid.to_string()),
+                },
+            };
+            *app.state::<Running>()
+                .0
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = None;
+            let _ = app.emit(FINISHED_EVENT, finished);
+        })
+        .map_err(|err| IngameError::Invalid(err.to_string()))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn ingame_cancel(running: State<'_, Running>) {
+    if let Some(cancel) = &*running.0.lock().unwrap_or_else(|e| e.into_inner()) {
+        cancel.store(true, Ordering::Relaxed);
+    }
+}
+
+fn failure_kind(failure: &Failure) -> &'static str {
+    match failure {
+        Failure::Stopped(Stop::User) => "user",
+        Failure::Stopped(Stop::Window) => "window",
+        Failure::Stopped(Stop::Input) => "input",
+        Failure::Stopped(Stop::Cancelled) => "cancelled",
+        Failure::NotBag => "notBag",
+        Failure::Covered => "covered",
+        Failure::NotInOrder => "notInOrder",
+        Failure::NoReply => "noReply",
+        Failure::Unexpected => "unexpected",
+        Failure::Unknown => "unknown",
+        Failure::NotFound(_) => "notFound",
+    }
+}
+
+/// Whether the window is 16:9, give or take a pixel's rounding.
+fn sixteen_nine(window: &GameWindow) -> bool {
+    window.width > 0 && (window.width * 9 - window.height * 16).abs() <= 16
+}
+
+fn run_lock(
+    app: &AppHandle,
+    events: &Receiver<GameEvent>,
+    cancel: &AtomicBool,
+    order: &[u64],
+    total: usize,
+    targets: &[Target],
+) -> Result<(), Failed> {
+    let window = wait_for_game(cancel)?;
+    let mut game = RealGame {
+        window,
+        cursor: None,
+        events,
+        cancel,
+    };
+    game.pause(SETTLE)?;
+    // Replies from before the first click are someone else's.
+    while events.try_recv().is_ok() {}
+    lock::run(
+        &mut game,
+        &Bag::SIXTEEN_NINE,
+        order,
+        total,
+        targets,
+        |guid| {
+            let _ = app.emit(DONE_EVENT, guid.to_string());
+        },
+    )
+}
+
+/// Brings the game to the front and waits for it there; should Windows
+/// refuse, the user can switch to it.
+fn wait_for_game(cancel: &AtomicBool) -> Result<GameWindow, Failed> {
+    GameWindow::bring_to_front(&GAME_PROCESSES);
+    let until = Instant::now() + FRONT_WAIT;
+    while Instant::now() < until {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(Stop::Cancelled.into());
+        }
+        if let Some(window) = GameWindow::in_front(&GAME_PROCESSES) {
+            if !sixteen_nine(&window) {
+                return Err(Stop::Window.into());
+            }
+            return Ok(window);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Err(Stop::Window.into())
+}
+
+struct RealGame<'a> {
+    window: GameWindow,
+    /// Where this put the mouse last: elsewhere, the user moved it.
+    cursor: Option<(i32, i32)>,
+    events: &'a Receiver<GameEvent>,
+    cancel: &'a AtomicBool,
+}
+
+impl RealGame<'_> {
+    fn check(&self) -> Result<(), Stop> {
+        if self.cancel.load(Ordering::Relaxed) {
+            return Err(Stop::Cancelled);
+        }
+        if input::stop_pressed() {
+            tracing::info!("in-game actions stop: a stop key is down");
+            return Err(Stop::User);
+        }
+        if !self.window.still_in_front() {
+            return Err(Stop::Window);
+        }
+        if let (Some(put), Some(now)) = (self.cursor, input::cursor())
+            && !near(put, now)
+        {
+            tracing::info!(
+                dx = now.0 - put.0,
+                dy = now.1 - put.1,
+                "in-game actions stop: the mouse moved"
+            );
+            return Err(Stop::User);
+        }
+        Ok(())
+    }
+
+    /// Puts the mouse at a point given as fractions of the client area.
+    fn point_at(&mut self, at: (f64, f64)) -> Result<(), Stop> {
+        self.check()?;
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "a point inside the window, a few thousand pixels at most"
+        )]
+        let (x, y) = (
+            (at.0 * f64::from(self.window.width)).round() as i32,
+            (at.1 * f64::from(self.window.height)).round() as i32,
+        );
+        if !input::point_at(&self.window, x, y) {
+            return Err(Stop::Input);
+        }
+        let at = (self.window.left + x, self.window.top + y);
+        // Windows moves the mouse a moment after taking the input: until then
+        // it is not the user who left it elsewhere. Taken and still not there,
+        // the user's hand moved it.
+        let until = Instant::now() + ARRIVE_WAIT;
+        while !input::cursor().is_some_and(|now| near(now, at)) {
+            if Instant::now() >= until {
+                let now = input::cursor().unwrap_or_default();
+                tracing::info!(
+                    dx = now.0 - at.0,
+                    dy = now.1 - at.1,
+                    "in-game actions stop: the mouse did not arrive"
+                );
+                return Err(Stop::User);
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        self.cursor = Some(at);
+        self.pause(HOVER)
+    }
+}
+
+impl Game for RealGame<'_> {
+    fn click(&mut self, at: (f64, f64)) -> Result<(), Stop> {
+        self.point_at(at)?;
+        if !input::click(HOLD) {
+            return Err(Stop::Input);
+        }
+        Ok(())
+    }
+
+    fn wheel(&mut self, at: (f64, f64), notches: i32) -> Result<(), Stop> {
+        self.point_at(at)?;
+        // One notch a message: the game scrolls one notch for any delta.
+        for _ in 0..notches.unsigned_abs() {
+            if !input::wheel(notches.signum()) {
+                return Err(Stop::Input);
+            }
+            self.pause(WHEEL_GAP)?;
+        }
+        Ok(())
+    }
+
+    fn next_lock(&mut self, wait: Duration) -> Result<Option<(u64, bool)>, Stop> {
+        let until = Instant::now() + wait;
+        loop {
+            self.check()?;
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(None);
+            }
+            match self.events.recv_timeout(left.min(TICK)) {
+                Ok(GameEvent::Locked { guid, locked }) => return Ok(Some((guid, locked))),
+                Ok(GameEvent::Equipped { .. }) | Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return Ok(None),
+            }
+        }
+    }
+
+    fn pause(&mut self, wait: Duration) -> Result<(), Stop> {
+        let until = Instant::now() + wait;
+        loop {
+            self.check()?;
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(());
+            }
+            std::thread::sleep(left.min(TICK));
+        }
+    }
+
+    fn look(&mut self) -> Result<Screen, Stop> {
+        self.check()?;
+        let window = &self.window;
+        let frame =
+            crate::win::screen::capture(window.left, window.top, window.width, window.height)
+                .ok_or(Stop::Input)?;
+        let screen = screen::read(&frame, &Bag::SIXTEEN_NINE.bar);
+        if !screen.artifacts || !screen.in_order {
+            tracing::info!(
+                bag = screen.bag,
+                covered = screen.covered,
+                artifacts = screen.artifacts,
+                in_order = screen.in_order,
+                seen = screen::seen(&frame),
+                "the game does not show the artifacts in order"
+            );
+        }
+        Ok(screen)
+    }
+
+    fn press(&mut self, key: Key) -> Result<(), Stop> {
+        self.check()?;
+        let key = match key {
+            Key::Bag => input::KEY_BAG,
+            Key::Back => input::KEY_BACK,
+        };
+        if !input::key(key) {
+            return Err(Stop::Input);
+        }
+        // Back in the world the game puts the cursor in the middle itself.
+        self.cursor = None;
+        Ok(())
+    }
+
+    fn drag(&mut self, from: (f64, f64), to: (f64, f64)) -> Result<(), Stop> {
+        self.point_at(from)?;
+        if !input::press() {
+            return Err(Stop::Input);
+        }
+        let moved = (1..=DRAG_STEPS).try_for_each(|step| {
+            let part = f64::from(step) / f64::from(DRAG_STEPS);
+            self.point_at((
+                from.0 + (to.0 - from.0) * part,
+                from.1 + (to.1 - from.1) * part,
+            ))
+        });
+        // Let go whatever happened: held, the game would drag on.
+        let released = input::release();
+        moved?;
+        if released { Ok(()) } else { Err(Stop::Input) }
+    }
+}

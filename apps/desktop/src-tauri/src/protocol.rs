@@ -92,7 +92,9 @@ fn write_registration(key: &RegKey, command: &str) -> io::Result<()> {
 /// current copy or a marked incomplete/stale per-user Moongazer registration.
 #[cfg(windows)]
 pub(crate) fn ensure_registered() -> io::Result<()> {
-    let exe = std::env::current_exe()?;
+    // The exe the user has, which the app's elevated copy stands for: its
+    // start hands the callback over to the elevated app (see `elevation`).
+    let exe = crate::portable::app_exe()?;
     let exe = exe.to_str().ok_or(io::ErrorKind::InvalidData)?;
     let command = format!(r#""{exe}{COMMAND_SUFFIX}"#);
     let classes = RegKey::predef(HKEY_CLASSES_ROOT);

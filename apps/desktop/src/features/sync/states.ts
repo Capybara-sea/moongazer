@@ -85,7 +85,7 @@ export function cardView(
     case "off":
       if (kind === "declined") return { ...base, lines: t.card.declined }
       if (kind === "updateFailed") return { ...base, lines: t.card.updateFailed }
-      if (kind === "launchFailed" || kind === "packUnavailable") {
+      if (kind === "launchFailed" || kind === "packUnavailable" || kind === "noAdmin") {
         return { ...base, lines: t.card.failed }
       }
       return { ...base, lines: t.card.off }

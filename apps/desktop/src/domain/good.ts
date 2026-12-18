@@ -73,6 +73,8 @@ export type Artifact = {
   rolls?: string
   astralMark: boolean
   elixirCrafted: boolean
+  /** The game's id for this piece; only exports made the way auto sync makes them have it. */
+  guid?: string
 }
 
 /** Friendship and when the character joined. */
@@ -154,6 +156,7 @@ export function artifacts(value: unknown): Artifact[] {
         astralMark: raw.astralMark === true,
         // Capture before 1.17.18 spelled it elixerCrafted.
         elixirCrafted: raw.elixirCrafted === true || raw.elixerCrafted === true,
+        guid: str(raw.gi_guid),
       },
     ]
   })

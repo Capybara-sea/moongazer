@@ -63,8 +63,8 @@ LangString ^Name 2052 "望月"
   !insertmacro MOONGAZER_DELETE_EXE
 !macroend
 
-; A sync helper or a game launch allowed to start without the elevation prompt
-; left a copy of the exe in Program Files and tasks (src/capture/grant.rs). Only
+; A sync helper, a game launch or the app allowed to start without the elevation
+; prompt left a copy of the exe in Program Files and tasks (src/capture/grant.rs). Only
 ; an elevated process can remove them, so a real uninstall (not an update)
 ; asks once; a no leaves them, and the app's settings can still remove them.
 !macro NSIS_HOOK_PREUNINSTALL
@@ -72,6 +72,7 @@ LangString ^Name 2052 "望月"
   ${If} $UpdateMode <> 1
     ${If} ${FileExists} "$PROGRAMFILES64\Moongazer\${BUNDLEID}\*.*"
     ${OrIf} ${FileExists} "$PROGRAMFILES64\Moongazer Launch\${BUNDLEID}\*.*"
+    ${OrIf} ${FileExists} "$PROGRAMFILES64\Moongazer App\${BUNDLEID}\*.*"
       ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "--unauthorize ${BUNDLEID}" SW_HIDE
     ${EndIf}
   ${EndIf}
@@ -85,6 +86,14 @@ LangString ^Name 2052 "望月"
 !define MOONGAZER_PROTOCOL_COMMAND '"$INSTDIR\${MAINBINARYNAME}.exe" --oauth-callback "%1"'
 
 !macro NSIS_HOOK_POSTINSTALL
+  ; The app runs an update elevated when it runs elevated itself, and then this
+  ; copies the new exe for its grant, if this user has one (src/elevation.rs),
+  ; so that the next start does not ask again. Not elevated, the exe exits at
+  ; once.
+  ${If} $UpdateMode = 1
+  ${AndIf} ${FileExists} "$PROGRAMFILES64\Moongazer App\${BUNDLEID}\*.*"
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --refresh-app ${BUNDLEID}'
+  ${EndIf}
   ; RegOpenKeyEx distinguishes a missing class from an unreadable key. ReadRegStr
   ; alone also reports missing/overlong commands as errors: neither is ownership.
   System::Call 'advapi32::RegOpenKeyExW(p 0x80000000, w "moongazer", i 0, i 0x20019, *p .R9) i .R7'

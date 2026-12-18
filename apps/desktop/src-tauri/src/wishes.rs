@@ -280,8 +280,7 @@ pub async fn wish_link(
 
 #[tauri::command]
 pub fn open_uigf() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(UIGF_PAGE, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(UIGF_PAGE).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 /// A UIGF file the user picked: its text, to import, and its accounts, to ask which.
@@ -472,7 +471,7 @@ fn write_file(path: &Path, bytes: &[u8]) -> Result<(), WishFileError> {
 /// Shows a file in its folder.
 #[tauri::command]
 pub fn reveal_file(path: String) -> Result<(), SnapshotError> {
-    tauri_plugin_opener::reveal_item_in_dir(path)
+    crate::shell::reveal(std::path::Path::new(&path))
         .map_err(|err| SnapshotError::OpenFolder(err.to_string()))
 }
 

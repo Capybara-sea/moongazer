@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+/** 以管理员身份运行，以及在游戏里应用配装、批量加锁解锁。 */
+
+export const ingame = {
+  settings: {
+    title: "管理员权限",
+    grant: "每次启动都以管理员身份运行",
+    grantHint:
+      "使用 pktmon 自动同步、在游戏中操作时，望月需以管理员身份运行，未开启此项时会以管理员身份重新启动并请求确认。开启时确认一次，之后启动望月、从望月启动原神都不再询问。以管理员身份运行时，此电脑上的其他程序也可能借望月获得管理员权限。",
+    elevated: "当前以管理员身份运行。",
+    notElevated: "当前以普通权限运行。",
+    grantStates: {
+      outdated: "望月已更新，下次启动时需再确认一次。",
+      ready: "已授权。",
+    },
+    unprotected:
+      "无法授权：授权需在 Program Files 文件夹中存放望月的副本，但此文件夹可能被其他程序更改。",
+    unprotectedLeft:
+      "望月已停用授权，启动时不再以管理员身份运行：Program Files 文件夹可能被其他程序更改。原授权尚未删除，关闭此项即可删除。",
+    folder: (folder: string) => `无法授权：文件夹“${folder}”中有其他文件，请移走后重试。`,
+    declinedOn: "未获得管理员权限，未开启。",
+    declinedOff: "未获得管理员权限，授权未删除。",
+    failedOn: "授权失败，未开启",
+    failedOff: "删除授权失败",
+    restartDeclined: "未获得管理员权限，望月仍以普通权限运行。",
+    restartFailed: "以管理员身份重新启动失败",
+  },
+  lock: {
+    title: (lock: boolean, n: number) => `在游戏中${lock ? "加锁" : "解锁"} ${n} 件圣遗物`,
+    risk: "此功能会模拟鼠标点击和按键来操作游戏。望月不修改游戏文件和内存，但这不代表没有风险。是否使用由你决定，风险由你自行承担。",
+    acknowledge: "我已了解，继续",
+    before: "开始前请确认：",
+    steps: [
+      "原神窗口为 16:9，且未开启 HDR。",
+      "已开启自动同步，并在游戏中进入世界。",
+      "开始后望月会切换到游戏，自动打开背包的圣遗物页并开启“按获得时间顺序展示5星圣遗物”。请松开鼠标，不要移动。按鼠标右键或 Esc 可随时停止。",
+    ],
+    needElevation: "需以管理员身份运行望月，才能向原神发送点击。",
+    restart: "以管理员身份重新启动",
+    start: "开始",
+    cancel: "取消",
+    stop: "停止",
+    close: "关闭",
+    running: (done: number, total: number) => `正在处理 ${done} / ${total}`,
+    runningHint: "正在游戏中操作，请不要移动鼠标。按鼠标右键或 Esc 可随时停止。",
+    doneAll: (n: number) => `已完成 ${n} 件。`,
+    partial: (done: number, total: number) => `已完成 ${done} / ${total} 件。`,
+    failures: {
+      user: "检测到鼠标移动或停止键，已停止。",
+      window: "原神窗口不在前台、位置改变或不是 16:9，已停止。",
+      input: "Windows 未接受模拟点击，已停止。",
+      cancelled: "已停止。",
+      notBag: "未能打开背包的圣遗物页，未进行操作。请回到游戏世界后重试。",
+      covered: "游戏中有弹窗，未进行操作。请关闭弹窗后重试。",
+      notInOrder: "未能开启“按获得时间顺序展示5星圣遗物”，未进行操作。",
+      noReply: "点击后未收到游戏的回应，已停止。",
+      unexpected: "游戏的回应与预期不符，已停止。",
+      unknown: "背包中有望月尚未读取到的圣遗物，已停止。请等自动同步更新后重试。",
+      notFound: "未在预期位置找到圣遗物，已停止。请等自动同步更新后重试。",
+    } as Record<string, string>,
+    changed: (piece: string) => `“${piece}”的锁定状态可能被临时改动，请在游戏中检查。`,
+    startErrors: {
+      notReading: "请先开启自动同步，并在游戏中进入世界。",
+      busy: "已有操作正在进行。",
+    } as Record<string, string>,
+    startFailed: "无法开始",
+  },
+  suggest: {
+    open: "锁定建议",
+    title: "锁定建议",
+    line: "按价值给出建议，价值取所选角色中最高的一个，仅含五星圣遗物。已装备或带星标的不建议解锁。可取消勾选不需要的，再在游戏中执行。",
+    threshold: "保留门槛",
+    atLeast: (grade: string) => `${grade} 及以上`,
+    lockHead: (picked: number, total: number) => `建议加锁 · 已选 ${picked} / ${total} 件`,
+    unlockHead: (picked: number, total: number) => `可解锁 · 已选 ${picked} / ${total} 件`,
+    none: "暂无",
+    lock: (n: number) => `在游戏中加锁 ${n} 件`,
+    unlock: (n: number) => `在游戏中解锁 ${n} 件`,
+    close: "关闭",
+  },
+  picker: {
+    bar: "在游戏中加锁或解锁",
+    pick: "选择",
+    done: "完成",
+    picked: (n: number) => `已选 ${n} 件`,
+    pickShown: (n: number) => `选择当前显示的 ${n} 件`,
+    clear: "清除选择",
+    lock: "在游戏中加锁",
+    unlock: "在游戏中解锁",
+    hint: "仅五星圣遗物可在游戏中加锁、解锁。",
+    nothing: "所选圣遗物均已是所需状态。",
+    noUid: "此快照不含 UID，无法在游戏中操作。",
+    toggle: (name: string) => `选择 ${name}`,
+  },
+}

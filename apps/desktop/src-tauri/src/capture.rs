@@ -32,9 +32,6 @@ mod formulas;
 mod furnishings;
 #[cfg(windows)]
 pub mod grant;
-#[cfg(target_os = "linux")]
-#[path = "capture/grant_unix.rs"]
-pub mod grant;
 #[cfg(windows)]
 pub mod helper;
 #[cfg(target_os = "linux")]

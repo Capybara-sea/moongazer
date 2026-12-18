@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New Optimizer page (beta) under Progression: it picks the highest-scoring artifacts for all your characters, and shows which artifacts are worth leveling and what each is worth to each character. Builds and stat weights can be customized.
 - The Spincrystals page has a map button beside each location that opens the spot on the Kongying Tavern map.
 - On the Wishes page, whether a five-star was won by Capturing Radiance can be changed by hand in All records and on the banner cards, and a changed one can be restored to the calculated tag.
+- 5-star artifacts can be selected on the Artifacts page and locked or unlocked in the game automatically. Moongazer has to run as administrator for this; Genshin Impact's terms of service list simulated input as a violation, and the risk is yours.
+- New setting to always run Moongazer as administrator: with it on, starting Moongazer, turning on auto sync and launching the game from Moongazer no longer ask for administrator permission, not even after an update.
+- The Artifacts page can be sorted by newest first.
 
 ### Changed
 
@@ -38,6 +41,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a character's details, hovering the Vision or constellation name of Furina, Neuvillette and a few others shows what it is called after their story reveals it.
 - Guide searches for achievements, quests and anecdotes can use Bilibili, YouTube, Miyoushe or HoYoLAB, chosen in Settings.
 - The planner's resin estimate help is shorter, and explains why weekly bosses take more weeks when weekly boss material conversion is off.
+- When auto sync needs administrator rights, Moongazer now restarts as administrator instead of running the sync helper as administrator on its own.
+
+### Removed
+
+- Removed "Ask for administrator permission only once" from auto sync and game launch. If it was on for auto sync, "Always run as administrator" is turned on instead; what it set up is deleted the next time Moongazer runs as administrator.
 
 ### Fixed
 

@@ -57,8 +57,6 @@ pub enum Report {
     Wifi,
     /// One formatted log line.
     Log(String),
-    /// The app's grant (see `grant`) was asked for and could not be set up.
-    NotAuthorized,
 }
 
 impl Command {
@@ -112,7 +110,6 @@ impl Report {
             Self::Log(line) => write_message(out, 5, line.as_bytes()),
             Self::Missed(count) => write_message(out, 6, &count.to_le_bytes()),
             Self::Wifi => write_message(out, 7, &[]),
-            Self::NotAuthorized => write_message(out, 8, &[]),
         }
     }
 
@@ -139,7 +136,6 @@ impl Report {
                     .map_err(|_| invalid("a missed count of the wrong size"))?,
             )),
             7 if body.is_empty() => Self::Wifi,
-            8 if body.is_empty() => Self::NotAuthorized,
             _ => return Err(invalid("unknown report")),
         }))
     }
@@ -232,7 +228,6 @@ mod tests {
             Report::Log("INFO capture started".to_owned()),
             Report::Missed(4285),
             Report::Wifi,
-            Report::NotAuthorized,
         ];
         let mut pipe = Vec::new();
         for report in &reports {

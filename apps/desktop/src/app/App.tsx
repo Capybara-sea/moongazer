@@ -12,6 +12,8 @@ import { CharactersPage } from "@/features/characters/CharactersPage"
 import { CollectionPage } from "@/features/collection/CollectionPage"
 import { GearPage } from "@/features/gear/GearPage"
 import { HomePage } from "@/features/home/HomePage"
+import { ElevationResume } from "@/features/ingame/ElevationResume"
+import { IngameDialog } from "@/features/ingame/IngameDialog"
 import { LauncherEvents } from "@/features/launcher/LauncherEvents"
 import { MaterialsPage } from "@/features/materials/MaterialsPage"
 import { BackgroundEvents } from "@/features/messages/BackgroundEvents"
@@ -60,6 +62,8 @@ export function App() {
       <WhatsNewDialog />
       <WelcomeGuide />
       {WINDOWS && <LauncherEvents />}
+      {WINDOWS && <ElevationResume />}
+      {WINDOWS && <IngameDialog />}
       <ReminderTimer />
       <BackgroundEvents />
       <SyncEvents />

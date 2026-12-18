@@ -28,10 +28,12 @@ use teyvatme_protocol::KeyState;
 
 use super::carry::{self, Carry};
 use super::causes::Cause;
+pub use super::decoder::GameEvent;
 use super::decoder::{Account, Decoder, Exported};
-use super::grant::State;
 use super::ipc::{Command, Report};
-use super::link::{Link, LinkError, Start};
+use super::link::Link;
+#[cfg(target_os = "linux")]
+use super::link::{LinkError, Start};
 use super::now_ms;
 use super::pack::Pack;
 use super::settings::{self, Method};
@@ -146,6 +148,9 @@ pub enum Server {
 pub enum Problem {
     /// The elevation prompt was answered no.
     Declined,
+    /// This Windows account cannot run the app elevated, which the reading
+    /// method takes.
+    NoAdmin,
     /// The capture mode could not be started.
     LaunchFailed,
     /// The capture pack is missing or from another build.
@@ -202,11 +207,15 @@ enum Event {
     Start,
     Stop,
     SaveNow,
+    /// Stores what changed since the last snapshot, then answers.
+    SaveChanges(Sender<()>),
     /// Stops sync before the app exits or updates; answers whether the
     /// capture mode exited.
     Shutdown(Sender<bool>),
     /// The update sync was stopped for did not install.
     UpdateFailed,
+    /// Where the gear changes the game confirms go from now on.
+    WatchGame(Sender<GameEvent>),
     /// Reading the wish history was turned on or off.
     WishAutoRead(bool),
     /// The user asked for an account's wish history to be read, every page
@@ -327,6 +336,22 @@ impl AutoSync {
             batches,
             owner,
         }
+    }
+
+    /// The gear changes the game confirms from now on, while the receiver
+    /// lives; an earlier receiver gets no more.
+    pub fn watch_game(&self) -> Receiver<GameEvent> {
+        let (tap, rx) = mpsc::channel();
+        let _ = self.events.send(Event::WatchGame(tap));
+        rx
+    }
+
+    /// Stores what the game changed since the last snapshot, waiting up to
+    /// `wait` for it.
+    pub fn save_changes(&self, wait: Duration) {
+        let (done, stored) = mpsc::channel();
+        let _ = self.events.send(Event::SaveChanges(done));
+        let _ = stored.recv_timeout(wait);
     }
 
     pub fn status(&self) -> Status {
@@ -577,6 +602,7 @@ struct Supervisor {
     chinese_client: Option<bool>,
     chain: Option<Chain>,
     wishes: Reader,
+    game_tap: Option<Sender<GameEvent>>,
 }
 
 impl Supervisor {
@@ -595,6 +621,7 @@ impl Supervisor {
             narrow: settings::narrow_capture(&app),
             etw: settings::etw_capture(&app),
             raw_grace: RAW_GRACE,
+            game_tap: None,
             wishes: Reader::new(
                 settings::wish_auto_read(&app),
                 Box::new(CredentialStore::new(&app.config().identifier)),
@@ -625,7 +652,17 @@ impl Supervisor {
     }
 
     fn run(&mut self, shown: bool) {
-        if settings::auto_start(&self.app) {
+        #[cfg(windows)]
+        let resumed = crate::elevation::take_resume_sync(&self.app);
+        #[cfg(target_os = "linux")]
+        let resumed = None;
+        if resumed == Some(false) {
+            // The restart for sync did not make the app elevated: another
+            // start would only restart it again.
+            tracing::warn!("the app restarted for sync without administrator rights");
+            self.status.problem = Some(Problem::LaunchFailed);
+            self.publish();
+        } else if resumed == Some(true) || settings::auto_start(&self.app) {
             if shown && self.start_asks() {
                 self.front_by = Some(Instant::now() + FRONT_WAIT);
             } else {
@@ -658,10 +695,15 @@ impl Supervisor {
                 self.stop();
             }
             Event::SaveNow => self.save_now(),
+            Event::SaveChanges(done) => {
+                self.save(true);
+                let _ = done.send(());
+            }
             Event::Shutdown(reply) => {
                 let exited = self.stop();
                 let _ = reply.send(exited);
             }
+            Event::WatchGame(tap) => self.game_tap = Some(tap),
             Event::UpdateFailed => {
                 if self.run.is_none() {
                     self.status.problem = Some(Problem::UpdateFailed);
@@ -720,7 +762,7 @@ impl Supervisor {
                     tracing::info!(?method, "capture method picked");
                     self.method = method;
                     match &self.run {
-                        Some(run) if run.elevated != self.needs_elevation() => {
+                        Some(run) if self.helper_mismatch(run.elevated) => {
                             self.replace_helper();
                         }
                         Some(_) => self.forget_login(),
@@ -757,11 +799,61 @@ impl Supervisor {
         self.run.as_ref().is_some_and(|current| current.id == run)
     }
 
-    /// Whether a start now raises the elevation prompt.
+    /// Whether a start now raises the elevation prompt, or on Windows
+    /// restarts the app elevated, which may raise it.
     fn start_asks(&self) -> bool {
-        self.needs_elevation()
-            && !settings::grant(&self.app)
-                .is_some_and(|grant| grant.state().is_ok_and(|state| state == State::Ready))
+        #[cfg(windows)]
+        return self.needs_elevation() && !crate::win::grant::elevated();
+        #[cfg(target_os = "linux")]
+        return self.needs_elevation();
+    }
+
+    /// Whether the running capture mode lacks the rights the method takes or,
+    /// on Linux, has more than it takes. On Windows it has the app's.
+    fn helper_mismatch(&self, elevated: bool) -> bool {
+        let needs = self.needs_elevation();
+        if cfg!(windows) {
+            needs && !elevated
+        } else {
+            needs != elevated
+        }
+    }
+
+    /// Starts the capture mode, elevated when `elevated` (Linux asks polkit).
+    #[cfg(target_os = "linux")]
+    fn open_link(
+        &self,
+        elevated: bool,
+        deliver: impl FnMut(Option<Report>) + Send + 'static,
+    ) -> Result<Link, Problem> {
+        let way = if elevated {
+            Start::Elevated
+        } else {
+            Start::Plain
+        };
+        Link::open(self.owner, way, deliver).map_err(|err| match err {
+            LinkError::Declined => {
+                tracing::info!("the elevation prompt was declined");
+                Problem::Declined
+            }
+            LinkError::Failed(err) => {
+                tracing::error!(error = %format!("{err:#}"), "starting the capture mode failed");
+                Problem::LaunchFailed
+            }
+        })
+    }
+
+    /// Starts the capture mode with the app's rights.
+    #[cfg(windows)]
+    fn open_link(
+        &self,
+        _elevated: bool,
+        deliver: impl FnMut(Option<Report>) + Send + 'static,
+    ) -> Result<Link, Problem> {
+        Link::open(deliver).map_err(|err| {
+            tracing::error!(error = %format!("{err:#}"), "starting the capture mode failed");
+            Problem::LaunchFailed
+        })
     }
 
     fn start(&mut self) {
@@ -775,6 +867,28 @@ impl Supervisor {
         self.status.problem = None;
         self.starting = true;
         self.publish();
+
+        let elevated = self.needs_elevation();
+        // On Windows only the whole app runs elevated, and the capture mode
+        // gets its rights: the app restarts elevated and syncs from there.
+        #[cfg(windows)]
+        if elevated && !crate::win::grant::elevated() {
+            if let Err(err) = crate::elevation::restart_for_sync(&self.app) {
+                self.starting = false;
+                self.status.problem = Some(match err {
+                    crate::elevation::ElevationError::Declined => {
+                        tracing::info!("the elevation prompt was declined");
+                        Problem::Declined
+                    }
+                    crate::elevation::ElevationError::Unavailable => Problem::NoAdmin,
+                    err => {
+                        tracing::error!(error = ?err, "restarting the app elevated failed");
+                        Problem::LaunchFailed
+                    }
+                });
+            }
+            return;
+        }
 
         let pack = match Pack::built_in() {
             Ok(pack) => pack,
@@ -814,35 +928,17 @@ impl Supervisor {
                 }
             }
         };
-        let elevated = self.needs_elevation();
-        let grant = settings::grant(&self.app).filter(|_| elevated);
-        let way = if elevated {
-            Start::Elevated(grant.as_ref())
-        } else {
-            Start::Plain
-        };
-        let mut link = match Link::open(self.owner, way, deliver) {
+        let mut link = match self.open_link(elevated, deliver) {
             Ok(link) => link,
-            Err(err) => {
+            Err(problem) => {
                 self.starting = false;
-                self.status.problem = Some(match err {
-                    LinkError::Declined => {
-                        tracing::info!("the elevation prompt was declined");
-                        Problem::Declined
-                    }
-                    LinkError::Failed(err) => {
-                        tracing::error!(error = %format!("{err:#}"), "starting the capture mode failed");
-                        Problem::LaunchFailed
-                    }
-                });
+                self.status.problem = Some(problem);
                 return;
             }
         };
         self.starting = false;
-        if elevated {
-            // A failure to authorize is only reported after this.
-            settings::set_grant_failed(&self.app, false);
-        }
+        #[cfg(windows)]
+        let elevated = crate::win::grant::elevated();
         let started = link.send(&self.start_command());
         self.run = Some(Run {
             id,
@@ -1008,7 +1104,6 @@ impl Supervisor {
                     self.widen();
                 }
             }
-            Report::NotAuthorized => settings::set_grant_failed(&self.app, true),
             Report::Hello { .. } | Report::Frame(_) | Report::Log(_) => {}
         }
     }
@@ -1056,6 +1151,14 @@ impl Supervisor {
             Output::ExportFailed => tracing::error!("an export failed"),
             Output::Wish(events, uid) => self.wishes.forward(events, uid),
             Output::LiveWishes(wishes, uid) => self.wishes.made(&self.app, &wishes, uid),
+            Output::Game(events) => {
+                if let Some(tap) = &self.game_tap {
+                    let gone = events.into_iter().any(|event| tap.send(event).is_err());
+                    if gone {
+                        self.game_tap = None;
+                    }
+                }
+            }
         }
     }
 

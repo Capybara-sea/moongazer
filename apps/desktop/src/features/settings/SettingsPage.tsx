@@ -24,6 +24,7 @@ import { useCaptureStore } from "@/stores/captureStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
 import { CaptureMethodRows } from "./CaptureMethod"
+import { ElevationSettings } from "./ElevationSettings"
 import { GuideSettings } from "./GuideSettings"
 import { HutaoImportRow } from "./HutaoImport"
 import { LauncherSettings } from "./LauncherSettings"
@@ -31,7 +32,6 @@ import { Section } from "./parts"
 import {
   AutoStartRow,
   CloseWindowRow,
-  GrantRow,
   IconPrefetchRow,
   LanguageRow,
   NotifyRow,
@@ -77,6 +77,7 @@ export function SettingsPage() {
       <GuideSettings />
       {WINDOWS && <LauncherSettings />}
       <SyncSection />
+      {WINDOWS && <ElevationSettings />}
       <WishSection />
       <DataPanel />
       {WINDOWS && <UpdatesPanel />}
@@ -116,7 +117,6 @@ function SyncSection() {
   return (
     <Section title={text.settings.sync} link="sync">
       <AutoStartRow />
-      {WINDOWS && <GrantRow />}
       <Row
         title={text.settings.status}
         hint={text.settings.statusHint}

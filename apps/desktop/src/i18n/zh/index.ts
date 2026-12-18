@@ -22,6 +22,7 @@ import {
 } from "./collection"
 import { faq } from "./faq"
 import { hutao } from "./hutao"
+import { ingame } from "./ingame"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
@@ -415,6 +416,7 @@ export const zh = {
   cookingPage,
   questPage,
   planner,
+  ingame,
   tasks,
   reminders,
   resinPlan,
@@ -563,7 +565,7 @@ export const zh = {
     set: "套装",
     allSets: "全部",
     sort: "排序",
-    sorts: { level: "等级", substats: "词条数" },
+    sorts: { level: "等级", substats: "词条数", acquired: "获得时间" },
     shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     list: "圣遗物列表",
     level: (n: number) => `+${n}`,
@@ -967,6 +969,7 @@ export const zh = {
     },
     notes: {
       declined: "未获得管理员权限，自动同步未开启。",
+      noAdmin: "当前 Windows 账户无法以管理员身份运行望月。请在设置中将读取方式改为 Npcap。",
       launchFailed: "同步助手启动失败。请重试，如仍失败请查看日志。",
       packUnavailable: "此版本缺少自动同步所需的数据，请重新下载并安装望月后再试。",
       captureFailed: "同步助手无法读取网络数据，正在自动重试。",
@@ -1037,8 +1040,7 @@ export const zh = {
     saveNow: "立即保存快照",
     openLog: "查看日志",
     settings: "相关设置",
-    startNote:
-      "系统可能请求一次管理员权限，可在设置中更改。仅单独运行的同步助手使用此权限，用于接收网络数据，不解析内容。",
+    startNote: "需要管理员权限时，望月会以管理员身份重新启动，系统可能请求确认，可在设置中更改。",
     failed: "操作失败",
   },
   launcher: {
@@ -1067,30 +1069,6 @@ export const zh = {
     starwardHint: "从望月启动原神时，由 Starward 记录本次游戏时长。国服和国际服共用此设置。",
     starwardUnavailable: "未检测到 Starward 协议，请确认已安装 Starward 并完成配置。",
     starwardFailed: "游戏已启动，但未能调用 Starward，本次游戏时长可能无法记录。",
-    grant: "启动时仅确认一次管理员权限",
-    grantHint: "开启时确认一次，之后不再询问；望月更新或游戏换位置后需再确认。",
-    grantStates: {
-      missing: "尚未授权，下次从望月启动原神时确认即可。",
-      outdated: "望月已更新，下次从望月启动原神时需再确认一次。",
-      moved: "游戏路径已更改，下次从望月启动原神时需再确认一次。",
-      ready: "已授权。",
-    },
-    grantNoGame: "请先选择有效的游戏文件。",
-    grantDeclined: "未获得管理员权限，未开启。",
-    grantFailed: "授权失败，未开启",
-    grantUnprotected:
-      "无法授权，每次启动仍需确认。授权需在 Program Files 文件夹中存放望月的副本，但此文件夹可能被其他程序更改。",
-    grantUnprotectedLeft:
-      "望月已停用授权，每次启动仍需确认：Program Files 文件夹可能被其他程序更改。原授权尚未删除，其他程序仍可使用；关闭此项即可删除。",
-    grantAsked: "上次启动仍需确认",
-    grantAskedNext: "。如再次出现，请关闭此项后重新开启。",
-    grantReasons: {
-      folder: (folder: string) => `文件夹“${folder}”中有其他文件，请移走后重试`,
-      unprotected: "Program Files 文件夹可能被其他程序更改，无法存放授权所需的副本",
-      authorize: "未能创建副本或计划任务",
-      task: "计划任务未能启动游戏",
-      refused: "游戏文件未通过核对，路径或数字签名不符",
-    },
     pick: "选择文件",
     change: "更改",
     clear: "清除",
@@ -1125,25 +1103,7 @@ export const zh = {
     sync: "自动同步",
     autoStart: "打开望月时自动开启",
     autoStartHint: "打开望月后自动开始同步。",
-    grant: "开启时仅确认一次管理员权限",
-    grantHint: "望月更新后需再确认一次。授权后，此电脑上的其他程序也可启动同步助手。",
-    grantStates: {
-      missing: "尚未授权，下次开启同步时确认即可。",
-      outdated: "望月已更新，下次开启同步时需再确认一次。",
-      ready: "已授权。",
-    },
-    grantUnneeded: "读取方式为 Npcap 时不需要管理员权限，开启同步不会询问。",
-    grantFolder: (folder: string) =>
-      `无法授权，每次开启同步仍需确认。文件夹“${folder}”中有其他文件，请移走后重新开启同步。`,
-    grantUnprotected:
-      "无法授权，每次开启同步仍需确认。授权需在 Program Files 文件夹中存放望月的副本，但此文件夹可能被其他程序更改。",
-    grantUnprotectedLeft:
-      "望月已停用授权，每次开启同步仍需确认：Program Files 文件夹可能被其他程序更改。原授权尚未删除，其他程序仍可使用；关闭此项即可删除。",
-    grantNotSetUp: "授权失败，每次开启同步仍需确认。下次开启时将重新尝试授权。",
     grantUnavailable: "当前 Windows 账户无法使用此功能，需为开启了用户账户控制的管理员账户。",
-    grantSyncOn: "请先停止自动同步。",
-    grantDeclined: "未获得管理员权限，授权未删除。",
-    grantFailed: "删除授权失败",
     captureMethod: "读取方式",
     captureMethods: { auto: "自动", pktmon: "pktmon", compatible: "兼容模式", npcap: "Npcap" },
     captureMethodHints: {

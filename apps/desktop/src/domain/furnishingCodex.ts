@@ -122,6 +122,16 @@ export type CodexFilters = {
   query: string
 }
 
+/**
+ * Whether a row is listed under a source: Tubby's holds what Tubby sells, the blueprint or the
+ * furnishing, so it overlaps the craftable ones.
+ */
+function fitsOrigin(row: CodexRow, origin: FurnishingOrigin) {
+  if (origin === "tubby")
+    return row.info.blueprintPrice !== undefined || row.info.price !== undefined
+  return origin === row.origin
+}
+
 /** The rows the filters and a search in the name keep. */
 export function listedCodex(view: CodexView, filters: CodexFilters): CodexRow[] {
   const { category, place, rarity, origin, blueprint } = filters
@@ -131,7 +141,7 @@ export function listedCodex(view: CodexView, filters: CodexFilters): CodexRow[] 
       (category === null || row.category === category) &&
       fitsPicks(rarity, v => v === row.info.rarity) &&
       fitsPicks(place, v => row[v]) &&
-      fitsPicks(origin, v => v === row.origin) &&
+      fitsPicks(origin, v => fitsOrigin(row, v)) &&
       fitsPicks(blueprint, v => v === row.blueprint) &&
       (query === "" || row.info.name.toLowerCase().includes(query)),
   )

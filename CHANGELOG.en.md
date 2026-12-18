@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed the Furnishing Archive showing nothing when filtered by both "Sold by Tubby" and "Blueprint not learned": "Sold by Tubby" now also covers furnishings whose blueprint Tubby sells.
 - Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.
 - The Quests page now shows the character needed for Adeptus's Gift and for the research quests in Linnea's Naturalist Archive.
 

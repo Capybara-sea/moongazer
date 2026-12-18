@@ -498,7 +498,7 @@ export const zh = {
     set: "套装",
     allSets: "全部",
     sort: "排序",
-    sorts: { level: "等级", rarity: "星级", constellation: "命座", mark: "圣遗物评分" },
+    sorts: { level: "等级", rarity: "星级", constellation: "命座", mark: "评分" },
     shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     none: "无符合条件的角色",
     empty: "此快照未读取到角色。",

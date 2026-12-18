@@ -105,10 +105,12 @@ function Characters({ account }: { account: Account }) {
           <SetFilter sets={sets} value={set} total={account.characters.length} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {/* Narrower in Chinese, with the set filter, so the toolbar fits one row at 1280 px. */}
           <SearchBox
             value={query}
             label={t.search}
             onChange={useCharacterListStore.getState().setQuery}
+            className={lang === "en" ? undefined : "w-32"}
           />
           <LabeledSelect
             label={t.sort}
@@ -152,7 +154,10 @@ type SetFilterProps = {
   total: number
 }
 
-/** The sets on the cards, each with how many characters show it. */
+/**
+ * The sets on the cards, each with how many characters show it. A picked set shows its icon and
+ * name without the label, and a long name is cut short, to keep the select narrow.
+ */
 function SetFilter({ sets, value, total }: SetFilterProps) {
   const options = useMemo(
     () => [
@@ -177,10 +182,11 @@ function SetFilter({ sets, value, total }: SetFilterProps) {
   return (
     <LabeledSelect
       label={t.set}
+      mark={value === null ? undefined : <span className="sr-only">{t.set}</span>}
       value={value ?? ""}
       options={options}
       onChange={picked => useCharacterListStore.getState().setSet(picked || null)}
-      className={lang === "en" ? "w-72" : "w-50"}
+      className={lang === "en" ? "w-72" : "w-[152px]"}
     />
   )
 }

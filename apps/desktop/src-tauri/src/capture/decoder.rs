@@ -338,10 +338,10 @@ impl Decoder {
             }
             SnifferEvent::Packet(GamePacket::Commands(commands), report) => (commands, report),
             SnifferEvent::Packet(GamePacket::Connection(connection), _) => {
-                if matches!(
-                    connection,
-                    ConnectionPacket::HandshakeRequested | ConnectionPacket::HandshakeEstablished
-                ) {
+                // Upstream calls every other short datagram "established",
+                // the keep-alive the game sends about every 11 s among them:
+                // only the client's handshake hints at a login.
+                if matches!(connection, ConnectionPacket::HandshakeRequested) {
                     fed.connection = true;
                 }
                 return;
@@ -825,6 +825,15 @@ mod tests {
                 .feed(answer, 1_000 + HANDSHAKE_ANSWER_WITHIN_MS + 1)
                 .reset
         );
+    }
+
+    #[test]
+    fn only_the_clients_handshake_hints_at_a_login() {
+        let mut decoder = decoder();
+        let keep_alive = udp_frame(CLIENT, SERVER, &connection([0x227, 0x2272_2727], 0));
+        assert!(!decoder.feed(keep_alive, 1_000).connection);
+        let handshake = udp_frame(CLIENT, SERVER, &connection(HANDSHAKE, 0));
+        assert!(decoder.feed(handshake, 2_000).connection);
     }
 
     #[test]

@@ -2,12 +2,18 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it, vi } from "vitest"
-import { listSnapshots, type Snapshot } from "@/lib/backend"
+import { EMPTY_PLAN } from "@/domain/plan"
+import { EMPTY_TASKS } from "@/domain/tasks"
+import { deleteAccount, listSnapshots, type Snapshot } from "@/lib/backend"
+import { usePlannerStore } from "./plannerStore"
 import { useSnapshotStore, withHead } from "./snapshotStore"
+import { useTasksStore } from "./tasksStore"
+import { useWishStore } from "./wishStore"
 
 vi.mock("@/lib/backend", async importOriginal => ({
   ...(await importOriginal<object>()),
   listSnapshots: vi.fn(),
+  deleteAccount: vi.fn(),
 }))
 
 const row = (id: number, takenAt: number, session: number | null): Snapshot => ({
@@ -95,6 +101,23 @@ describe("load", () => {
     answers[0]?.([login])
     await first
     expect(ids(useSnapshotStore.getState().snapshots ?? [])).toEqual([8, 3])
+    vi.mocked(listSnapshots).mockReset()
+  })
+})
+
+describe("removeAccount", () => {
+  it("drops the account's plan, tasks and wishes read before, so they can't be saved back", async () => {
+    const uid = 100_000_007
+    usePlannerStore.setState({ uid, plan: { ...EMPTY_PLAN }, status: "ready" })
+    useTasksStore.setState({ uid, doc: { ...EMPTY_TASKS }, status: "ready" })
+    useWishStore.setState({ uid, wishUids: [uid, 9], status: "ready", records: [] })
+    vi.mocked(deleteAccount).mockResolvedValue(undefined)
+    vi.mocked(listSnapshots).mockResolvedValue([])
+    await useSnapshotStore.getState().removeAccount(uid, [1, 2])
+    expect(deleteAccount).toHaveBeenCalledWith(uid, [1, 2])
+    expect(usePlannerStore.getState()).toMatchObject({ uid: null, status: "idle" })
+    expect(useTasksStore.getState()).toMatchObject({ uid: null, status: "idle" })
+    expect(useWishStore.getState()).toMatchObject({ uid: null, wishUids: [9], status: "idle" })
     vi.mocked(listSnapshots).mockReset()
   })
 })

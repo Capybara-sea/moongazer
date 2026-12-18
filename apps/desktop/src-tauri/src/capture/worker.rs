@@ -214,6 +214,12 @@ pub fn run(
                 only_if_changed,
                 reply,
             }) => {
+                // A login still coming in may lack whole sections (all the
+                // achievements, say): nothing is saved before it settles.
+                if !settled {
+                    let _ = reply.send(None);
+                    continue;
+                }
                 let mut exported = decoder.export_keyed(now_ms()).unwrap_or_else(|_| {
                     out(Output::ExportFailed);
                     None

@@ -58,7 +58,7 @@ export function SyncPanel({ now }: { now: number }) {
         <StatusDot
           tone={tone}
           className={cn(
-            "h-[22px] gap-1.5 rounded-full px-2 text-[12px] transition-colors duration-200",
+            "h-[22px] gap-1.5 rounded-full px-2 text-[12px] transition-colors duration-200 motion-reduce:transition-none",
             TONE_SOFT[tone],
           )}
         >

@@ -3,6 +3,7 @@
 
 import { useState } from "react"
 import { useRoute } from "@/lib/route"
+import { useSubpageScroll } from "@/lib/useSubpageScroll"
 import { AchievementsPage } from "./AchievementsPage"
 import { AnecdotesPage } from "./AnecdotesPage"
 import { ArcanaPage } from "./ArcanaPage"
@@ -24,6 +25,7 @@ export function CollectionPage() {
   const route = useRoute()
   const [part, setPart] = useState(route.page === "collection" ? route.param : undefined)
   if (route.page === "collection" && route.param !== part) setPart(route.param)
+  useSubpageScroll("collection", part)
   if (part === PARTS.achievements) return <AchievementsPage />
   if (part === PARTS.anecdotes) return <AnecdotesPage />
   if (part === PARTS.furnishings) return <FurnishingPage />

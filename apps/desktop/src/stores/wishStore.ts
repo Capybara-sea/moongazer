@@ -73,6 +73,8 @@ type WishState = {
   /** The pool display popover is open. */
   displayOpen: boolean
   load: (uid: number, again?: boolean) => Promise<void>
+  /** The account `uid` was deleted. */
+  forget: (uid: number) => void
   refreshUids: () => Promise<void>
   refreshWaiting: () => Promise<void>
   /** Moves the records some exports wrote as 301 to the second character banner, saved too; how many. */
@@ -182,6 +184,26 @@ export const useWishStore = create<WishState>((set, get) => ({
     } finally {
       set({ deletingUid: null })
     }
+  },
+  forget(uid) {
+    // Reads begun before the deletion may still resolve.
+    ++uidRequest
+    ++waitingRequest
+    const waiting = { ...get().waiting }
+    delete waiting[uid]
+    set({ wishUids: get().wishUids.filter(other => other !== uid), waiting })
+    if (get().uid !== uid) return
+    ++wishRequest
+    set({
+      uid: null,
+      records: [],
+      ugc: [],
+      readAt: null,
+      status: "idle",
+      error: null,
+      notice: null,
+      displayOpen: false,
+    })
   },
   async load(uid, again = false) {
     if (!again && get().uid === uid && get().status !== "failed") return

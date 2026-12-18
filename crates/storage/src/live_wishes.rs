@@ -265,7 +265,7 @@ mod tests {
         // An archive of live wishes alone.
         assert!(db.delete_wish_archive(1, &[], &[]).unwrap());
         assert!(!db.delete_wish_archive(1, &[], &[]).unwrap());
-        db.delete_account(Some(2), &[]).unwrap();
+        db.delete_account(Some(2), &[], &[]).unwrap();
         for (uid, count) in [(1, 0), (2, 0), (3, 1)] {
             assert_eq!(db.live_wishes(uid).unwrap().len(), count);
         }

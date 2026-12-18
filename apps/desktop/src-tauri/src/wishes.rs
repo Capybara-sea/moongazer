@@ -227,7 +227,7 @@ pub async fn refresh_wishes(
     uid: u64,
     all: bool,
 ) -> Result<Refresh, SnapshotError> {
-    Ok(sync.refresh_wishes(uid, all))
+    Ok(sync.refresh_wishes(uid, all).await)
 }
 
 /// Stops the read under way; its end comes as an event, as always.
@@ -241,7 +241,7 @@ pub async fn cancel_wish_read(sync: State<'_, AutoSync>) -> Result<(), SnapshotE
 /// it has none.
 #[tauri::command]
 pub async fn read_wish_link(sync: State<'_, AutoSync>, url: String) -> Result<bool, SnapshotError> {
-    Ok(sync.read_wish_link(url))
+    Ok(sync.read_wish_link(url).await)
 }
 
 /// The account's wish history link, to copy; `None` without one.
@@ -250,7 +250,7 @@ pub async fn wish_link(
     sync: State<'_, AutoSync>,
     uid: u64,
 ) -> Result<Option<String>, SnapshotError> {
-    Ok(sync.wish_link(uid))
+    Ok(sync.wish_link(uid).await)
 }
 
 #[tauri::command]

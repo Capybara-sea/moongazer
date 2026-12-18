@@ -2,22 +2,18 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronRight } from "lucide-react"
-import { useId, useLayoutEffect, useRef, useState } from "react"
+import { useId, useState } from "react"
 import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { SubpageNav } from "./subpages"
+import { SubpageNav, useOpenAtTop } from "./subpages"
 
 type Item = (typeof text.faq.items)[number]
 
 /** Questions users run into, each opened on its own. */
 export function FaqPage() {
-  const root = useRef<HTMLDivElement>(null)
-  // The page would otherwise open at About's scroll position.
-  useLayoutEffect(() => {
-    root.current?.scrollIntoView({ block: "start" })
-  }, [])
+  const root = useOpenAtTop()
   return (
     <div ref={root} className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <SubpageNav title={text.faq.title} />

@@ -109,6 +109,12 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const d = drag.current
     if (!d || d.id !== event.pointerId) return
+    // Released outside before the drag captured the pointer: no pointerup came here.
+    if (event.buttons === 0) {
+      drag.current = null
+      setDragX(null)
+      return
+    }
     const off = event.clientX - d.x
     if (!d.on) {
       if (Math.abs(off) < DRAG_START) return

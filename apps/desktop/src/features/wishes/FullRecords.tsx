@@ -48,6 +48,15 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
   const query = useWishViewsStore(s => s.query)
   const { setRanks, setQuery } = useWishViewsStore.getState()
   const [page, setPage] = useState(0)
+  // The last pool stays rendered while the dialog fades out; each opening starts on page 1.
+  const [prev, setPrev] = useState(pool)
+  const [last, setLast] = useState(pool)
+  if (pool !== prev) {
+    setPrev(pool)
+    if (pool !== null) setLast(pool)
+    if (prev === null) setPage(0)
+  }
+  const view = pool ?? last
   const all = useMemo(() => {
     const pulls = pullsByPool(records)
     return Object.values(pulls)
@@ -55,7 +64,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
       .sort((a, b) => b.time - a.time || compareIds(b.id, a.id))
       .map(pull => ({ pull, item: itemView(pull.itemId, pull.name) }))
   }, [records])
-  const inPool = all.filter(row => pool === "all" || row.pull.pool === pool)
+  const inPool = all.filter(row => view === "all" || row.pull.pool === view)
   const q = query.trim().toLowerCase()
   const rows = inPool.filter(
     ({ pull, item }) => ranks.has(pull.rank) && (q === "" || item.name.toLowerCase().includes(q)),
@@ -85,7 +94,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                 <span className="font-normal text-[12px] text-muted tabular">
                   {t.full.sub(
                     name,
-                    pool === "all" || pool === null ? t.full.allScope : t.pools[pool],
+                    view === "all" || view === null ? t.full.allScope : t.pools[view],
                     inPool.length,
                   )}
                 </span>
@@ -96,7 +105,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                 {(["all", ...shown] as const).map(key => (
                   <FilterChip
                     key={key}
-                    pressed={pool === key}
+                    pressed={view === key}
                     onPress={() => {
                       onPool(key)
                       setPage(0)

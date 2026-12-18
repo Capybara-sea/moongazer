@@ -17,6 +17,7 @@ pub struct Text {
     pub pick_hutao_dir: &'static str,
     pub hutao_restart_login: &'static str,
     pub move_data_failed: &'static str,
+    pub move_data_under_way: &'static str,
     pub fatal_error: &'static str,
     #[cfg_attr(not(windows), allow(dead_code))]
     pub webview2_ask: &'static str,
@@ -60,6 +61,7 @@ const ZH: Text = Text {
     pick_data_dir: "选择数据位置",
     pick_hutao_dir: "选择存有 Snap Hutao 的 Userdata.db 的文件夹",
     move_data_failed: "更改数据位置失败，本次仍使用原位置。\n\n错误信息：",
+    move_data_under_way: "望月正在更改数据位置，请等完成后再打开。",
     fatal_error: "程序发生错误，即将关闭。\n\n\
         请尝试重新打开；如果问题反复出现，请重新安装或下载最新版本。\n\n错误信息：",
     webview2_ask: "此电脑缺少 Microsoft Edge WebView2 运行时\
@@ -99,6 +101,8 @@ const EN: Text = Text {
     pick_hutao_dir: "Choose the folder containing Snap Hutao's Userdata.db",
     move_data_failed: "Could not change the data location; the current location is used \
         for now.\n\nError:",
+    move_data_under_way: "Moongazer is changing its data location. Open it again once that \
+        is done.",
     fatal_error: "An error occurred and the app will close.\n\n\
         Try opening it again. If the problem keeps occurring, reinstall or download the \
         latest version.\n\nError:",

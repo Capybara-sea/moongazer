@@ -166,7 +166,7 @@ function Timeline({ notices, now, board }: TimelineProps) {
                 width={x(notice.end, from) - x(notice.start, from)}
                 top={AXIS_HEIGHT + r * (BAR_HEIGHT + ROW_GAP)}
                 rows={rowsOf(board, notice.id)}
-                onOpen={() => dragged() || setOpened(notice.id)}
+                onOpen={click => (click && dragged()) || setOpened(notice.id)}
               />
             )),
           )}
@@ -216,6 +216,15 @@ function useDragToScroll(scroller: React.RefObject<HTMLDivElement | null>) {
     onPointerMove: (e: PointerEvent) => {
       const start = from.current
       if (!start || !scroller.current) return
+      // No button held: it was released where the timeline did not hear it, such as outside it
+      // before the drag was captured. The drag ends here.
+      if (e.buttons === 0) {
+        from.current = null
+        if (scroller.current.hasPointerCapture(e.pointerId)) {
+          scroller.current.releasePointerCapture(e.pointerId)
+        }
+        return
+      }
       if (!moved.current && Math.abs(e.clientX - start.x) > DRAG) {
         moved.current = true
         // Captured only once it is a drag, so a click still reaches the bar.
@@ -254,7 +263,8 @@ type BarProps = {
   top: number
   /** The event's rows on the to-do. */
   rows: readonly TaskRow[]
-  onOpen: () => void
+  /** `click` for the mouse, whose press may have been a drag; false for the keyboard. */
+  onOpen: (click: boolean) => void
 }
 
 /**
@@ -293,11 +303,11 @@ function TimelineBar({ notice, prev, next, now, left, width, top, rows, onOpen }
         tabIndex={0}
         aria-label={notice.label}
         content={tip}
-        onClick={onOpen}
+        onClick={() => onOpen(true)}
         onKeyDown={e => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault()
-            onOpen()
+            onOpen(false)
           }
         }}
         className={cn(

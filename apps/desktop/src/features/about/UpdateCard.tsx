@@ -7,7 +7,7 @@ import { Panel } from "@/components/Panel"
 import { StatusDot, type Tone } from "@/components/StatusDot"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { type UpdateStatus, useUpdateStore } from "@/stores/updateStore"
+import { canInstall, type UpdateStatus, useUpdateStore } from "@/stores/updateStore"
 import { SUBPAGES, SubpageLink } from "./subpages"
 
 const TONE: Record<UpdateStatus, Tone> = {
@@ -38,6 +38,7 @@ export function UpdateCard() {
   const progress = useUpdateStore(s => s.progress)
   const failed = useUpdateStore(s => s.failed)
   const error = useUpdateStore(s => s.error)
+  const inPlace = useUpdateStore(s => s.info?.updatesInPlace ?? false)
   const version = update?.version ?? ""
 
   const message = {
@@ -87,12 +88,12 @@ export function UpdateCard() {
           />
           {text.update.check}
         </Button>
-        {(status === "available" || status === "ready") && (
+        {canInstall({ status, failed }) && (
           <Button
             onPress={() => useUpdateStore.getState().install()}
             className="px-3.5 font-medium text-[13px]"
           >
-            {status === "ready" ? text.update.restart : text.update.openPage}
+            {inPlace ? text.update.restart : text.update.openPage}
           </Button>
         )}
       </div>

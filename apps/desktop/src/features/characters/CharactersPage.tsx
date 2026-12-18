@@ -3,6 +3,7 @@
 
 import { useState } from "react"
 import { useRoute } from "@/lib/route"
+import { useSubpageScroll } from "@/lib/useSubpageScroll"
 import { CharacterDetail } from "./CharacterDetail"
 import { CharacterList } from "./CharacterList"
 
@@ -15,5 +16,6 @@ export function CharactersPage() {
   const route = useRoute()
   const [key, setKey] = useState(route.page === "characters" ? route.param : undefined)
   if (route.page === "characters" && route.param !== key) setKey(route.param)
+  useSubpageScroll("characters", key)
   return key === undefined ? <CharacterList /> : <CharacterDetail characterKey={key} />
 }

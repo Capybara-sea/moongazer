@@ -69,7 +69,7 @@ export function InfoCard({ character, info }: Props) {
         <Stat label={text.characterDetail.level}>
           {character.level}
           <span className="font-normal text-[12px] text-muted">
-            {text.characterDetail.levelCap(levelCap(character.ascension))}
+            {text.characterDetail.levelCap(levelCap(character.ascension, character.level))}
           </span>
           {ascended(character.level, character.ascension) && (
             <Tip content={text.characterDetail.ascended(character.ascension)} className="contents">

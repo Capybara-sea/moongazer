@@ -17,6 +17,8 @@ type TasksState = {
   error: string | null
   saveError: string | null
   load: (uid: number) => Promise<void>
+  /** The account `uid` was deleted. */
+  forget: (uid: number) => void
   change: (edit: (doc: TasksDoc) => TasksDoc) => void
 }
 
@@ -37,6 +39,9 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       if (get().uid !== uid) return
       set({ status: "failed", error: toBackendError(error).message })
     }
+  },
+  forget(uid) {
+    if (get().uid === uid) set({ uid: null, doc: EMPTY_TASKS, status: "idle", saveError: null })
   },
   change(edit) {
     const { uid, doc, status } = get()

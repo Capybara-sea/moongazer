@@ -475,6 +475,9 @@ impl Reader {
         let spawned = std::thread::Builder::new()
             .name("moongazer-wishes".to_owned())
             .spawn(move || {
+                let storage = app.state::<Storage>();
+                // Held through the last write: deleting an account waits for it.
+                let _import = tauri::async_runtime::block_on(storage.begin_wish_import());
                 let started = *login.borrow();
                 let stopped = || !pasted && *login.borrow() != started;
                 let kinds = banners.iter().chain(&ugc_wishes::KINDS).copied();
@@ -492,13 +495,7 @@ impl Reader {
                             slow: SLOW,
                         };
                         tauri::async_runtime::block_on(read(
-                            &app.state::<Storage>(),
-                            &net,
-                            &key,
-                            &banners,
-                            all,
-                            stopped,
-                            cancelled,
+                            &storage, &net, &key, &banners, all, stopped, cancelled,
                         ))
                     }
                     Err(_) => ReadEnd {
@@ -515,7 +512,7 @@ impl Reader {
                 if end.error.is_none() && end.uid != 0 {
                     let at = now_ms().to_string();
                     let key = crate::wishes::read_at_key(u64::from(end.uid));
-                    let _ = app.state::<Storage>().set_setting(&key, &at);
+                    let _ = storage.set_setting(&key, &at);
                 }
                 let _ = app.emit(READ_EVENT, Told { news: end, unasked });
                 busy.store(false, Ordering::Release);

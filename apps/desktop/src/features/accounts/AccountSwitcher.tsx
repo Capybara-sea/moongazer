@@ -230,15 +230,20 @@ export function DeleteAccountDialog({
   const names = useAccountStore(s => s.names)
   const uidText = useUidText()
   const [error, setError] = useState<string | null>(null)
-  const name = account ? (accountName(accounts, names, account.token) ?? "") : ""
-  const snapshots = account?.snapshots.filter(s => !isHead(s)).length ?? 0
+  // The text stays while the dialog closes, so it doesn't shrink on the way out.
+  const [last, setLast] = useState(account)
+  if (account !== null && account !== last) setLast(account)
+  const shown = account ?? last
+  const name = shown ? (accountName(accounts, names, shown.token) ?? "") : ""
+  const snapshots = shown?.snapshots.filter(s => !isHead(s)).length ?? 0
   const close = () => {
     setError(null)
     onClose()
   }
   const remove = async (target: AccountGroup) => {
     try {
-      await useSnapshotStore.getState().removeAccount(target.uid)
+      const ids = target.snapshots.filter(s => !isHead(s)).map(s => s.id)
+      await useSnapshotStore.getState().removeAccount(target.uid, ids)
       const store = useAccountStore.getState()
       if (store.account === target.token) store.selectAccount(null)
       close()
@@ -255,7 +260,7 @@ export function DeleteAccountDialog({
         else close()
       }}
     >
-      {account && <p>{t.deleteBody(name, uidText(account), snapshots)}</p>}
+      {shown && <p>{t.deleteBody(name, uidText(shown), snapshots)}</p>}
       {error && <p className="mt-2 select-text text-(--err)">{error}</p>}
     </ConfirmDelete>
   )

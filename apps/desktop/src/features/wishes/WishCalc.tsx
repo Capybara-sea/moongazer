@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Minus, Plus, RotateCcw } from "lucide-react"
-import { type ReactNode, useId, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Panel } from "@/components/Panel"
@@ -11,6 +11,7 @@ import { Switch } from "@/components/Switch"
 import { TabFrame } from "@/components/TabFrame"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
+import { lastMonthlyReset } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { budgetWishes, wishBudget } from "@/domain/wishBudget"
 import { type PoolSummary, RADIANCE_START } from "@/domain/wishes"
@@ -29,7 +30,7 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
-import { CalcTargets, copiesFor, type Target } from "./CalcTargets"
+import { CalcTargets, type Target, targetCopies } from "./CalcTargets"
 import { ChanceBar, StepChip } from "./calcParts"
 
 const t = text.wishes.calc
@@ -68,7 +69,9 @@ export function WishCalc({ pools, account, fate }: Props) {
   const edited = edits?.base === base ? edits.state : null
   const state = edited ?? recorded
 
-  const budget = useMemo(() => wishBudget(account, Date.now()), [account])
+  const month = useMonthlyReset()
+  // Any moment of the month gives the same budget, so its reset stands in for now.
+  const budget = useMemo(() => wishBudget(account, month), [account, month])
   const parts = budgetWishes(budget, genesis)
   const perWish = refundPerWish(budget.fourStars > 0 ? budget.maxed / budget.fourStars : 0)
   const have = parts.total
@@ -78,7 +81,8 @@ export function WishCalc({ pools, account, fate }: Props) {
   const total = refund ? raw + returned : raw
 
   const copies = { characters: 0, weapons: 0 }
-  for (const target of targets) copies[target.kind] += copiesFor(target, account)
+  const counts = targetCopies(targets, account)
+  for (const [i, target] of targets.entries()) copies[target.kind] += counts[i] ?? 0
   const characterCopies = Math.max(7, mode === "multi" ? copies.characters : 0)
   const weaponCopies = Math.max(5, mode === "multi" ? copies.weapons : 0)
   const c = state.character
@@ -314,6 +318,17 @@ export function WishCalc({ pools, account, fate }: Props) {
       <p className="text-[11px] text-muted leading-[1.6]">{t.model}</p>
     </>
   )
+}
+
+/** The latest monthly reset, moving on once the next one passes. */
+function useMonthlyReset() {
+  const [month, setMonth] = useState(() => lastMonthlyReset(Date.now()))
+  useEffect(() => {
+    // Polled, not timed to the reset: a timer can't wait a month, and sleep holds it back.
+    const timer = setInterval(() => setMonth(lastMonthlyReset(Date.now())), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+  return month
 }
 
 type CountProps = { on: boolean; label: string; wishes: number; onToggle: () => void }

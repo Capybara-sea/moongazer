@@ -229,14 +229,15 @@ pub async fn delete_snapshot(storage: State<'_, Storage>, id: i64) -> Result<(),
     Ok(())
 }
 
-/// Deletes an account: all its snapshots with their sessions' batches, its
-/// wishes and wish key, and its planner, tasks and reminder settings. `uid` `None` is the
-/// snapshots of no account.
+/// Deletes an account: the snapshots `snapshots` the list shows under it with
+/// their sessions' batches, its wishes, challenge records and wish key, and its planner, tasks
+/// and reminder settings. `uid` `None` is the snapshots of no account.
 #[tauri::command]
 pub async fn delete_account(
     storage: State<'_, Storage>,
     sync: State<'_, AutoSync>,
     uid: Option<u64>,
+    snapshots: Vec<i64>,
 ) -> Result<(), SnapshotError> {
     let settings: Vec<String> = uid
         .map(|uid| {
@@ -248,14 +249,19 @@ pub async fn delete_account(
             ]
         })
         .unwrap_or_default();
+    // A wish read or import under way would write some of its wishes back:
+    // the account's read stops, and the others are waited for.
+    if let Some(uid) = uid {
+        sync.forget_wish_key(uid);
+    }
+    let _imports = storage.wish_imports.write().await;
     let mut guard = storage.lock();
     let db = guard
         .as_mut()
         .map_err(|err| SnapshotError::Storage(err.clone()))?;
-    let snapshots = db.delete_account(uid, &settings).map_err(storage_error)?;
-    if let Some(uid) = uid {
-        sync.forget_wish_key(uid);
-    }
+    let snapshots = db
+        .delete_account(uid, &snapshots, &settings)
+        .map_err(storage_error)?;
     tracing::info!(snapshots, "account deleted");
     Ok(())
 }

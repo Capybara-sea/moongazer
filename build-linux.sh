@@ -9,10 +9,8 @@ cd "$(dirname "$0")"
 cargo xtask gen-data
 
 # Auto sync reads the capture pack, which is generated rather than checked in.
-# A fresh checkout has none, so build it once; later builds reuse it.
-if [ ! -f apps/desktop/src-tauri/capture-pack/pack.json ]; then
-  cargo xtask pack
-fi
+# Rebuilt every time, so it matches the pinned upstream version and game data.
+cargo xtask pack
 
 if [ -x apps/desktop/node_modules/.bin/vite ]; then
   (cd apps/desktop && ./node_modules/.bin/vite build)

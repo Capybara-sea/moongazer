@@ -1030,6 +1030,7 @@ export const en: Text = {
     npcapInstall: "Download and install",
     npcapManual: "If the download is slow or fails, get it from npcap.com yourself.",
     npcapOpenPage: "Open npcap.com",
+    npcapOpenFailed: "Could not open the browser",
     npcapSteps: {
       downloading: "Downloading the installer from npcap.com…",
       installing: "Finish the installation in the installer that opened.",

@@ -378,9 +378,12 @@ export async function deleteSnapshot(id: number) {
   await call("delete_snapshot", { id })
 }
 
-/** Deletes an account's snapshots, timelines, planner and tasks; `null` is no account's. */
-export async function deleteAccount(uid: number | null) {
-  await call("delete_account", { uid })
+/**
+ * Deletes an account: `snapshots`, the ones the list shows under it, with their timelines, and
+ * its wishes, planner and tasks; `null` is no account's.
+ */
+export async function deleteAccount(uid: number | null, snapshots: number[]) {
+  await call("delete_account", { uid, snapshots })
 }
 
 /** Where the data is; only the installed build can move it. */

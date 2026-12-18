@@ -37,7 +37,7 @@ export const wishes: Text["wishes"] = {
       weapons: (count: number) => `Weapons ${n(count)}`,
     },
     group: (kind: "characters" | "weapons", kinds: number, total: number) =>
-      `${n(kinds)} ${kind === "characters" ? "characters" : "weapons"} · ${n(total)} in all`,
+      `${counted(kinds, kind === "characters" ? "character" : "weapon")} · ${n(total)} in all`,
     empty: "The wish records hold no items of this type.",
     pity: (pity: number) => `Wish ${n(pity)}`,
     more: (count: number) => `${n(count)} more before these; click to see all`,
@@ -177,7 +177,7 @@ export const wishes: Text["wishes"] = {
     importedUgc: (added: number, known: number) =>
       `Miliastra Wonderland: ${counted(added, "new record")}, ${n(known)} already kept`,
     unknownItems: (count: number) =>
-      `${counted(count, "record")} have items not in Moongazer's data; shown under their original names`,
+      `${counted(count, "record")} ${count === 1 ? "has an item" : "have items"} not in Moongazer's data; shown under their original names`,
     otherBanners: (count: number) => `Skipped ${counted(count, "record")} of other banners`,
     unreadable: (count: number) =>
       `Skipped ${counted(count, "record")} that could not be read (no banner, record ID or time, or not in the expected format)`,
@@ -284,7 +284,7 @@ export const wishes: Text["wishes"] = {
     action: "Delete current wish archive",
     confirmTitle: "Delete this local wish archive?",
     counts: (ordinary: number, ugc: number) =>
-      `Genshin Impact: ${n(ordinary)} records · Miliastra Wonderland: ${n(ugc)} records`,
+      `Genshin Impact: ${counted(ordinary, "record")} · Miliastra Wonderland: ${counted(ugc, "record")}`,
     warning:
       "This permanently deletes these records from Moongazer. Other UIDs, account snapshots, cloud backups and exported files are not affected.",
     backup: "To keep a copy, cancel and export a UIGF file first.",
@@ -294,7 +294,7 @@ export const wishes: Text["wishes"] = {
     reading: "A read or another operation is in progress. Wait for it to finish and try again.",
     failed: "Could not delete the archive",
     success: (label: string, count: number) =>
-      `Deleted ${label}’s local wish archive (${n(count)} records).`,
+      `Deleted ${label}’s local wish archive (${counted(count, "record")}).`,
   },
   card: {
     up: "UP",

@@ -13,7 +13,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Result, bail};
 use reqwest::Client;
@@ -37,8 +37,9 @@ const PREFETCH_REPORT_EVERY: usize = 25;
 
 pub struct Icons {
     client: Client,
-    /// Names every host answered 404 for; asked again after a restart.
-    missing: Mutex<HashSet<String>>,
+    /// Names every host answered 404 for today; asked again the next day,
+    /// as the hosts add a new version's icons some time after it is out.
+    missing: Mutex<Missing>,
     /// Counts prefetch starts and stops; a prefetch's workers stop once it
     /// is no longer theirs.
     prefetch: AtomicU64,
@@ -55,14 +56,35 @@ impl Icons {
             .build()?;
         Ok(Self {
             client,
-            missing: Mutex::default(),
+            missing: Mutex::new(Missing {
+                day: today(),
+                names: HashSet::new(),
+            }),
             prefetch: AtomicU64::new(0),
         })
     }
 
-    fn missing(&self) -> MutexGuard<'_, HashSet<String>> {
-        self.missing.lock().unwrap_or_else(|e| e.into_inner())
+    fn missing(&self) -> MutexGuard<'_, Missing> {
+        let mut missing = self.missing.lock().unwrap_or_else(|e| e.into_inner());
+        let day = today();
+        if missing.day != day {
+            missing.day = day;
+            missing.names.clear();
+        }
+        missing
     }
+}
+
+struct Missing {
+    day: u64,
+    names: HashSet<String>,
+}
+
+/// Days since the Unix epoch.
+fn today() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs() / 86_400)
 }
 
 pub fn protocol<R: Runtime>(
@@ -106,13 +128,13 @@ async fn serve<R: Runtime>(app: &AppHandle<R>, name: &str) -> Response<Vec<u8>> 
         return png(bytes);
     }
     let icons = app.state::<Icons>();
-    if icons.missing().contains(name) {
+    if icons.missing().names.contains(name) {
         return status(StatusCode::NOT_FOUND);
     }
     match download(&icons.client, &dir, name, true).await {
         Download::Found(bytes) => png(bytes),
         Download::Missing => {
-            icons.missing().insert(name.to_owned());
+            icons.missing().names.insert(name.to_owned());
             status(StatusCode::NOT_FOUND)
         }
         Download::Failed => status(StatusCode::BAD_GATEWAY),
@@ -178,8 +200,8 @@ pub async fn prefetch_icons(app: AppHandle, names: Vec<String>) -> Prefetch {
             let icons = app.state::<Icons>();
             let missing = {
                 let mut missing = icons.missing();
-                missing.extend(read_missing(&dir));
-                missing.clone()
+                missing.names.extend(read_missing(&dir));
+                missing.names.clone()
             };
             names
                 .into_iter()
@@ -233,7 +255,7 @@ async fn prefetch<R: Runtime>(app: AppHandle<R>, run: Arc<Run>) {
         let got = match download(&icons.client, &run.dir, &name, false).await {
             Download::Found(_) => true,
             Download::Missing => {
-                icons.missing().insert(name);
+                icons.missing().names.insert(name);
                 true
             }
             Download::Failed => false,
@@ -261,7 +283,7 @@ async fn prefetch<R: Runtime>(app: AppHandle<R>, run: Arc<Run>) {
             secs = run.started.elapsed().as_secs(),
             "icon prefetch finished"
         );
-        if let Err(err) = write_missing(&run.dir, &icons.missing()) {
+        if let Err(err) = write_missing(&run.dir, &icons.missing().names) {
             tracing::warn!(error = %err, "saving the missing icons failed");
         }
         let _ = app.emit(PREFETCH_EVENT, progress);
@@ -269,17 +291,21 @@ async fn prefetch<R: Runtime>(app: AppHandle<R>, run: Arc<Run>) {
 }
 
 /// Names no host had, kept for the next prefetches so they are not asked for
-/// at every start. The first line is the app's version: a new version, with
-/// new game data, asks again.
+/// at every start. The first line is the app's version and the day: a new
+/// version, with new game data, asks again, and so does the next day.
 const MISSING_FILE: &str = "missing.txt";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn stamp() -> String {
+    format!("{VERSION} {}", today())
+}
 
 fn read_missing(dir: &Path) -> Vec<String> {
     let Ok(text) = fs::read_to_string(dir.join(MISSING_FILE)) else {
         return Vec::new();
     };
     let mut lines = text.lines();
-    if lines.next() != Some(VERSION) {
+    if lines.next() != Some(stamp().as_str()) {
         return Vec::new();
     }
     lines
@@ -294,7 +320,7 @@ fn write_missing(dir: &Path, names: &HashSet<String>) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     fs::write(
         dir.join(MISSING_FILE),
-        std::iter::once(VERSION)
+        std::iter::once(stamp().as_str())
             .chain(names)
             .collect::<Vec<_>>()
             .join("\n"),
@@ -676,7 +702,7 @@ mod tests {
     }
 
     #[test]
-    fn missing_icons_are_remembered_until_the_version_changes() {
+    fn missing_icons_are_remembered_for_the_day_and_the_version() {
         let dir = std::env::temp_dir().join(format!("moongazer-missing-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         assert!(read_missing(&dir).is_empty());
@@ -684,9 +710,16 @@ mod tests {
         write_missing(&dir, &names).unwrap();
         let read: HashSet<String> = read_missing(&dir).into_iter().collect();
         assert_eq!(read, names);
-        fs::write(dir.join(MISSING_FILE), "0.0.0\nUI_ItemIcon_1").unwrap();
+        let yesterday = format!("{VERSION} {}\nUI_ItemIcon_1", today() - 1);
+        fs::write(dir.join(MISSING_FILE), yesterday).unwrap();
         assert!(read_missing(&dir).is_empty());
-        fs::write(dir.join(MISSING_FILE), format!("{VERSION}\n../x\nUI_A")).unwrap();
+        fs::write(
+            dir.join(MISSING_FILE),
+            format!("0.0.0 {}\nUI_ItemIcon_1", today()),
+        )
+        .unwrap();
+        assert!(read_missing(&dir).is_empty());
+        fs::write(dir.join(MISSING_FILE), format!("{}\n../x\nUI_A", stamp())).unwrap();
         assert_eq!(read_missing(&dir), ["UI_A"]);
         fs::remove_dir_all(dir).unwrap();
     }

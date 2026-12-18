@@ -211,7 +211,9 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         && window.label() == "main"
         && let Ok(minimized) = window.is_minimized()
     {
-        set_page_shown(window.app_handle(), !minimized);
+        // A window started in the tray is resized while still hidden.
+        let visible = window.is_visible().unwrap_or(true);
+        set_page_shown(window.app_handle(), visible && !minimized);
     }
     if let WindowEvent::CloseRequested { api, .. } = event
         && window.label() == "main"

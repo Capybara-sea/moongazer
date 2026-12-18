@@ -19,6 +19,8 @@ type PlannerState = {
   saveError: string | null
   load: (uid: number) => Promise<void>
   invalidate: () => void
+  /** The account `uid` was deleted. */
+  forget: (uid: number) => void
   change: (edit: (plan: Plan) => Plan) => void
 }
 
@@ -45,6 +47,9 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
   invalidate() {
     loading++
     set({ uid: null, status: "idle", saveError: null })
+  },
+  forget(uid) {
+    if (get().uid === uid) get().invalidate()
   },
   change(edit) {
     const { uid, plan, status } = get()

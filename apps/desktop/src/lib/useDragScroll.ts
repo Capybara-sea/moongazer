@@ -38,6 +38,12 @@ export function useDragScroll<T extends HTMLElement>() {
     onPointerMove(e: PointerEvent<T>) {
       const d = drag.current
       if (!d) return
+      // No button held: it was released where this element did not hear it, such as outside it
+      // before the drag was captured. The drag ends here.
+      if (e.buttons === 0) {
+        end(e)
+        return
+      }
       const dx = e.clientX - d.x
       const dy = e.clientY - d.y
       if (!d.moved) {

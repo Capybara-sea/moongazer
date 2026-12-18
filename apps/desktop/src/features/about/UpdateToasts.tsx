@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { toast } from "@heroui/react"
 import { CircleAlert, Download, RefreshCw } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { notice } from "@/components/noticeToast"
@@ -19,10 +20,22 @@ export function UpdateToasts() {
   const version = useUpdateStore(s => s.update?.version)
   const failed = useUpdateStore(s => s.failed)
   const shown = useRef(new Set<string>())
+  /** The toast on screen and the state it came with. */
+  const open = useRef<{ id: string; key: string } | null>(null)
 
   useEffect(() => {
-    if (!version) return
     const key = `${status}:${failed}:${version}`
+    // A toast speaks for the state it came with: once that has moved on its
+    // buttons would act on another, so it goes. A check alone changes nothing yet.
+    if (open.current && open.current.key !== key && status !== "checking") {
+      toast.close(open.current.id)
+      open.current = null
+    }
+    // Its toast is still up: an automatic check that fails puts the state back as it was.
+    if (!version || open.current?.key === key) return
+    const keep = (id: string) => {
+      open.current = { id, key }
+    }
     if (status === "ready" && !shown.current.has(key)) {
       shown.current.add(key)
       useMessageStore.getState().add({
@@ -34,14 +47,16 @@ export function UpdateToasts() {
         page: "about",
         action: "restart",
       })
-      notice(RefreshCw, "info", text.update.readyTitle, text.update.readyToast(version), [
-        {
-          label: text.update.restart,
-          primary: true,
-          onPress: () => useUpdateStore.getState().install(),
-        },
-        { label: text.update.later },
-      ])
+      keep(
+        notice(RefreshCw, "info", text.update.readyTitle, text.update.readyToast(version), [
+          {
+            label: text.update.restart,
+            primary: true,
+            onPress: () => useUpdateStore.getState().install(),
+          },
+          { label: text.update.later },
+        ]),
+      )
     } else if (status === "available" && !shown.current.has(key)) {
       shown.current.add(key)
       useMessageStore.getState().add({
@@ -53,22 +68,26 @@ export function UpdateToasts() {
         page: "about",
         action: "download",
       })
-      notice(Download, "info", text.update.available(version), text.update.portableToast, [
-        {
-          label: text.update.openPageShort,
-          primary: true,
-          onPress: () => useUpdateStore.getState().install(),
-        },
-        { label: text.update.later },
-      ])
+      keep(
+        notice(Download, "info", text.update.available(version), text.update.portableToast, [
+          {
+            label: text.update.openPageShort,
+            primary: true,
+            onPress: () => useUpdateStore.getState().install(),
+          },
+          { label: text.update.later },
+        ]),
+      )
     } else if (status === "error" && failed === "download") {
-      notice(CircleAlert, "danger", text.update.downloadFailed, text.update.failedToast, [
-        {
-          label: text.update.retry,
-          primary: true,
-          onPress: () => useUpdateStore.getState().download(),
-        },
-      ])
+      keep(
+        notice(CircleAlert, "danger", text.update.downloadFailed, text.update.failedToast, [
+          {
+            label: text.update.retry,
+            primary: true,
+            onPress: () => useUpdateStore.getState().download(),
+          },
+        ]),
+      )
     }
   }, [status, failed, version])
 

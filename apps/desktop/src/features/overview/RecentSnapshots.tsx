@@ -214,7 +214,7 @@ function Timeline({ id, session, version }: TimelineProps) {
         {state.status === "loading" && <li className="text-muted">{t.timelineLoading}</li>}
         {state.status === "failed" && (
           <li className="select-text text-(--err)">
-            {t.timelineFailed}: {state.message}
+            {text.withReason(t.timelineFailed, state.message)}
           </li>
         )}
         {state.status === "ready" && rows.length === 0 && (

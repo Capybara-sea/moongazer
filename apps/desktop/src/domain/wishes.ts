@@ -240,9 +240,10 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
         const counted = pool === "character" && record.time >= RADIANCE_FROM
         // What the game said goes over what the records before add up to.
         const radiant = pool === "character" && up && record.radiance === true
-        if (guaranteed[pool] && !radiant) {
+        // A standard one after a guarantee means records are missing in between: it was lost.
+        if (guaranteed[pool] && up && !radiant) {
           pull.tag = "guaranteed"
-          guaranteed[pool] = !up
+          guaranteed[pool] = false
         } else if (up) {
           pull.tag = radiant || (counted && radiance >= RADIANCE_LIMIT) ? "radiance" : "won"
           guaranteed[pool] = false

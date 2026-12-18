@@ -203,7 +203,7 @@ function BannerRow({ pulls: b }: { pulls: BannerPulls }) {
     <article
       aria-label={b.banner.name}
       className={cn(
-        "glass col-span-full grid grid-cols-subgrid items-center gap-y-2.5 rounded-[12px] border border-border bg-surface px-3.5 py-2.5 transition-opacity",
+        "glass col-span-full grid grid-cols-subgrid items-center gap-y-2.5 rounded-[12px] border border-border bg-surface px-3.5 py-2.5 transition-opacity motion-reduce:transition-none",
         b.pulls === 0 && "opacity-55",
       )}
     >

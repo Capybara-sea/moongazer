@@ -1,23 +1,18 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useLayoutEffect, useRef } from "react"
 import { Panel } from "@/components/Panel"
 import { Tag } from "@/components/Tag"
 import { text } from "@/i18n"
 import { useUpdateStore } from "@/stores/updateStore"
 import { APP_CHANGELOG, type ChangelogSection } from "./changelog"
-import { SubpageNav } from "./subpages"
+import { SubpageNav, useOpenAtTop } from "./subpages"
 
 const t = text.changelog
 
 /** Every released version's changes, newest first, from the Chinese changelog built in. */
 export function ChangelogPage() {
-  const root = useRef<HTMLDivElement>(null)
-  // The page would otherwise open at About's scroll position.
-  useLayoutEffect(() => {
-    root.current?.scrollIntoView({ block: "start" })
-  }, [])
+  const root = useOpenAtTop()
   const current = useUpdateStore(s => s.info?.version)
   return (
     <div ref={root} className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">

@@ -25,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed some wish archives that could not be deleted.
 - Fixed the Cryo icon not showing on some networks, and redrew the element icons.
 - Fixed the administrator prompt sometimes opening behind other windows when sync turns on with Moongazer.
+- Fixed auto sync not saying Moongazer needs an update when its data is older than the game.
+- Fixed data that seemed lost after a move to another drive was interrupted.
+- Fixed auto sync sometimes saving a half-read snapshot, saving one under the previous account when switching accounts, and reporting a lost connection too early.
+- Fixed some plans, to-dos and wishes of a deleted account coming back, and past challenge records not being deleted with it.
+- Fixed the wish forecast counting the same character twice when added twice.
+- Fixed the second of two lost 50/50s in a row being tagged as guaranteed when records have a gap.
+- Fixed a failed restart to update needing a new download and not responding to clicks.
+- Fixed icons of a new game version not being downloaded again until the next Moongazer version.
+- Fixed the scroll position after switching characters and sub-pages, and some other small interface issues.
 
 ## [0.7.0] - 2026-12-17
 

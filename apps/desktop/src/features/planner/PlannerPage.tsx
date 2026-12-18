@@ -95,6 +95,15 @@ export function PlannerPage() {
   const [editing, setEditing] = useState<string | null>(null)
   /** Kept out of the plan till the editor's Add. */
   const [drafted, setDraft] = useState<Draft | null>(null)
+  // Another account shown, as auto sync may do under an open dialog: the dialogs close, so
+  // coming back to this account does not open them again by itself.
+  const [dialogsOf, setDialogsOf] = useState(uid)
+  if (dialogsOf !== uid) {
+    setDialogsOf(uid)
+    setAdding(null)
+    setEditing(null)
+    setDraft(null)
+  }
   const draft = drafted?.uid === uid ? drafted : null
   const draftGoal = draft?.goal
   const draftCard = useMemo(

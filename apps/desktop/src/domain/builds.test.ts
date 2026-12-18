@@ -23,6 +23,13 @@ describe("build data", () => {
     expect(levelCap(9)).toBe(90)
   })
 
+  it("caps a character past 90 at 95, then 100", () => {
+    expect(levelCap(6, 90)).toBe(90)
+    expect([91, 95].map(level => levelCap(6, level))).toEqual([95, 95])
+    expect([96, 100].map(level => levelCap(6, level))).toEqual([100, 100])
+    expect(levelCap(4, 70)).toBe(70)
+  })
+
   it("adds three levels to the talents constellations 3 and 5 raise", () => {
     const [third, fifth] = talentBoosts(boostedKey)
     expect([third, fifth]).toEqual(boosts)

@@ -42,9 +42,20 @@ function current(target: Pick<Target, "kind" | "itemId">, account: Account | und
   return Math.max(0, ...(account?.weapons ?? []).filter(w => w.key === key).map(w => w.refinement))
 }
 
-/** Copies a target still takes. */
-export function copiesFor(target: Target, account: Account | undefined) {
-  return Math.max(0, target.to - current(target, account))
+/**
+ * Copies each target still takes, in order. A later target for the same item
+ * starts where the earlier ones end, so their copies are not counted twice.
+ */
+export function targetCopies(targets: readonly Target[], account: Account | undefined) {
+  const reached = new Map<number, number>()
+  return targets.map(target => {
+    let from = current(target, account)
+    if (target.itemId !== CUSTOM) {
+      from = Math.max(from, reached.get(target.itemId) ?? from)
+      reached.set(target.itemId, Math.max(from, target.to))
+    }
+    return Math.max(0, target.to - from)
+  })
 }
 
 type Props = {
@@ -66,6 +77,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
     if (moved) next.splice(to, 0, moved)
     onTargets(next)
   })
+  const counts = targetCopies(targets, account)
   let characters = 0
   let weapons = 0
   return (
@@ -75,7 +87,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
         <p className="py-4 text-center text-[13px] text-muted">{t.noTargets}</p>
       )}
       {targets.map((target, index) => {
-        const copies = copiesFor(target, account)
+        const copies = counts[index] ?? 0
         if (target.kind === "characters") characters += copies
         else weapons += copies
         const { chance, mean } = odds(characters, weapons)

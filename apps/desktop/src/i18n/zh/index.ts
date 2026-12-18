@@ -980,6 +980,7 @@ export const zh = {
     npcapInstall: "下载并安装",
     npcapManual: "如下载缓慢或失败，可前往 npcap.com 手动下载并安装。",
     npcapOpenPage: "打开 npcap.com",
+    npcapOpenFailed: "无法打开浏览器",
     npcapSteps: {
       downloading: "正在从 npcap.com 下载安装程序…",
       installing: "请在弹出的安装程序中完成安装。",

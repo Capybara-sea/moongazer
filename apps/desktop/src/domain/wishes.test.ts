@@ -133,6 +133,17 @@ describe("wish pools", () => {
     expect(summarize("character", pullsByPool(wins).character).radiance).toBe(0)
   })
 
+  it("tags a standard five-star after a lost one as lost, not guaranteed (records missing)", () => {
+    const records = [...wishes(9, 5, standard), ...wishes(9, 5, standard)]
+    const pulls = pullsByPool(records).character
+    expect(pulls.flatMap(p => (p.tag ? [p.tag] : []))).toEqual(["lost", "lost"])
+    const summary = summarize("character", pulls)
+    expect(summary.guaranteed).toBe(true)
+    expect(summary.averageUp).toBeUndefined()
+    const next = pullsByPool([...records, ...wishes(9, 5, featured)]).character
+    expect(next.at(-1)?.tag).toBe("guaranteed")
+  })
+
   it("counts the other banner's featured five-star as won when an export wrote it as 301", () => {
     const [first, second] = pullsByPool([
       ...wishes(0, 5, theirs),

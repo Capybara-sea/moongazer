@@ -2,12 +2,30 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useLayoutEffect, useRef } from "react"
 import { text } from "@/i18n"
 import { navigate } from "@/lib/route"
 
 /** About's pages inside it, at #/about/<name>. */
 export const SUBPAGES = { licenses: "licenses", changelog: "changelog", faq: "faq" } as const
 export type Subpage = (typeof SUBPAGES)[keyof typeof SUBPAGES]
+
+/**
+ * The root of a page inside About, scrolled to the top when it opens: it would
+ * otherwise open at About's scroll position.
+ */
+export function useOpenAtTop() {
+  const root = useRef<HTMLDivElement>(null)
+  const opened = useRef(false)
+  useLayoutEffect(() => {
+    // Only once: the effect runs again each time the app's page shows again,
+    // which would throw away where the reader was.
+    if (opened.current) return
+    opened.current = true
+    root.current?.scrollIntoView({ block: "start" })
+  }, [])
+  return root
+}
 
 /** "‹ About / title" at the top of a page inside About. */
 export function SubpageNav({ title }: { title: string }) {

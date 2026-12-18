@@ -195,6 +195,9 @@ pub struct Status {
     pub problem: Option<Problem>,
 }
 
+/// Where the sync thread answers a command that waits for it.
+type Reply<T> = tokio::sync::oneshot::Sender<T>;
+
 enum Event {
     Start,
     Stop,
@@ -208,14 +211,14 @@ enum Event {
     WishAutoRead(bool),
     /// The user asked for an account's wish history to be read, every page
     /// with `true`.
-    WishRefresh(u64, bool, Sender<Refresh>),
+    WishRefresh(u64, bool, Reply<Refresh>),
     /// The user gave a wish history link to read with; answers whether it had
     /// a key.
-    WishLink(String, Sender<bool>),
+    WishLink(String, Reply<bool>),
     /// The user asked for the read under way to stop.
     WishCancel,
     /// The link of an account's key, to copy.
-    WishCopyLink(u64, Sender<Option<String>>),
+    WishCopyLink(u64, Reply<Option<String>>),
     /// An account was deleted.
     WishForget(u64),
     /// Serialized with scheduled reads, including links whose UID isn't known yet.
@@ -349,8 +352,9 @@ impl AutoSync {
         self.send(Event::WishAutoRead(on));
     }
 
-    pub fn refresh_wishes(&self, uid: u64, all: bool) -> Refresh {
+    pub async fn refresh_wishes(&self, uid: u64, all: bool) -> Refresh {
         self.ask(|reply| Event::WishRefresh(uid, all, reply))
+            .await
             .unwrap_or(Refresh::NoKey)
     }
 
@@ -358,8 +362,9 @@ impl AutoSync {
         self.send(Event::WishCancel);
     }
 
-    pub fn read_wish_link(&self, url: String) -> bool {
+    pub async fn read_wish_link(&self, url: String) -> bool {
         self.ask(|reply| Event::WishLink(url, reply))
+            .await
             .unwrap_or(false)
     }
 
@@ -376,19 +381,23 @@ impl AutoSync {
         answer.await.map_err(|_| stopped())?
     }
 
-    pub fn wish_link(&self, uid: u64) -> Option<String> {
-        self.ask(|reply| Event::WishCopyLink(uid, reply)).flatten()
+    pub async fn wish_link(&self, uid: u64) -> Option<String> {
+        self.ask(|reply| Event::WishCopyLink(uid, reply))
+            .await
+            .flatten()
     }
 
     pub fn forget_wish_key(&self, uid: u64) {
         self.send(Event::WishForget(uid));
     }
 
-    /// Asks the sync thread, which answers at once.
-    fn ask<T>(&self, event: impl FnOnce(Sender<T>) -> Event) -> Option<T> {
-        let (reply, answer) = mpsc::channel();
+    /// Asks the sync thread. Its answer is waited for however long the
+    /// thread is busy (an elevation prompt, say): one given up on would still
+    /// be acted on later.
+    async fn ask<T>(&self, event: impl FnOnce(Reply<T>) -> Event) -> Option<T> {
+        let (reply, answer) = tokio::sync::oneshot::channel();
         self.events.send(event(reply)).ok()?;
-        answer.recv_timeout(Duration::from_secs(2)).ok()
+        answer.await.ok()
     }
 
     pub fn set_method(&self, method: Method) {
@@ -970,8 +979,11 @@ impl Supervisor {
         match output {
             Output::Key(report) => {
                 // The connection time counts from this login's session key.
+                // Without it the next login is not settled yet, whatever the
+                // last one was.
                 if report.state != KeyState::Session {
                     self.status.login_at = None;
+                    self.status.settled = false;
                 } else if self.status.login_at.is_none() {
                     self.status.login_at = Some(now_ms());
                 }
@@ -1279,6 +1291,12 @@ impl Supervisor {
     /// With `only_if_changed`, nothing is saved when nothing changed since
     /// the last snapshot.
     fn store(&mut self, mut exported: Exported, only_if_changed: bool) {
+        // Another account's login, taken before its NewLogin got here, is
+        // not part of the session under way.
+        let shown = self.status.account.as_ref().and_then(|account| account.uid);
+        if self.chain.is_some() && exported.account.uid.is_some_and(|uid| Some(uid) != shown) {
+            self.end_chain();
+        }
         let mut causes = std::mem::take(&mut exported.causes);
         let json = self.take(exported);
         let none = Carry::new();
@@ -1617,9 +1635,13 @@ impl Supervisor {
         // Back at the title screen the session key is still held, but nothing
         // comes under it: the player is not in Teyvat (seen in the real test).
         status.entered &= reading;
+        // Counted from the restart, not from the last frame before it.
         let silent_again = run.silence_restarted
-            && now_ms().saturating_sub(run.last_frame.load(Ordering::Relaxed))
-                > 2 * SILENCE_LIMIT.as_millis() as u64;
+            && now_ms().saturating_sub(
+                run.last_frame
+                    .load(Ordering::Relaxed)
+                    .max(run.frames_from_ms),
+            ) > 2 * SILENCE_LIMIT.as_millis() as u64;
 
         // What keeps a game from being read, worked out from the timings.
         if self.game.is_some() && !readable {

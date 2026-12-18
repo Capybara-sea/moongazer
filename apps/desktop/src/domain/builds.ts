@@ -25,7 +25,13 @@ const table: Table = data
 /** Level caps by ascension phase 0 to 6. */
 const LEVEL_CAPS = [20, 40, 50, 60, 70, 80, 90]
 
-export function levelCap(ascension: number) {
+/**
+ * The level cap of an ascension phase. A character past 90 has no further phase (it stays at 6)
+ * and is raised to 95, then 100: its `level` says which of those caps it is under.
+ */
+export function levelCap(ascension: number, level = 0) {
+  if (level > 95) return 100
+  if (level > 90) return 95
   return LEVEL_CAPS[Math.min(Math.max(ascension, 0), LEVEL_CAPS.length - 1)] ?? 90
 }
 

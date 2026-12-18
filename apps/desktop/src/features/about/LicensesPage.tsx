@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronRight } from "lucide-react"
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
 import data from "@/generated/notices.json"
@@ -15,7 +15,7 @@ import {
   loadFrontend,
   withFrontend,
 } from "./licenses"
-import { SubpageNav } from "./subpages"
+import { SubpageNav, useOpenAtTop } from "./subpages"
 
 const notices: { groups: LicenseGroup[]; texts: Record<string, string> } = data
 
@@ -55,11 +55,7 @@ function useFrontend() {
  * source in the program. An entry shows its texts only once it is opened.
  */
 export function LicensesPage() {
-  const root = useRef<HTMLDivElement>(null)
-  // The page would otherwise open at About's scroll position.
-  useLayoutEffect(() => {
-    root.current?.scrollIntoView({ block: "start" })
-  }, [])
+  const root = useOpenAtTop()
   const frontend = useFrontend()
   const loaded = frontend.status === "loaded" ? frontend : null
   const texts = loaded ? { ...notices.texts, ...loaded.texts } : notices.texts

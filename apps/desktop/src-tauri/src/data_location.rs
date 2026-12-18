@@ -82,7 +82,11 @@ pub fn resolve<R: tauri::Runtime>(context: &mut tauri::Context<R>) -> Option<Dat
     let (default, pointer) = places(&context.config().identifier)?;
     let mut dir = chosen(&pointer).unwrap_or_else(|| default.clone());
 
-    if let Some(target) = move_target() {
+    let target = move_target();
+    if target.is_none() {
+        recover(&dir);
+    }
+    if let Some(target) = target {
         match move_data(&dir, &target).and_then(|()| point_to(&pointer, &target, &default)) {
             Ok(()) => dir = target,
             Err(err) => crate::win::error_box(
@@ -145,8 +149,11 @@ fn move_data(from: &Path, to: &Path) -> Result<()> {
 /// Another drive: copied, then deleted. Renamed aside first, which waits until
 /// no file in it is open and keeps the app from finding a half-moved folder.
 fn copy_across(from: &Path, to: &Path) -> Result<()> {
+    let lock = move_lock(from).context("another move is under way")?;
     let aside = with_suffix(from, ".moving");
     let partial = with_suffix(to, ".partial");
+    // Left by a copy that was cut short.
+    let _ = fs::remove_dir_all(&partial);
     retry(|| fs::rename(from, &aside)).context("the data folder is still in use")?;
     let copied = copy_dir(&aside, &partial)
         .and_then(|()| fs::rename(&partial, to).context("putting the copy in place"));
@@ -158,7 +165,56 @@ fn copy_across(from: &Path, to: &Path) -> Result<()> {
     if fs::remove_dir_all(&aside).is_err() {
         tracing::warn!("the old data folder could not be deleted");
     }
+    drop(lock);
+    let _ = fs::remove_file(with_suffix(from, LOCK_SUFFIX));
     Ok(())
+}
+
+const LOCK_SUFFIX: &str = ".moving.lock";
+
+/// Held while the data is copied to another drive, so the app opened again
+/// meanwhile neither makes an empty database in its place nor puts it back.
+fn move_lock(dir: &Path) -> io::Result<fs::File> {
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(with_suffix(dir, LOCK_SUFFIX))?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(fs::TryLockError::WouldBlock) => Err(io::ErrorKind::WouldBlock.into()),
+        Err(fs::TryLockError::Error(err)) => Err(err),
+    }
+}
+
+/// Puts back the data of a copy to another drive that was cut short (the PC
+/// went off, say): it is still aside, and the folder in use has no database.
+/// While another process is still copying, this one shows so and quits.
+fn recover(dir: &Path) {
+    let aside = with_suffix(dir, ".moving");
+    if !aside.is_dir() || dir.join(DB_FILE).is_file() {
+        return;
+    }
+    let Ok(lock) = move_lock(dir) else {
+        let text = crate::text::text();
+        crate::win::error_box(text.app_name, text.move_data_under_way);
+        std::process::exit(0);
+    };
+    // Without a database it holds nothing to keep, but it is not deleted.
+    let replaced = with_suffix(dir, ".replaced");
+    let _ = fs::remove_dir_all(&replaced);
+    if dir.exists() && fs::rename(dir, &replaced).is_err() {
+        tracing::warn!("a folder is in the way of the data being put back");
+        return;
+    }
+    match fs::rename(&aside, dir) {
+        Ok(()) => tracing::info!("the data of an unfinished move was put back"),
+        Err(err) => {
+            tracing::warn!(error = %err, "putting back the data of an unfinished move failed")
+        }
+    }
+    drop(lock);
+    let _ = fs::remove_file(with_suffix(dir, LOCK_SUFFIX));
 }
 
 fn copy_dir(from: &Path, to: &Path) -> Result<()> {
@@ -381,10 +437,34 @@ mod tests {
         assert!(!from.exists());
         assert!(!with_suffix(&from, ".moving").exists());
         assert!(!with_suffix(&to, ".partial").exists());
+        assert!(!with_suffix(&from, LOCK_SUFFIX).exists());
         assert_eq!(
             fs::read(to.join("logs").join("a.log")).expect("log"),
             b"log"
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_data_of_a_copy_cut_short_is_put_back() {
+        let root = temp("recover");
+        let dir = root.join("data");
+        let aside = with_suffix(&dir, ".moving");
+        fs::create_dir_all(&aside).expect("aside");
+        fs::write(aside.join(DB_FILE), b"db").expect("db");
+        fs::create_dir_all(dir.join("logs")).expect("made meanwhile");
+        recover(&dir);
+        assert_eq!(fs::read(dir.join(DB_FILE)).expect("db"), b"db");
+        assert!(!aside.exists());
+        assert!(with_suffix(&dir, ".replaced").join("logs").is_dir());
+        assert!(!with_suffix(&dir, LOCK_SUFFIX).exists());
+
+        // A folder with a database of its own stays as it is.
+        fs::create_dir_all(&aside).expect("aside");
+        fs::write(dir.join(DB_FILE), b"new").expect("db");
+        recover(&dir);
+        assert_eq!(fs::read(dir.join(DB_FILE)).expect("db"), b"new");
+        assert!(aside.exists());
         let _ = fs::remove_dir_all(&root);
     }
 

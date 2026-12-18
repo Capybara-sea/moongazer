@@ -525,7 +525,12 @@ export const en: Text = {
     all: "All",
     search: "Search characters",
     sort: "Sort",
-    sorts: { level: "Level", rarity: "Rarity", constellation: "Constellation" },
+    sorts: {
+      level: "Level",
+      rarity: "Rarity",
+      constellation: "Constellation",
+      mark: "Artifact score",
+    },
     shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
     none: "No matching characters",
     empty: "This snapshot has no character data.",

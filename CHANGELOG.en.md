@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Characters page can sort by artifact score.
 - Launching the game from Moongazer can ask for administrator permission only once. Off by default; turn it on under Settings › Game launch.
 - The Quests page can show only the chosen quest of a choice and only quests whose characters you have, and can show all summaries at once. Sandrone's tea parties are grouped together.
 - More filter and sort options on the Weapons and Artifacts pages.

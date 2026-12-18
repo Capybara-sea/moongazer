@@ -31,7 +31,7 @@ import { ELEMENT_CHIP } from "./elementStyles"
 import { visibleCharacters } from "./order"
 
 const t = text.characters
-const SORTS: readonly CharacterSort[] = ["level", "rarity", "constellation"]
+const SORTS: readonly CharacterSort[] = ["level", "rarity", "constellation", "mark"]
 const VIEWS: readonly { value: CharacterView; label: string; icon: LucideIcon }[] = [
   { value: "cards", label: text.views.cards, icon: LayoutGrid },
   { value: "list", label: text.views.list, icon: List },
@@ -87,8 +87,13 @@ function Characters({ account }: { account: Account }) {
   const view = useCharacterListStore(s => s.view)
   const infos = useMemo(() => cardInfos(account), [account])
   const shown = useMemo(
-    () => visibleCharacters(account.characters, { element, rarity, query, sort }),
-    [account, element, rarity, query, sort],
+    () =>
+      visibleCharacters(
+        account.characters,
+        { element, rarity, query, sort },
+        key => infos.get(key)?.mark?.total,
+      ),
+    [account, infos, element, rarity, query, sort],
   )
   return (
     <>

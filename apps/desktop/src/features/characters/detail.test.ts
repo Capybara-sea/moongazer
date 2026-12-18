@@ -29,15 +29,21 @@ describe("detailOrder", () => {
   }
 
   it("follows the list's filter and sort while they keep the character", () => {
-    expect(keys(detailOrder(roster, options, "FakeHeroB"))).toEqual(["FakeHeroB"])
+    expect(keys(detailOrder(roster, options, () => undefined, "FakeHeroB"))).toEqual(["FakeHeroB"])
   })
 
   it("falls back to every character in the same sort when the filter hides it", () => {
-    expect(keys(detailOrder(roster, options, "FakeHeroA"))).toEqual([
+    expect(keys(detailOrder(roster, options, () => undefined, "FakeHeroA"))).toEqual([
       "FakeHeroB",
       "FakeHeroC",
       "FakeHeroA",
     ])
+  })
+
+  it("steps through the artifact score order, unscored characters last", () => {
+    const marks: Record<string, number> = { FakeHeroA: 30, FakeHeroC: 10 }
+    const order = detailOrder(roster, { ...options, sort: "mark" }, k => marks[k], "FakeHeroA")
+    expect(keys(order)).toEqual(["FakeHeroA", "FakeHeroC", "FakeHeroB"])
   })
 })
 

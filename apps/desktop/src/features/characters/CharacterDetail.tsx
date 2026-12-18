@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { useMemo } from "react"
 import { Notice, type NoticeTone } from "@/components/Notice"
 import { Segmented } from "@/components/Segmented"
 import { TabFrame } from "@/components/TabFrame"
@@ -19,6 +20,7 @@ import { ArtifactsSummary } from "./ArtifactsSummary"
 import { ArtifactsView } from "./ArtifactsView"
 import { ChangesCard } from "./ChangesCard"
 import { CharacterRail } from "./CharacterRail"
+import { cardInfos } from "./cardInfo"
 import { characterChanges } from "./changes"
 import { DetailHeader } from "./DetailHeader"
 import { comparedAccount, detailOrder, neighbors } from "./detail"
@@ -94,7 +96,13 @@ function Detail({ account, uid, character, previous }: Props) {
   const query = useCharacterListStore(s => s.query)
   const sort = useCharacterListStore(s => s.sort)
   const { key } = character
-  const order = detailOrder(account.characters, { element, rarity, query, sort }, key)
+  const infos = useMemo(() => cardInfos(account), [account])
+  const order = detailOrder(
+    account.characters,
+    { element, rarity, query, sort },
+    k => infos.get(k)?.mark?.total,
+    key,
+  )
   const wielder = wielderKey(key)
   const weapon = account.weapons.find(w => w.location === wielder)
   const artifacts = account.artifacts.filter(a => a.location === wielder)

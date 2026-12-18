@@ -91,7 +91,9 @@ function slide(el: HTMLElement, was: Place, place: Place) {
 function leave(el: HTMLElement, { x, y, width, parent }: Place) {
   // With the item around it gone too, it fades in that one.
   if (el.isConnected || el.parentNode || !parent?.isConnected) return
-  el.removeAttribute("data-glide")
+  // The items in it go with it, not taken for new ones on the next change.
+  for (const item of [el, ...el.querySelectorAll("[data-glide]")])
+    item.removeAttribute("data-glide")
   el.inert = true
   el.style.cssText = `position:absolute;margin:0;list-style:none;left:${x}px;top:${y}px;width:${width}px`
   parent.append(el)

@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Capybara_sea
 
 import {
-  Armchair,
   BookOpen,
   CookingPot,
   Disc3,
@@ -32,6 +31,8 @@ import { formatNumber } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useCookingListStore } from "@/stores/cookingListStore"
+import { useRealmListStore } from "@/stores/realmListStore"
+import { TAB_PARTS } from "./FurnishingPage"
 import { AccountNotices, PARTS, PageHead } from "./parts"
 
 const t = text.collection
@@ -56,6 +57,7 @@ export function CollectionHome() {
     [account, recipesShown],
   )
   const codex = useMemo(() => (account ? codexView(account) : undefined), [account])
+  const furnishingTab = useRealmListStore(s => s.tab)
   const fishing = useMemo(() => (account ? fishingView(account) : undefined), [account])
   const arcana = useMemo(() => (account ? arcanaView(account) : undefined), [account])
   const quests = useMemo(() => (account ? questView(account) : undefined), [account])
@@ -80,11 +82,25 @@ export function CollectionHome() {
             }
           />
           <PartCard
-            icon={Armchair}
-            title={text.furnishingPage.title}
-            part={PARTS.furnishings}
-            progress={furnishings && { done: furnishings.learned, total: FURNISHING_SETS.length }}
-            line={furnishings && t.furnishingLine(furnishings.claimable * COMPANION_PRIMOGEMS)}
+            icon={Sofa}
+            title={t.furnishing.title}
+            part={TAB_PARTS[furnishingTab]}
+            progress={
+              codex?.learned === undefined
+                ? undefined
+                : { done: codex.learned, total: BLUEPRINT_TOTAL }
+            }
+            line={
+              furnishings
+                ? t.furnishing.line(
+                    furnishings.learned,
+                    FURNISHING_SETS.length,
+                    furnishings.claimable * COMPANION_PRIMOGEMS,
+                  )
+                : codex?.learned !== undefined
+                  ? t.furnishing.setsNotRead
+                  : undefined
+            }
           />
           <PartCard
             icon={BookOpen}
@@ -162,22 +178,6 @@ export function CollectionHome() {
             }
           />
           <PartCard
-            icon={Sofa}
-            title={text.furnishingCodexPage.title}
-            part={PARTS.furnishingCodex}
-            progress={
-              codex?.learned === undefined
-                ? undefined
-                : { done: codex.learned, total: BLUEPRINT_TOTAL }
-            }
-            line={
-              codex &&
-              t.codexLine(
-                codex.held === undefined ? text.snapshot.notRead : formatNumber(codex.held),
-              )
-            }
-          />
-          <PartCard
             icon={Fish}
             title={text.fishingPage.title}
             part={PARTS.fishing}
@@ -235,7 +235,10 @@ function PartCard({ icon: Icon, title, part, progress, line }: Props) {
           {line && <span className="text-[12px] text-muted tabular">{line}</span>}
         </>
       ) : (
-        <span className="text-[13px] text-muted">{text.snapshot.notRead}</span>
+        <>
+          <span className="text-[13px] text-muted">{text.snapshot.notRead}</span>
+          {line && <span className="text-[12px] text-muted tabular">{line}</span>}
+        </>
       )}
     </button>
   )

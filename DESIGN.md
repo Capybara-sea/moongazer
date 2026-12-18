@@ -244,7 +244,8 @@ Use these instead of writing the look at the call site.
 Column headers (`components/ColumnHeader.tsx`): pressing the name sorts; the funnel beside it opens
 a menu of ticks that stays open while picking. "All" comes first, is ticked while nothing else is,
 and clears the ticks; ticking every option is the same as "All". The funnel is accent and filled
-while anything is ticked.
+while anything is ticked. A column with two filters keeps both in one menu, each group under a small
+heading with its own "All".
 
 Empty states have three wordings: nothing read ("... were not read in this snapshot.", always the dashed box, optionally with a hint line under it), filtered to
 nothing ("No matching ..."), and all done ("All ... are ...", only when the one active condition

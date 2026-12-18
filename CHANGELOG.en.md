@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Quest prerequisites on the Quests page now show the friendship level needed.
 
+### Changed
+
+- Furnishing Sets and the Furnishing Archive under Collection are now one Furnishings page with Sets and Archive tabs; the Archive lists its categories on the left, and its indoor and outdoor filter is now in the list header.
+
 ### Fixed
 
 - Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.

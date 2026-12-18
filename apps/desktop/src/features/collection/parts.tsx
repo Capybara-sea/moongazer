@@ -16,16 +16,19 @@ import { navigate } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 
-/** The collection's parts, by their name in #/collection/<part>, in the overview's order. */
+/**
+ * The collection's parts, by their name in #/collection/<part>, in the overview's order. The
+ * furnishings' two tabs each have their own.
+ */
 export const PARTS = {
   achievements: "achievements",
   furnishings: "furnishings",
+  furnishingCodex: "furnishing-codex",
   anecdotes: "anecdotes",
   quests: "quests",
   arcana: "arcana",
   spincrystals: "spincrystals",
   cooking: "cooking",
-  furnishingCodex: "furnishing-codex",
   fishing: "fishing",
 } as const
 

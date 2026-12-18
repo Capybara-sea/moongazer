@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Button, Dropdown } from "@heroui/react"
+import { Button, Dropdown, Header } from "@heroui/react"
 import { ArrowUp, ArrowUpDown, Funnel } from "lucide-react"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -23,15 +23,18 @@ type SortBy<K extends string> = {
 }
 
 type FilterBy<V extends string | number> = {
+  /** Its heading, shown when the column has two filters. */
+  title?: string
   /** The options ticked, any of which a row may fit; empty for all. */
   picks: readonly V[]
   /** The first line's label, which clears the ticks. */
   all: string
   options: readonly { value: V; label: string }[]
-  onPick: (picks: V[]) => void
+  // A method, so that filters of numbers and of strings fit in one list.
+  onPick(picks: V[]): void
 }
 
-type Props<K extends string, V extends string | number> = {
+type Props<K extends string, V extends string | number, W extends string | number> = {
   label: string
   /** A cell of a grid of divs, not of a table. */
   asDiv?: boolean
@@ -39,20 +42,28 @@ type Props<K extends string, V extends string | number> = {
   className?: string
   sortBy?: SortBy<K>
   filterBy?: FilterBy<V>
+  /** A second filter, under the first in the same menu. */
+  alsoFilterBy?: FilterBy<W>
 }
 
 /**
  * A list's column header: pressing it sorts by the column, its way, the other way, then back to
  * the list's own order; a funnel beside it ticks what the column keeps.
  */
-export function ColumnHeader<K extends string, V extends string | number = never>({
+export function ColumnHeader<
+  K extends string,
+  V extends string | number = never,
+  W extends string | number = never,
+>({
   label,
   asDiv = false,
   end = false,
   className,
   sortBy,
   filterBy,
-}: Props<K, V>) {
+  alsoFilterBy,
+}: Props<K, V, W>) {
+  const filters: FilterBy<string | number>[] = [filterBy, alsoFilterBy].filter(f => f !== undefined)
   const sorted = sortBy?.sort?.key === sortBy?.key ? sortBy?.sort : null
   const Cell = asDiv ? "div" : "th"
   return (
@@ -84,40 +95,42 @@ export function ColumnHeader<K extends string, V extends string | number = never
         ) : (
           label
         )}
-        {filterBy && <ColumnFilter label={label} filterBy={filterBy} />}
+        {filters.length > 0 && <ColumnFilter label={label} filters={filters} />}
       </span>
     </Cell>
   )
 }
 
-const ALL = "all"
+/** A menu item's key: the filter's place in the menu, then the option's value, or none for all. */
+function itemKey(at: number, value?: string | number) {
+  return value === undefined ? String(at) : `${at}:${value}`
+}
 
-function ColumnFilter<V extends string | number>({
+function ColumnFilter({
   label,
-  filterBy: { picks, all, options, onPick },
+  filters,
 }: {
   label: string
-  filterBy: FilterBy<V>
+  filters: readonly FilterBy<string | number>[]
 }) {
-  const active = picks.length > 0
-  const press = (key: string) => {
-    const option = options.find(o => String(o.value) === key)
+  const picked = filters.reduce((sum, f) => sum + f.picks.length, 0)
+  const active = picked > 0
+  const press = ({ picks, options, onPick }: FilterBy<string | number>, value?: string | number) =>
     onPick(
-      option
-        ? togglePick(
+      value === undefined
+        ? []
+        : togglePick(
             options.map(o => o.value),
             picks,
-            option.value,
-          )
-        : [],
+            value,
+          ),
     )
-  }
   return (
     <Dropdown>
       <Button
         variant="ghost"
         isIconOnly
-        aria-label={active ? text.filters.picked(label, picks.length) : text.filters.column(label)}
+        aria-label={active ? text.filters.picked(label, picked) : text.filters.column(label)}
         className={cn(
           "btn-xs -my-1 min-w-0 flex-none hover:text-foreground",
           active ? "text-(--accent)" : "text-muted",
@@ -130,25 +143,40 @@ function ColumnFilter<V extends string | number>({
         <MenuHighlight />
         <Dropdown.Menu
           aria-label={text.filters.column(label)}
-          selectionMode="multiple"
           // Enter would close it, unlike a click and Space.
           shouldCloseOnSelect={false}
-          disallowEmptySelection
-          selectedKeys={active ? picks.map(String) : [ALL]}
-          onAction={key => press(String(key))}
         >
-          {[{ value: ALL, label: all }, ...options].map(option => (
-            <Dropdown.Item
-              key={option.value}
-              id={String(option.value)}
-              textValue={option.label}
-              className="gap-2.5 rounded-[6px] text-[13px]"
+          {filters.map((filter, at) => (
+            <Dropdown.Section
+              key={filter.all}
+              id={`filter-${at}`}
+              aria-label={filter.title ?? label}
+              selectionMode="multiple"
+              disallowEmptySelection
+              selectedKeys={
+                filter.picks.length > 0 ? filter.picks.map(v => itemKey(at, v)) : [itemKey(at)]
+              }
             >
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              <Dropdown.ItemIndicator>
-                <TickMark className="size-4 [stroke-width:2]" />
-              </Dropdown.ItemIndicator>
-            </Dropdown.Item>
+              {filters.length > 1 && (
+                <Header className="px-2 pt-2 pb-1 font-medium text-[12px] text-muted">
+                  {filter.title}
+                </Header>
+              )}
+              {[{ value: undefined, label: filter.all }, ...filter.options].map(option => (
+                <Dropdown.Item
+                  key={itemKey(at, option.value)}
+                  id={itemKey(at, option.value)}
+                  textValue={option.label}
+                  onAction={() => press(filter, option.value)}
+                  className="gap-2.5 rounded-[6px] text-[13px]"
+                >
+                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                  <Dropdown.ItemIndicator>
+                    <TickMark className="size-4 [stroke-width:2]" />
+                  </Dropdown.ItemIndicator>
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Section>
           ))}
         </Dropdown.Menu>
       </Dropdown.Popover>

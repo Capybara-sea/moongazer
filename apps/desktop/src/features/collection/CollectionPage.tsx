@@ -10,7 +10,6 @@ import { ArcanaPage } from "./ArcanaPage"
 import { CollectionHome } from "./CollectionHome"
 import { CookingPage } from "./CookingPage"
 import { FishingPage } from "./FishingPage"
-import { FurnishingCodexPage } from "./FurnishingCodexPage"
 import { FurnishingPage } from "./FurnishingPage"
 import { PARTS } from "./parts"
 import { QuestsPage } from "./QuestsPage"
@@ -28,10 +27,11 @@ export function CollectionPage() {
   useSubpageScroll("collection", part)
   if (part === PARTS.achievements) return <AchievementsPage />
   if (part === PARTS.anecdotes) return <AnecdotesPage />
-  if (part === PARTS.furnishings) return <FurnishingPage />
+  if (part === PARTS.furnishings || part === PARTS.furnishingCodex) {
+    return <FurnishingPage tab={part === PARTS.furnishings ? "sets" : "codex"} />
+  }
   if (part === PARTS.spincrystals) return <SpincrystalsPage />
   if (part === PARTS.cooking) return <CookingPage />
-  if (part === PARTS.furnishingCodex) return <FurnishingCodexPage />
   if (part === PARTS.fishing) return <FishingPage />
   if (part === PARTS.arcana) return <ArcanaPage />
   if (part === PARTS.quests) return <QuestsPage />

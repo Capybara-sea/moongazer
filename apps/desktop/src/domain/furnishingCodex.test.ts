@@ -34,7 +34,7 @@ const rowOf = (of: ReturnType<typeof read>, { id }: CodexEntry) => of.rows.find(
 
 const ALL: CodexFilters = {
   category: null,
-  place: "all",
+  place: [],
   rarity: [],
   origin: [],
   blueprint: [],
@@ -98,6 +98,7 @@ describe("listedCodex", () => {
     expect(listed({ blueprint: ["learned"] }).map(r => r.id)).toEqual([made.id])
     expect(listed({ blueprint: ["notLearned"] })).toHaveLength(BLUEPRINT_TOTAL - 1)
     expect(listed({ blueprint: ["learned"], origin: ["other"] })).toEqual([])
+    expect(listed({ origin: ["tubby"] }).some(r => r.origin === "other")).toBe(false)
     expect(listed({ category: made.category }).every(r => r.category === made.category)).toBe(true)
     expect(listed({ rarity: [4] }).every(r => r.info.rarity === 4)).toBe(true)
     expect(listed({ query: ` ${made.info.name} ` }).map(r => r.id)).toContain(made.id)
@@ -116,8 +117,8 @@ describe("listedCodex", () => {
   it("lists what goes both indoors and outdoors under either", () => {
     const both = first(e => e.indoor && e.outdoor)
     for (const place of ["indoor", "outdoor"] as const) {
-      expect(listed({ place }).some(r => r.id === both.id)).toBe(true)
+      expect(listed({ place: [place] }).some(r => r.id === both.id)).toBe(true)
     }
-    expect(listed({ place: "indoor" }).length).toBeLessThan(CODEX.length)
+    expect(listed({ place: ["indoor"] }).length).toBeLessThan(CODEX.length)
   })
 })

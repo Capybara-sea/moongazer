@@ -151,12 +151,12 @@ describe("clearing a list's filters", () => {
   it("puts the furnishing archive's filters back and keeps the sort", () => {
     const codex = useFurnishingCodexStore
     const sort = { key: "have", desc: true } as const
-    codex.setState({ category: "x", place: "indoor", rarity: [4, 5], query: "x", sort })
+    codex.setState({ category: "x", place: ["indoor"], rarity: [4, 5], query: "x", sort })
     codex.getState().setFilters({ origin: ["tubby"], blueprint: ["none"] })
     codex.getState().reset()
     expect(codex.getState()).toMatchObject({
       category: null,
-      place: "all",
+      place: [],
       rarity: [],
       origin: [],
       blueprint: [],

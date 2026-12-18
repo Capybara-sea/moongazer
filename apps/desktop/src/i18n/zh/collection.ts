@@ -15,12 +15,18 @@ export const collection = {
   anecdotesLine: (earned: string, total: number, days: string) =>
     `逸闻印签 ${earned} / ${n(total)} · ${days}`,
   newer: (count: number) => `${n(count)} 条来自新版本，更新望月后显示`,
-  furnishingLine: (primogems: number) => `伙伴原石尚可领取 ${n(primogems)}`,
+  furnishing: {
+    title: "摆设",
+    tabLabel: "摆设",
+    tabs: { sets: "套装", codex: "图鉴" },
+    line: (learned: number, total: number, primogems: number) =>
+      `套装 ${n(learned)} / ${n(total)} · 伙伴原石尚可领取 ${n(primogems)}`,
+    setsNotRead: "套装 未读取到",
+  },
   spincrystalLine: (placed: string, bag: number) => `已拥有 ${placed} · 在背包 ${n(bag)}`,
   cookingLine: (mastered: number, specials: string) =>
     `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
   arcanaLine: (copies: number, spare: number) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`,
-  codexLine: (held: string) => `背包持有种类 ${held}`,
   fishingLine: (ready: number) => `可兑换 ${n(ready)} 件`,
   peek: "查看概要（可能剧透）",
   unpeek: "收起",
@@ -86,7 +92,6 @@ export const questPage = {
 
 export const furnishingPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
-  title: "摆设套装",
   scope: "仅统计有伙伴原石的赠礼套装",
   views: { sets: "按套装", characters: "按角色", furnishings: "所需摆设" },
   viewLabel: "查看方式",
@@ -169,7 +174,6 @@ export const furnishingPage = {
 
 export const furnishingCodexPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
-  title: "摆设图鉴",
   learned: "已学习图纸",
   learnedLine: "仅统计可以通过图纸制作的摆设",
   held: "背包持有",
@@ -179,12 +183,15 @@ export const furnishingCodexPage = {
   noBag: "此快照未读取到背包中的摆设数量。使用望月的自动同步登录游戏后即可读取。",
   notRead: "此快照未读取到摆设图纸和背包中的摆设。",
   categories: "分类",
-  all: "全部",
+  allCategories: (learned: number | undefined, total: number) =>
+    learned === undefined ? "全部分类" : `全部分类 · 已学习图纸 ${n(learned)} / ${n(total)}`,
+  noBlueprint: "无图纸",
   search: "搜索摆设",
+  rarity: "星级",
   allRarities: "全部星级",
   columns: { item: "摆设", origin: "获取", have: "背包", status: "状态" },
   placeLabel: "摆放位置",
-  places: { all: "全部", indoor: "室内", outdoor: "室外" },
+  places: { all: "全部位置", indoor: "室内", outdoor: "室外" },
   /** The category, the types, then the place, unless the types' names say it. */
   kindLine: (of: { types: string[]; category: string; indoor: boolean; outdoor: boolean }) => {
     const types = of.types.join("、")

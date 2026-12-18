@@ -19,10 +19,16 @@ import { type CodexSortKey, useFurnishingCodexStore } from "@/stores/furnishingC
 import { Coins, recipeText } from "./FurnishingDetail"
 
 const t = text.furnishingCodexPage
-/** The header's and the rows' columns, without and with the bag's counts. */
-const GRID = "grid grid-cols-[34%_minmax(0,1fr)_164px]"
-const GRID_BAG = "grid grid-cols-[34%_minmax(0,1fr)_88px_164px]"
+/**
+ * The header's and the rows' columns, without and with the bag's counts. Beside the categories in a
+ * narrow window, the fixed columns give up room so the recipes do not wrap word by word.
+ */
+const GRID =
+  "grid grid-cols-[34%_minmax(0,1fr)_164px] @max-[640px]:grid-cols-[34%_minmax(0,1fr)_104px]"
+const GRID_BAG =
+  "grid grid-cols-[34%_minmax(0,1fr)_88px_164px] @max-[640px]:grid-cols-[34%_minmax(0,1fr)_88px_104px]"
 const RARITIES = [5, 4, 3, 2]
+const PLACES = ["indoor", "outdoor"] as const
 const ORIGINS = ["craft", "tubby", "other"] as const
 const BLUEPRINTS = ["learned", "notLearned", "none"] as const
 const BLUEPRINT_ORDER: BlueprintStatus[] = ["learned", "notLearned", "notRead", "none"]
@@ -66,10 +72,18 @@ export function CodexTable({ rows, filters, bag }: Props) {
           label={t.columns.item}
           sortBy={sortBy("name")}
           filterBy={{
+            title: t.rarity,
             picks: filters.rarity,
             all: t.allRarities,
             options: RARITIES.map(value => ({ value, label: text.characters.rarity(value) })),
             onPick: rarity => setFilters({ rarity }),
+          }}
+          alsoFilterBy={{
+            title: t.placeLabel,
+            picks: filters.place,
+            all: t.places.all,
+            options: PLACES.map(value => ({ value, label: t.places[value] })),
+            onPick: place => setFilters({ place }),
           }}
         />
         <ColumnHeader
@@ -96,7 +110,7 @@ export function CodexTable({ rows, filters, bag }: Props) {
           }}
         />
       </div>
-      <ul aria-label={t.title} className="text-[13px]">
+      <ul aria-label={text.collection.furnishing.title} className="text-[13px]">
         {visible.map(row => (
           <Row key={row.id} row={row} />
         ))}

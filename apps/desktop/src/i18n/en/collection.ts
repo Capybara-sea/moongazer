@@ -22,12 +22,18 @@ export const collection: Text["collection"] = {
     `Anecdote Stamps ${earned} / ${n(total)} · ${days}`,
   newer: (count: number) =>
     `${counted(count, "entry", "entries")} from a newer game version. Update Moongazer to show ${count === 1 ? "it" : "them"}.`,
-  furnishingLine: (primogems: number) => `${n(primogems)} Primogems left to claim from companions`,
+  furnishing: {
+    title: "Furnishings",
+    tabLabel: "Furnishings",
+    tabs: { sets: "Sets", codex: "Archive" },
+    line: (learned: number, total: number, primogems: number) =>
+      `Sets ${n(learned)} / ${n(total)} · ${n(primogems)} Primogems left to claim from companions`,
+    setsNotRead: "Sets: not read",
+  },
   spincrystalLine: (placed: string, bag: number) => `Owned: ${placed} · In inventory: ${n(bag)}`,
   cookingLine: (mastered: number, specials: string) =>
     `Proficiency complete: ${n(mastered)} · Special dishes: ${specials}`,
   arcanaLine: (copies: number, spare: number) => `${n(copies)} held · ${n(spare)} tradable`,
-  codexLine: (held: string) => `Types in inventory: ${held}`,
   fishingLine: (ready: number) => `${counted(ready, "item")} available to exchange`,
   peek: "Show summary (spoilers)",
   unpeek: "Hide",
@@ -104,7 +110,6 @@ export const questPage: Text["questPage"] = {
 
 export const furnishingPage: Text["furnishingPage"] = {
   shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
-  title: "Furnishing Sets",
   scope: "Only gift sets with companion Primogems",
   views: { sets: "By set", characters: "By character", furnishings: "Furnishings needed" },
   setFilters: { claimable: "Primogems to claim", all: "All", notLearned: "Blueprint not learned" },
@@ -197,7 +202,6 @@ export const furnishingPage: Text["furnishingPage"] = {
 
 export const furnishingCodexPage: Text["furnishingCodexPage"] = {
   shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
-  title: "Furnishing Archive",
   learned: "Blueprints learned",
   learnedLine: "Counts only the furnishings crafted from a blueprint",
   held: "In inventory",
@@ -208,8 +212,13 @@ export const furnishingCodexPage: Text["furnishingCodexPage"] = {
     "This snapshot has no furnishing counts from the inventory. Log in to the game with auto sync on to read them.",
   notRead: "Furnishing blueprints and inventory furnishings were not read in this snapshot.",
   categories: "Category",
-  all: "All",
+  allCategories: (learned, total) =>
+    learned === undefined
+      ? "All categories"
+      : `All categories · ${n(learned)} / ${n(total)} blueprints learned`,
+  noBlueprint: "No blueprint",
   search: "Search furnishings",
+  rarity: "Rarity",
   allRarities: "All rarities",
   columns: {
     item: "Furnishing",
@@ -218,7 +227,7 @@ export const furnishingCodexPage: Text["furnishingCodexPage"] = {
     status: "Status",
   },
   placeLabel: "Placement",
-  places: { all: "All", indoor: "Indoor", outdoor: "Outdoor" },
+  places: { all: "All placements", indoor: "Indoor", outdoor: "Outdoor" },
   kindLine: of => {
     const types = of.types.join(", ")
     const place = [...(of.indoor ? ["Indoor"] : []), ...(of.outdoor ? ["Outdoor"] : [])].join(", ")

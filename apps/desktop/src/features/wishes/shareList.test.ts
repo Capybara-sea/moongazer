@@ -8,7 +8,7 @@ import { zh } from "@/i18n/zh"
 import type { CardView } from "@/stores/poolCardStore"
 import { type PoolCardModel, recordedCards } from "./poolCards"
 import { drawCard } from "./shareCard"
-import { layoutShare } from "./shareLayout"
+import { type ListSize, layoutShare } from "./shareLayout"
 import { listSize, RECENT, shareList } from "./shareList"
 import type { SharePen } from "./sharePen"
 import { drawPulls } from "./shareRows"
@@ -75,6 +75,21 @@ describe("what a card lists", () => {
   it("explains the interval that starts with the records only while it shows", () => {
     expect(shareList(card, "bar", false, false).notes).toEqual([t.archive.intervalEdge])
     expect(shareList(card, "bar", true, false).notes).toEqual([t.share.recentOf(RECENT, 20)])
+  })
+
+  it("leaves out the oldest of a list too long, keeping the picture at twice the size", () => {
+    const long = only(recordedCards(records(200, 400), [])[0])
+    for (const view of ["list", "bar"] as const) {
+      const list = shareList(long, view, false, false)
+      const shown = list.items.filter(item => item.pull).length
+      expect(shown).toBeGreaterThan(RECENT)
+      expect(shown).toBeLessThan(400)
+      expect(list.items[0]?.pull).toBeUndefined()
+      expect(list.notes).toContain(t.share.tooLong(shown, 400))
+      const lists = Array<ListSize>(7).fill(listSize(list))
+      expect(layoutShare(lists, { owner: true, logo: true }).scale).toBe(2)
+    }
+    expect(shareList(long, "list", true, false).notes).toEqual([t.share.recentOf(RECENT, 400)])
   })
 
   it("says when there is no five-star", () => {

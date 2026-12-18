@@ -12,27 +12,29 @@ export const FACTS = 148
 /** A pull's icon in the grid, and the gap beside it. */
 export const CELL = 63
 export const CELL_GAP = 6
-/** The inner width of a card of one column, about the page's. */
+/** The inner width of a card's list, about the page's. */
 export const COLUMN = 6 * (CELL + CELL_GAP) - CELL_GAP
-const COLUMN_GAP = 28
 const LIST_PADDING = 14
+/** Between the list and the notes, and under the notes. */
+export const FOOT_GAP = 8
+const FOOT_PADDING = 24
 export const FOOT_LINE = 18
 /** The line of the nickname and the UID, and the logo's. */
 export const OWNER = 28
 export const LOGO = 28
 
-/** A list this tall goes on in another column of its card; taller only when the picture gets too wide. */
-const LIST_HEIGHT = 2400
+/** A grid this tall gets more than six in a row; taller only when the picture gets too wide. */
+const GRID_HEIGHT = 2400
 /** Twice the size on the page, unless a side would pass what the WebView can draw. */
 const SCALE = 2
 const MAX_SIDE = 16384
 
-/** A card's pulls as the layout sees them: rows down its columns, or a grid's cells. */
+/** A card's pulls as the layout sees them: rows down one column, or a grid's cells. */
 export type ListSize = {
   /** Each item's height; in a grid all have the same. */
   heights: readonly number[]
   grid: boolean
-  /** The axis or heading over every column. */
+  /** The axis or heading over the list. */
   head: number
   /** The lines of notes under them. */
   foot: number
@@ -42,8 +44,8 @@ export type Spot = { x: number; y: number }
 export type CardPlace = Spot & {
   width: number
   height: number
-  /** The top left of each column, of each item, and of the notes. */
-  columns: Spot[]
+  /** The top left of the list, of each item, and of the notes. */
+  list: Spot
   items: Spot[]
   foot: Spot
 }
@@ -58,24 +60,6 @@ export type ShareLayout = {
   logoY?: number
 }
 
-/** Items down as few columns as keep to about `most`, evenly filled: each one's column and its y there. */
-function flow(heights: readonly number[], most: number) {
-  const total = heights.reduce((sum, height) => sum + height, 0)
-  const even = total / Math.max(1, Math.ceil(total / most))
-  let column = 0
-  let y = 0
-  return heights.map(height => {
-    // Past the even share rather than short of it, or the last items would need one more.
-    if (y >= even) {
-      column++
-      y = 0
-    }
-    const spot = { column, y }
-    y += height
-    return spot
-  })
-}
-
 function placeCard(list: ListSize, x: number, y: number, most: number): CardPlace {
   const left = x + CARD_PADDING
   const top = y + HEAD + TOTALS + FACTS + LIST_PADDING
@@ -84,24 +68,22 @@ function placeCard(list: ListSize, x: number, y: number, most: number): CardPlac
   const perRow = grid
     ? Math.max(6, Math.ceil(heights.length / Math.max(1, Math.floor(most / tall))))
     : 1
-  const spots = grid
-    ? heights.map((_, i) => ({
-        x: (i % perRow) * (CELL + CELL_GAP),
-        y: Math.floor(i / perRow) * tall,
-      }))
-    : flow(heights, most).map(spot => ({ x: spot.column * (COLUMN + COLUMN_GAP), y: spot.y }))
-  const starts = grid ? [0] : [...new Set([0, ...spots.map(spot => spot.x)])]
-  const inner = grid
-    ? perRow * (CELL + CELL_GAP) - CELL_GAP
-    : starts.length * (COLUMN + COLUMN_GAP) - COLUMN_GAP
+  let below = 0
+  const spots = heights.map((height, i) => {
+    if (grid) return { x: (i % perRow) * (CELL + CELL_GAP), y: Math.floor(i / perRow) * tall }
+    const spot = { x: 0, y: below }
+    below += height
+    return spot
+  })
+  const inner = grid ? perRow * (CELL + CELL_GAP) - CELL_GAP : COLUMN
   const deep = spots.reduce((max, spot, i) => Math.max(max, spot.y + (heights[i] ?? 0)), 0)
-  const footY = top + head + deep
+  const footY = top + head + deep + FOOT_GAP
   return {
     x,
     y,
     width: inner + 2 * CARD_PADDING,
-    height: footY + list.foot * FOOT_LINE + LIST_PADDING - y,
-    columns: starts.map(start => ({ x: left + start, y: top })),
+    height: footY + list.foot * FOOT_LINE + FOOT_PADDING - y,
+    list: { x: left, y: top },
     items: spots.map(spot => ({ x: left + spot.x, y: top + head + spot.y })),
     foot: { x: left, y: footY },
   }
@@ -126,10 +108,10 @@ export function layoutShare(
   }
   const widthOf = (cards: readonly CardPlace[]) =>
     cards.reduce((sum, card) => sum + card.width + GAP, 2 * PADDING - GAP)
-  let most = LIST_HEIGHT
+  let most = GRID_HEIGHT
   let cards = place(most)
-  while (widthOf(cards) > MAX_SIDE / SCALE && most < 3 * LIST_HEIGHT) {
-    most += LIST_HEIGHT
+  while (widthOf(cards) > MAX_SIDE / SCALE && most < 3 * GRID_HEIGHT) {
+    most += GRID_HEIGHT
     cards = place(most)
   }
   const width = widthOf(cards)

@@ -44,12 +44,10 @@ describe("the share image's layout", () => {
     expect(new Set(card?.items.map(item => item.y)).size).toBe(3)
   })
 
-  it("goes on in another column when a list is long, about evenly", () => {
-    const card = layoutShare([rows(61)], bare).cards[0]
-    const columns = card?.columns.map(
-      column => card.items.filter(item => item.x === column.x).length,
-    )
-    expect(columns).toEqual([31, 30])
+  it("keeps a long list in one column", () => {
+    const card = layoutShare([rows(300)], bare).cards[0]
+    expect(new Set(card?.items.map(item => item.x))).toEqual(new Set([card?.list.x]))
+    expect(card?.width).toBe(layoutShare([rows(3)], bare).cards[0]?.width)
   })
 
   it("keeps within what can be drawn, at twice the size for seven pools of 60", () => {

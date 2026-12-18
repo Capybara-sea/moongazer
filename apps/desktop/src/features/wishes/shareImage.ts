@@ -9,10 +9,18 @@ import { iconUrl } from "@/lib/iconUrl"
 import type { CardView } from "@/stores/poolCardStore"
 import type { PoolCardModel } from "./poolCards"
 import { drawCard } from "./shareCard"
-import { LOGO, layoutShare, OWNER, PADDING, type ShareLayout } from "./shareLayout"
+import {
+  type CardPlace,
+  FOOT_GAP,
+  LOGO,
+  layoutShare,
+  OWNER,
+  PADDING,
+  type ShareLayout,
+} from "./shareLayout"
 import { listSize, shareList } from "./shareList"
 import { type SharePen, type ShareTheme, sharePen } from "./sharePen"
-import { drawPulls } from "./shareRows"
+import { drawNotes, drawPulls } from "./shareRows"
 
 /** What loads before drawing. An icon no host has is not in `icons`. */
 export type ShareImages = { logo?: HTMLImageElement; icons: Map<string, HTMLImageElement> }
@@ -78,7 +86,10 @@ export function drawShare(
       const list = lists[index]
       if (!at || !list) continue
       drawCard(pen, card, at)
-      drawPulls(pen, card, list, at, images.icons)
+      const pulls = (on: SharePen) => drawPulls(on, card, list, at, images.icons)
+      if (list.more) drawFading(pen, theme, layout.scale, at, pulls)
+      else pulls(pen)
+      drawNotes(pen, list.notes, at)
     }
     if (layout.ownerY !== undefined) drawOwner(pen, layout, layout.ownerY, nickname, uid)
     if (layout.logoY !== undefined) drawLogo(pen, layout.width / 2, layout.logoY, images.logo)
@@ -86,6 +97,49 @@ export function drawShare(
     pen.close()
   }
   return layout
+}
+
+/** How far up from the list's end its pulls fade out, when there are more than it shows. */
+const FADE = 48
+
+/**
+ * The pulls with their end fading out. The card is see-through, so the end is
+ * drawn apart, erased by degrees and laid over the rest.
+ */
+function drawFading(
+  pen: SharePen,
+  theme: ShareTheme,
+  scale: number,
+  at: CardPlace,
+  draw: (on: SharePen) => void,
+) {
+  const top = at.foot.y - FOOT_GAP - FADE
+  const layer = document.createElement("canvas")
+  layer.width = Math.ceil(at.width * scale)
+  layer.height = Math.ceil(FADE * scale)
+  const ctx = layer.getContext("2d")
+  if (!ctx) {
+    draw(pen)
+    return
+  }
+  pen.clip(at.x, at.y, at.width, top - at.y, 0, () => draw(pen))
+  ctx.imageSmoothingQuality = "high"
+  ctx.scale(scale, scale)
+  ctx.translate(-at.x, -top)
+  const end = sharePen(ctx, theme)
+  try {
+    draw(end)
+  } finally {
+    end.close()
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.globalCompositeOperation = "destination-out"
+  const fade = ctx.createLinearGradient(0, 0, 0, layer.height)
+  fade.addColorStop(0, "rgb(0 0 0 / 0)")
+  fade.addColorStop(1, "rgb(0 0 0)")
+  ctx.fillStyle = fade
+  ctx.fillRect(0, 0, layer.width, layer.height)
+  pen.ctx.drawImage(layer, at.x, top, layer.width / scale, layer.height / scale)
 }
 
 /** The page's background: the base color and its two glows, spread over the image. */

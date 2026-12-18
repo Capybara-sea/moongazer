@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.
+
 ## [0.7.1] - 2026-12-18
 
 ### Added

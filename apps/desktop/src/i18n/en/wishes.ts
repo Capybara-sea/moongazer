@@ -81,6 +81,8 @@ export const wishes: Text["wishes"] = {
     logo: "Show Moongazer logo",
     recent: (count: number) => `Latest ${count} only`,
     recentOf: (count: number, of: number) => `Latest ${n(count)} of ${n(of)}`,
+    tooLong: (count: number, of: number) =>
+      `Too long to show in full: latest ${n(count)} of ${n(of)}`,
     theme: "Image color",
     dark: "Dark",
     light: "Light",

@@ -77,6 +77,7 @@ export const wishes = {
     logo: "显示望月 logo",
     recent: (count: number) => `仅显示最近 ${count} 个`,
     recentOf: (count: number, of: number) => `最近 ${n(count)} 个，共 ${n(of)} 个`,
+    tooLong: (count: number, of: number) => `列表过长，仅显示最近 ${n(count)} 个，共 ${n(of)} 个`,
     theme: "图片颜色",
     dark: "深色",
     light: "浅色",

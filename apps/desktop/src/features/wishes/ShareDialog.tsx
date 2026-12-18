@@ -99,7 +99,7 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
   const [showName, setShowName] = useState(true)
   const [showUid, setShowUid] = useState(false)
   const [logo, setLogo] = useState(true)
-  const [recent, setRecent] = useState(false)
+  const [recent, setRecent] = useState(true)
   const pageViews = usePoolCardStore(s => s.views)
   const [views, setViews] = useState<Record<string, CardView>>(pageViews)
   const [theme, setTheme] = useState(() => looksOf(useAppearanceStore.getState().theme))

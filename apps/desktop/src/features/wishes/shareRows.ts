@@ -11,7 +11,15 @@ import { LUCK_TEXT, LUCK_TONES } from "./items"
 import { LANE_MID, LANE_PAD, laneMarks, laneTicks } from "./laneMarks"
 import { markOf } from "./PullTag"
 import type { CardPull, PoolCardModel } from "./poolCards"
-import { type CardPlace, CELL, CELL_GAP, COLUMN, FOOT_LINE, type Spot } from "./shareLayout"
+import {
+  CARD_PADDING,
+  type CardPlace,
+  CELL,
+  CELL_GAP,
+  COLUMN,
+  FOOT_LINE,
+  type Spot,
+} from "./shareLayout"
 import { NAME_LINE, PITY, ROW, type ShareItem, type ShareList } from "./shareList"
 import type { SharePen } from "./sharePen"
 
@@ -34,18 +42,17 @@ const MARKS = {
 
 type Icons = Map<string, HTMLImageElement>
 
+/** The list's axis or heading and its pulls; the notes under them are drawNotes'. */
 export function drawPulls(
   pen: SharePen,
   card: PoolCardModel,
-  { view, items, notes, nameLines }: ShareList,
+  { view, items, nameLines }: ShareList,
   at: CardPlace,
   icons: Icons,
 ) {
   const longest = items.reduce((max, item) => Math.max(max, item.count), card.of)
-  for (const column of at.columns) {
-    if (view === "list") drawAxis(pen, column, longest)
-    if (view === "bar") drawScale(pen, column, longest)
-  }
+  if (view === "list") drawAxis(pen, at.list, longest)
+  if (view === "bar") drawScale(pen, at.list, longest)
   for (const [i, item] of items.entries()) {
     const spot = at.items[i]
     if (!spot) continue
@@ -57,11 +64,15 @@ export function drawPulls(
     if (view === "grid" && item.pull)
       drawCell(pen, item.pull, item.count, card.of, spot, nameLines, icons)
   }
+}
+
+export function drawNotes(pen: SharePen, notes: readonly string[], at: CardPlace) {
   for (const [i, note] of notes.entries()) {
-    pen.words(note, at.foot.x, at.foot.y + (i + 0.5) * FOOT_LINE, {
+    pen.words(note, at.x + at.width / 2, at.foot.y + (i + 0.5) * FOOT_LINE, {
       size: 11,
       color: "var(--muted)",
-      max: COLUMN,
+      align: "center",
+      max: at.width - 2 * CARD_PADDING,
     })
   }
 }

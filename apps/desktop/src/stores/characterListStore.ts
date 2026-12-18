@@ -19,6 +19,8 @@ type CharacterListState = {
   element: Element | null
   /** null shows both rarities. */
   rarity: CharacterRarity | null
+  /** A set key; null shows every set. */
+  set: string | null
   query: string
   sort: CharacterSort
   view: CharacterView
@@ -26,6 +28,7 @@ type CharacterListState = {
   detailView: DetailView
   setElement: (element: Element | null) => void
   setRarity: (rarity: CharacterRarity | null) => void
+  setSet: (set: string | null) => void
   setQuery: (query: string) => void
   setSort: (sort: CharacterSort) => void
   setView: (view: CharacterView) => void
@@ -37,15 +40,17 @@ type CharacterListState = {
 export const useCharacterListStore = create<CharacterListState>(set => ({
   element: null,
   rarity: null,
+  set: null,
   query: "",
   sort: "level",
   view: "cards",
   detailView: "overview",
   setElement: element => set({ element }),
   setRarity: rarity => set({ rarity }),
+  setSet: picked => set({ set: picked }),
   setQuery: query => set({ query }),
   setSort: sort => set({ sort }),
   setView: view => set({ view }),
   setDetailView: detailView => set({ detailView }),
-  reset: () => set({ element: null, rarity: null, query: "" }),
+  reset: () => set({ element: null, rarity: null, set: null, query: "" }),
 }))

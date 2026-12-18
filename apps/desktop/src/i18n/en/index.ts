@@ -524,6 +524,8 @@ export const en: Text = {
     rarity: (stars: number) => `${stars}★`,
     all: "All",
     search: "Search characters",
+    set: "Set",
+    allSets: "All",
     sort: "Sort",
     sorts: {
       level: "Level",

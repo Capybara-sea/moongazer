@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 import type { Character } from "@/domain/good"
-import { visibleCharacters } from "./order"
+import { type ListInfos, setOptions, visibleCharacters } from "./order"
 
 function character(key: string, level: number): Character {
   return {
@@ -15,23 +15,43 @@ function character(key: string, level: number): Character {
   }
 }
 
+function set(key: string, count: number) {
+  return { key, name: key, rarity: 5, count }
+}
+
 const roster = [character("FakeHeroA", 90), character("FakeHeroB", 80)]
-const all = { element: null, rarity: null, query: "", sort: "level" } as const
-const noMarks = () => undefined
+const all = { element: null, rarity: null, set: null, query: "", sort: "level" } as const
+const none: ListInfos = new Map()
+const keys = (list: readonly Character[]) => list.map(c => c.key)
 
 describe("visibleCharacters", () => {
   it("keeps every character when no rarity is chosen", () => {
-    expect(visibleCharacters(roster, all, noMarks)).toHaveLength(2)
+    expect(visibleCharacters(roster, all, none)).toHaveLength(2)
   })
 
   it("leaves out characters of the other rarity", () => {
-    expect(visibleCharacters(roster, { ...all, rarity: 5 }, noMarks)).toEqual([])
+    expect(visibleCharacters(roster, { ...all, rarity: 5 }, none)).toEqual([])
   })
 
-  describe("by artifact score", () => {
-    const marks: Record<string, number> = { FakeHeroA: 12.5, FakeHeroC: 40, FakeHeroD: 12.5 }
-    const markOf = (key: string) => marks[key]
-    const keys = (list: readonly Character[]) => list.map(c => c.key)
+  it("keeps the characters whose card shows the chosen set", () => {
+    const infos: ListInfos = new Map([
+      ["FakeHeroA", { sets: [set("FakeSetX", 2), set("FakeSetY", 2)] }],
+      ["FakeHeroB", { sets: [set("FakeSetY", 4)] }],
+    ])
+    expect(keys(visibleCharacters(roster, { ...all, set: "FakeSetX" }, infos))).toEqual([
+      "FakeHeroA",
+    ])
+    expect(visibleCharacters(roster, { ...all, set: "FakeSetY" }, infos)).toHaveLength(2)
+    expect(visibleCharacters(roster, { ...all, set: "FakeSetZ" }, infos)).toEqual([])
+  })
+
+  it("sorts by artifact score, highest first, the characters without one last", () => {
+    const mark = (total: number) => ({ mark: { total, grade: "B" } })
+    const infos: ListInfos = new Map([
+      ["FakeHeroA", mark(12.5)],
+      ["FakeHeroC", mark(40)],
+      ["FakeHeroD", mark(12.5)],
+    ])
     const party = [
       character("FakeHeroA", 90),
       character("FakeHeroB", 90),
@@ -39,15 +59,26 @@ describe("visibleCharacters", () => {
       character("FakeHeroD", 80),
       character("FakeHeroE", 1),
     ]
+    expect(keys(visibleCharacters(party, { ...all, sort: "mark" }, infos))).toEqual([
+      "FakeHeroC",
+      "FakeHeroA",
+      "FakeHeroD",
+      "FakeHeroB",
+      "FakeHeroE",
+    ])
+  })
+})
 
-    it("puts the highest score first and the characters without one last", () => {
-      expect(keys(visibleCharacters(party, { ...all, sort: "mark" }, markOf))).toEqual([
-        "FakeHeroC",
-        "FakeHeroA",
-        "FakeHeroD",
-        "FakeHeroB",
-        "FakeHeroE",
-      ])
-    })
+describe("setOptions", () => {
+  it("lists each set on the cards once, by name, with how many characters show it", () => {
+    const infos: ListInfos = new Map([
+      ["FakeHeroA", { sets: [set("FakeSetY", 2), set("FakeSetX", 2)] }],
+      ["FakeHeroB", { sets: [set("FakeSetY", 4)] }],
+      ["FakeHeroC", {}],
+    ])
+    expect(setOptions(infos)).toEqual([
+      { value: "FakeSetX", label: "FakeSetX", count: 1 },
+      { value: "FakeSetY", label: "FakeSetY", count: 2 },
+    ])
   })
 })

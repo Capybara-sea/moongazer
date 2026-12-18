@@ -93,16 +93,12 @@ function Detail({ account, uid, character, previous }: Props) {
   const view = useCharacterListStore(s => s.detailView)
   const element = useCharacterListStore(s => s.element)
   const rarity = useCharacterListStore(s => s.rarity)
+  const set = useCharacterListStore(s => s.set)
   const query = useCharacterListStore(s => s.query)
   const sort = useCharacterListStore(s => s.sort)
   const { key } = character
   const infos = useMemo(() => cardInfos(account), [account])
-  const order = detailOrder(
-    account.characters,
-    { element, rarity, query, sort },
-    k => infos.get(k)?.mark?.total,
-    key,
-  )
+  const order = detailOrder(account.characters, { element, rarity, set, query, sort }, infos, key)
   const wielder = wielderKey(key)
   const weapon = account.weapons.find(w => w.location === wielder)
   const artifacts = account.artifacts.filter(a => a.location === wielder)

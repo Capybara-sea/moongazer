@@ -6,7 +6,7 @@ import { formatStat, levelCap } from "@/domain/builds"
 import type { Element } from "@/domain/elements"
 import type { Character } from "@/domain/good"
 import { BASE_STATS, type CharacterStats, OTHER_STATS, type OtherStatKey } from "@/domain/stats"
-import { type MarkOf, visibleCharacters } from "./order"
+import { type ListInfos, visibleCharacters } from "./order"
 
 type ListOptions = Parameters<typeof visibleCharacters>[1]
 
@@ -18,16 +18,16 @@ type ListOptions = Parameters<typeof visibleCharacters>[1]
 export function detailOrder(
   characters: readonly Character[],
   options: ListOptions,
-  markOf: MarkOf,
+  infos: ListInfos,
   key: string,
 ) {
-  const visible = visibleCharacters(characters, options, markOf)
+  const visible = visibleCharacters(characters, options, infos)
   return visible.some(c => c.key === key)
     ? visible
     : visibleCharacters(
         characters,
-        { element: null, rarity: null, query: "", sort: options.sort },
-        markOf,
+        { element: null, rarity: null, set: null, query: "", sort: options.sort },
+        infos,
       )
 }
 

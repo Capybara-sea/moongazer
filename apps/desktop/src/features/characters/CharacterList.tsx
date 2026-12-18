@@ -6,6 +6,7 @@ import { useMemo } from "react"
 import { ElementIcon } from "@/components/ElementIcon"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
+import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { SearchBox } from "@/components/SearchBox"
@@ -14,8 +15,9 @@ import { SnapshotLine } from "@/components/SnapshotLine"
 import { ViewToggle } from "@/components/ViewToggle"
 import type { Account } from "@/domain/account"
 import { ELEMENTS } from "@/domain/elements"
+import { lookup } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
-import { text } from "@/i18n"
+import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
 import {
@@ -28,7 +30,7 @@ import { CharacterCard } from "./CharacterCard"
 import { CharacterTable } from "./CharacterTable"
 import { cardInfos } from "./cardInfo"
 import { ELEMENT_CHIP } from "./elementStyles"
-import { visibleCharacters } from "./order"
+import { setOptions, visibleCharacters } from "./order"
 
 const t = text.characters
 const SORTS: readonly CharacterSort[] = ["level", "rarity", "constellation", "mark"]
@@ -82,18 +84,17 @@ export function CharacterList() {
 function Characters({ account }: { account: Account }) {
   const element = useCharacterListStore(s => s.element)
   const rarity = useCharacterListStore(s => s.rarity)
+  const picked = useCharacterListStore(s => s.set)
   const query = useCharacterListStore(s => s.query)
   const sort = useCharacterListStore(s => s.sort)
   const view = useCharacterListStore(s => s.view)
   const infos = useMemo(() => cardInfos(account), [account])
+  const sets = useMemo(() => setOptions(infos), [infos])
+  // A set picked in another snapshot may be missing here, where the select could not show it.
+  const set = sets.some(option => option.value === picked) ? picked : null
   const shown = useMemo(
-    () =>
-      visibleCharacters(
-        account.characters,
-        { element, rarity, query, sort },
-        key => infos.get(key)?.mark?.total,
-      ),
-    [account, infos, element, rarity, query, sort],
+    () => visibleCharacters(account.characters, { element, rarity, set, query, sort }, infos),
+    [account, infos, element, rarity, set, query, sort],
   )
   return (
     <>
@@ -101,6 +102,7 @@ function Characters({ account }: { account: Account }) {
         <div className="flex flex-wrap items-center gap-3">
           <ElementFilter />
           <RarityFilter />
+          <SetFilter sets={sets} value={set} total={account.characters.length} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SearchBox
@@ -141,6 +143,45 @@ function Characters({ account }: { account: Account }) {
         </div>
       )}
     </>
+  )
+}
+
+type SetFilterProps = {
+  sets: ReturnType<typeof setOptions>
+  value: string | null
+  total: number
+}
+
+/** The sets on the cards, each with how many characters show it. */
+function SetFilter({ sets, value, total }: SetFilterProps) {
+  const options = useMemo(
+    () => [
+      { value: "", label: t.allSets, hint: formatNumber(total) },
+      ...sets.map(({ value, label, count }) => ({
+        value,
+        label,
+        hint: formatNumber(count),
+        icon: (
+          <span aria-hidden className="contents">
+            <GameIcon
+              icon={lookup("artifactSets", value).icon}
+              label={label}
+              className="size-full bg-(--gold-bg) text-(--gold-fg) text-[11px]"
+            />
+          </span>
+        ),
+      })),
+    ],
+    [sets, total],
+  )
+  return (
+    <LabeledSelect
+      label={t.set}
+      value={value ?? ""}
+      options={options}
+      onChange={picked => useCharacterListStore.getState().setSet(picked || null)}
+      className={lang === "en" ? "w-72" : "w-50"}
+    />
   )
 }
 

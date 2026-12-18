@@ -495,6 +495,8 @@ export const zh = {
     rarity: (stars: number) => `${stars}★`,
     all: "全部",
     search: "搜索角色",
+    set: "套装",
+    allSets: "全部",
     sort: "排序",
     sorts: { level: "等级", rarity: "星级", constellation: "命座", mark: "圣遗物评分" },
     shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,

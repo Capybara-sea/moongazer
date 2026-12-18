@@ -46,8 +46,21 @@ LangString ^Name 2052 "望月"
   !undef MoongazerId
 !macroend
 
+; The template's next step asks Restart Manager who uses the exe and stops
+; with its failedToKillApp message when it cannot end one of them. That list
+; includes any process that only has the file open, such as an elevated
+; antivirus scanning it. A running exe cannot be deleted, so delete it first:
+; if that works, nothing runs it and the check finds no one; if not, the
+; check runs as before. The exe is written again (install) or removed anyway
+; (uninstall) right after the check.
+!macro MOONGAZER_DELETE_EXE
+  Delete "$INSTDIR\${MAINBINARYNAME}.exe"
+  ClearErrors
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro MOONGAZER_CHECK_SYNC
+  !insertmacro MOONGAZER_DELETE_EXE
 !macroend
 
 ; A sync helper or a game launch allowed to start without the elevation prompt
@@ -62,6 +75,7 @@ LangString ^Name 2052 "望月"
       ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "--unauthorize ${BUNDLEID}" SW_HIDE
     ${EndIf}
   ${EndIf}
+  !insertmacro MOONGAZER_DELETE_EXE
 !macroend
 
 ; Register the callback per user, not as an administrator. The fixed argument

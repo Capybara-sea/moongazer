@@ -9,7 +9,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
-import { serverMonthDay } from "@/domain/gameTime"
+import { CHINA, serverMonthDay } from "@/domain/gameTime"
 import { type BannerPulls, bannerPulls, poolOf, type WishRecord } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -112,7 +112,11 @@ function VersionBlock({ version, keep }: { version: Version; keep: (b: BannerPul
           if (!first) return null
           return [
             <span key={first.phase} className="col-span-full mt-1 text-[12px] text-muted tabular">
-              {t.phase(first.phase >= 2, serverMonthDay(first.from), serverMonthDay(first.to))}
+              {t.phase(
+                first.phase >= 2,
+                serverMonthDay(first.from, CHINA),
+                serverMonthDay(first.to, CHINA),
+              )}
             </span>,
             ...half.map(b => <BannerRow key={`${b.banner.type}-${b.banner.from}`} pulls={b} />),
           ]

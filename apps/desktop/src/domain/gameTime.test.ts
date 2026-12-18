@@ -15,12 +15,26 @@ import {
   nextDailyReset,
   nextMonthlyReset,
   nextWeeklyReset,
+  onServer,
+  serverDate,
   serverDay,
+  serverMidnight,
   serverMonthDay,
   serverZone,
 } from "./gameTime"
 
 describe("servers' clocks", () => {
+  it("dates days and finds midnight on the server's clock", () => {
+    // 03:00 UTC on Monday 16 November: still Sunday in America.
+    const at = Date.UTC(2026, 10, 16, 3)
+    expect(serverDate(at, -5)).toMatchObject({ day: 15, weekday: 6 })
+    expect(serverDate(at, CHINA)).toMatchObject({ day: 16, weekday: 0 })
+    expect(serverMidnight(at, -5)).toBe(Date.UTC(2026, 10, 15, 5))
+    expect(serverMidnight(at, CHINA)).toBe(Date.UTC(2026, 10, 15, 16))
+    // 04:00 on China's clock is 04:00 on America's 13 hours later.
+    expect(onServer(Date.UTC(2026, 10, 15, 20), -5)).toBe(Date.UTC(2026, 10, 16, 9))
+  })
+
   it("resets daily at 04:00 on the account's server, all year", () => {
     // America UTC-5, Europe UTC+1, the rest UTC+8; July and January alike.
     for (const month of [0, 6]) {
@@ -121,9 +135,9 @@ describe("game days", () => {
 
 describe("dates on the server's clock", () => {
   it("writes the date in China time whatever the PC's zone, turning at midnight", () => {
-    expect(serverMonthDay(cst(11, 4, 6))).toBe("11-04")
-    expect(serverMonthDay(cst(11, 4, 0))).toBe("11-04")
-    expect(serverMonthDay(cst(11, 3, 23, 59))).toBe("11-03")
-    expect(serverDay(Date.UTC(2026, 11, 31, 16))).toBe("2027-01-01")
+    expect(serverMonthDay(cst(11, 4, 6), CHINA)).toBe("11-04")
+    expect(serverMonthDay(cst(11, 4, 0), CHINA)).toBe("11-04")
+    expect(serverMonthDay(cst(11, 3, 23, 59), CHINA)).toBe("11-03")
+    expect(serverDay(Date.UTC(2026, 11, 31, 16), CHINA)).toBe("2027-01-01")
   })
 })

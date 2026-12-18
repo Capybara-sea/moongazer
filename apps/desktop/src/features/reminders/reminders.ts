@@ -24,7 +24,7 @@ import {
   type Zone,
 } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
-import { abyssPeriodAt, STYGIAN_SEASONS, theaterEnd } from "@/domain/overviewData"
+import { abyssPeriodAt, stygianSeasons, theaterEnd } from "@/domain/overviewData"
 import { type LeadSetting, leadMs, type ReminderSettings } from "@/domain/reminderSettings"
 import { isPending, onTodo, rowCountdown, rowName, type TasksDoc, taskRows } from "@/domain/tasks"
 import { HISTORY_KEPT, WAITING_LAST_CALL, WAITING_STALE, type WaitingWishes } from "@/domain/wishes"
@@ -208,7 +208,7 @@ export function reminders(input: ReminderInput): Reminder[] {
       t.welkinEnding,
       t.welkinEndingBody(
         currentWelkin(days, takenAt, Math.max(at, now), zone).days,
-        serverMonthDay(endsAt),
+        serverMonthDay(endsAt, zone),
       ),
     )
   }
@@ -217,8 +217,9 @@ export function reminders(input: ReminderInput): Reminder[] {
   const abyss = tasks?.abyss
   if (s.abyss.on && abyss) {
     // The export ends a period a second before the table starts the next, so the table's
-    // period is taken where it has one: the same period keeps one id.
-    const period = abyssPeriodAt(now) ?? (abyss.end > now ? abyss : undefined)
+    // period is taken where it has one: the same period keeps one id. The table's times are
+    // moved to the account's server, whose period starts with the export's.
+    const period = abyssPeriodAt(now, zone) ?? (abyss.end > now ? abyss : undefined)
     const current = period?.start === abyss.start
     if (period && !(current && allStars(abyss.stars, abyss.maxStars))) {
       remind(
@@ -236,12 +237,12 @@ export function reminders(input: ReminderInput): Reminder[] {
   const theater = account.endgame?.theater
   if (s.theater.on && theater) {
     let season = theater.season
-    let end = theaterEnd(season)
+    let end = theaterEnd(season, zone)
     while (end !== undefined && end <= now) {
       season += 1
-      end = theaterEnd(season)
+      end = theaterEnd(season, zone)
     }
-    const start = theaterEnd(season - 1)
+    const start = theaterEnd(season - 1, zone)
     const record = season === theater.season ? theater : undefined
     const done = record !== undefined && allStars(record.stars, record.maxStars)
     if (end !== undefined && start !== undefined && !done) {
@@ -261,7 +262,12 @@ export function reminders(input: ReminderInput): Reminder[] {
 
   const stygian = account.endgame?.stygian
   if (s.stygian.on && stygian) {
-    const { end, begin, cleared } = currentStygian(stygian, STYGIAN_SEASONS, now, account.events)
+    const { end, begin, cleared } = currentStygian(
+      stygian,
+      stygianSeasons(zone),
+      now,
+      account.events,
+    )
     if (begin !== undefined && end !== undefined && !cleared) {
       remind(
         `stygian:${end}`,

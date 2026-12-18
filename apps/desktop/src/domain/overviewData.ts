@@ -5,11 +5,13 @@
  * Game data the overview needs beyond names, from the table `cargo xtask
  * gen-data` builds: profile pictures and frames, name cards, season times and
  * line-ups, Abyss blessings, exploration totals, Realm Currency rates and the
- * hand-written city and offering names. Times are unix seconds there and
- * milliseconds here.
+ * hand-written city and offering names. Times are unix seconds there, on
+ * China's clock, and milliseconds here, moved to the server's clock where a
+ * `zone` is given.
  */
 
 import { overview as data } from "@/domain/gameData"
+import { CHINA, onServer, type Zone } from "@/domain/gameTime"
 import { text } from "@/i18n"
 import { type Element, isElement } from "./elements"
 
@@ -49,8 +51,9 @@ export function nameCardPicture(id: number) {
   return table.nameCards[String(id)]
 }
 
-export function theaterEnd(season: number) {
-  return toMs(table.theater[String(season)])
+export function theaterEnd(season: number, zone: Zone) {
+  const end = toMs(table.theater[String(season)])
+  return end === undefined ? undefined : onServer(end, zone)
 }
 
 /** Character keys: the guests are the four special guest stars, the openers the opening cast. */
@@ -62,8 +65,8 @@ export function theaterCast(season: number): TheaterCast | undefined {
 }
 
 /** The blessing of the Abyss period that opened at `start`, the export's `tasks.abyss.start`. */
-export function abyssBlessing(start: number): AbyssBlessing | undefined {
-  const period = Object.keys(table.abyss).find(season => abyssStart(Number(season)) === start)
+export function abyssBlessing(start: number, zone: Zone): AbyssBlessing | undefined {
+  const period = Object.keys(table.abyss).find(season => abyssStart(Number(season), zone) === start)
   return period === undefined ? undefined : table.abyssBlessings[period]
 }
 
@@ -84,8 +87,9 @@ export type StygianSeason = {
 const STYGIAN_BREAK = (8 * 24 + 6) * 3_600_000
 
 /**
- * Stygian Onslaught seasons, in order. The table ends a season the second
- * before the next one opens, so the real end is counted back from there.
+ * Stygian Onslaught seasons, in order, on China's clock. The table ends a
+ * season the second before the next one opens, so the real end is counted back
+ * from there.
  */
 export const STYGIAN_SEASONS: StygianSeason[] = Object.entries(table.stygian).map(
   ([season, { begin, end, name, enemies }]) => {
@@ -101,9 +105,27 @@ export const STYGIAN_SEASONS: StygianSeason[] = Object.entries(table.stygian).ma
   },
 )
 
+const seasonsOn = new Map<Zone, StygianSeason[]>([[CHINA, STYGIAN_SEASONS]])
+
+/** The Stygian Onslaught seasons on the server `zone`'s clock. */
+export function stygianSeasons(zone: Zone) {
+  let seasons = seasonsOn.get(zone)
+  if (!seasons) {
+    seasons = STYGIAN_SEASONS.map(s => ({
+      ...s,
+      begin: onServer(s.begin, zone),
+      end: onServer(s.end, zone),
+      next: onServer(s.next, zone),
+    }))
+    seasonsOn.set(zone, seasons)
+  }
+  return seasons
+}
+
 /** When a Spiral Abyss period opened. */
-export function abyssStart(season: number) {
-  return toMs(table.abyss[String(season)])
+export function abyssStart(season: number, zone: Zone) {
+  const start = toMs(table.abyss[String(season)])
+  return start === undefined ? undefined : onServer(start, zone)
 }
 
 const ABYSS_STARTS = Object.values(table.abyss)
@@ -111,10 +133,11 @@ const ABYSS_STARTS = Object.values(table.abyss)
   .sort((a, b) => a - b)
 
 /** The Spiral Abyss period running at `at`, while the table has the one after it to end it. */
-export function abyssPeriodAt(at: number) {
-  const i = ABYSS_STARTS.findLastIndex(start => start <= at)
-  const start = ABYSS_STARTS[i]
-  const end = ABYSS_STARTS[i + 1]
+export function abyssPeriodAt(at: number, zone: Zone) {
+  const starts = ABYSS_STARTS.map(start => onServer(start, zone))
+  const i = starts.findLastIndex(start => start <= at)
+  const start = starts[i]
+  const end = starts[i + 1]
   return start === undefined || end === undefined ? undefined : { start, end }
 }
 

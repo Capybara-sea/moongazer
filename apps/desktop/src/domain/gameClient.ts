@@ -6,7 +6,8 @@ import type { Region } from "@/lib/backend/notices"
 
 /**
  * The server a UID plays on: its prefix comes before eight account digits. Nine-digit 18… is
- * China, while ten-digit 16…, 17… and 18… are the additional America, Europe and Asia ranges.
+ * China, while ten-digit 16…, 17…, 18… and 19… are the additional America, Europe, Asia and
+ * TW/HK/MO ranges.
  */
 export function uidRegion(uid: number | null): Region | undefined {
   if (uid === null || !Number.isSafeInteger(uid)) return undefined
@@ -26,6 +27,7 @@ export function uidRegion(uid: number | null): Region | undefined {
     case 18:
       return "os_asia"
     case 9:
+    case 19:
       return "os_cht"
   }
 }

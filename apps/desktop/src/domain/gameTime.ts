@@ -19,7 +19,7 @@ const RESET_HOUR = 4
 /** A server's clock, as hours ahead of UTC. */
 export type Zone = number
 
-/** China's servers, whose clock the game's notices, versions and events are dated on. */
+/** China's servers, whose clock the game data's dates are on. */
 export const CHINA: Zone = 8
 
 /** The clock of the server a UID plays on; China's when the UID is not known. */
@@ -111,25 +111,44 @@ export function gameDate(now: number, zone: Zone) {
 }
 
 /**
- * The date on China's servers at `ms`, turning at midnight there: the date the
- * game writes for an event, a period or a version.
+ * The date on the server's clock at `ms`, turning at midnight there: the date
+ * the game writes for an event, a period or a version. Weekday 0 is Monday.
  */
-export function serverDate(ms: number) {
-  const date = new Date(ms + CHINA * HOUR)
-  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() }
+export function serverDate(ms: number, zone: Zone) {
+  const date = new Date(ms + zone * HOUR)
+  return {
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+    weekday: (date.getUTCDay() + 6) % 7,
+  }
+}
+
+/** Midnight on the server's clock at or before `ms`. */
+export function serverMidnight(ms: number, zone: Zone) {
+  return Math.floor((ms + zone * HOUR) / DAY) * DAY - zone * HOUR
 }
 
 const pad = (n: number) => String(n).padStart(2, "0")
 
-/** "11-04", on China's servers' clock. */
-export function serverMonthDay(ms: number) {
-  const { month, day } = serverDate(ms)
+/** "11-04", on the server's clock. */
+export function serverMonthDay(ms: number, zone: Zone) {
+  const { month, day } = serverDate(ms, zone)
   return `${pad(month)}-${pad(day)}`
 }
 
-/** "2026-11-04", on China's servers' clock. */
-export function serverDay(ms: number) {
-  return `${serverDate(ms).year}-${serverMonthDay(ms)}`
+/** "2026-11-04", on the server's clock. */
+export function serverDay(ms: number, zone: Zone) {
+  return `${serverDate(ms, zone).year}-${serverMonthDay(ms, zone)}`
+}
+
+/**
+ * When a time the game data gives on China's clock comes on the server `zone`:
+ * the Spiral Abyss, the Imaginarium Theater and Stygian Onslaught open and end
+ * at the same clock time on every server.
+ */
+export function onServer(chinaMs: number, zone: Zone) {
+  return chinaMs + (CHINA - zone) * HOUR
 }
 
 /** Daily resets after `from` up to and including `to`. */

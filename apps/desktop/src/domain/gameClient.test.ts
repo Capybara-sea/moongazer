@@ -18,8 +18,8 @@ describe("servers by UID", () => {
       "os_asia",
       "os_cht",
     ])
-    const ten = [16, 17, 18, 19].map(d => uidRegion(d * 100_000_000 + 7))
-    expect(ten).toEqual(["os_usa", "os_euro", "os_asia", undefined])
+    const ten = [16, 17, 18, 19, 15].map(d => uidRegion(d * 100_000_000 + 7))
+    expect(ten).toEqual(["os_usa", "os_euro", "os_asia", "os_cht", undefined])
     expect([uidRegion(null), uidRegion(0)]).toEqual([undefined, undefined])
   })
 

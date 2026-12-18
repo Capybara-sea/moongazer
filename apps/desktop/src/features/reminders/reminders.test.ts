@@ -240,7 +240,7 @@ describe("reminders", () => {
 
   it("keeps one Abyss reminder a period, though the export ends it a second before the table", () => {
     // The export's end is the next period's start less a second; the table has the start.
-    const period = abyssPeriodAt(cst(11, 20, 12))
+    const period = abyssPeriodAt(cst(11, 20, 12), CHINA)
     if (!period) throw new Error("the table lacks the Abyss period")
     const now = period.end - DAY
     const abyss = { start: period.start, end: period.end - 1000, stars: 30, maxStars: 36 }
@@ -262,8 +262,8 @@ describe("reminders", () => {
   it("reminds of the Imaginarium Theater unless every star is won, an unread season too", () => {
     // The table grows with each game version, so the season is picked from it.
     let season = 1
-    while (theaterEnd(season + 1) !== undefined) season++
-    const end = theaterEnd(season)
+    while (theaterEnd(season + 1, CHINA) !== undefined) season++
+    const end = theaterEnd(season, CHINA)
     if (end === undefined) throw new Error("the table lacks theater seasons")
     const now = end - 3 * DAY
     const parts = (of: number, stars: number) => ({

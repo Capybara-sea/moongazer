@@ -342,7 +342,7 @@ function Welkin({ welkin, takenAt, now, zone }: WelkinProps) {
       value={days > 0 ? <RollingNumber text={t.welkinDays(days)} value={days} /> : t.welkinNone}
       tip={
         days > 0
-          ? `${t.welkinUntil(serverMonthDay(endsAt))}\n${t.welkinGuess(formatTime(nextDailyReset(now, zone)))}`
+          ? `${t.welkinUntil(serverMonthDay(endsAt, zone))}\n${t.welkinGuess(formatTime(nextDailyReset(now, zone)))}`
           : undefined
       }
     >

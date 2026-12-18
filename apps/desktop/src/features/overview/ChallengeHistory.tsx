@@ -8,7 +8,7 @@ import { Fold } from "@/components/Fold"
 import { Pager } from "@/components/Pager"
 import { Segmented } from "@/components/Segmented"
 import { TabFrame } from "@/components/TabFrame"
-import { serverDay } from "@/domain/gameTime"
+import { serverDay, serverZone, type Zone } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { itemOf } from "@/domain/wishes"
 import { text } from "@/i18n"
@@ -114,7 +114,7 @@ function SeasonList({ uid, kind }: { uid: number; kind: ChallengeKind }) {
       <ol className="flex flex-col gap-1.5">
         {seasons.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(entry => (
           <li key={entry.season}>
-            <SeasonCard entry={entry} kind={kind} />
+            <SeasonCard entry={entry} kind={kind} zone={serverZone(uid)} />
           </li>
         ))}
       </ol>
@@ -123,7 +123,9 @@ function SeasonList({ uid, kind }: { uid: number; kind: ChallengeKind }) {
   )
 }
 
-function SeasonCard({ entry, kind }: { entry: Season; kind: ChallengeKind }) {
+type SeasonProps = { entry: Season; kind: ChallengeKind; zone: Zone }
+
+function SeasonCard({ entry, kind, zone }: SeasonProps) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
@@ -139,7 +141,7 @@ function SeasonCard({ entry, kind }: { entry: Season; kind: ChallengeKind }) {
           aria-hidden
           className={cn("mg-fold-arrow size-3.5 flex-none text-muted", open && "rotate-90")}
         />
-        {title(entry, kind)}
+        {title(entry, kind, zone)}
       </button>
       <Fold open={open} id={id} className="px-3 pb-2">
         <Fields value={entry} />
@@ -148,9 +150,9 @@ function SeasonCard({ entry, kind }: { entry: Season; kind: ChallengeKind }) {
   )
 }
 
-function title(entry: Season, kind: ChallengeKind) {
-  const start = typeof entry.start_at === "number" ? serverDay(entry.start_at) : null
-  const end = typeof entry.end_at === "number" ? serverDay(entry.end_at) : null
+function title(entry: Season, kind: ChallengeKind, zone: Zone) {
+  const start = typeof entry.start_at === "number" ? serverDay(entry.start_at, zone) : null
+  const end = typeof entry.end_at === "number" ? serverDay(entry.end_at, zone) : null
   const date = start && end && start !== end ? `${start} – ${end}` : (start ?? end)
   const stars =
     kind === "abyss" ? entry.total_star : isRecord(entry.stat) ? entry.stat.medal_num : null

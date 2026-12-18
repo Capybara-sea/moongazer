@@ -6,7 +6,7 @@
  * player's own, each with the period a tick by hand counts for. A standing
  * task the snapshot can judge follows it, unless the player turns that off for
  * the task; then, like the rest, it follows ticks by hand. Days are game days,
- * turning at 04:00 UTC+8.
+ * turning at 04:00 on the account's server.
  */
 
 import type { Account } from "@/domain/account"

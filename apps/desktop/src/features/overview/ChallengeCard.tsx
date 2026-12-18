@@ -14,15 +14,15 @@ import { Panel } from "@/components/Panel"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { allStars, currentStygian } from "@/domain/challenges"
-import { serverMonthDay } from "@/domain/gameTime"
+import { serverMonthDay, serverZone, type Zone } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import {
   type AbyssBlessing,
   abyssBlessing,
   abyssStart,
-  STYGIAN_SEASONS,
   type StygianEnemy,
   type StygianSeason,
+  stygianSeasons,
   type TheaterCast,
   theaterCast,
   theaterEnd,
@@ -83,7 +83,12 @@ type Challenge = {
  */
 export function ChallengeCard({ account, takenAt, uid }: CardProps) {
   const now = useNow()
-  const rows = [abyss(account, now), theater(account, now), stygian(account, takenAt, now)]
+  const zone = serverZone(account.player?.uid)
+  const rows = [
+    abyss(account, now, zone),
+    theater(account, now, zone),
+    stygian(account, takenAt, now, zone),
+  ]
   return (
     <Panel aria-label={t.title} className="min-w-0 flex-[1_1_380px] gap-0 px-[18px] pt-3.5 pb-2">
       <CardHeader title={t.title}>
@@ -93,7 +98,7 @@ export function ChallengeCard({ account, takenAt, uid }: CardProps) {
         <ReminderBell card="challenges" uid={uid} />
       </CardHeader>
       {rows.map(challenge => (
-        <Row key={challenge.name} {...challenge} />
+        <Row key={challenge.name} {...challenge} zone={zone} />
       ))}
     </Panel>
   )
@@ -103,10 +108,12 @@ function notRead(name: string): Challenge {
   return { name, facts: [{ value: text.snapshot.notRead }], teams: [] }
 }
 
-function abyss(account: Account, now: number): Challenge {
+function abyss(account: Account, now: number, zone: Zone): Challenge {
   const running = account.tasks?.abyss
   if (!running) return notRead(t.abyss)
-  const period = currentAbyssPeriod(account.endgame?.abyss, running.start, abyssStart)
+  const period = currentAbyssPeriod(account.endgame?.abyss, running.start, season =>
+    abyssStart(season, zone),
+  )
   const facts: Fact[] = [
     {
       label: t.best,
@@ -123,17 +130,17 @@ function abyss(account: Account, now: number): Challenge {
     end: running.end,
     facts,
     done: allStars(running.stars, running.maxStars),
-    blessing: abyssBlessing(running.start),
+    blessing: abyssBlessing(running.start, zone),
     teams: period?.picked.length ? [period.picked] : [],
   }
 }
 
-function theater(account: Account, now: number): Challenge {
+function theater(account: Account, now: number, zone: Zone): Challenge {
   const record = account.endgame?.theater
   if (!record) return notRead(t.theater)
-  const end = theaterEnd(record.season)
+  const end = theaterEnd(record.season, zone)
   // Seasons follow one another, so this one began when the one before it ended.
-  const period = { left: timeLeft(end, now), start: theaterEnd(record.season - 1), end }
+  const period = { left: timeLeft(end, now), start: theaterEnd(record.season - 1, zone), end }
   const cast = theaterCast(record.season)
   // The export has no theater team.
   if (record.acts === 0) {
@@ -158,11 +165,11 @@ function theater(account: Account, now: number): Challenge {
   }
 }
 
-function stygian(account: Account, takenAt: number, now: number): Challenge {
+function stygian(account: Account, takenAt: number, now: number, zone: Zone): Challenge {
   const records = account.endgame?.stygian
   const { begin, end, opens, season, record, cleared } = currentStygian(
     records,
-    STYGIAN_SEASONS,
+    stygianSeasons(zone),
     now,
     account.events,
   )
@@ -171,7 +178,7 @@ function stygian(account: Account, takenAt: number, now: number): Challenge {
     if (season) {
       facts.push({
         label: t.openFrom,
-        value: t.period(serverMonthDay(season.begin), serverMonthDay(season.end)),
+        value: t.period(serverMonthDay(season.begin, zone), serverMonthDay(season.end, zone)),
         tip: t.period(formatDateTime(season.begin), formatDateTime(season.end)),
       })
     }
@@ -211,8 +218,8 @@ function stygian(account: Account, takenAt: number, now: number): Challenge {
 }
 
 /** The name with the time left, then the record, then the blessing, cast, season or teams. */
-function Row(challenge: Challenge) {
-  const { name, left, start, end, opens, season, facts, done, acts, blessing, cast, teams } =
+function Row(challenge: Challenge & { zone: Zone }) {
+  const { name, left, start, end, opens, season, facts, done, acts, blessing, cast, teams, zone } =
     challenge
   const now = useNow()
   const share =
@@ -236,9 +243,9 @@ function Row(challenge: Challenge) {
           <Tip
             content={
               opens !== undefined
-                ? t.opensAt(serverMonthDay(opens))
+                ? t.opensAt(serverMonthDay(opens, zone))
                 : end !== undefined
-                  ? t.endsAt(serverMonthDay(end))
+                  ? t.endsAt(serverMonthDay(end, zone))
                   : undefined
             }
             className={cn(

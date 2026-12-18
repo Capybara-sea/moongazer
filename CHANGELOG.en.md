@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed a failed restart to update needing a new download and not responding to clicks.
 - Fixed icons of a new game version not being downloaded again until the next Moongazer version.
 - Fixed the scroll position after switching characters and sub-pages, and some other small interface issues.
-- Fixed daily, weekly and monthly resets of America and Europe accounts following the China servers' time.
+- Fixed daily, weekly and monthly resets, and Spiral Abyss, Imaginarium Theater and Stygian Onslaught times, of America and Europe accounts following the China servers' time.
 
 ## [0.7.0] - 2026-12-17
 

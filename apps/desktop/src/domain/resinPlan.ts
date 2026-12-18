@@ -9,8 +9,8 @@
  */
 
 import type { Account } from "@/domain/account"
-import { CHINA, gameDay, gameDayStart, serverZone } from "@/domain/gameTime"
-import { STYGIAN_SEASONS, type StygianSeason } from "@/domain/overviewData"
+import { CHINA, gameDay, gameDayStart, serverZone, type Zone } from "@/domain/gameTime"
+import { type StygianSeason, stygianSeasons } from "@/domain/overviewData"
 
 const BURST_DAYS = 10
 /** The Adventure Rank the burst needs. */
@@ -27,12 +27,19 @@ export type BurstMode = (typeof BURST_MODES)[number]
 
 export type Burst = { season: number; start: number; end: number }
 
-/** A season's burst: its first ten game days, on China's clock as the season's dates are. */
-export function burstOf({ season, begin }: StygianSeason): Burst {
-  return { season, start: begin, end: gameDayStart(gameDay(begin, CHINA) + BURST_DAYS, CHINA) }
+/** A season's burst: its first ten game days on the server `zone`. */
+export function burstOf({ season, begin }: StygianSeason, zone: Zone): Burst {
+  return { season, start: begin, end: gameDayStart(gameDay(begin, zone) + BURST_DAYS, zone) }
 }
 
-const BURSTS = STYGIAN_SEASONS.map(burstOf).sort((a, b) => a.start - b.start)
+/** The bursts on the server `zone`, in order. */
+function burstsOn(zone: Zone) {
+  return stygianSeasons(zone)
+    .map(season => burstOf(season, zone))
+    .sort((a, b) => a.start - b.start)
+}
+
+const BURSTS = burstsOn(CHINA)
 
 /** The burst running at `now`, if one is. */
 export function currentBurst(now: number, bursts: readonly Burst[] = BURSTS) {
@@ -42,7 +49,9 @@ export function currentBurst(now: number, bursts: readonly Burst[] = BURSTS) {
 /** The burst running at `now`, when the account can take part in it. */
 export function burstFor(account: Account, now: number) {
   const ar = account.player?.ar
-  return ar !== undefined && ar >= BURST_AR ? currentBurst(now) : undefined
+  if (ar === undefined || ar < BURST_AR) return undefined
+  const zone = serverZone(account.player?.uid)
+  return currentBurst(now, zone === CHINA ? BURSTS : burstsOn(zone))
 }
 
 export type ResinState = {

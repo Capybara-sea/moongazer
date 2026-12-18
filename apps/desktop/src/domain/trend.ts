@@ -43,28 +43,33 @@ function shift(start: number, mode: TimeMode, n: number) {
   return date.getTime()
 }
 
+/** A value at a moment; `id` orders values that share a moment, the later import last. */
+export type TrendPoint = { at: number; id: number; value: number }
+
+/** A currency's points, from every snapshot that has it (those with materials). */
+export function currencyPoints(snapshots: Snapshot[], currency: Currency): TrendPoint[] {
+  return snapshots.flatMap(s => {
+    const value = s.summary[currency]
+    return value === null ? [] : [{ at: s.takenAt, id: s.id, value }]
+  })
+}
+
 /**
- * One currency over time, oldest first. Snapshot mode has a point per
+ * A series over time, oldest first. Snapshot mode has a point per
  * snapshot time; the others one per local hour, day, month or year, from the first
  * one in the range that holds or follows data up to the current one. A
  * bucket's value is its last snapshot's, or the bucket before's when it has
  * none; its change is against the bucket before (the first one's against the
  * last value before the range, or none). Hour mode always covers the last
- * week, month and year modes the whole history. Snapshots without the
- * currency (those without materials) are left out.
+ * week, month and year modes the whole history.
  */
 export function buildBuckets(
-  snapshots: Snapshot[],
-  currency: Currency,
+  values: readonly TrendPoint[],
   mode: Mode,
   range: Range,
   now: number,
 ): Bucket[] {
-  const points = snapshots
-    .flatMap(s => {
-      const value = s.summary[currency]
-      return value === null ? [] : [{ at: s.takenAt, id: s.id, value }]
-    })
+  const points = [...values]
     // Snapshots can share a time. The later import counts, as in storage's
     // order, and one point per time keeps `at` unique for keys and the hover.
     .sort((a, b) => a.at - b.at || a.id - b.id)

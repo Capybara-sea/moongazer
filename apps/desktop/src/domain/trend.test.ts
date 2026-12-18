@@ -2,8 +2,18 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import {
+  bucketLabel,
+  buildBuckets,
+  type Currency,
+  changeBars,
+  currencyPoints,
+  labelBuckets,
+  type Mode,
+  plotSeries,
+  type Range,
+} from "@/domain/trend"
 import type { Snapshot } from "@/lib/backend"
-import { bucketLabel, buildBuckets, changeBars, labelBuckets, plotSeries } from "./trend"
 
 /** Local time in November 2026 unless another month (0-based) is given. */
 const at = (day: number, hour = 0, month = 10, year = 2026) =>
@@ -34,6 +44,14 @@ const snapshot = (takenAt: number, mora: number | null, primogems = mora): Snaps
 
 const now = at(17, 10)
 
+const bucketsOf = (
+  snapshots: Snapshot[],
+  currency: Currency,
+  mode: Mode,
+  range: Range,
+  time: number,
+) => buildBuckets(currencyPoints(snapshots, currency), mode, range, time)
+
 describe("buildBuckets", () => {
   it("takes each day's last snapshot and carries the value over days without one", () => {
     const snapshots = [
@@ -41,7 +59,7 @@ describe("buildBuckets", () => {
       snapshot(at(14, 20), 150),
       snapshot(at(14, 9), 100),
     ]
-    expect(buildBuckets(snapshots, "mora", "day", 30, now)).toEqual([
+    expect(bucketsOf(snapshots, "mora", "day", 30, now)).toEqual([
       { at: at(14), value: 150, delta: 0 },
       { at: at(15), value: 150, delta: 0 },
       { at: at(16), value: 120, delta: -30 },
@@ -51,7 +69,7 @@ describe("buildBuckets", () => {
 
   it("starts at the range when there is older data, and measures the first change from it", () => {
     const snapshots = [snapshot(at(16, 8), 160), snapshot(at(11, 8), 110), snapshot(at(1, 8), 100)]
-    const buckets = buildBuckets(snapshots, "mora", "day", 7, now)
+    const buckets = bucketsOf(snapshots, "mora", "day", 7, now)
     expect(buckets).toHaveLength(7)
     expect(buckets[0]).toEqual({ at: at(11), value: 110, delta: 10 })
     expect(buckets.map(b => b.delta)).toEqual([10, 0, 0, 0, 0, 50, 0])
@@ -63,21 +81,17 @@ describe("buildBuckets", () => {
       snapshot(at(16, 8), null, 5),
       snapshot(at(15), 100, 3),
     ]
-    expect(buildBuckets(snapshots, "mora", "day", 30, now).map(b => b.value)).toEqual([
-      100, 100, 140,
-    ])
-    expect(buildBuckets(snapshots, "primogems", "day", 30, now).map(b => b.value)).toEqual([
-      3, 5, 7,
-    ])
+    expect(bucketsOf(snapshots, "mora", "day", 30, now).map(b => b.value)).toEqual([100, 100, 140])
+    expect(bucketsOf(snapshots, "primogems", "day", 30, now).map(b => b.value)).toEqual([3, 5, 7])
   })
 
   it("keeps one point per snapshot in snapshot mode, measured from the one before the range", () => {
     const snapshots = [snapshot(at(16, 8), 160), snapshot(at(12, 8), 130), snapshot(at(1, 8), 100)]
-    expect(buildBuckets(snapshots, "mora", "snapshot", 7, now)).toEqual([
+    expect(bucketsOf(snapshots, "mora", "snapshot", 7, now)).toEqual([
       { at: at(12, 8), value: 130, delta: 30 },
       { at: at(16, 8), value: 160, delta: 30 },
     ])
-    expect(buildBuckets(snapshots, "mora", "snapshot", "all", now).map(b => b.delta)).toEqual([
+    expect(bucketsOf(snapshots, "mora", "snapshot", "all", now).map(b => b.delta)).toEqual([
       0, 30, 30,
     ])
   })
@@ -88,23 +102,15 @@ describe("buildBuckets", () => {
       { ...snapshot(at(16, 8), 120), id: 1 },
       snapshot(at(15, 8), 100),
     ]
-    expect(buildBuckets(snapshots, "mora", "snapshot", "all", now)).toEqual([
+    expect(bucketsOf(snapshots, "mora", "snapshot", "all", now)).toEqual([
       { at: at(15, 8), value: 100, delta: 0 },
       { at: at(16, 8), value: 130, delta: 30 },
     ])
-    expect(buildBuckets(snapshots, "mora", "day", 30, now).map(b => b.value)).toEqual([
-      100, 130, 130,
-    ])
+    expect(bucketsOf(snapshots, "mora", "day", 30, now).map(b => b.value)).toEqual([100, 130, 130])
   })
 
   it("limits hour mode to the last week whatever the range", () => {
-    const buckets = buildBuckets(
-      [snapshot(at(1, 8), 100)],
-      "mora",
-      "hour",
-      90,
-      at(17, 10) + 1_800_000,
-    )
+    const buckets = bucketsOf([snapshot(at(1, 8), 100)], "mora", "hour", 90, at(17, 10) + 1_800_000)
     expect(buckets).toHaveLength(168)
     expect(buckets.at(-1)?.at).toBe(at(17, 10))
     expect(buckets.every(b => b.value === 100 && b.delta === 0)).toBe(true)
@@ -113,21 +119,21 @@ describe("buildBuckets", () => {
   it("covers the whole history by month and by year", () => {
     const snapshots = [snapshot(at(3, 8, 1), 300), snapshot(at(20, 8, 11, 2025), 100)]
     const march = at(5, 8, 2)
-    expect(buildBuckets(snapshots, "mora", "month", 7, march)).toEqual([
+    expect(bucketsOf(snapshots, "mora", "month", 7, march)).toEqual([
       { at: at(1, 0, 11, 2025), value: 100, delta: 0 },
       { at: at(1, 0, 0), value: 100, delta: 0 },
       { at: at(1, 0, 1), value: 300, delta: 200 },
       { at: at(1, 0, 2), value: 300, delta: 0 },
     ])
-    expect(buildBuckets(snapshots, "mora", "year", 7, march)).toEqual([
+    expect(bucketsOf(snapshots, "mora", "year", 7, march)).toEqual([
       { at: at(1, 0, 0, 2025), value: 100, delta: 0 },
       { at: at(1, 0, 0), value: 300, delta: 200 },
     ])
   })
 
   it("returns nothing when no snapshot has the currency", () => {
-    expect(buildBuckets([], "mora", "day", 30, now)).toEqual([])
-    expect(buildBuckets([snapshot(at(16), null)], "mora", "day", 30, now)).toEqual([])
+    expect(bucketsOf([], "mora", "day", 30, now)).toEqual([])
+    expect(bucketsOf([snapshot(at(16), null)], "mora", "day", 30, now)).toEqual([])
   })
 })
 

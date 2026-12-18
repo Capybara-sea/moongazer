@@ -89,9 +89,15 @@ export const questPage: Text["questPage"] = {
     daily: "Available the day after the previous quest",
   } as Record<string, string>,
   search: "Search quests",
+  settings: "Settings",
+  settingsLabel: "Quest list settings",
+  settingsLine: "Quests not listed still count toward the totals.",
   onlyChosen: "Only the chosen quest of a choice",
+  onlyChosenHint: "Once one is chosen, the others are not listed",
   onlyOwned: "Only quests whose characters you have",
-  peekAll: "Show all summaries (spoilers)",
+  onlyOwnedHint: "Unfinished quests needing a character you lack are not listed",
+  peekAll: "Show all summaries",
+  peekAllHint: "Unfinished quests show their summaries too, which may spoil them",
 }
 
 export const furnishingPage: Text["furnishingPage"] = {

@@ -4,7 +4,6 @@
 import { ChevronRight, Split } from "lucide-react"
 import { useId, useMemo } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { CheckboxField } from "@/components/CheckboxField"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
@@ -32,6 +31,7 @@ import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { type QuestSortKey, useQuestListStore } from "@/stores/questListStore"
 import { AccountNotices, BackLink, ChipCount, PageHead } from "./parts"
 import { Cells, ChapterIcon, GRID, KindTag, QuestLine } from "./QuestLine"
+import { QuestSettings } from "./QuestSettings"
 
 const t = text.questPage
 /** The statuses to filter and sort by; a missed quest only shows under all, and sorts last. */
@@ -67,6 +67,7 @@ export function QuestsPage() {
       <BackLink />
       <PageHead
         title={t.title}
+        extra={view && <QuestSettings />}
         line={
           view && [
             t.summary(view.rows.length),
@@ -84,39 +85,31 @@ export function QuestsPage() {
 
 function Toolbar({ view }: { view: QuestView }) {
   const filters = useQuestFilters()
-  const { kind, query, onlyChosen, onlyOwned, peekAll } = filters
-  const { setKind, setQuery, setOnlyChosen, setOnlyOwned, setPeekAll } =
-    useQuestListStore.getState()
+  const { kind, query } = filters
+  const { setKind, setQuery } = useQuestListStore.getState()
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <fieldset aria-label={t.kindLabel} className="flex flex-wrap gap-1.5">
-          <FilterChip pressed={kind === "all"} onPress={() => setKind("all")}>
-            {t.all}
-          </FilterChip>
-          {QUEST_KINDS.map(k => {
-            const of = view.kinds[k]
-            return (
-              <FilterChip key={k} pressed={kind === k} onPress={() => setKind(k)}>
-                {t.kinds[k]}
-                {of && <ChipCount done={of.done} total={of.total} pressed={kind === k} />}
-              </FilterChip>
-            )
-          })}
-        </fieldset>
-        <div className="flex flex-wrap items-center gap-3">
-          <SearchBox value={query} label={t.search} onChange={setQuery} />
-          <ShownCount
-            shown={listedQuests(view, filters).length}
-            total={view.rows.length}
-            format={t.shown}
-          />
-        </div>
-      </div>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <fieldset aria-label={t.kindLabel} className="flex flex-wrap gap-1.5">
+        <FilterChip pressed={kind === "all"} onPress={() => setKind("all")}>
+          {t.all}
+        </FilterChip>
+        {QUEST_KINDS.map(k => {
+          const of = view.kinds[k]
+          return (
+            <FilterChip key={k} pressed={kind === k} onPress={() => setKind(k)}>
+              {t.kinds[k]}
+              {of && <ChipCount done={of.done} total={of.total} pressed={kind === k} />}
+            </FilterChip>
+          )
+        })}
+      </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <CheckboxField checked={onlyChosen} label={t.onlyChosen} onChange={setOnlyChosen} />
-        <CheckboxField checked={onlyOwned} label={t.onlyOwned} onChange={setOnlyOwned} />
-        <CheckboxField checked={peekAll} label={t.peekAll} onChange={setPeekAll} />
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
+        <ShownCount
+          shown={listedQuests(view, filters).length}
+          total={view.rows.length}
+          format={t.shown}
+        />
       </div>
     </div>
   )

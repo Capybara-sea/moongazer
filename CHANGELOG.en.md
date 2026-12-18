@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.
+- The Quests page now shows the character needed for Adeptus's Gift and for the research quests in Linnea's Naturalist Archive.
 
 ## [0.7.1] - 2026-12-18
 

@@ -398,6 +398,8 @@ export type QuestNeed = {
 
 const atLevel70 = (character: string): QuestNeed => ({ characters: [character], level: 70 })
 const intelGatherer: QuestNeed = { characters: ["Nefer", "Jahoda"], any: true }
+const linnea = (quests: number[]) =>
+  Object.fromEntries(quests.map(id => [id, { characters: ["Linnea"] }]))
 const waiting = (wait: QuestNeed["wait"], quests: number[]) =>
   Object.fromEntries(quests.map(id => [id, { wait }]))
 
@@ -432,6 +434,14 @@ export const questNeeds: Record<number, QuestNeed> = {
   76069: { characters: ["Varka"] },
   76076: { characters: ["Flins", "Illuga"], any: true },
   76087: { characters: ["Flins"] },
+  // Started by reaching a friendship level with the character (both wikis).
+  71163: { characters: ["Zibai"] },
+  // Linnea's Naturalist Archive: plant, mineral and animal research, each kind's special lecture
+  // after its four, open at her friendship levels 1, 3 and 5 (the game's text, Fandom). Special
+  // Research: Melusine? follows Animal Research: Frostfin Whales (both wikis).
+  ...linnea([76198, 76199, 76200, 76201, 76170]),
+  ...linnea([76194, 76195, 76196, 76197, 76171]),
+  ...linnea([76189, 76190, 76191, 76192, 76172, 76193]),
   // Intel quests: only members of the Curatorium of Secrets gather intel (the game's text, both
   // wikis); the last three are each one's own, then both's.
   76042: intelGatherer,

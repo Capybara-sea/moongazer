@@ -219,8 +219,15 @@ enum Event {
     WishCancel,
     /// The link of an account's key, to copy.
     WishCopyLink(u64, Reply<Option<String>>),
-    /// An account was deleted.
-    WishForget(u64),
+    /// An account to delete: its UID, the snapshots without one the list
+    /// shows under it, and its settings. Serialized with wish reads, as
+    /// DeleteWishArchive is.
+    DeleteAccount(
+        Option<u64>,
+        Vec<i64>,
+        Vec<String>,
+        Reply<Result<bool, snapshots::SnapshotError>>,
+    ),
     /// Serialized with scheduled reads, including links whose UID isn't known yet.
     DeleteWishArchive(
         ArchiveSelection,
@@ -387,8 +394,20 @@ impl AutoSync {
             .flatten()
     }
 
-    pub fn forget_wish_key(&self, uid: u64) {
-        self.send(Event::WishForget(uid));
+    /// Deletes an account on the sync thread, where wish reads start; false
+    /// while one is under way or due.
+    pub async fn delete_account(
+        &self,
+        uid: Option<u64>,
+        snapshots: Vec<i64>,
+        settings: Vec<String>,
+    ) -> Result<bool, snapshots::SnapshotError> {
+        let (reply, answer) = tokio::sync::oneshot::channel();
+        let stopped = || snapshots::SnapshotError::Storage("wish reader unavailable".into());
+        self.events
+            .send(Event::DeleteAccount(uid, snapshots, settings, reply))
+            .map_err(|_| stopped())?;
+        answer.await.map_err(|_| stopped())?
     }
 
     /// Asks the sync thread. Its answer is waited for however long the
@@ -656,6 +675,26 @@ impl Supervisor {
                 let _ = reply.send(self.wishes.read_link(&url));
             }
             Event::WishCancel => self.wishes.cancel(),
+            Event::DeleteAccount(uid, snapshots, settings, reply) => {
+                let result = if self.wishes.has_pending_read() {
+                    Ok(false)
+                } else {
+                    let storage = self.app.state::<snapshots::Storage>();
+                    storage
+                        .delete_account(uid, &snapshots, &settings)
+                        .map(|gone| match gone {
+                            Some(snapshots) => {
+                                tracing::info!(snapshots, "account deleted");
+                                if let Some(uid) = uid {
+                                    self.wishes.forget(uid);
+                                }
+                                true
+                            }
+                            None => false,
+                        })
+                };
+                let _ = reply.send(result);
+            }
             Event::DeleteWishArchive(selection, reply) => {
                 if !reply.is_closed() {
                     let result = if self.wishes.has_pending_read() {
@@ -676,7 +715,6 @@ impl Supervisor {
             Event::WishCopyLink(uid, reply) => {
                 let _ = reply.send(self.wishes.link(uid));
             }
-            Event::WishForget(uid) => self.wishes.forget(uid),
             Event::Method(method) => {
                 if self.method != method {
                     tracing::info!(?method, "capture method picked");
@@ -980,7 +1018,7 @@ impl Supervisor {
             Output::Key(report) => {
                 // The connection time counts from this login's session key.
                 // Without it the next login is not settled yet, whatever the
-                // last one was.
+                // last one was; a batch says the last one goes on after all.
                 if report.state != KeyState::Session {
                     self.status.login_at = None;
                     self.status.settled = false;
@@ -1010,7 +1048,11 @@ impl Supervisor {
                 self.on_settled(exported);
             }
             Output::Ended(exported) => self.store(exported, true),
-            Output::Batch(exported) => self.on_batch(exported),
+            // The decoding thread batches only a settled login's changes.
+            Output::Batch(exported) => {
+                self.status.settled = true;
+                self.on_batch(exported);
+            }
             Output::ExportFailed => tracing::error!("an export failed"),
             Output::Wish(events, uid) => self.wishes.forward(events, uid),
             Output::LiveWishes(wishes, uid) => self.wishes.made(&self.app, &wishes, uid),

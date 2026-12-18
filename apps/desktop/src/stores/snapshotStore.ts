@@ -58,8 +58,11 @@ type SnapshotState = {
    */
   keep: (id: number) => Promise<void>
   remove: (id: number) => Promise<void>
-  /** Deletes an account, as `deleteAccount`; thrown and loadError as for `remove`. */
-  removeAccount: (uid: number | null, snapshots: number[]) => Promise<void>
+  /**
+   * Deletes an account, as `deleteAccount`; false while wishes are read or imported. Thrown and
+   * loadError as for `remove`.
+   */
+  removeAccount: (uid: number | null, snapshots: number[]) => Promise<boolean>
 }
 
 let answer: ((save: boolean) => void) | null = null
@@ -165,7 +168,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
   },
 
   async removeAccount(uid, snapshots) {
-    await deleteAccount(uid, snapshots)
+    if (!(await deleteAccount(uid, snapshots))) return false
     // The database dropped its settings and wishes, so the copies read before go too: one
     // edited after the account came back would write them back.
     if (uid !== null) {
@@ -175,6 +178,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
       useWishStore.getState().forget(uid)
     }
     await get().load()
+    return true
   },
 }))
 

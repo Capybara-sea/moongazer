@@ -262,6 +262,7 @@ export const zh = {
     deleteBody: (name: string, uid: string, snapshots: number) =>
       `将删除「${name}」（UID ${uid}）的全部 ${snapshots.toLocaleString("en-US")} 份快照、同步时间线（含引起变化的游戏消息）、祈愿记录，以及此账号的规划、待办和提醒设置。删除后无法恢复。`,
     deleteFailed: "删除失败",
+    deleteReading: "正在读取或导入祈愿记录，请等结束后再删除。",
   },
   tiles: {
     label: "数量",

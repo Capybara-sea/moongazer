@@ -229,16 +229,17 @@ pub async fn delete_snapshot(storage: State<'_, Storage>, id: i64) -> Result<(),
     Ok(())
 }
 
-/// Deletes an account: the snapshots `snapshots` the list shows under it with
-/// their sessions' batches, its wishes, challenge records and wish key, and its planner, tasks
-/// and reminder settings. `uid` `None` is the snapshots of no account.
+/// Deletes an account: all its snapshots and `snapshots`, those without a UID
+/// the list shows under it, with their sessions' batches; its wishes, challenge
+/// records and wish key; and its planner, tasks and reminder settings. `uid`
+/// `None` is the snapshots of no account. False, deleting nothing, while wishes
+/// are read or imported: they could write some of the account's back.
 #[tauri::command]
 pub async fn delete_account(
-    storage: State<'_, Storage>,
     sync: State<'_, AutoSync>,
     uid: Option<u64>,
     snapshots: Vec<i64>,
-) -> Result<(), SnapshotError> {
+) -> Result<bool, SnapshotError> {
     let settings: Vec<String> = uid
         .map(|uid| {
             vec![
@@ -249,24 +250,25 @@ pub async fn delete_account(
             ]
         })
         .unwrap_or_default();
-    // A wish read or import under way would write some of its wishes back:
-    // the account's read stops, and the others are waited for.
-    if let Some(uid) = uid {
-        sync.forget_wish_key(uid);
-    }
-    let _imports = storage.wish_imports.write().await;
-    let mut guard = storage.lock();
-    let db = guard
-        .as_mut()
-        .map_err(|err| SnapshotError::Storage(err.clone()))?;
-    let snapshots = db
-        .delete_account(uid, &snapshots, &settings)
-        .map_err(storage_error)?;
-    tracing::info!(snapshots, "account deleted");
-    Ok(())
+    sync.delete_account(uid, snapshots, settings).await
 }
 
 impl Storage {
+    /// Deletes an account as `delete_account` says; how many snapshots went,
+    /// or `None` while a wish import may still write.
+    pub fn delete_account(
+        &self,
+        uid: Option<u64>,
+        snapshots: &[i64],
+        settings: &[String],
+    ) -> Result<Option<usize>, SnapshotError> {
+        let Ok(_guard) = self.wish_imports.try_write() else {
+            return Ok(None);
+        };
+        self.with_db(|db| db.delete_account(uid, snapshots, settings))
+            .map(Some)
+    }
+
     /// Hold from the start of a wish import, including any asynchronous
     /// cloud restore, through its final local database write.
     pub async fn begin_wish_import(&self) -> RwLockReadGuard<'_, ()> {

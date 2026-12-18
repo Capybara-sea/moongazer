@@ -87,7 +87,11 @@ pub fn resolve<R: tauri::Runtime>(context: &mut tauri::Context<R>) -> Option<Dat
         recover(&dir);
     }
     if let Some(target) = target {
-        match move_data(&dir, &target).and_then(|()| point_to(&pointer, &target, &default)) {
+        // The lock goes once the new location is saved: a copy left aside
+        // after that is not a move cut short.
+        let moved = move_data(&dir, &target)
+            .and_then(|lock| point_to(&pointer, &target, &default).map(|()| drop(lock)));
+        match moved {
             Ok(()) => dir = target,
             Err(err) => crate::win::error_box(
                 crate::text::text().app_name,
@@ -129,10 +133,11 @@ fn point_to(pointer: &Path, dir: &Path, default: &Path) -> Result<()> {
 }
 
 /// Moves `from` to `to`, or only switches when `to` has data of its own or
-/// there is nothing to move yet.
-fn move_data(from: &Path, to: &Path) -> Result<()> {
+/// there is nothing to move yet. A copy to another drive gives its lock, to
+/// hold until the new location is saved.
+fn move_data(from: &Path, to: &Path) -> Result<Option<MoveLock>> {
     if to.join(DB_FILE).is_file() || !from.exists() {
-        return Ok(());
+        return Ok(None);
     }
     if to.exists() {
         fs::remove_dir(to).context("the new folder is not empty")?;
@@ -141,14 +146,14 @@ fn move_data(from: &Path, to: &Path) -> Result<()> {
         fs::create_dir_all(parent).context("creating the new folder")?;
     }
     match retry(|| fs::rename(from, to)) {
-        Err(err) if err.kind() == io::ErrorKind::CrossesDevices => copy_across(from, to),
-        moved => moved.context("moving the data"),
+        Err(err) if err.kind() == io::ErrorKind::CrossesDevices => copy_across(from, to).map(Some),
+        moved => moved.map(|()| None).context("moving the data"),
     }
 }
 
 /// Another drive: copied, then deleted. Renamed aside first, which waits until
 /// no file in it is open and keeps the app from finding a half-moved folder.
-fn copy_across(from: &Path, to: &Path) -> Result<()> {
+fn copy_across(from: &Path, to: &Path) -> Result<MoveLock> {
     let lock = move_lock(from).context("another move is under way")?;
     let aside = with_suffix(from, ".moving");
     let partial = with_suffix(to, ".partial");
@@ -165,34 +170,49 @@ fn copy_across(from: &Path, to: &Path) -> Result<()> {
     if fs::remove_dir_all(&aside).is_err() {
         tracing::warn!("the old data folder could not be deleted");
     }
-    drop(lock);
-    let _ = fs::remove_file(with_suffix(from, LOCK_SUFFIX));
-    Ok(())
+    Ok(lock)
 }
 
 const LOCK_SUFFIX: &str = ".moving.lock";
 
-/// Held while the data is copied to another drive, so the app opened again
-/// meanwhile neither makes an empty database in its place nor puts it back.
-fn move_lock(dir: &Path) -> io::Result<fs::File> {
+/// Held while the data is copied to another drive, and until the new location
+/// is saved, so the app opened again meanwhile neither makes an empty database
+/// in its place nor puts it back. Its file stays only when the copy was cut
+/// short: that is how a `.moving` folder left after a finished move is told
+/// apart.
+struct MoveLock {
+    file: fs::File,
+    path: PathBuf,
+}
+
+impl Drop for MoveLock {
+    fn drop(&mut self) {
+        let _ = self.file.unlock();
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
+fn move_lock(dir: &Path) -> io::Result<MoveLock> {
+    let path = with_suffix(dir, LOCK_SUFFIX);
     let file = fs::OpenOptions::new()
         .create(true)
         .truncate(false)
         .write(true)
-        .open(with_suffix(dir, LOCK_SUFFIX))?;
+        .open(&path)?;
     match file.try_lock() {
-        Ok(()) => Ok(file),
+        Ok(()) => Ok(MoveLock { file, path }),
         Err(fs::TryLockError::WouldBlock) => Err(io::ErrorKind::WouldBlock.into()),
         Err(fs::TryLockError::Error(err)) => Err(err),
     }
 }
 
 /// Puts back the data of a copy to another drive that was cut short (the PC
-/// went off, say): it is still aside, and the folder in use has no database.
-/// While another process is still copying, this one shows so and quits.
+/// went off, say): it is still aside, its lock file is left, and the folder in
+/// use has no database. While another process is still copying, this one shows
+/// so and quits.
 fn recover(dir: &Path) {
     let aside = with_suffix(dir, ".moving");
-    if !aside.is_dir() || dir.join(DB_FILE).is_file() {
+    if !aside.is_dir() || !with_suffix(dir, LOCK_SUFFIX).is_file() || dir.join(DB_FILE).is_file() {
         return;
     }
     let Ok(lock) = move_lock(dir) else {
@@ -205,16 +225,17 @@ fn recover(dir: &Path) {
     let _ = fs::remove_dir_all(&replaced);
     if dir.exists() && fs::rename(dir, &replaced).is_err() {
         tracing::warn!("a folder is in the way of the data being put back");
+        // Kept, with its file, for the next start to try again.
+        std::mem::forget(lock);
         return;
     }
     match fs::rename(&aside, dir) {
         Ok(()) => tracing::info!("the data of an unfinished move was put back"),
         Err(err) => {
-            tracing::warn!(error = %err, "putting back the data of an unfinished move failed")
+            tracing::warn!(error = %err, "putting back the data of an unfinished move failed");
+            std::mem::forget(lock);
         }
     }
-    drop(lock);
-    let _ = fs::remove_file(with_suffix(dir, LOCK_SUFFIX));
 }
 
 fn copy_dir(from: &Path, to: &Path) -> Result<()> {
@@ -453,6 +474,11 @@ mod tests {
         fs::create_dir_all(&aside).expect("aside");
         fs::write(aside.join(DB_FILE), b"db").expect("db");
         fs::create_dir_all(dir.join("logs")).expect("made meanwhile");
+        // Left by a finished move whose old folder could not all be deleted.
+        recover(&dir);
+        assert!(!dir.join(DB_FILE).exists());
+        // Cut short: its lock file is left.
+        fs::write(with_suffix(&dir, LOCK_SUFFIX), b"").expect("lock file");
         recover(&dir);
         assert_eq!(fs::read(dir.join(DB_FILE)).expect("db"), b"db");
         assert!(!aside.exists());
@@ -461,6 +487,7 @@ mod tests {
 
         // A folder with a database of its own stays as it is.
         fs::create_dir_all(&aside).expect("aside");
+        fs::write(with_suffix(&dir, LOCK_SUFFIX), b"").expect("lock file");
         fs::write(dir.join(DB_FILE), b"new").expect("db");
         recover(&dir);
         assert_eq!(fs::read(dir.join(DB_FILE)).expect("db"), b"new");

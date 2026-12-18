@@ -283,6 +283,8 @@ export const en: Text = {
     deleteBody: (name: string, uid: string, snapshots: number) =>
       `All ${snapshots.toLocaleString("en-US")} ${plural(snapshots, "snapshot", "snapshots")} of "${name}" (UID ${uid}), its sync timeline (with the game messages behind its changes), its wish records, and its planner, to-do and reminder settings will be deleted. This cannot be undone.`,
     deleteFailed: "Failed to delete",
+    deleteReading:
+      "Wish records are being read or imported. Wait for that to finish, then try again.",
   },
   tiles: {
     label: "Totals",

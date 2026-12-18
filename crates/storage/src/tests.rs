@@ -793,11 +793,8 @@ fn deleting_an_account_takes_its_snapshots_batches_and_settings_only() {
     };
 
     let keys = ["planner:1".to_owned(), "tasks:1".to_owned()];
-    assert_eq!(
-        db.delete_account(Some(1), &ids(&db, Some(1)), &keys)
-            .unwrap(),
-        2
-    );
+    // Every snapshot of the UID, those saved after the list was read too.
+    assert_eq!(db.delete_account(Some(1), &[], &keys).unwrap(), 2);
     let uids = |db: &Db| {
         db.list()
             .unwrap()
@@ -822,8 +819,8 @@ fn deleting_an_account_takes_its_snapshots_batches_and_settings_only() {
 
     // One without a UID goes with the account the list shows it under.
     let none = ids(&db, None);
-    assert_eq!(db.delete_account(Some(2), &none, &[]).unwrap(), 1);
-    assert_eq!(uids(&db), [Some(2), Some(2)]);
+    assert_eq!(db.delete_account(Some(2), &none, &[]).unwrap(), 3);
+    assert!(uids(&db).is_empty());
 }
 
 fn test_wish(id: u64) -> Wish {

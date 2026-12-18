@@ -111,7 +111,7 @@ describe("removeAccount", () => {
     usePlannerStore.setState({ uid, plan: { ...EMPTY_PLAN }, status: "ready" })
     useTasksStore.setState({ uid, doc: { ...EMPTY_TASKS }, status: "ready" })
     useWishStore.setState({ uid, wishUids: [uid, 9], status: "ready", records: [] })
-    vi.mocked(deleteAccount).mockResolvedValue(undefined)
+    vi.mocked(deleteAccount).mockResolvedValue(true)
     vi.mocked(listSnapshots).mockResolvedValue([])
     await useSnapshotStore.getState().removeAccount(uid, [1, 2])
     expect(deleteAccount).toHaveBeenCalledWith(uid, [1, 2])
@@ -119,5 +119,13 @@ describe("removeAccount", () => {
     expect(useTasksStore.getState()).toMatchObject({ uid: null, status: "idle" })
     expect(useWishStore.getState()).toMatchObject({ uid: null, wishUids: [9], status: "idle" })
     vi.mocked(listSnapshots).mockReset()
+  })
+
+  it("keeps everything while wishes are read or imported", async () => {
+    const uid = 100_000_008
+    useTasksStore.setState({ uid, doc: { ...EMPTY_TASKS }, status: "ready" })
+    vi.mocked(deleteAccount).mockResolvedValue(false)
+    expect(await useSnapshotStore.getState().removeAccount(uid, [])).toBe(false)
+    expect(useTasksStore.getState()).toMatchObject({ uid, status: "ready" })
   })
 })

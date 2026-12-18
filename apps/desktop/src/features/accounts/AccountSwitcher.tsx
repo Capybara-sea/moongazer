@@ -243,7 +243,10 @@ export function DeleteAccountDialog({
   const remove = async (target: AccountGroup) => {
     try {
       const ids = target.snapshots.filter(s => !isHead(s)).map(s => s.id)
-      await useSnapshotStore.getState().removeAccount(target.uid, ids)
+      if (!(await useSnapshotStore.getState().removeAccount(target.uid, ids))) {
+        setError(t.deleteReading)
+        return
+      }
       const store = useAccountStore.getState()
       if (store.account === target.token) store.selectAccount(null)
       close()

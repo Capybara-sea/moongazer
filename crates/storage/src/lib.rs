@@ -717,10 +717,10 @@ impl Db {
         Ok(())
     }
 
-    /// Deletes an account: the snapshots `snapshots` the list shows under it
-    /// (those without a UID among them), the batches of their sessions, the
-    /// wishes and challenge records of `uid`, and the settings `settings`
-    /// names. How many snapshots went.
+    /// Deletes an account: every snapshot of `uid` (of no account when
+    /// `None`), and `snapshots`, those without a UID the list shows under it;
+    /// the batches of their sessions, the wishes and challenge records of
+    /// `uid`, and the settings `settings` names. How many snapshots went.
     pub fn delete_account(
         &mut self,
         uid: Option<u64>,
@@ -728,7 +728,11 @@ impl Db {
         settings: &[String],
     ) -> Result<usize> {
         let tx = self.conn.transaction()?;
-        let mut gone = 0;
+        tx.execute(
+            "DELETE FROM batches WHERE session IN (SELECT id FROM snapshots WHERE uid IS ?1)",
+            params![uid],
+        )?;
+        let mut gone = tx.execute("DELETE FROM snapshots WHERE uid IS ?1", params![uid])?;
         for id in snapshots {
             tx.execute("DELETE FROM batches WHERE session = ?1", [id])?;
             gone += tx.execute("DELETE FROM snapshots WHERE id = ?1", [id])?;

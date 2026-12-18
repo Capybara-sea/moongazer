@@ -80,7 +80,7 @@ function causeName(cause: Cause) {
 }
 
 function TotalTile({ marks }: { marks: ArtifactMarks }) {
-  const { applied, generic } = marks.rules
+  const { applied, generic, custom } = marks.rules
   return (
     <div className="flex flex-col justify-center gap-2 rounded-[12px] border border-border px-4 py-3">
       <span className="text-[13px] text-muted">{t.markTitle}</span>
@@ -90,6 +90,7 @@ function TotalTile({ marks }: { marks: ArtifactMarks }) {
       </span>
       <span className="text-[12px] text-muted">{t.markAverage((marks.total / 5).toFixed(1))}</span>
       {generic && <span className="text-[12px] text-(--warn)">{t.markGeneric}</span>}
+      {custom && <span className="text-[12px] text-accent">{t.customWeights}</span>}
       {applied.length > 0 && (
         <span className="text-[12px]">{t.markApplied(applied.map(causeName))}</span>
       )}

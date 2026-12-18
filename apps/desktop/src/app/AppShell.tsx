@@ -11,12 +11,14 @@ import {
   LayoutDashboard,
   Library,
   Settings,
+  Shirt,
   Sparkles,
   Sword,
   Users,
 } from "lucide-react"
 import { Activity, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { RollReset } from "@/components/RollingNumber"
+import { Tag } from "@/components/Tag"
 import { GameLaunchButton } from "@/features/launcher/GameLaunchButton"
 import { MessageCenter } from "@/features/messages/MessageCenter"
 import { SyncShade } from "@/features/sync/SyncCard"
@@ -42,6 +44,7 @@ const NAV_ICONS = {
   collection: Library,
   wishes: Sparkles,
   planner: ClipboardList,
+  gear: Shirt,
   settings: Settings,
   about: Info,
 } as const
@@ -201,6 +204,11 @@ function SideMenu({ page }: { page: PageKey }) {
             >
               <Icon size={17} aria-hidden />
               {p.label}
+              {p.tag && (
+                <Tag small tone="warn" className="ml-auto">
+                  {p.tag}
+                </Tag>
+              )}
               {p.key === "wishes" && <StaleDot />}
             </button>
           </div>

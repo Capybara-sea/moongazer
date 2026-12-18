@@ -11,6 +11,7 @@ compile_error!("Moongazer's Unix support is Linux-only; macOS is not supported y
 mod background;
 mod capture;
 mod data_location;
+mod gear;
 mod hutao;
 mod icons;
 #[cfg(windows)]
@@ -264,6 +265,8 @@ fn main() {
             planner::save_planner_data,
             planner::read_plan_file,
             planner::export_plan_file,
+            gear::gear_data,
+            gear::save_gear_data,
             tasks::tasks_data,
             tasks::save_tasks_data,
             reminders::reminders_data,

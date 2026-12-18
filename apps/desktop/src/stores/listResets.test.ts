@@ -9,6 +9,7 @@ import { useCharacterListStore } from "./characterListStore"
 import { useCookingListStore } from "./cookingListStore"
 import { useFishingListStore } from "./fishingListStore"
 import { useFurnishingCodexStore } from "./furnishingCodexStore"
+import { useGearViewStore } from "./gearViewStore"
 import { useMaterialListStore } from "./materialListStore"
 import { useQuestListStore } from "./questListStore"
 import { useRealmListStore } from "./realmListStore"
@@ -233,5 +234,30 @@ describe("clearing a list's filters", () => {
     wishes.getState().resetRecords()
     expect([...wishes.getState().ranks]).toEqual([5, 4, 0])
     expect(wishes.getState().query).toBe("")
+  })
+
+  it("leaves the gear page's tab, order and characters valued for", () => {
+    const gear = useGearViewStore
+    gear.setState({
+      view: "value",
+      slot: "sands",
+      set: "x",
+      main: "atk_",
+      levels: "unlevelled",
+      equip: "equipped",
+      lowFirst: true,
+      valuedFor: ["HuTao"],
+    })
+    gear.getState().reset()
+    expect(gear.getState()).toMatchObject({
+      view: "value",
+      slot: null,
+      set: null,
+      main: null,
+      levels: "all",
+      equip: "all",
+      lowFirst: true,
+      valuedFor: ["HuTao"],
+    })
   })
 })

@@ -34,6 +34,7 @@ import { latestCommit } from "./download.ts"
 import { buildDrops } from "./drops.ts"
 import { buildFishing } from "./fishing.ts"
 import { buildFurnishings } from "./furnishing.ts"
+import { buildGearPresets } from "./ggartifact.ts"
 import {
   cities,
   offerings,
@@ -59,6 +60,7 @@ type Sources = {
   /** With the game version it holds, where its commit message named one. */
   animeGameData: Source & { version?: string }
   miaoPlugin: Source
+  ggArtifact: Source
 }
 
 const ROOT = join(import.meta.dirname, "..", "..", "..")
@@ -72,7 +74,7 @@ const MINIMUM: Record<keyof Tables, number> = {
   materials: 1000,
   materialTypes: 20,
 }
-const BUILDS_MINIMUM: Record<keyof Builds | "markRules", number> = {
+const BUILDS_MINIMUM: Record<keyof Builds | "markRules" | "gearPresets", number> = {
   talentBoosts: 100,
   mainStats: 5,
   substatRolls: 5,
@@ -84,6 +86,7 @@ const BUILDS_MINIMUM: Record<keyof Builds | "markRules", number> = {
   weaponBonuses: 30,
   characterBonuses: 5,
   markRules: 100,
+  gearPresets: 100,
 }
 const COLLECTION_MINIMUM: Record<string, number> = {
   achievementGoals: 70,
@@ -135,6 +138,7 @@ const pins = [
   sources.genshinOptimizer,
   sources.animeGameData,
   sources.miaoPlugin,
+  sources.ggArtifact,
 ]
 for (const source of pins) {
   if (!/^[0-9a-f]{40}$/.test(source.commit)) throw new Error(`bad commit for ${source.repo}`)
@@ -177,6 +181,11 @@ const gameBuilds = await buildBuilds(zh, zhItems.ids)
 const builds = {
   ...gameBuilds,
   markRules: await buildMarkRules(sources.miaoPlugin, zhItems.ids.characters),
+  gearPresets: await buildGearPresets(
+    sources.ggArtifact,
+    Object.keys(gameBuilds.characterStats),
+    Object.keys(zhItems.tables.artifactSets),
+  ),
 }
 const planner = await buildPlanner(zh, zhItems.ids, materialKeys)
 /** What raising characters, custom ones too, and weapons spends, whose drops the planner names. */

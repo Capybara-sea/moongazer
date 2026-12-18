@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+import { describe, expect, it } from "vitest"
+import { ANY, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
+import { gain, swaps, teamGear } from "./gearTeam"
+import { type Artifact, type Character, SLOTS, type Substat } from "./good"
+
+const hero = (key: string): Character => ({
+  key,
+  level: 90,
+  ascension: 6,
+  constellation: 0,
+  talent: { auto: 1, skill: 1, burst: 1 },
+})
+const MAINS = {
+  flower: "hp",
+  plume: "atk",
+  sands: "atk_",
+  goblet: "pyro_dmg_",
+  circlet: "critRate_",
+}
+/** Five pieces of a set with the same substats, worn by `location`. */
+const five = (setKey: string, substats: Substat[], location = ""): Artifact[] =>
+  SLOTS.map(slotKey => ({
+    setKey,
+    slotKey,
+    level: 20,
+    rarity: 5,
+    mainStatKey: MAINS[slotKey],
+    location,
+    lock: false,
+    substats,
+    unactivatedSubstats: [],
+    astralMark: false,
+    elixirCrafted: false,
+  }))
+const LOW = [{ key: "critRate_", value: 5 }]
+const CRIT = [
+  { key: "critRate_", value: 10 },
+  { key: "critDMG_", value: 20 },
+]
+const account = (artifacts: Artifact[]) => ({
+  characters: [hero("Arlecchino"), hero("HuTao"), hero("Furina")],
+  weapons: [],
+  artifacts,
+})
+/** Sets aside, so only the scores decide. */
+const gear = (more: Partial<GearData> = {}): GearData => ({
+  ...EMPTY_GEAR,
+  picked: { Arlecchino: ANY, HuTao: ANY, Furina: ANY },
+  ...more,
+})
+const OWN = { fromOthers: false, expected: false }
+const ALL = { fromOthers: true, expected: false }
+
+describe("teamGear", () => {
+  it("lets the characters ranked in a tier pick first", () => {
+    const spare = five("BloodstainedChivalry", CRIT)
+    const pieces = [
+      ...five("GladiatorsFinale", LOW, "Arlecchino"),
+      ...five("NoblesseOblige", LOW, "HuTao"),
+      ...spare,
+    ]
+    const team = teamGear(account(pieces), gear({ tiers: [["HuTao"]] }), OWN)
+    expect(team.members.map(member => member.character.key)).toEqual(["HuTao", "Arlecchino"])
+    expect(team.members.map(member => swaps(member).length)).toEqual([5, 0])
+    expect(gain(team.members[0] ?? { worn: [], picks: [] })).toBeGreaterThan(0)
+    expect(spare.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "HuTao"))
+    const other = teamGear(account(pieces), gear({ tiers: [["Arlecchino"]] }), OWN)
+    expect(other.members.map(member => swaps(member).length)).toEqual([5, 0])
+    expect(other.members[0]?.character.key).toBe("Arlecchino")
+  })
+
+  it("ranks the characters without a place by what they score now", () => {
+    const pieces = [
+      ...five("GladiatorsFinale", LOW, "Arlecchino"),
+      ...five("NoblesseOblige", CRIT, "HuTao"),
+    ]
+    const team = teamGear(account(pieces), gear(), OWN)
+    expect(team.members.map(member => member.character.key)).toEqual(["HuTao", "Arlecchino"])
+  })
+
+  it("takes pieces worn by others only when allowed", () => {
+    const hers = five("NoblesseOblige", CRIT, "HuTao")
+    const pieces = [...five("GladiatorsFinale", LOW, "Arlecchino"), ...hers]
+    const tiers = [["Arlecchino", "HuTao"]]
+    const own = teamGear(account(pieces), gear({ tiers }), OWN)
+    expect(own.members.map(member => swaps(member).length)).toEqual([0, 0])
+    const all = teamGear(account(pieces), gear({ tiers }), ALL)
+    // The first takes the better pieces, and the second what the first took off.
+    expect(all.members.map(member => swaps(member).length)).toEqual([5, 5])
+    expect(hers.map(piece => all.givenTo.get(piece))).toEqual(SLOTS.map(() => "Arlecchino"))
+  })
+
+  it("leaves a kept character's pieces alone", () => {
+    const hers = five("NoblesseOblige", CRIT, "HuTao")
+    const pieces = [...five("GladiatorsFinale", LOW, "Arlecchino"), ...hers]
+    const team = teamGear(
+      account(pieces),
+      gear({ tiers: [["Arlecchino", "HuTao"]], kept: ["HuTao"] }),
+      ALL,
+    )
+    const [first, second] = team.members
+    expect(first && swaps(first)).toEqual([])
+    expect(second?.kept).toBe(true)
+    expect(second?.picks?.map(pick => pick.artifact)).toEqual(hers)
+  })
+
+  it("never gives a piece to two characters", () => {
+    // Her sets are to stay, and the one before her takes every piece of them.
+    const hers = five("NoblesseOblige", CRIT, "HuTao")
+    const pieces = [...five("GladiatorsFinale", LOW, "Arlecchino"), ...hers]
+    const team = teamGear(
+      account(pieces),
+      gear({ tiers: [["Arlecchino", "HuTao"]], picked: { Arlecchino: ANY, HuTao: CURRENT } }),
+      ALL,
+    )
+    const [first, second] = team.members
+    expect(first?.picks?.map(pick => pick.artifact)).toEqual(hers)
+    expect(second?.short).toBe(true)
+    expect(second?.picks?.map(pick => pick.artifact.setKey)).toEqual(
+      SLOTS.map(() => "GladiatorsFinale"),
+    )
+    expect(hers.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "Arlecchino"))
+  })
+
+  it("counts a slot left empty as a change", () => {
+    const flower = five("NoblesseOblige", CRIT, "HuTao").slice(0, 1)
+    const rest = five("GladiatorsFinale", LOW, "Arlecchino").slice(1)
+    const team = teamGear(
+      account([...rest, ...flower]),
+      gear({ tiers: [["Arlecchino", "HuTao"]] }),
+      ALL,
+    )
+    const [first, second] = team.members
+    expect(first && swaps(first)).toEqual(["flower"])
+    expect(second && swaps(second)).toEqual(["flower"])
+    expect(second && gain(second)).toBeLessThan(0)
+  })
+
+  it("benches a character that wears nothing until it is ranked", () => {
+    const pieces = [...five("GladiatorsFinale", LOW, "Arlecchino"), ...five("NoblesseOblige", CRIT)]
+    const team = teamGear(account(pieces), gear({ tiers: [["Arlecchino"]] }), OWN)
+    expect(team.bench.map(character => character.key)).toEqual(["HuTao", "Furina"])
+    const placed = teamGear(account(pieces), gear({ tiers: [["Furina"]] }), OWN)
+    expect(placed.bench.map(character => character.key)).toEqual(["HuTao"])
+    expect(placed.members.map(member => member.character.key)).toEqual(["Furina", "Arlecchino"])
+    expect(placed.members.map(member => swaps(member).length)).toEqual([5, 0])
+  })
+})

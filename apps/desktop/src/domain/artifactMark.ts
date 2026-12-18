@@ -49,7 +49,7 @@ const FLAT: readonly [Stat, "hp" | "atk" | "def"][] = [
   ["defPlus", "def"],
 ]
 /** The stats with a weight of their own. */
-const WEIGHTED: readonly Stat[] = [
+export const WEIGHTED: readonly Stat[] = [
   "hp",
   "atk",
   "def",
@@ -123,6 +123,8 @@ export type MarkRules = {
   applied: Cause[]
   /** miao-plugin has no weights for the character yet: its defaults, for ATK and crit, are used. */
   generic: boolean
+  /** The player's own weights, which no rule changes. */
+  custom?: true
 }
 
 /** rolls: of the highest tier, as average ones (85%); effective: those rolls times the weight. */
@@ -149,12 +151,17 @@ export type ArtifactMarks = {
   grade: string
 }
 
-/** The weights a character's artifacts are scored by, with every rule applied. */
+/**
+ * The weights a character's artifacts are scored by, with every rule applied; `custom` weights
+ * are the player's own, taken as they are.
+ */
 export function markRules(
   character: Character,
   weapon: Weapon | undefined,
   artifacts: readonly Artifact[],
+  custom?: Weights,
 ): MarkRules {
+  if (custom) return { weights: custom, applied: [], generic: false, custom: true }
   const rule = Object.hasOwn(table, character.key) ? table[character.key] : undefined
   const own = rule?.weights ?? DEFAULT_WEIGHTS
   const generic = !rule?.weights
@@ -209,8 +216,9 @@ export function artifactMarks(
   character: Character,
   weapon: Weapon | undefined,
   artifacts: readonly Artifact[],
+  custom?: Weights,
 ): ArtifactMarks | undefined {
-  const scorer = pieceScorer(character, weapon, artifacts)
+  const scorer = pieceScorer(character, weapon, artifacts, custom)
   if (!scorer) return undefined
   const pieces = artifacts.map(scorer.mark)
   const total = pieces.reduce((sum, piece) => sum + piece.score, 0)
@@ -222,10 +230,11 @@ export function pieceScorer(
   character: Character,
   weapon: Weapon | undefined,
   artifacts: readonly Artifact[],
+  custom?: Weights,
 ): PieceScorer | undefined {
   const { key: characterKey } = character
   if (characterKey.startsWith("Manekin")) return undefined
-  const rules = markRules(character, weapon, artifacts)
+  const rules = markRules(character, weapon, artifacts, custom)
   const base =
     (Object.hasOwn(table, characterKey) ? table[characterKey]?.base : undefined) ?? DEFAULT_BASE
   const element = characterData(characterKey).element
@@ -395,12 +404,24 @@ export function gradeOf(score: number) {
   return GRADES.find(([, below]) => score < below)?.[0] ?? "MAX"
 }
 
+/** The grades from the highest down. */
+export const GRADE_NAMES: readonly string[] = ["MAX", ...GRADES.map(([grade]) => grade).reverse()]
+
+/** The GOOD stat key a weight is shown by; none for the elemental DMG of a character without an element. */
+export function weightKey(stat: Stat, characterKey: string) {
+  return stat === "dmg" ? elementDmg(characterKey) : STAT_KEYS[stat]
+}
+
+function elementDmg(characterKey: string) {
+  const element = characterData(characterKey).element
+  return element && `${element}_dmg_`
+}
+
 /** The weights as GOOD stat keys, heaviest first, for showing which stats count. */
 export function weightedStats(rules: MarkRules, characterKey: string) {
-  const element = characterData(characterKey).element
   return WEIGHTED.flatMap(stat => {
     const weight = rules.weights[stat]
-    const key = stat === "dmg" ? element && `${element}_dmg_` : STAT_KEYS[stat]
+    const key = weightKey(stat, characterKey)
     return weight && key ? [{ key, weight }] : []
   }).sort((a, b) => b.weight - a.weight)
 }

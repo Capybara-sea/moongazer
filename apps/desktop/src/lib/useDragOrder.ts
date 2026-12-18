@@ -371,7 +371,7 @@ function dragOrder(move: (from: number, to: number) => void) {
 }
 
 /** The nearest ancestor that scrolls vertically, looked for once as a drag begins. */
-function scrollParent(el: HTMLElement): HTMLElement | null {
+export function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let at = el.parentElement; at; at = at.parentElement) {
     const { overflowY } = getComputedStyle(at)
     const scrolls = overflowY === "auto" || overflowY === "scroll"

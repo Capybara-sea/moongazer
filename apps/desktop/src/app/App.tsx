@@ -10,6 +10,7 @@ import { NewerStateToast } from "@/features/accounts/NewerStateToast"
 import { ArtifactsPage } from "@/features/artifacts/ArtifactsPage"
 import { CharactersPage } from "@/features/characters/CharactersPage"
 import { CollectionPage } from "@/features/collection/CollectionPage"
+import { GearPage } from "@/features/gear/GearPage"
 import { HomePage } from "@/features/home/HomePage"
 import { LauncherEvents } from "@/features/launcher/LauncherEvents"
 import { MaterialsPage } from "@/features/materials/MaterialsPage"
@@ -46,6 +47,7 @@ export function App() {
           collection: <CollectionPage key={numbers} />,
           wishes: <WishesPage key={numbers} />,
           planner: <PlannerPage key={numbers} />,
+          gear: <GearPage key={numbers} />,
           settings: <SettingsPage />,
           about: <AboutPage />,
         }}

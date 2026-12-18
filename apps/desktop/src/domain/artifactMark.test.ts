@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import { artifactMarks, gradeOf, markRules } from "./artifactMark"
+import { artifactMarks, gradeOf, markRules, weightKey } from "./artifactMark"
 import type { Artifact, Character, Substat, Weapon } from "./good"
 
 function piece(slotKey: Artifact["slotKey"], mainStatKey: string, substats: Substat[]): Artifact {
@@ -121,5 +121,28 @@ describe("gradeOf", () => {
     expect(gradeOf(42)).toBe("SSS")
     expect(gradeOf(55.9)).toBe("ACE")
     expect(gradeOf(60)).toBe("MAX")
+  })
+})
+
+describe("the player's own weights", () => {
+  it("take the place of every rule", () => {
+    const own = { hp: 100, cpct: 50 }
+    const lance = weapon("FavoniusLance")
+    expect(markRules(hero("Zhongli"), lance, []).applied).toHaveLength(1)
+    const rules = markRules(hero("Zhongli"), lance, [], own)
+    expect(rules).toEqual({ weights: own, applied: [], generic: false, custom: true })
+  })
+
+  it("score the pieces by what the player values", () => {
+    const flower = piece("flower", "hp", [{ key: "def_", value: ROLL * 6 }])
+    expect(artifactMarks(hero("HuTao"), undefined, [flower])?.total).toBe(0)
+    expect(artifactMarks(hero("HuTao"), undefined, [flower], { def: 100 })?.total).toBeGreaterThan(
+      0,
+    )
+  })
+
+  it("name a weight by the stat it stands for", () => {
+    expect(weightKey("cpct", "HuTao")).toBe("critRate_")
+    expect(weightKey("dmg", "HuTao")).toBe("pyro_dmg_")
   })
 })

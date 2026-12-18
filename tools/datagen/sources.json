@@ -19,5 +19,10 @@
     "repo": "yoimiya-kokomi/miao-plugin",
     "branch": "master",
     "commit": "af93a8fe6d1aa1c1b74efa7ee94c6832068d8178"
+  },
+  "ggArtifact": {
+    "repo": "Anyrainel/GenshinTools",
+    "branch": "main",
+    "commit": "e2741b799c589b73887a2884c3f757dc1783fe90"
   }
 }

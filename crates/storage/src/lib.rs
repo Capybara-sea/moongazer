@@ -307,6 +307,19 @@ pub enum Session {
     Of(i64),
 }
 
+/// A snapshot's kept export, as stored.
+pub struct KeptExport {
+    pub id: i64,
+    pub taken_at: i64,
+    deflated: Vec<u8>,
+}
+
+impl KeptExport {
+    pub fn inflate(&self) -> Result<Vec<u8>> {
+        decompress(&self.deflated)
+    }
+}
+
 /// What rebuilding a head row's export takes: a kept export of its session,
 /// the batches after it up to the head in order, and when the result was
 /// read and what it must hash to.
@@ -683,6 +696,30 @@ impl Db {
             .optional()?
             .flatten();
         compressed.map(|bytes| decompress(&bytes)).transpose()
+    }
+
+    /// The exports of the snapshots `ids` that are still kept, oldest first,
+    /// deflated: inflated one at a time, a hundred of them never sit in
+    /// memory at once.
+    pub fn kept_exports(&self, ids: &[i64]) -> Result<Vec<KeptExport>> {
+        let mut select = self
+            .conn
+            .prepare("SELECT taken_at, raw FROM snapshots WHERE id = ?1 AND raw IS NOT NULL")?;
+        let mut kept = Vec::new();
+        for &id in ids {
+            let row = select
+                .query_row([id], |row| {
+                    Ok(KeptExport {
+                        id,
+                        taken_at: row.get(0)?,
+                        deflated: row.get(1)?,
+                    })
+                })
+                .optional()?;
+            kept.extend(row);
+        }
+        kept.sort_unstable_by_key(|export| (export.taken_at, export.id));
+        Ok(kept)
     }
 
     /// Keeps a snapshot marked for review: the mark goes.

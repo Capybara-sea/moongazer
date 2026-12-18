@@ -26,13 +26,17 @@ export function materialRows(now: Held, previous: Held | null): MaterialRow[] {
   if (previous) for (const key of previous.materials.keys()) keys.add(key)
   const rows: MaterialRow[] = []
   for (const key of keys) {
-    const count = now.materials.get(key) ?? 0
-    const change = previous ? count - (previous.materials.get(key) ?? 0) : undefined
-    if (count > 0 || (change !== undefined && change !== 0)) {
-      rows.push({ key, ...materialData(key), count, change })
-    }
+    const row = materialRow(key, now, previous)
+    if (row.count > 0 || (row.change !== undefined && row.change !== 0)) rows.push(row)
   }
   return rows
+}
+
+/** One material as its card shows it, listed or not: a pinned one shows even at 0. */
+export function materialRow(key: string, now: Held, previous: Held | null): MaterialRow {
+  const count = now.materials.get(key) ?? 0
+  const change = previous ? count - (previous.materials.get(key) ?? 0) : undefined
+  return { key, ...materialData(key), count, change }
 }
 
 const collator = new Intl.Collator(lang)

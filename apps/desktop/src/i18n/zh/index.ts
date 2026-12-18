@@ -592,6 +592,18 @@ export const zh = {
     none: "无符合条件的物品",
     elsewhere: (n: string) => `其他分类中有 ${n} 项`,
     empty: "此快照未读取到背包物品。",
+    pinned: "关注",
+    pin: "关注",
+    unpin: "取消关注",
+    pinsFailed: "关注的物品读取失败",
+    pinsSaveFailed: "关注的物品保存失败",
+    trendCount: "数量",
+    trendReading: "正在读取走势…",
+    trendFailed: "走势读取失败",
+    trendEmpty: "暂无保留完整数据的快照。",
+    trendBasis: (count: string, since: string) =>
+      `依据保留完整数据的 ${count} 份快照，最早为 ${since}。`,
+    close: "关闭",
   },
   characterDetail: {
     where: "位置",

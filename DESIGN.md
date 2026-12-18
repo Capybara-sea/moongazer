@@ -359,8 +359,8 @@ In JS, read these through `timingOf` in `lib/motion.ts` and call `el.animate` di
   selected block's width, the menu highlight's height, the tab frame's height, a toast's height
   when its content changes, fold height, rolling number digits appearing, the sync panel
   summary's height, the launch button's when it appears or goes, and the height of the planner's
-  side panels as their lists change. Everything else leaves
-  layout properties alone.
+  side panels and of the Inventory page's pinned block as their lists change (the pinned block's
+  also as the window's height changes its rows). Everything else leaves layout properties alone.
 - Positions of highlights and selected blocks are measured in JS and written as `translate`.
 - SVG details (stars, water glints, mist, logo parts) fade only through `fill-opacity` /
   `stroke-opacity`. Logo movement uses SMIL, never CSS transforms.

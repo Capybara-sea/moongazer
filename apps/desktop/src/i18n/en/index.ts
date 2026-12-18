@@ -627,6 +627,18 @@ export const en: Text = {
     none: "No matching items",
     elsewhere: (n: string) => `${n} in other categories`,
     empty: "This snapshot has no inventory data.",
+    pinned: "Pinned",
+    pin: "Pin",
+    unpin: "Unpin",
+    pinsFailed: "Could not read the pinned items",
+    pinsSaveFailed: "Could not save the pinned items",
+    trendCount: "Count",
+    trendReading: "Reading the trend…",
+    trendFailed: "Could not read the trend",
+    trendEmpty: "No snapshot with full data is kept.",
+    trendBasis: (count: string, since: string) =>
+      `From the ${count} ${pluralOf(count, "snapshot", "snapshots")} with full data kept, since ${since}.`,
+    close: "Close",
   },
   characterDetail: {
     where: "Breadcrumb",

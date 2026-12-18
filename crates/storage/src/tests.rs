@@ -338,6 +338,23 @@ fn each_account_keeps_the_export_of_its_newest_snapshots() {
 }
 
 #[test]
+fn kept_exports_are_those_still_kept_oldest_first() {
+    let mut db = Db::open_in_memory().unwrap();
+    let total = i64::from(FULL_SNAPSHOTS) + 1;
+    for n in (1..=total).rev() {
+        saved(import(&mut db, &export_text(n, 1, 1), Check::Ask));
+    }
+    let mut ids: Vec<i64> = db.list().unwrap().iter().map(|s| s.id).collect();
+    ids.push(9999);
+    let kept = db.kept_exports(&ids).unwrap();
+    assert_eq!(kept.len(), usize::try_from(FULL_SNAPSHOTS).unwrap());
+    assert!(kept.windows(2).all(|w| w[0].taken_at < w[1].taken_at));
+    assert_eq!(kept.first().map(|k| k.taken_at), Some(2));
+    let first = kept.first().unwrap();
+    assert_eq!(first.inflate().unwrap(), db.raw(first.id).unwrap().unwrap());
+}
+
+#[test]
 fn old_snapshots_keep_their_summary_but_not_their_export() {
     let mut db = Db::open_in_memory().unwrap();
     let total = i64::from(FULL_SNAPSHOTS) + 2;

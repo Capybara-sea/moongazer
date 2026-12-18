@@ -10,10 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Inventory page shows each item's recent trend, and pinned items stay docked at the bottom of the window.
 - Quest prerequisites on the Quests page now show the friendship level needed.
 
 ### Changed
 
+- Inventory items are shown as icon tiles; hover over one to see its last 30 days.
 - Furnishing Sets and the Furnishing Archive under Collection are now one Furnishings page with Sets and Archive tabs; the Archive lists its categories on the left, and its indoor and outdoor filter is now in the list header.
 
 ### Fixed

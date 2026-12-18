@@ -16,6 +16,7 @@ mod icons;
 #[cfg(windows)]
 mod launcher;
 mod logging;
+mod materials;
 mod notices;
 mod planner;
 mod portable;
@@ -267,6 +268,9 @@ fn main() {
             tasks::save_tasks_data,
             reminders::reminders_data,
             reminders::save_reminders_data,
+            materials::pinned_materials,
+            materials::save_pinned_materials,
+            materials::material_history,
             wishes::wish_records,
             wishes::waiting_wishes,
             wishes::wish_uids,

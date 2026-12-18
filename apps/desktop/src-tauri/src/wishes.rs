@@ -688,8 +688,8 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
 pub fn timezone(uid: u64) -> i64 {
     // The leading digit of a nine-digit UID, or the two of a ten-digit one.
     match uid / 100_000_000 {
-        6 => -5,
-        7 => 1,
+        6 | 16 => -5,
+        7 | 17 => 1,
         _ => 8,
     }
 }
@@ -933,6 +933,8 @@ mod tests {
         assert_eq!(timezone(612_345_678), -5);
         assert_eq!(timezone(712_345_678), 1);
         assert_eq!(timezone(1_812_345_678), 8);
+        assert_eq!(timezone(1_612_345_678), -5);
+        assert_eq!(timezone(1_712_345_678), 1);
     }
 
     #[test]

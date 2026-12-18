@@ -3,14 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "./account"
-import {
-  cookingView,
-  listedRecipes,
-  RECIPES,
-  type RecipeFilters,
-  SPECIAL_DISHES,
-  serverOf,
-} from "./cooking"
+import { cookingView, listedRecipes, RECIPES, type RecipeFilters, SPECIAL_DISHES } from "./cooking"
 import { lookup } from "./names"
 
 const special = RECIPES.find(r => r.special)
@@ -94,24 +87,6 @@ describe("recipes the account can no longer learn", () => {
     expect(ids(cookingView(account(800000001), shown))).toContain(overseas.id)
     const noUid = parseAccount({ format: "GOOD", gi_collections: { recipes: {} } })
     expect(ids(cookingView(noUid, shown))).toContain(overseas.id)
-  })
-
-  it("tells the servers apart by the UID", () => {
-    expect([1, 2, 3, 5, 6, 7, 8, 9].map(d => serverOf(d * 100000000 + 7))).toEqual([
-      "cn",
-      "cn",
-      "cn",
-      "cn",
-      "global",
-      "global",
-      "global",
-      "global",
-    ])
-    expect([serverOf(1800000007), serverOf(undefined), serverOf(0)]).toEqual([
-      "global",
-      undefined,
-      undefined,
-    ])
   })
 })
 

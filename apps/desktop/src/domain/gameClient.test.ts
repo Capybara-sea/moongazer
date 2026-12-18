@@ -3,7 +3,31 @@
 
 import { describe, expect, it } from "vitest"
 import { parseLauncherStatus } from "@/lib/backend/launcher"
-import { launchButtonState } from "./gameClient"
+import { gameClient, launchButtonState, uidRegion } from "./gameClient"
+
+describe("servers by UID", () => {
+  it("reads the server from the first digit, or the first two of ten", () => {
+    const nine = [1, 2, 3, 5, 6, 7, 8, 9].map(d => uidRegion(d * 100_000_000 + 7))
+    expect(nine).toEqual([
+      "cn_gf01",
+      "cn_gf01",
+      "cn_gf01",
+      "cn_gf01",
+      "os_usa",
+      "os_euro",
+      "os_asia",
+      "os_cht",
+    ])
+    const ten = [16, 17, 18, 19].map(d => uidRegion(d * 100_000_000 + 7))
+    expect(ten).toEqual(["os_usa", "os_euro", "os_asia", undefined])
+    expect([uidRegion(null), uidRegion(0)]).toEqual([undefined, undefined])
+  })
+
+  it("tells the China client from the global one", () => {
+    const clients = [100_000_007, 500_000_007, 600_000_007, 1_700_000_007, 0]
+    expect(clients.map(gameClient)).toEqual(["cn", "cn", "global", "global", undefined])
+  })
+})
 
 const one = { path: "D:/YuanShen.exe", silent: false }
 const other = { path: "D:/GenshinImpact.exe", silent: false }

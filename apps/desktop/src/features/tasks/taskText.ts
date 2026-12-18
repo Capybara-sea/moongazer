@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { gameDate, gameDayOf, gameDayStart } from "@/domain/gameTime"
+import { gameDayDate, gameDayOf } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import type { StandingDetail } from "@/domain/standingTasks"
 import type { CustomTask, TaskRow } from "@/domain/tasks"
@@ -62,7 +62,7 @@ export function repeatText(task: CustomTask) {
 function customDetail(task: CustomTask, startsAt: number | undefined) {
   const parts = [repeatText(task)]
   if (startsAt !== undefined) {
-    const { month, day } = gameDate(startsAt)
+    const { month, day } = gameDayDate(task.startDay)
     parts.push(t.startsOn(month, day))
   }
   if (task.note) parts.push(task.note)
@@ -73,7 +73,7 @@ const pad = (n: number) => String(n).padStart(2, "0")
 
 /** A game day as a date field holds it: "2026-11-20". */
 export function dayInput(day: number) {
-  const { year, month, day: date } = gameDate(gameDayStart(day))
+  const { year, month, day: date } = gameDayDate(day)
   return `${year}-${pad(month)}-${pad(date)}`
 }
 

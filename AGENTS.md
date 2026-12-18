@@ -175,7 +175,10 @@ Two kinds of time, kept apart:
 
 - **Server time**: the game's rules and dates (daily, weekly and monthly resets, the game day,
   Abyss and Theater seasons, event and version dates). Only `domain/gameTime.ts` computes these;
-  the server time zone and reset hour are written only there.
+  the servers' time zones and reset hour are written only there. Each server resets at 04:00 on
+  its own clock, all year: America UTC-5, Europe UTC+1, the rest UTC+8. Reset and game-day
+  functions take the account's server (`serverZone(uid)`); event, version and season dates come
+  from the China servers and stay on their clock (`CHINA`).
 - **Local time**: moments (clock times, "N minutes ago", snapshot times, reminders) and dates the
   player recorded. Formatted only through `lib/format.ts`, in the computer's time zone.
 - Deadlines and comparisons use millisecond timestamps. Don't call `Date#getDate`,

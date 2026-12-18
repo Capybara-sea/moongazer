@@ -3,7 +3,7 @@
 
 import { AlertDialog, Button, Popover } from "@heroui/react"
 import { type ReactNode, useState } from "react"
-import { nextDailyReset } from "@/domain/gameTime"
+import { nextDailyReset, type Zone } from "@/domain/gameTime"
 import {
   ANCHORS,
   type CustomTask,
@@ -24,10 +24,10 @@ const t = text.tasks.dialog
 /** The task in the dialog: a new one, or one saved before. */
 export type Editing = { task: CustomTask; isNew: boolean }
 
-type Props = { editing: Editing | null; onClose: () => void }
+type Props = { editing: Editing | null; zone: Zone; onClose: () => void }
 
 /** Adds a task of the player's own, or changes or deletes one. */
-export function CustomTaskDialog({ editing, onClose }: Props) {
+export function CustomTaskDialog({ editing, zone, onClose }: Props) {
   // The last one stays rendered while the dialog fades out.
   const [shown, setShown] = useState(editing)
   if (editing && editing !== shown) setShown(editing)
@@ -36,7 +36,7 @@ export function CustomTaskDialog({ editing, onClose }: Props) {
       <AlertDialog.Backdrop isDismissable isKeyboardDismissDisabled={false}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="max-w-[460px]">
-            {shown && <Form key={shown.task.id} {...shown} onClose={onClose} />}
+            {shown && <Form key={shown.task.id} {...shown} zone={zone} onClose={onClose} />}
           </AlertDialog.Dialog>
         </AlertDialog.Container>
       </AlertDialog.Backdrop>
@@ -48,7 +48,7 @@ const FIELD =
   "mg-field flex h-9 items-center gap-2 rounded-[9px] border bg-(--field-background) px-2.5"
 const INPUT = "min-w-0 flex-1 bg-transparent text-foreground outline-none"
 
-function Form({ task, isNew, onClose }: Editing & { onClose: () => void }) {
+function Form({ task, isNew, zone, onClose }: Editing & { zone: Zone; onClose: () => void }) {
   const [name, setName] = useState(task.name)
   const [repeat, setRepeat] = useState(task.repeat)
   const [days, setDays] = useState(String(task.days))
@@ -134,7 +134,7 @@ function Form({ task, isNew, onClose }: Editing & { onClose: () => void }) {
           <input value={note} onChange={e => setNote(e.currentTarget.value)} className={INPUT} />
         </label>
         <p className="text-[12px] text-muted">
-          {t.dayHint(formatTime(nextDailyReset(Date.now())))}
+          {t.dayHint(formatTime(nextDailyReset(Date.now(), zone)))}
         </p>
       </AlertDialog.Body>
       <AlertDialog.Footer>

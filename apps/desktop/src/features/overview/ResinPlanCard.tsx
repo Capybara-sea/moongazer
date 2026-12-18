@@ -11,6 +11,7 @@ import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { isUnknown } from "@/domain/customCharacter"
 import { currentBosses, projectResin, RESIN_CAP } from "@/domain/daily"
+import { serverZone, type Zone } from "@/domain/gameTime"
 import { materialData } from "@/domain/names"
 import type { MaterialTotal } from "@/domain/plan"
 import { domainDay, tomorrowDay } from "@/domain/planner"
@@ -52,7 +53,8 @@ export function ResinPlanCard({ account, takenAt, now }: Props) {
     uid === null ? text.planner.noUidDetail : failed ? r.planFailed(error ?? "") : undefined
   const planned = ready && !blocked && plan.goals.some(goal => !goal.off)
   const bosses = account.tasks?.weeklyBosses
-  const left = bosses && currentBosses(bosses, takenAt, now).left
+  const zone = serverZone(account.player?.uid)
+  const left = bosses && currentBosses(bosses, takenAt, now, zone).left
   const burst = burstFor(account, now)
   const deferred = burst !== undefined && mode === "all"
   const { items, training } = resinState(account, now)
@@ -121,7 +123,7 @@ export function ResinPlanCard({ account, takenAt, now }: Props) {
             </Row>
           )}
           {planned ? (
-            <PlanRows short={short} totals={totals} now={now} />
+            <PlanRows short={short} totals={totals} now={now} zone={zone} />
           ) : (
             (blocked || ready) && (
               <Row label={r.places.plan}>
@@ -154,6 +156,7 @@ type PlanRowsProps = {
   short: ReturnType<typeof shortBySource>
   totals: ReadonlyMap<string, MaterialTotal>
   now: number
+  zone: Zone
 }
 
 /**
@@ -161,12 +164,12 @@ type PlanRowsProps = {
  * when none of today's is short), the world bosses, the ley line blossoms,
  * and what costs no resin; a row each that has anything, else that all is there.
  */
-function PlanRows({ short, totals, now }: PlanRowsProps) {
-  const day = domainDay(now)
+function PlanRows({ short, totals, now, zone }: PlanRowsProps) {
+  const day = domainDay(now, zone)
   const open = farmToday(totals, day)
   // On a day every domain is open, nothing short among them is left for tomorrow either.
   const allOpen = day.allOpen !== undefined || day.weekday === SUNDAY
-  const tomorrow = open.length === 0 && !allOpen ? farmToday(totals, tomorrowDay(now)) : []
+  const tomorrow = open.length === 0 && !allOpen ? farmToday(totals, tomorrowDay(now, zone)) : []
   const blossoms = blossomText(short)
   const free = freeText(short)
   const rows: ReactNode[] = []

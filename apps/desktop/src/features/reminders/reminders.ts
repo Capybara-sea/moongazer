@@ -20,6 +20,8 @@ import {
   nextDailyReset,
   nextWeeklyReset,
   serverMonthDay,
+  serverZone,
+  type Zone,
 } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { abyssPeriodAt, STYGIAN_SEASONS, theaterEnd } from "@/domain/overviewData"
@@ -71,6 +73,7 @@ export type ReminderInput = {
  */
 export function reminders(input: ReminderInput): Reminder[] {
   const { account, takenAt, token, settings: s, now } = input
+  const zone = serverZone(account.player?.uid)
   const t = text.reminders.messages
   const tasks = account.tasks
   const out: Reminder[] = []
@@ -127,12 +130,12 @@ export function reminders(input: ReminderInput): Reminder[] {
 
   const commissions = tasks?.commissions
   if (s.commissions.on && commissions && commissions.total > 0) {
-    const end = nextDailyReset(now)
-    const { finished, total, claimed } = currentCommissions(commissions, takenAt, now)
+    const end = nextDailyReset(now, zone)
+    const { finished, total, claimed } = currentCommissions(commissions, takenAt, now, zone)
     if (!claimed) {
       remind(
         `commissions:${end}`,
-        before(s.commissions, lastDailyReset(now), end),
+        before(s.commissions, lastDailyReset(now, zone), end),
         end,
         finished >= total ? t.commissionsUnclaimed : t.commissionsLeft,
         t.commissionsBody(finished, total, formatTime(end)),
@@ -142,12 +145,12 @@ export function reminders(input: ReminderInput): Reminder[] {
 
   const bosses = tasks?.weeklyBosses
   if (s.bosses.on && bosses) {
-    const end = nextWeeklyReset(now)
-    const { left } = currentBosses(bosses, takenAt, now)
+    const end = nextWeeklyReset(now, zone)
+    const { left } = currentBosses(bosses, takenAt, now, zone)
     if (left > 0) {
       remind(
         `bosses:${end}`,
-        before(s.bosses, lastWeeklyReset(now), end),
+        before(s.bosses, lastWeeklyReset(now, zone), end),
         end,
         t.bossesLeft(left),
         t.bossesBody(when(end)),
@@ -196,7 +199,7 @@ export function reminders(input: ReminderInput): Reminder[] {
 
   const days = tasks?.welkin?.days ?? 0
   if (s.welkin.on && days > 0) {
-    const { endsAt } = currentWelkin(days, takenAt, takenAt)
+    const { endsAt } = currentWelkin(days, takenAt, takenAt, zone)
     const at = before(s.welkin, takenAt, endsAt)
     remind(
       `welkin:${endsAt}`,
@@ -204,7 +207,7 @@ export function reminders(input: ReminderInput): Reminder[] {
       endsAt,
       t.welkinEnding,
       t.welkinEndingBody(
-        currentWelkin(days, takenAt, Math.max(at, now)).days,
+        currentWelkin(days, takenAt, Math.max(at, now), zone).days,
         serverMonthDay(endsAt),
       ),
     )
@@ -287,7 +290,7 @@ export function reminders(input: ReminderInput): Reminder[] {
       const name = rowName(row)
       remind(
         `task:${row.id}:${end}`,
-        before(setting, gameDayStart(Number(row.periodKey)), end),
+        before(setting, gameDayStart(Number(row.periodKey), zone), end),
         end,
         row.kind === "standing"
           ? t.standingEnding(name)
@@ -340,9 +343,9 @@ export function dueReminders(list: readonly Reminder[], now: number) {
  * daily reset, where periods start over; at the latest an hour on, as timers
  * can fire late after the computer sleeps.
  */
-export function nextCheck(list: readonly Reminder[], now: number) {
+export function nextCheck(list: readonly Reminder[], now: number, zone: Zone) {
   const later = list.map(r => r.message.at).filter(at => at > now)
-  return Math.min(now + 3_600_000, nextDailyReset(now), ...later)
+  return Math.min(now + 3_600_000, nextDailyReset(now, zone), ...later)
 }
 
 function when(ms: number) {

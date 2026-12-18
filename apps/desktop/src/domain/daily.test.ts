@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 import { parseAccount } from "@/domain/account"
+import { CHINA } from "@/domain/gameTime"
 import data from "@/generated/overview.json"
 import { text } from "@/i18n"
 import {
@@ -120,7 +121,7 @@ describe("resets after the snapshot", () => {
 
   it("keeps commissions until the next 04:00", () => {
     const takenAt = cst(11, 16, 21)
-    expect(currentCommissions(commissions, takenAt, cst(11, 17, 3, 59))).toEqual({
+    expect(currentCommissions(commissions, takenAt, cst(11, 17, 3, 59), CHINA)).toEqual({
       ...commissions,
       reset: false,
     })
@@ -128,7 +129,7 @@ describe("resets after the snapshot", () => {
 
   it("starts commissions over after 04:00", () => {
     const takenAt = cst(11, 16, 21)
-    expect(currentCommissions(commissions, takenAt, cst(11, 17, 4))).toEqual({
+    expect(currentCommissions(commissions, takenAt, cst(11, 17, 4), CHINA)).toEqual({
       finished: 0,
       total: 4,
       claimed: false,
@@ -140,13 +141,13 @@ describe("resets after the snapshot", () => {
     // 2026-11-16 is a Monday.
     const bosses = { left: 1, limit: 3 }
     const takenAt = cst(11, 15, 21)
-    expect(currentBosses(bosses, takenAt, cst(11, 16, 3))).toEqual({
+    expect(currentBosses(bosses, takenAt, cst(11, 16, 3), CHINA)).toEqual({
       left: 1,
       limit: 3,
       used: 2,
       reset: false,
     })
-    expect(currentBosses(bosses, takenAt, cst(11, 16, 4))).toEqual({
+    expect(currentBosses(bosses, takenAt, cst(11, 16, 4), CHINA)).toEqual({
       left: 3,
       limit: 3,
       used: 0,
@@ -162,9 +163,9 @@ describe("resets after the snapshot", () => {
     const bosses = tasks?.weeklyBosses
     if (!bosses) throw new Error("no weekly bosses")
     const takenAt = cst(11, 15, 21)
-    const before = currentBosses(bosses, takenAt, cst(11, 16, 3))
+    const before = currentBosses(bosses, takenAt, cst(11, 16, 3), CHINA)
     expect(before).toEqual({ left: 0, limit: 3, used: 3, reset: false })
-    const after = currentBosses(bosses, takenAt, cst(11, 16, 4))
+    const after = currentBosses(bosses, takenAt, cst(11, 16, 4), CHINA)
     expect(after).toEqual({ left: 3, limit: 3, used: 0, reset: true })
   })
 })
@@ -173,24 +174,24 @@ describe("welkin", () => {
   const takenAt = cst(11, 15, 21, 4)
 
   it("uses a day at each daily reset after the snapshot", () => {
-    expect(currentWelkin(23, takenAt, cst(11, 16, 3)).days).toBe(23)
-    expect(currentWelkin(23, takenAt, cst(11, 16, 4)).days).toBe(22)
-    expect(currentWelkin(23, takenAt, cst(11, 18, 9)).days).toBe(20)
+    expect(currentWelkin(23, takenAt, cst(11, 16, 3), CHINA).days).toBe(23)
+    expect(currentWelkin(23, takenAt, cst(11, 16, 4), CHINA).days).toBe(22)
+    expect(currentWelkin(23, takenAt, cst(11, 18, 9), CHINA).days).toBe(20)
   })
 
   it("does not go below zero", () => {
-    expect(currentWelkin(2, takenAt, cst(11, 25, 9)).days).toBe(0)
+    expect(currentWelkin(2, takenAt, cst(11, 25, 9), CHINA).days).toBe(0)
   })
 
   it("counts today's Primogems as received when the snapshot is from after today's reset", () => {
-    expect(currentWelkin(23, takenAt, cst(11, 16, 3)).claimedToday).toBe(true)
-    expect(currentWelkin(23, takenAt, cst(11, 16, 9)).claimedToday).toBe(false)
-    expect(currentWelkin(0, takenAt, takenAt).claimedToday).toBe(false)
+    expect(currentWelkin(23, takenAt, cst(11, 16, 3), CHINA).claimedToday).toBe(true)
+    expect(currentWelkin(23, takenAt, cst(11, 16, 9), CHINA).claimedToday).toBe(false)
+    expect(currentWelkin(0, takenAt, takenAt, CHINA).claimedToday).toBe(false)
   })
 
   it("runs out at the reset that many days after the snapshot's day began", () => {
-    expect(currentWelkin(23, takenAt, takenAt).endsAt).toBe(cst(12, 8, 4))
-    expect(currentWelkin(23, takenAt, cst(11, 20, 9)).endsAt).toBe(cst(12, 8, 4))
+    expect(currentWelkin(23, takenAt, takenAt, CHINA).endsAt).toBe(cst(12, 8, 4))
+    expect(currentWelkin(23, takenAt, cst(11, 20, 9), CHINA).endsAt).toBe(cst(12, 8, 4))
   })
 })
 

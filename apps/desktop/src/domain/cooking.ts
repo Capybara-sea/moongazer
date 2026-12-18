@@ -6,6 +6,7 @@
  * far an account has cooked each, and which special dishes its archive has.
  */
 
+import { gameClient } from "@/domain/gameClient"
 import { collection as data } from "@/domain/gameData"
 import { fitsPicks } from "@/lib/picks"
 import type { Account } from "./account"
@@ -48,17 +49,6 @@ export type RecipeInfo = {
 
 /** The China servers or the global ones. */
 export type Server = "cn" | "global"
-
-/**
- * The servers a UID plays on: China for 1, 2, 3 and 5 as its first digit, global for the rest,
- * and for ten digits starting 18.
- */
-export function serverOf(uid: number | undefined): Server | undefined {
-  if (uid === undefined || uid <= 0) return undefined
-  const digits = String(uid)
-  if (digits.length >= 10) return digits.startsWith("18") ? "global" : "cn"
-  return "1235".includes(digits[0] ?? "") ? "cn" : "global"
-}
 
 /** As the generated file has it, its kinds and types still plain strings. */
 type RawSource = {
@@ -141,7 +131,7 @@ export function cookingView(
   if (!levels) return undefined
   const codex = account.collections?.codex
   const owned = new Set(account.characters.map(c => c.key))
-  const server = serverOf(account.player?.uid)
+  const server = gameClient(account.player?.uid ?? null)
   const all = RECIPES.map((info): RecipeRow => {
     const level = levels.get(info.id)
     const special = info.special

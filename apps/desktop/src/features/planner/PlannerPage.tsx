@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
 import { useSnapshotTime } from "@/components/SnapshotLine"
+import { serverZone } from "@/domain/gameTime"
 import { type Card, type Goal, type Plan, planCards } from "@/domain/plan"
 import { replaceCustom, replaceCustomWeapon } from "@/domain/planEdits"
 import { domainDay } from "@/domain/planner"
@@ -77,7 +78,8 @@ type Draft = { uid: number | null; goal: Goal; weapon?: Goal }
 export function PlannerPage() {
   const { snapshot, account, uid, plan, ready, failed, cards, totals } = usePlannerCards()
   const now = useNow()
-  const day = useMemo(() => domainDay(now), [now])
+  const zone = serverZone(uid)
+  const day = useMemo(() => domainDay(now, zone), [now, zone])
   const takenAt = snapshot?.takenAt
   const resin = useMemo(() => {
     if (!account || takenAt === undefined) return undefined

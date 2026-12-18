@@ -9,7 +9,7 @@ import {
   isUnknown,
   unknownSlot,
 } from "@/domain/customCharacter"
-import { gameWeekday } from "@/domain/gameTime"
+import { CHINA, gameWeekday } from "@/domain/gameTime"
 import {
   allocate,
   CHARACTER_EXP,
@@ -296,8 +296,8 @@ describe("open days", () => {
 
   it("turns the day at 04:00 China time", () => {
     // 2026-11-22 is a Sunday; Monday starts at 04:00 on 11-23 (UTC+8).
-    expect(gameWeekday(Date.UTC(2026, 10, 22, 4))).toBe(6)
-    expect(gameWeekday(Date.UTC(2026, 10, 22, 19))).toBe(6)
-    expect(gameWeekday(Date.UTC(2026, 10, 22, 21))).toBe(0)
+    expect(gameWeekday(Date.UTC(2026, 10, 22, 4), CHINA)).toBe(6)
+    expect(gameWeekday(Date.UTC(2026, 10, 22, 19), CHINA)).toBe(6)
+    expect(gameWeekday(Date.UTC(2026, 10, 22, 21), CHINA)).toBe(0)
   })
 })

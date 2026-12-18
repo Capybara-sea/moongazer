@@ -103,7 +103,7 @@ export function GroupResin({ group, estimate, now }: GroupProps) {
   const rows = estimate.rows.filter(row => sourceGroup(row.source) === group)
   if (rows.length === 0) return null
   const daysOf = (resin: number) =>
-    resinDays({ resin, weeks: group === WEEKLY_BOSS_GROUP ? estimate.weeks : 0 }, now)
+    resinDays({ ...estimate, resin, weeks: group === WEEKLY_BOSS_GROUP ? estimate.weeks : 0 }, now)
   const resin = rows.reduce((total, row) => total + row.resin, 0)
   const lines = rows.map(row => {
     const { days, weeks } = daysOf(row.resin)

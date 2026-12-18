@@ -14,7 +14,7 @@ import { familyOptions } from "@/domain/customCharacter"
 import { weaponFamilyOptions } from "@/domain/customWeapon"
 import { currentBosses, projectResin, WEEKLY_DISCOUNTS } from "@/domain/daily"
 import { planner as data } from "@/domain/gameData"
-import { lastWeeklyReset } from "@/domain/gameTime"
+import { lastWeeklyReset, serverZone, type Zone } from "@/domain/gameTime"
 import {
   MORA_EXP_GROUP,
   type Plan,
@@ -113,6 +113,8 @@ export type ResinTerms = {
   halfPriced?: { left: number; limit: number }
   /** Left out, as if not farmed at all: the Mora that comes with them does not count either. */
   skips?: readonly ResinOption[]
+  /** The account's server, whose weekly reset the weeks count to. */
+  zone: Zone
 }
 
 export type ResinEstimate = {
@@ -121,6 +123,7 @@ export type ResinEstimate = {
   resin: number
   /** How many weeks the weekly boss needed most is needed in, this one counted. */
   weeks: number
+  zone: Zone
 }
 
 /** Rounded up, a whole number that floating point put a hair above itself kept. */
@@ -144,7 +147,7 @@ function weeklyResin(runs: readonly number[], half: ResinTerms["halfPriced"]) {
 /** The estimate for what `lines`, one for each material, are short of. */
 export function estimateResin(
   lines: Iterable<Pick<Line, "key" | "need" | "have">>,
-  { worldLevel, convertWeekly, halfPriced, skips = [] }: ResinTerms,
+  { worldLevel, convertWeekly, halfPriced, skips = [], zone }: ResinTerms,
 ): ResinEstimate {
   const drops = dropsAt(worldLevel)
   const runs = { book: 0, weapon: 0, worldBoss: 0, weeklyBoss: 0, exp: 0, mora: 0 }
@@ -185,6 +188,7 @@ export function estimateResin(
     rows,
     resin: rows.reduce((sum, row) => sum + row.resin, 0),
     weeks: Math.max(0, ...weekly),
+    zone,
   }
 }
 
@@ -194,12 +198,12 @@ export function estimateResin(
  * that is later; `weeks` is given when it is.
  */
 export function resinDays(
-  { resin, weeks }: Pick<ResinEstimate, "resin" | "weeks">,
+  { resin, weeks, zone }: Pick<ResinEstimate, "resin" | "weeks" | "zone">,
   now: number,
   stock = 0,
 ) {
   const byResin = Math.max(0, (resin - stock) / RESIN_A_DAY)
-  const byWeeks = weeks > 1 ? (lastWeeklyReset(now) - now) / DAY + (weeks - 1) * 7 : 0
+  const byWeeks = weeks > 1 ? (lastWeeklyReset(now, zone) - now) / DAY + (weeks - 1) * 7 : 0
   return byWeeks > byResin ? { days: Math.ceil(byWeeks), weeks } : { days: Math.ceil(byResin) }
 }
 
@@ -216,11 +220,13 @@ export function resinTerms(
   now: number,
 ): ResinTerms {
   const bosses = account.tasks?.weeklyBosses
+  const zone = serverZone(account.player?.uid)
   return {
     worldLevel: account.player?.wl,
     convertWeekly: plan.convert?.includes("weekly") ?? false,
-    halfPriced: bosses && currentBosses(bosses, takenAt, now),
+    halfPriced: bosses && currentBosses(bosses, takenAt, now, zone),
     skips: plan.resinSkips,
+    zone,
   }
 }
 

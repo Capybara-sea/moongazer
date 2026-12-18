@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import { gameDayOf, gameDayStart } from "@/domain/gameTime"
+import { CHINA, gameDayOf, gameDayStart } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import type { Auto, StandingDetail, StandingTask } from "@/domain/standingTasks"
 import {
@@ -142,8 +142,9 @@ describe("events and custom tasks", () => {
   })
 
   it("says how a custom task repeats, when it starts and its note", () => {
-    const task = fakeTask({ repeat: "days", days: 3, anchor: "done", note: "Fake note" })
-    const startsAt = gameDayStart(gameDayOf(2026, 11, 22))
+    const startDay = gameDayOf(2026, 11, 22)
+    const task = fakeTask({ repeat: "days", days: 3, anchor: "done", note: "Fake note", startDay })
+    const startsAt = gameDayStart(startDay, CHINA)
     const row: CustomRow = {
       kind: "custom",
       id: "custom:fake",

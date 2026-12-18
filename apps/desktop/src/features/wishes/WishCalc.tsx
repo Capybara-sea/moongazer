@@ -11,7 +11,7 @@ import { Switch } from "@/components/Switch"
 import { TabFrame } from "@/components/TabFrame"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
-import { lastMonthlyReset } from "@/domain/gameTime"
+import { lastMonthlyReset, serverZone, type Zone } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { budgetWishes, wishBudget } from "@/domain/wishBudget"
 import { type PoolSummary, RADIANCE_START } from "@/domain/wishes"
@@ -69,7 +69,7 @@ export function WishCalc({ pools, account, fate }: Props) {
   const edited = edits?.base === base ? edits.state : null
   const state = edited ?? recorded
 
-  const month = useMonthlyReset()
+  const month = useMonthlyReset(serverZone(account?.player?.uid))
   // Any moment of the month gives the same budget, so its reset stands in for now.
   const budget = useMemo(() => wishBudget(account, month), [account, month])
   const parts = budgetWishes(budget, genesis)
@@ -320,14 +320,16 @@ export function WishCalc({ pools, account, fate }: Props) {
   )
 }
 
-/** The latest monthly reset, moving on once the next one passes. */
-function useMonthlyReset() {
-  const [month, setMonth] = useState(() => lastMonthlyReset(Date.now()))
+/** The latest monthly reset on the server `zone`, moving on once the next one passes. */
+function useMonthlyReset(zone: Zone) {
+  const [month, setMonth] = useState(() => lastMonthlyReset(Date.now(), zone))
   useEffect(() => {
+    const update = () => setMonth(lastMonthlyReset(Date.now(), zone))
+    update()
     // Polled, not timed to the reset: a timer can't wait a month, and sleep holds it back.
-    const timer = setInterval(() => setMonth(lastMonthlyReset(Date.now())), 60_000)
+    const timer = setInterval(update, 60_000)
     return () => clearInterval(timer)
-  }, [])
+  }, [zone])
   return month
 }
 

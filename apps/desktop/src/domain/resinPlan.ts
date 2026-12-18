@@ -9,7 +9,7 @@
  */
 
 import type { Account } from "@/domain/account"
-import { gameDay, gameDayStart } from "@/domain/gameTime"
+import { CHINA, gameDay, gameDayStart, serverZone } from "@/domain/gameTime"
 import { STYGIAN_SEASONS, type StygianSeason } from "@/domain/overviewData"
 
 const BURST_DAYS = 10
@@ -27,9 +27,9 @@ export type BurstMode = (typeof BURST_MODES)[number]
 
 export type Burst = { season: number; start: number; end: number }
 
-/** A season's burst: its first ten game days. */
+/** A season's burst: its first ten game days, on China's clock as the season's dates are. */
 export function burstOf({ season, begin }: StygianSeason): Burst {
-  return { season, start: begin, end: gameDayStart(gameDay(begin) + BURST_DAYS) }
+  return { season, start: begin, end: gameDayStart(gameDay(begin, CHINA) + BURST_DAYS, CHINA) }
 }
 
 const BURSTS = STYGIAN_SEASONS.map(burstOf).sort((a, b) => a.start - b.start)
@@ -62,7 +62,8 @@ export function resinState(account: Account, now: number): ResinState {
   const running = events?.some(e => e.id === TRAINING_EVENT && e.start <= now && now < e.end)
   const spent = tasks?.resinSpent
   // What was spent on an earlier game day is today's 0.
-  const today = spent && gameDay(spent.at) === gameDay(now) ? spent.value : 0
+  const zone = serverZone(account.player?.uid)
+  const today = spent && gameDay(spent.at, zone) === gameDay(now, zone) ? spent.value : 0
   return {
     items,
     training: running && spent ? { spent: today, goal: TRAINING_GOAL } : undefined,

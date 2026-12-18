@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useState } from "react"
 import type { Account } from "@/domain/account"
 import { type AccountGroup, latestKept } from "@/domain/accounts"
+import { serverZone } from "@/domain/gameTime"
 import { regionOf } from "@/domain/notices"
 import { CARD_REMINDERS } from "@/domain/reminderSettings"
 import { parseTasksDoc, type TasksDoc } from "@/domain/tasks"
@@ -43,6 +44,7 @@ export function ReminderTimer() {
 /** Those of the account's wishes that wait for their official records; they have no setting. */
 function WishReminders({ token, uid }: { token: number; uid: number }) {
   const waiting = useWishStore(s => s.waiting[uid])
+  const zone = serverZone(uid)
   useEffect(() => {
     if (!waiting) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -50,11 +52,11 @@ function WishReminders({ token, uid }: { token: number; uid: number }) {
     const deliver = () => {
       const now = Date.now()
       for (const message of dueReminders(list, now)) useMessageStore.getState().add(message)
-      timer = setTimeout(deliver, nextCheck(list, now) - now)
+      timer = setTimeout(deliver, nextCheck(list, now, zone) - now)
     }
     deliver()
     return () => clearTimeout(timer)
-  }, [waiting, token])
+  }, [waiting, token, zone])
   return null
 }
 
@@ -92,6 +94,7 @@ function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) 
   const notices = useNoticeStore(s => (s.region === regionOf(uid) ? s.notices : undefined))
 
   const { token } = group
+  const zone = serverZone(uid)
   useEffect(() => {
     if (!source || !settings) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -107,11 +110,11 @@ function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) 
         now,
       })
       for (const message of dueReminders(list, now)) useMessageStore.getState().add(message)
-      timer = setTimeout(deliver, nextCheck(list, now) - now)
+      timer = setTimeout(deliver, nextCheck(list, now, zone) - now)
     }
     deliver()
     return () => clearTimeout(timer)
-  }, [source, settings, tasks, notices, prefs.hiddenGroups, token])
+  }, [source, settings, tasks, notices, prefs.hiddenGroups, token, zone])
 
   return null
 }

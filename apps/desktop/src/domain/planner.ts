@@ -9,7 +9,7 @@
  */
 
 import { planner as data, wishes } from "@/domain/gameData"
-import { gameDay, gameDayStart, gameWeekday, nextDailyReset } from "@/domain/gameTime"
+import { gameDay, gameDayStart, gameWeekday, nextDailyReset, type Zone } from "@/domain/gameTime"
 
 export type Talent = "auto" | "skill" | "burst"
 export const TALENTS: readonly Talent[] = ["auto", "skill", "burst"]
@@ -394,11 +394,11 @@ const PHASES = [...new Set(wishes.banners.filter(b => b.type === 301).map(b => b
  * daily reset seven game days on. The notes give a version's first phase as
  * the example; the second is alike, as seen in 7.2's.
  */
-export function domainDay(at: number): DomainDay {
+export function domainDay(at: number, zone: Zone): DomainDay {
   const opened = PHASES.findLast(from => from <= at)
-  const until = opened === undefined ? undefined : gameDayStart(gameDay(opened) + 7)
+  const until = opened === undefined ? undefined : gameDayStart(gameDay(opened, zone) + 7, zone)
   return {
-    weekday: gameWeekday(at),
+    weekday: gameWeekday(at, zone),
     allOpen: until !== undefined && at < until ? until : undefined,
   }
 }
@@ -407,8 +407,8 @@ export function domainDay(at: number): DomainDay {
  * The domains' next game day, taken at its last moment: a phase opens after
  * the reset (06:00, or 18:00), and its domains are open from then on.
  */
-export function tomorrowDay(now: number): DomainDay {
-  return domainDay(nextDailyReset(nextDailyReset(now)) - 1)
+export function tomorrowDay(now: number, zone: Zone): DomainDay {
+  return domainDay(nextDailyReset(nextDailyReset(now, zone), zone) - 1, zone)
 }
 
 /** Whether a material of `group` drops on `day`: every one does on Sunday and while all are open. */

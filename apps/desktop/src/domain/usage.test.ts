@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import { CHINA } from "@/domain/gameTime"
 import type { Snapshot } from "@/lib/backend"
 import { usage } from "./usage"
 
@@ -41,6 +42,7 @@ describe("time played", () => {
         row(null, cst(11, 22, 12)),
       ],
       now,
+      CHINA,
     )
     expect(played).toEqual({
       today: 2 * HOUR,
@@ -53,12 +55,12 @@ describe("time played", () => {
   })
 
   it("counts a login being read on to now", () => {
-    const played = usage([row(4, cst(11, 24, 11, 30), true), row(4, cst(11, 24, 11))], now)
+    const played = usage([row(4, cst(11, 24, 11, 30), true), row(4, cst(11, 24, 11))], now, CHINA)
     expect(played.today).toBe(HOUR)
   })
 
   it("has nothing without a login", () => {
-    expect(usage([row(null, cst(11, 22, 12))], now)).toEqual({
+    expect(usage([row(null, cst(11, 22, 12))], now, CHINA)).toEqual({
       today: 0,
       week: 0,
       month: 0,

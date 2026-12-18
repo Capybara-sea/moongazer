@@ -8,7 +8,7 @@
  */
 
 import type { Tasks } from "@/domain/account"
-import { dailyResetsBetween, lastDailyReset, lastWeeklyReset } from "@/domain/gameTime"
+import { dailyResetsBetween, lastDailyReset, lastWeeklyReset, type Zone } from "@/domain/gameTime"
 import { realmRate } from "@/domain/overviewData"
 import { text } from "@/i18n"
 
@@ -100,14 +100,19 @@ export function realmFullNote(ms: number) {
 }
 
 /** Commissions now: a daily reset after the snapshot starts them over. */
-export function currentCommissions(commissions: Commissions, takenAt: number, now: number) {
-  const reset = lastDailyReset(now) > takenAt
+export function currentCommissions(
+  commissions: Commissions,
+  takenAt: number,
+  now: number,
+  zone: Zone,
+) {
+  const reset = lastDailyReset(now, zone) > takenAt
   return reset ? { ...commissions, finished: 0, claimed: false, reset } : { ...commissions, reset }
 }
 
 /** Weekly boss discounts now: a weekly reset after the snapshot gives them all back. */
-export function currentBosses({ left, limit }: Bosses, takenAt: number, now: number) {
-  const reset = lastWeeklyReset(now) > takenAt
+export function currentBosses({ left, limit }: Bosses, takenAt: number, now: number, zone: Zone) {
+  const reset = lastWeeklyReset(now, zone) > takenAt
   const remaining = reset ? limit : left
   return { left: remaining, limit, used: Math.max(0, limit - remaining), reset }
 }
@@ -123,11 +128,11 @@ export function transformerState({ usedAt, readyAt }: Transformer, now: number) 
  * and whether today's Primogems came: the game hands them over at the first
  * login after a reset, so they did if the snapshot was taken since today's.
  */
-export function currentWelkin(days: number, takenAt: number, now: number) {
-  const left = Math.max(0, days - dailyResetsBetween(takenAt, now))
+export function currentWelkin(days: number, takenAt: number, now: number, zone: Zone) {
+  const left = Math.max(0, days - dailyResetsBetween(takenAt, now, zone))
   return {
     days: left,
-    endsAt: lastDailyReset(takenAt) + days * DAY,
-    claimedToday: left > 0 && takenAt >= lastDailyReset(now),
+    endsAt: lastDailyReset(takenAt, zone) + days * DAY,
+    claimedToday: left > 0 && takenAt >= lastDailyReset(now, zone),
   }
 }

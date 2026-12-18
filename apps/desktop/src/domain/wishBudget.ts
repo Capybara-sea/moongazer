@@ -8,7 +8,7 @@
  */
 
 import type { Account } from "@/domain/account"
-import { lastMonthlyReset } from "@/domain/gameTime"
+import { lastMonthlyReset, serverZone } from "@/domain/gameTime"
 import { characterData } from "@/domain/names"
 
 const PRIMOGEMS_PER_WISH = 160
@@ -35,7 +35,8 @@ export type Budget = {
 export function wishBudget(account: Account | undefined, now: number): Budget {
   const has = (key: string) => account?.materials.get(key) ?? 0
   const shop = account?.tasks?.bargains
-  const thisMonth = shop !== undefined && shop.at >= lastMonthlyReset(now)
+  const thisMonth =
+    shop !== undefined && shop.at >= lastMonthlyReset(now, serverZone(account?.player?.uid))
   const dust = shop?.fates.find(
     fate => fate.item === "IntertwinedFate" && fate.currency === "MasterlessStardust",
   )

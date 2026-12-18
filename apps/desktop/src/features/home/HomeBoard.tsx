@@ -4,7 +4,7 @@
 import { Tip } from "@/components/Tip"
 import type { AccountGroup } from "@/domain/accounts"
 import { versionSpan } from "@/domain/calendar"
-import { gameDate, nextDailyReset, nextWeeklyReset } from "@/domain/gameTime"
+import { gameDate, nextDailyReset, nextWeeklyReset, serverZone, type Zone } from "@/domain/gameTime"
 import { formatCountdown } from "@/features/tasks/taskText"
 import { text } from "@/i18n"
 import { formatDateTime } from "@/lib/format"
@@ -27,28 +27,32 @@ const h = text.home
 export function HomeBoard({ group }: { group: AccountGroup }) {
   const now = useNow()
   const newest = useNewestAccount(group)
+  const zone = serverZone(group.uid)
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
-      <Header now={now} />
+      <Header now={now} zone={zone} />
       <NoticesCard uid={group.uid} now={now} account={newest.account} />
       <div className="grid gap-4 md:grid-cols-2">
         <LatestCard group={group} newest={newest} now={now} />
-        <UsageCard snapshots={group.snapshots} now={now} />
+        <UsageCard snapshots={group.snapshots} now={now} zone={zone} />
       </div>
     </div>
   )
 }
 
-/** The game's date, which turns at 04:00, the two resets and the next version, counted down. */
-function Header({ now }: { now: number }) {
-  const { month, day, weekday } = gameDate(now)
+/**
+ * The game's date on the account's server, which turns at 04:00 there, the two resets and the
+ * next version, counted down.
+ */
+function Header({ now, zone }: { now: number; zone: Zone }) {
+  const { month, day, weekday } = gameDate(now, zone)
   const version = versionSpan(now)
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
       <h1 className="font-semibold text-[20px] leading-[1.3]">{h.date(month, day, weekday)}</h1>
       <div className="flex flex-wrap gap-x-8 gap-y-2">
-        <Countdown label={h.dailyReset} at={nextDailyReset(now)} now={now} />
-        <Countdown label={h.weeklyReset} at={nextWeeklyReset(now)} now={now} />
+        <Countdown label={h.dailyReset} at={nextDailyReset(now, zone)} now={now} />
+        <Countdown label={h.weeklyReset} at={nextWeeklyReset(now, zone)} now={now} />
         <Countdown
           label={h.versionUpdate}
           at={version.end}

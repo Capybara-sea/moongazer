@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest"
 import { type Account, parseAccount, type Tasks } from "@/domain/account"
 import type { ActivityGroup } from "@/domain/activities"
-import { gameDayOf, nextDailyReset } from "@/domain/gameTime"
+import { CHINA, gameDayOf, nextDailyReset } from "@/domain/gameTime"
 import { abyssPeriodAt, realmRate, STYGIAN_SEASONS, theaterEnd } from "@/domain/overviewData"
 import { DEFAULT_REMINDERS, type ReminderSettings, withReminder } from "@/domain/reminderSettings"
 import { EMPTY_TASKS, type TasksDoc } from "@/domain/tasks"
@@ -378,7 +378,7 @@ describe("to-do reminders", () => {
       lead: { n: 4, unit: "hours" },
     })
     const doc = { ...EMPTY_TASKS, custom: [task] }
-    const end = nextDailyReset(now)
+    const end = nextDailyReset(now, CHINA)
     expect(list({}, { settings: only, now, doc }).map(r => r.message)).toEqual([
       expect.objectContaining({ at: end - 4 * HOUR, title: t.customEnding("Made-up task") }),
     ])
@@ -407,10 +407,10 @@ describe("dueReminders and nextCheck", () => {
   })
 
   it("looks again at the next one due, the next reset or within the hour", () => {
-    expect(nextCheck(found, takenAt)).toBe(takenAt + HOUR)
-    expect(nextCheck([], takenAt)).toBe(takenAt + HOUR)
+    expect(nextCheck(found, takenAt, CHINA)).toBe(takenAt + HOUR)
+    expect(nextCheck([], takenAt, CHINA)).toBe(takenAt + HOUR)
     const late = cst(11, 16, 3, 30)
-    expect(nextCheck([], late)).toBe(cst(11, 16, 4))
+    expect(nextCheck([], late, CHINA)).toBe(cst(11, 16, 4))
   })
 })
 

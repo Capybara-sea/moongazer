@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest"
 import type { Account } from "@/domain/account"
 import { wishes } from "@/domain/gameData"
-import { gameDay, gameDayStart } from "@/domain/gameTime"
+import { CHINA, gameDay, gameDayStart } from "@/domain/gameTime"
 import {
   type CharacterGoal,
   type Goal,
@@ -75,23 +75,23 @@ describe("domainDay", () => {
   // The banner table grows with each game version, so the phase is picked from it.
   const opened = wishes.banners.filter(b => b.type === 301).at(-1)?.from
   if (opened === undefined) throw new Error("the table lacks wishes")
-  const until = gameDayStart(gameDay(opened) + 7)
+  const until = gameDayStart(gameDay(opened, CHINA) + 7, CHINA)
 
   it("opens every domain from a wish phase's opening to the reset seven game days on", () => {
-    expect(domainDay(opened).allOpen).toBe(until)
-    expect(domainDay(until - 1).allOpen).toBe(until)
-    expect(domainDay(until).allOpen).toBeUndefined()
-    expect(domainDay(opened - 1).allOpen).not.toBe(until)
+    expect(domainDay(opened, CHINA).allOpen).toBe(until)
+    expect(domainDay(until - 1, CHINA).allOpen).toBe(until)
+    expect(domainDay(until, CHINA).allOpen).toBeUndefined()
+    expect(domainDay(opened - 1, CHINA).allOpen).not.toBe(until)
   })
 
   it("counts tomorrow as open when a phase opens after tomorrow's reset", () => {
     // A version's first phase opens at 06:00, after the 04:00 reset.
     const update = wishes.banners.filter(b => b.type === 301 && b.phase === 1).at(-1)?.from
     if (update === undefined) throw new Error("the table lacks first phases")
-    const eve = gameDayStart(gameDay(update) - 1) + 8 * 3_600_000
-    expect(tomorrowDay(eve).allOpen).toBe(gameDayStart(gameDay(update) + 7))
+    const eve = gameDayStart(gameDay(update, CHINA) - 1, CHINA) + 8 * 3_600_000
+    expect(tomorrowDay(eve, CHINA).allOpen).toBe(gameDayStart(gameDay(update, CHINA) + 7, CHINA))
     // On the window's last day, tomorrow is a plain weekday again.
-    expect(tomorrowDay(until - 3_600_000).allOpen).toBeUndefined()
+    expect(tomorrowDay(until - 3_600_000, CHINA).allOpen).toBeUndefined()
   })
 })
 

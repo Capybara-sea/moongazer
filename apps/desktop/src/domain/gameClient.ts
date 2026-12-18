@@ -4,8 +4,10 @@
 import type { Client, LauncherStatus } from "@/lib/backend/launcher"
 import type { Region } from "@/lib/backend/notices"
 
-/** The prefix comes before eight account digits. Nine-digit 18… is China,
- * while ten-digit 18… is the additional Asia range. */
+/**
+ * The server a UID plays on: its prefix comes before eight account digits. Nine-digit 18… is
+ * China, while ten-digit 16…, 17… and 18… are the additional America, Europe and Asia ranges.
+ */
 export function uidRegion(uid: number | null): Region | undefined {
   if (uid === null || !Number.isSafeInteger(uid)) return undefined
   switch (Math.floor(uid / 100_000_000)) {
@@ -15,8 +17,10 @@ export function uidRegion(uid: number | null): Region | undefined {
     case 5:
       return "cn_gf01"
     case 6:
+    case 16:
       return "os_usa"
     case 7:
+    case 17:
       return "os_euro"
     case 8:
     case 18:

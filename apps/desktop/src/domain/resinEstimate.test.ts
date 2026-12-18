@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 import { type Account, parseAccount } from "@/domain/account"
+import { CHINA } from "@/domain/gameTime"
 import { type Goal, materialTotals, planCards, type ResinOption, summaryGroup } from "@/domain/plan"
 import { CHARACTER_EXP, plannerBag } from "@/domain/planner"
 import {
@@ -18,7 +19,7 @@ import { parsePlan } from "@/domain/savedPlan"
 
 /** Wednesday 2026-12-16, 12:00 UTC+8: 2 days 8 hours into the game's week. */
 const NOW = Date.UTC(2026, 11, 16, 12 - 8)
-const TERMS: ResinTerms = { worldLevel: 9, convertWeekly: false }
+const TERMS: ResinTerms = { worldLevel: 9, convertWeekly: false, zone: CHINA }
 
 /** Andrius's three drops, and one of Dvalin's. */
 const TAIL = "TailOfBoreas"

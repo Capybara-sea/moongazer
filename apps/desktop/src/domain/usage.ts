@@ -8,7 +8,7 @@
  * these are at least what was played.
  */
 
-import { lastDailyReset, lastMonthlyReset, lastWeeklyReset } from "@/domain/gameTime"
+import { lastDailyReset, lastMonthlyReset, lastWeeklyReset, type Zone } from "@/domain/gameTime"
 import type { Snapshot } from "@/lib/backend"
 
 export type Usage = {
@@ -38,14 +38,14 @@ function logins(snapshots: readonly Snapshot[], now: number) {
 }
 
 /** Time played since today's, this week's and this month's reset, and in all, of one account's snapshots. */
-export function usage(snapshots: readonly Snapshot[], now: number): Usage {
+export function usage(snapshots: readonly Snapshot[], now: number, zone: Zone): Usage {
   const spans = logins(snapshots, now)
   const after = (from: number) =>
     spans.reduce((sum, { start, end }) => sum + Math.max(0, end - Math.max(start, from)), 0)
   return {
-    today: after(lastDailyReset(now)),
-    week: after(lastWeeklyReset(now)),
-    month: after(lastMonthlyReset(now)),
+    today: after(lastDailyReset(now, zone)),
+    week: after(lastWeeklyReset(now, zone)),
+    month: after(lastMonthlyReset(now, zone)),
     total: after(Number.NEGATIVE_INFINITY),
     logins: spans.length,
     since: spans.length > 0 ? Math.min(...spans.map(span => span.start)) : undefined,

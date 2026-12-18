@@ -170,7 +170,7 @@ describe("what an entry needs", () => {
   it("names the characters, in the warning color only while missing and still to do", () => {
     const needs = { characters: ["Albedo", "Klee"], any: true, level: 70 }
     const names = [characterName("Albedo"), characterName("Klee")]
-    const tag = text.questPage.needsTag(names, true, 70)
+    const tag = text.questPage.needsTag(names, needs)
     expect(render(needs)).toContain(tag)
     for (const row of [
       {},
@@ -183,6 +183,15 @@ describe("what an entry needs", () => {
       expect(render(needs, row)).not.toContain(warned)
     }
     expect(render(needs, { needsMet: false })).toContain(warned)
+  })
+
+  it("says the friendship level a character has to be at", () => {
+    const needs = { characters: ["Albedo"], friendship: 6 }
+    const names = [characterName("Albedo")]
+    const tag = text.questPage.needsTag(names, needs)
+    expect(render(needs)).toContain(tag)
+    expect(tag).not.toBe(text.questPage.needsTag(names, {}))
+    expect(tag).toContain("6")
   })
 
   it("says how it unlocks over time", () => {

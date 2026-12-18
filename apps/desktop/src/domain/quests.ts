@@ -21,6 +21,8 @@ export type QuestNeeds = {
   any?: boolean
   /** The level they have to be. */
   level?: number
+  /** The friendship level they have to be at. */
+  friendship?: number
   /** "sevenDays" or "weekly" or "daily": how long it waits after the quest before it. */
   wait?: string
 }
@@ -82,7 +84,10 @@ export type QuestRow = {
   parts?: QuestPart[]
   /** The achievements it gives, those of the snapshot's game version. */
   achievements?: QuestAchievement[]
-  /** Whether the account has the characters it needs; missing when the snapshot has none. */
+  /**
+   * Whether the account has the characters it needs, at their level and friendship (a friendship
+   * the snapshot does not have counts as reached); missing when the snapshot has none.
+   */
   needsMet?: boolean
   /** True when the account has not got the characters it needs, whatever their level. */
   lacks?: boolean
@@ -125,7 +130,9 @@ export function questView(account: Account): QuestView | undefined {
   const weapons = new Set(account.weapons.map(w => w.key))
   const met = ({ needs }: QuestInfo) => {
     if (!needs?.characters || levels.size === 0) return {}
-    const ready = (key: string) => (levels.get(key) ?? 0) >= (needs.level ?? 1)
+    const ready = (key: string) =>
+      (levels.get(key) ?? 0) >= (needs.level ?? 1) &&
+      (account.characterInfo.get(key)?.friendship ?? Infinity) >= (needs.friendship ?? 0)
     const has = (key: string) => levels.has(key)
     const owned = needs.any ? needs.characters.some(has) : needs.characters.every(has)
     return {

@@ -177,6 +177,26 @@ describe("questView", () => {
     }
   })
 
+  it("checks the friendship an entry needs where the snapshot has it", () => {
+    const row = QUESTS.find(q => q.needs?.friendship)
+    if (!row) throw new Error("the bundled table has no quest that needs a friendship level")
+    const [key = ""] = row.needs?.characters ?? []
+    const level = row.needs?.friendship ?? 0
+    const met = (friendship?: number) =>
+      questView(
+        parseAccount({
+          format: "GOOD",
+          characters: [{ key, level: 1 }],
+          gi_collections: { quests: { finished: [] } },
+          ...(friendship === undefined ? {} : { gi_characters: { [key]: { friendship } } }),
+        }),
+      )?.rows.find(r => r.info === row)
+    expect(met(level - 1)).toMatchObject({ needsMet: false })
+    expect(met(level - 1)?.lacks).toBeUndefined()
+    expect(met(level)?.needsMet).toBe(true)
+    expect(met()?.needsMet).toBe(true)
+  })
+
   it("finds an entry by the name of a main quest, done or not", () => {
     const view = questView(account({ quests: { finished: [] } }))
     // Named like nothing of its entry's own.

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Quest prerequisites on the Quests page now show the friendship level needed.
+
 ### Fixed
 
 - Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.

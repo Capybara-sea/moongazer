@@ -4,6 +4,8 @@
 /** The collection pages' text: the overview of them, achievements and anecdotes. */
 
 const n = (value: number) => value.toLocaleString("en-US")
+/** What a quest needs of its characters. */
+type Need = { any?: boolean; level?: number; friendship?: number }
 
 export const collection = {
   title: "收集",
@@ -60,10 +62,10 @@ export const questPage = {
   achievements: (done: number, total: number) => `成就 ${n(done)} / ${n(total)}`,
   achievementCount: (total: number) => `${n(total)} 个成就`,
   openAchievements: "点击查看成就",
-  needsTag: (names: string[], any: boolean, level: number | undefined) =>
-    `需要${names.join(any ? "或" : "和")}${level ? ` ${level} 级` : ""}`,
-  needsTip: (names: string[], any: boolean, level: number | undefined, missing: boolean) =>
-    `前置：拥有${names.join(any ? "或" : "和")}${level ? `，且等级达到 ${level} 级` : ""}${missing ? "，尚未满足" : ""}`,
+  needsTag: (names: string[], { any, level, friendship }: Need) =>
+    `需要${names.join(any ? "或" : "和")}${level ? ` ${level} 级` : ""}${friendship ? `（好感 ${friendship} 级）` : ""}`,
+  needsTip: (names: string[], { any, level, friendship }: Need, missing: boolean) =>
+    `前置：拥有${names.join(any ? "或" : "和")}${level ? `，且等级达到 ${level} 级` : ""}${friendship ? `，且好感等级达到 ${friendship} 级` : ""}${missing ? "，尚未满足" : ""}`,
   wait: { sevenDays: "按周解锁", weekly: "按周解锁", daily: "按日解锁" } as Record<string, string>,
   waitTip: {
     sevenDays: "完成上一个任务 7 天后可接取",

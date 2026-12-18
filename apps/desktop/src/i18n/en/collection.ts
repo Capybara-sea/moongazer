@@ -10,6 +10,8 @@ const n = (value: number) => value.toLocaleString("en-US")
 const counted = (value: number, one: string, many = `${one}s`) =>
   `${n(value)} ${value === 1 ? one : many}`
 const quoted = (name: string) => `"${name}"`
+/** What a quest needs of its characters. */
+type Need = { any?: boolean; level?: number; friendship?: number }
 
 export const collection: Text["collection"] = {
   title: "Collection",
@@ -74,10 +76,10 @@ export const questPage: Text["questPage"] = {
   achievements: (done: number, total: number) => `Achievements ${n(done)} / ${n(total)}`,
   achievementCount: (total: number) => counted(total, "achievement"),
   openAchievements: "Click to see them",
-  needsTag: (names: string[], any: boolean, level: number | undefined) =>
-    `Requires ${names.join(any ? " or " : " and ")}${level ? ` Lv. ${level}` : ""}`,
-  needsTip: (names: string[], any: boolean, level: number | undefined, missing: boolean) =>
-    `Prerequisite: own ${names.join(any ? " or " : " and ")}${level ? ` at Lv. ${level} or higher` : ""}${missing ? ", not met" : ""}`,
+  needsTag: (names: string[], { any, level, friendship }: Need) =>
+    `Requires ${names.join(any ? " or " : " and ")}${level ? ` Lv. ${level}` : ""}${friendship ? ` (Friendship Lv. ${friendship})` : ""}`,
+  needsTip: (names: string[], { any, level, friendship }: Need, missing: boolean) =>
+    `Prerequisite: own ${names.join(any ? " or " : " and ")}${level ? ` at Lv. ${level} or higher` : ""}${friendship ? `${level ? " and" : ""} at Friendship Lv. ${friendship} or higher` : ""}${missing ? ", not met" : ""}`,
   wait: {
     sevenDays: "Unlocks weekly",
     weekly: "Unlocks weekly",

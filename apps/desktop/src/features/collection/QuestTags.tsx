@@ -24,16 +24,16 @@ type NeedsProps = {
 
 /** The characters an entry needs, in the warning color while missing, or how long it waits. */
 export function NeedsTags({ needs, missing, missed }: NeedsProps) {
-  const { characters, any = false, level, wait } = needs
+  const { characters, wait } = needs
   const names = characters?.map(characterName)
   return (
     <>
       {names && (
         <Tip
-          content={t.needsTip(names, any, level, missing)}
+          content={t.needsTip(names, needs, missing)}
           className={cn(tagClass({ tone: missing ? "warn" : "default" }), "relative")}
         >
-          {t.needsTag(names, any, level)}
+          {t.needsTag(names, needs)}
         </Tip>
       )}
       {wait && !missed && (

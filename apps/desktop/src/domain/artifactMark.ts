@@ -91,7 +91,7 @@ const DEFAULT_WEIGHTS: Weights = {
 const DEFAULT_BASE = { hp: 14000, atk: 230, def: 700 }
 /** The piece score of the best piece a slot can roll, and the cap. */
 const PIECE_BEST = 66
-const PIECE_CAP = 70
+export const PIECE_CAP = 70
 const GRADES: readonly [string, number][] = [
   ["D", 7],
   ["C", 14],
@@ -194,12 +194,35 @@ export function markRules(
   return { weights, applied, generic }
 }
 
+/** A character's weights as a score for any piece, worn or not. */
+export type PieceScorer = {
+  rules: MarkRules
+  mark: (artifact: Artifact) => PieceMark
+  /** The score alone, as `mark` gives it: valuing a bag asks for a great many. */
+  score: (artifact: Artifact) => number
+  /** What a unit of a substat adds to the score of a piece of this slot and main stat, below the cap. */
+  perUnit: (slotKey: SlotKey, mainStatKey: string, substatKey: string) => number
+}
+
 /** Scores a character's artifacts; none for the Manekins, whom miao-plugin does not score. */
 export function artifactMarks(
   character: Character,
   weapon: Weapon | undefined,
   artifacts: readonly Artifact[],
 ): ArtifactMarks | undefined {
+  const scorer = pieceScorer(character, weapon, artifacts)
+  if (!scorer) return undefined
+  const pieces = artifacts.map(scorer.mark)
+  const total = pieces.reduce((sum, piece) => sum + piece.score, 0)
+  return { rules: scorer.rules, pieces, total, grade: gradeOf(total / 5) }
+}
+
+/** The scorer of a character as equipped; none for the Manekins. */
+export function pieceScorer(
+  character: Character,
+  weapon: Weapon | undefined,
+  artifacts: readonly Artifact[],
+): PieceScorer | undefined {
   const { key: characterKey } = character
   if (characterKey.startsWith("Manekin")) return undefined
   const rules = markRules(character, weapon, artifacts)
@@ -222,23 +245,81 @@ export function artifactMarks(
     })
   }
   const weightOf = (stat: Stat | undefined) => (stat && valued.get(stat)?.weight) || 0
-  const pieces = artifacts.map(artifact =>
-    pieceMark(artifact, stat => goodToStat(stat, element, characterKey), valued, weightOf),
-  )
-  const total = pieces.reduce((sum, piece) => sum + piece.score, 0)
-  return { rules, pieces, total, grade: gradeOf(total / 5) }
+  const statOf = (key: string) => goodToStat(key, element, characterKey)
+  // Kept by slot and main stat: valuing a bag asks for the same few a great many times.
+  const scales = new Map<SlotKey, Map<Stat | undefined, Scale>>()
+  const scaleOf = (slotKey: SlotKey, main: Stat | undefined) => {
+    const ofSlot = scales.get(slotKey) ?? new Map<Stat | undefined, Scale>()
+    scales.set(slotKey, ofSlot)
+    const scale = ofSlot.get(main) ?? slotScale(slotKey, main, valued, weightOf)
+    ofSlot.set(main, scale)
+    return scale
+  }
+  const pointsOf = (stat: Stat | undefined) => (stat && valued.get(stat)?.points) || 0
+  return {
+    rules,
+    mark: artifact => pieceMark(artifact, statOf, pointsOf, scaleOf),
+    score: artifact => {
+      const main = statOf(artifact.mainStatKey)
+      let points = mainPoints(artifact, pointsOf(main))
+      for (const { key, value } of artifact.substats) points += pointsOf(statOf(key)) * value
+      return scoreOf(points, scaleOf(artifact.slotKey, main))
+    },
+    perUnit: (slotKey, mainStatKey, substatKey) => {
+      const { fit, best } = scaleOf(slotKey, statOf(mainStatKey))
+      const points = pointsOf(statOf(substatKey))
+      return best > 0 ? ((points * (1 + fit)) / 2 / best) * PIECE_BEST : 0
+    },
+  }
+}
+
+/** The points of the main stat at the piece's level; none for flower and plume, whose is fixed. */
+function mainPoints({ slotKey, rarity, mainStatKey, level }: Artifact, points: number) {
+  if (!MAIN_STATS[slotKey]) return 0
+  return points * ((mainStatValue(rarity, mainStatKey, level) ?? 0) / 4)
+}
+
+function scoreOf(points: number, { fit, best }: Scale) {
+  return best > 0 ? Math.min(((points * (1 + fit)) / 2 / best) * PIECE_BEST, PIECE_CAP) : 0
 }
 
 function pieceMark(
   artifact: Artifact,
   statOf: (key: string) => Stat | undefined,
-  valued: Map<Stat, Valued>,
-  weightOf: (stat: Stat | undefined) => number,
+  pointsOf: (stat: Stat | undefined) => number,
+  scaleOf: (slotKey: SlotKey, main: Stat | undefined) => Scale,
 ): PieceMark {
   const { slotKey, mainStatKey } = artifact
   const main = statOf(mainStatKey)
+  const scale = scaleOf(slotKey, main)
+  const { mainFits, weightOf } = scale
+  let points = mainPoints(artifact, pointsOf(main))
+  const substats = artifact.substats.map(({ key, value }) => {
+    const stat = statOf(key)
+    const subPoints = pointsOf(stat) * value
+    points += subPoints
+    return {
+      key,
+      weight: weightOf(stat),
+      points: subPoints,
+      rolls: stat ? value / ROLL[stat] / 0.85 : 0,
+      effective: subPoints / 85,
+    }
+  })
+  const score = scoreOf(points, scale)
+  return { slotKey, score, grade: gradeOf(score), substats, mainFits }
+}
+
+type Scale = ReturnType<typeof slotScale>
+
+/** How a slot with this main stat is scored: the main stat's fit, and the points of the best piece. */
+function slotScale(
+  slotKey: SlotKey,
+  main: Stat | undefined,
+  valued: Map<Stat, Valued>,
+  weightOf: (stat: Stat | undefined) => number,
+) {
   const options = MAIN_STATS[slotKey]
-  let points = 0
   let fit = 1
   let mainFits = true
   let best = bestPiece(slotKey, valued, weightOf)
@@ -249,24 +330,9 @@ function pieceMark(
       fit = Math.max(0, Math.min(1, weightOf(main) / top))
       if ((main === "atk" || main === "hp" || main === "def") && weightOf(main) >= 75) fit = 1
     }
-    const value = mainStatValue(artifact.rarity, mainStatKey, artifact.level) ?? 0
-    points += ((main && valued.get(main)?.points) || 0) * (value / 4)
     best = Math.max(best, mainBest(main, valued, weightOf))
   }
-  const substats = artifact.substats.map(({ key, value }) => {
-    const stat = statOf(key)
-    const subPoints = ((stat && valued.get(stat)?.points) || 0) * value
-    points += subPoints
-    return {
-      key,
-      weight: weightOf(stat),
-      points: subPoints,
-      rolls: stat ? value / ROLL[stat] / 0.85 : 0,
-      effective: subPoints / 85,
-    }
-  })
-  const score = best > 0 ? Math.min(((points * (1 + fit)) / 2 / best) * PIECE_BEST, PIECE_CAP) : 0
-  return { slotKey, score, grade: gradeOf(score), substats, mainFits }
+  return { fit, best, mainFits, weightOf }
 }
 
 /** The raw points of the best piece for a slot, with the best main stat it can have. */

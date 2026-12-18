@@ -5,6 +5,7 @@ import { Lock, Star } from "lucide-react"
 import { CardHeader } from "@/components/CardHeader"
 import { EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
+import { gradeTone } from "@/components/gradeTone"
 import { Panel } from "@/components/Panel"
 import { iconTone } from "@/components/RarityChip"
 import { SetEffectTooltip } from "@/components/SetEffectTooltip"
@@ -70,11 +71,6 @@ export function SetChips({ pieces }: { pieces: Artifact[] }) {
       <span className="tabular text-muted">{t.pieces(count)}</span>
     </SetEffectTooltip>
   ))
-}
-
-export function gradeTone(grade: string) {
-  if (grade === "ACE" || grade === "MAX") return "text-(--gold-fg)"
-  return grade.startsWith("S") ? "text-(--accent-text)" : "text-muted"
 }
 
 function causeName(cause: Cause) {

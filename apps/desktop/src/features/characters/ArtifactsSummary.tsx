@@ -4,6 +4,7 @@
 import { CardHeader } from "@/components/CardHeader"
 import { EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
+import { gradeTone } from "@/components/gradeTone"
 import { Panel } from "@/components/Panel"
 import { iconTone } from "@/components/RarityChip"
 import { SetEffectTooltip } from "@/components/SetEffectTooltip"
@@ -13,7 +14,7 @@ import type { Artifact } from "@/domain/good"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { gradeTone, SetChips } from "./ArtifactsCard"
+import { SetChips } from "./ArtifactsCard"
 import { bySlot } from "./artifacts"
 
 const t = text.characterDetail

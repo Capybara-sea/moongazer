@@ -224,7 +224,7 @@ export const planner: Text["planner"] = {
     domain: "Domains (talent books, weapon ascension materials)",
     countLabel: (name: string) => `Include ${name} in the resin estimate`,
     countHint:
-      "What is turned off counts toward neither resin nor days, and the Mora it drops is not deducted from the Mora needed.",
+      "Only items that are turned on count toward resin and days, and the Mora they drop is deducted from the Mora needed.",
     about: "~",
     unit: "resin",
     days: (days: number, weeks?: number) =>
@@ -267,7 +267,7 @@ export const planner: Text["planner"] = {
   addTitle: { character: "Add character", weapon: "Add weapon" },
   addCustom: { character: "Custom character", weapon: "Custom weapon" },
   customName: { character: "New character", weapon: "New weapon" },
-  replace: { character: "Replace with real character", weapon: "Replace with real weapon" },
+  replace: { character: "Replace with in-game character", weapon: "Replace with in-game weapon" },
   name: "Name",
   rarity: "Rarity",
   weaponType: "Weapon type",

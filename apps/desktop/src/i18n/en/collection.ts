@@ -301,7 +301,7 @@ export const cookingPage: Text["cookingPage"] = {
   },
   shownMenu: "Show",
   shownHidden: (count: number) => `Show · ${n(count)} hidden`,
-  shownLine: "When off, such recipes not yet learned are neither listed nor counted.",
+  shownLine: "When on, such recipes are listed and counted even if not learned.",
   shownEnded: "Recipes past their deadline",
   shownEndedHint: "Events, collabs and the like that have ended",
   shownOtherServer: "Recipes of other servers",
@@ -408,7 +408,7 @@ export const anecdotePage: Text["anecdotePage"] = {
   onlyHidden: "Hidden only",
   search: "Search anecdotes",
   full: (seals: number, primogems: number) =>
-    `${seals} Anecdote Stamps collected. Claim the reward (${primogems} Primogems) in the game first; no new anecdotes appear until then.`,
+    `${seals} Anecdote Stamps collected. Claim the reward (${primogems} Primogems) in the game; new anecdotes appear only after that.`,
   stats: "Statistics",
   done: "Completed",
   doneLine: (waiting: number, unmet: number) =>
@@ -490,7 +490,7 @@ export const anecdotePage: Text["anecdotePage"] = {
   allCharacters: (left: number) =>
     left > 0 ? `All characters · ${n(left)} left` : "All characters",
   gridNote: (others: number, all: number) =>
-    `${counted(others, "more character")} done (clear "Incomplete only" to show all ${n(all)})`,
+    `${counted(others, "more character")} done (turn off "Incomplete only" to show all ${n(all)})`,
   gridAll: (all: number) => `${counted(all, "character")}, newest first`,
   allDone: "All completed",
   areaList: (names: string[]) => names.join(", "),

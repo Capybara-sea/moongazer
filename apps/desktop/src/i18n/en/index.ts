@@ -235,7 +235,7 @@ export const en: Text = {
   },
   names: {
     traveler: "Traveler",
-    unknown: (key: string) => `Data outdated (${key})`,
+    unknown: (key: string) => `Not in Moongazer yet (${key})`,
   },
   snapshot: {
     label: "Snapshot",
@@ -407,7 +407,7 @@ export const en: Text = {
     sealsDetail: (left: number, claimed: number, primogems: number) =>
       left > 0
         ? `Record ${left} more to claim Primogems ×${primogems} · Claimed ${claimed} ${plural(claimed, "time", "times")}`
-        : `Primogems ×${primogems} claimable; no new anecdotes until claimed · Claimed ${claimed} ${plural(claimed, "time", "times")}`,
+        : `Primogems ×${primogems} claimable; new anecdotes appear once claimed · Claimed ${claimed} ${plural(claimed, "time", "times")}`,
     claimable: "Claimable",
     lastWish: "Last wish",
     lastWishNote: "As of the snapshot",
@@ -702,7 +702,7 @@ export const en: Text = {
     saved: "Saved",
     duplicate: (when: string) => `Already saved (snapshot of ${when})`,
     skipped: "Skipped",
-    unknownTitle: "Data outdated",
+    unknownTitle: "Items not in Moongazer yet",
     unknownHint:
       "Moongazer's built-in game data does not have these entries yet, so they are shown by their keys for now. Their names will show after Moongazer is updated.",
     kinds: {
@@ -730,7 +730,7 @@ export const en: Text = {
       weapons: (before: number, after: number) => `Weapons: ${before} → ${after}`,
       artifacts: (before: number, after: number) => `Artifacts: ${before} → ${after}`,
     },
-    hint: "This can happen when reading goes wrong. Check the numbers of weapons and artifacts in your in-game inventory, and save only if they match.",
+    hint: "This can happen after a reading error. Check the numbers of weapons and artifacts in your in-game inventory, and save only if they match.",
     save: "Save anyway",
     skip: "Skip this file",
     newTitle: "Add a new account?",
@@ -742,7 +742,7 @@ export const en: Text = {
     badge: "To review",
     body: (when: string) =>
       `Auto sync saved this snapshot at ${when}. Compared with the previous snapshot:`,
-    hint: "This can happen when reading goes wrong. Keep it if the numbers of weapons and artifacts match your in-game inventory; otherwise delete it.",
+    hint: "This can happen after a reading error. Keep it if the numbers of weapons and artifacts match your in-game inventory; otherwise delete it.",
     noReason: "There is no longer a clear decrease from the previous snapshot; you can keep it.",
     keep: "Keep",
     delete: "Delete",
@@ -781,7 +781,7 @@ export const en: Text = {
       phase
         ? `${name}. Auto sync: ${phase}. Switch accounts or view auto sync`
         : `${name}. Switch accounts`,
-    loadFailed: "Failed to read",
+    loadFailed: "Failed to read status",
     card: {
       off: ["Auto sync is off", "Click to turn on"],
       declined: ["No administrator permission", "Click to turn on again"],
@@ -794,7 +794,7 @@ export const en: Text = {
       retrying: ["Cannot read network data", "Retrying"],
       waitingLogin: ["Game started", "Waiting to enter Teyvat"],
       relogin: ["This login was not read", "Return to the title screen and enter again"],
-      outdated: ["This login has not been read yet", "Click here to see why"],
+      outdated: ["Login data has not been read yet", "Click to see why"],
       look: "Click to view",
       entered: "Entered Teyvat",
       reading: "Reading account data",
@@ -833,7 +833,7 @@ export const en: Text = {
         "You were already in the game when auto sync started, so this login was not read. Return to the title screen and enter again.",
       keyLost: "This login was not read. Return to the title screen and enter again.",
       packOutdated:
-        "This login has not been read yet. If you have only been on the title screen for a long time and have not entered Teyvat, sync starts once you do, and you can ignore this. If you have entered Teyvat and still see this, Moongazer may not support this game version yet. Please update Moongazer.",
+        "Login data has not been read yet. If you are still on the title screen, sync starts once you enter Teyvat. If you have already entered, Moongazer may not support this game version yet. Please update Moongazer.",
       dataOutdated: (list: string) =>
         list
           ? `The game has been updated and Moongazer cannot recognize some new content yet, so snapshots lack it (${list}). Please update Moongazer.`
@@ -842,7 +842,7 @@ export const en: Text = {
         "The sync helper switched to another way of reading, so this login was not read. Return to the title screen and enter again.",
       updateFailed: "The update failed to install and auto sync stopped. You can turn it on again.",
       npcapMissing:
-        "The reading method is Npcap, but Npcap is not installed. Install it in Settings, or pick another method.",
+        "The reading method is Npcap, but it is not installed. Install it in Settings, or choose another method.",
     },
     leftOut: {
       characters: (n: number) => `${n} ${plural(n, "character", "characters")}`,
@@ -900,7 +900,7 @@ export const en: Text = {
     openLog: "View log",
     settings: "Sync settings",
     startNote:
-      "Windows asks for administrator permission if it is needed; after one yes it no longer asks (this can be changed in Settings). Only the separate process Moongazer starts for syncing (the sync helper) uses it; it only receives network data and does not parse it.",
+      "Windows may ask for administrator permission once; this can be changed in Settings. Only the separate sync helper uses it, to receive network data; it does not parse the data.",
     failed: "Action failed",
   },
   launcher: {
@@ -932,7 +932,7 @@ export const en: Text = {
       "Starward protocol not detected. Check that Starward is installed and set up.",
     starwardFailed:
       "The game started, but Starward could not be reached. This session may not be recorded.",
-    grant: "Do not ask for administrator permission at launch",
+    grant: "Ask for administrator permission only once",
     grantHint:
       "Asks once when turned on, then again only after Moongazer updates or the game moves.",
     grantStates: {
@@ -947,16 +947,16 @@ export const en: Text = {
     grantDeclined: "Administrator permission was not granted, so this stays off.",
     grantFailed: "Setup failed, so this stays off",
     grantUnprotected:
-      "Cannot be set up, so Windows still asks at each launch. The copy this needs has to be kept in the Program Files folder, which other programs can change, or that could not be checked.",
+      "Cannot be set up, so Windows still asks at each launch. This needs a copy of Moongazer in the Program Files folder, which other programs may be able to change.",
     grantUnprotectedLeft:
-      "No longer used, so Windows still asks at each launch: other programs can change the Program Files folder, or that could not be checked. What was set up before is still there, and other programs can still use it; turn this off to delete it.",
+      "Turned off by Moongazer, so Windows still asks at each launch: other programs may be able to change the Program Files folder. The earlier setup has not been deleted and other programs can still use it; turn this off to delete it.",
     grantAsked: "The last launch still asked",
     grantAskedNext: ". If this happens again, turn this off and on again.",
     grantReasons: {
       folder: (folder: string) =>
         `the folder "${folder}" holds other files; move them out, then try again`,
       unprotected:
-        "other programs can change the Program Files folder, or that could not be checked, so the copy this needs cannot be kept there",
+        "other programs may be able to change the Program Files folder, so the copy this needs cannot be kept there",
       authorize: "the copy or the scheduled tasks could not be created",
       task: "the scheduled task did not start the game",
       refused: "the game file did not pass the check of its path and digital signature",
@@ -988,10 +988,10 @@ export const en: Text = {
     title: "Settings",
     sync: "Auto sync",
     autoStart: "Turn on when Moongazer opens",
-    autoStartHint: "Starts syncing when Moongazer opens, with nothing to click.",
-    grant: "Do not ask for administrator permission again",
+    autoStartHint: "Starts syncing when Moongazer opens.",
+    grant: "Ask for administrator permission only once",
     grantHint:
-      "Asks once, then again only after Moongazer updates. Once allowed, other programs on this PC can also start Moongazer's sync helper.",
+      "Asks again after Moongazer updates. Once allowed, other programs on this PC can also start the sync helper.",
     grantStates: {
       missing: "Not allowed yet; confirm the next time sync turns on.",
       outdated: "Moongazer was updated; confirm once more the next time sync turns on.",
@@ -1002,9 +1002,9 @@ export const en: Text = {
     grantFolder: (folder: string) =>
       `Cannot be set up, so Windows still asks each time sync turns on. The folder "${folder}" holds other files; move them out, then turn sync on again.`,
     grantUnprotected:
-      "Cannot be set up, so Windows still asks each time sync turns on. The copy this needs has to be kept in the Program Files folder, which other programs can change, or that could not be checked.",
+      "Cannot be set up, so Windows still asks each time sync turns on. This needs a copy of Moongazer in the Program Files folder, which other programs may be able to change.",
     grantUnprotectedLeft:
-      "No longer used, so Windows still asks each time sync turns on: other programs can change the Program Files folder, or that could not be checked. What was set up before is still there, and other programs can still use it; turn this off to delete it.",
+      "Turned off by Moongazer, so Windows still asks each time sync turns on: other programs may be able to change the Program Files folder. The earlier setup has not been deleted and other programs can still use it; turn this off to delete it.",
     grantNotSetUp:
       "Setup failed, so Windows still asks each time sync turns on. Moongazer will try again the next time.",
     grantUnavailable:
@@ -1275,7 +1275,7 @@ export const en: Text = {
     syncInterrupted: "Auto sync connection lost",
     syncRelogin: "Log in to the game again",
     syncOutdated: "Moongazer needs an update",
-    syncNoLogin: "This login has not been read yet",
+    syncNoLogin: "Login data has not been read yet",
     syncReview: "A snapshot needs review",
     syncReviewBody: (when: string) =>
       `The snapshot auto sync saved at ${when} has fewer items than the previous one. Keep or delete it on Overview.`,

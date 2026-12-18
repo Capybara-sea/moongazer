@@ -17,9 +17,9 @@ export const planner = {
   focusLabel: "优先顺序",
   focus: { important: "按重要度", ready: "按材料够" },
   focusDetail: [
-    "等级到了目标，才会推荐升天赋。",
-    "按重要度：只推荐 ① 号天赋，① 到了目标再轮到 ②；材料不够就先等着。",
-    "按材料够：哪个天赋下一级的材料够了就推荐哪个，按 ①②③ 排。",
+    "等级达到目标后，才推荐提升天赋。",
+    "按重要度：仅推荐 ①，达到目标后再推荐 ②；材料不足时不推荐。",
+    "按材料够：推荐下一级材料已足够的天赋，按 ①②③ 排序。",
   ],
   newCharacter: "新增角色",
   newWeapon: "新增武器",
@@ -147,8 +147,8 @@ export const planner = {
   inBag: (bag: string, mora = false) => (mora ? `背包共有 ${bag}` : `背包共有 ${bag} 个`),
   sharedBag: (bag: string, taken: string, mora = false) =>
     mora
-      ? `背包共有 ${bag}，排在前面的目标已分走 ${taken}`
-      : `背包共有 ${bag} 个，排在前面的目标已分走 ${taken} 个`,
+      ? `背包共有 ${bag}，靠前的目标已占用 ${taken}`
+      : `背包共有 ${bag} 个，靠前的目标已占用 ${taken} 个`,
   /** `by` is what made it up, as "合成" or "合成、转换"; no `left` once it is enough. */
   afterRecipes: (by: string, left?: string) =>
     left === undefined ? `${by}后已足够` : `${by}后还需 ${left} 个`,
@@ -200,7 +200,7 @@ export const planner = {
     title: "体力估算计入",
     domain: "秘境（天赋书、武器突破素材）",
     countLabel: (name: string) => `体力估算计入${name}`,
-    countHint: "关闭的项目不计入体力和天数，其附带的摩拉也不抵扣所需摩拉。",
+    countHint: "仅已开启的项目计入体力和天数，其附带的摩拉可抵扣所需摩拉。",
     /** "About", before the resin icon and how much. */
     about: "~",
     /** In the icon's place while it has no image. */
@@ -240,19 +240,19 @@ export const planner = {
   editOrderHint: "拖动调整顺序",
   resetOrder: "恢复默认",
   talentNeeds: (phase: number) => `需突破 ${phase} 次`,
-  keep: "不升",
+  keep: "保持当前等级",
   add: "添加",
   done: "完成",
   addTitle: { character: "添加角色", weapon: "添加武器" },
   addCustom: { character: "自定义角色", weapon: "自定义武器" },
   customName: { character: "新角色", weapon: "新武器" },
-  replace: { character: "替换为真角色", weapon: "替换为真武器" },
+  replace: { character: "替换为正式角色", weapon: "替换为正式武器" },
   name: "名称",
   rarity: "星级",
   weaponType: "武器类型",
   slots: {
     common: "通用素材",
-    specialty: "地域特产",
+    specialty: "区域特产",
     boss: "Boss 素材",
     gem: "元素宝石",
     book: "天赋书",
@@ -268,6 +268,6 @@ export const planner = {
   unowned: "未拥有",
   wielder: (name: string) => `${name} 装备中`,
   unequipped: "未装备",
-  noMatch: "无匹配结果",
+  noMatch: "无符合条件的角色或武器",
   close: "关闭",
 }

@@ -2,11 +2,11 @@
 // Copyright (c) 2026 DGP-Studio (https://github.com/DGP-Studio)
 
 const errors: Record<string, string> = {
-  missingDatabase: "所选文件夹内没有 Userdata.db。",
+  missingDatabase: "所选文件夹内未找到 Userdata.db。",
   readSource: "无法读取源数据库。请检查文件夹权限后重试。",
   copyFailed: "无法创建数据库副本。请检查临时目录权限与磁盘空间。",
   invalidDatabase: "数据库无法打开或完整性检查失败。",
-  unsupportedDatabase: "这个数据库没有当前支持导入的 Snap Hutao 数据表。",
+  unsupportedDatabase: "此数据库中无可导入的 Snap Hutao 数据。",
   sourceChanged: "数据库在读取期间发生变化。请退出 Snap Hutao 后重试。",
   previewExpired: "预览已失效，请重新选择来源。",
   invalidSelection: "所选档案已失效，请重新预览。",
@@ -16,7 +16,7 @@ const errors: Record<string, string> = {
 
 const cloudErrors: Record<string, string> = {
   canceled: "本次登录已结束，可重新发起授权。",
-  accessDenied: "已取消授权。你可以重新登录。",
+  accessDenied: "已取消授权，可重新登录。",
   insufficientScope: "未获得读取祈愿备份的权限，请重新登录并授权。",
   rateLimited: "请求过于频繁，请稍后再试。",
   protocolConflict: "此副本无法接收登录回调。请通过已注册的望月副本发起登录，或重新安装。",
@@ -25,7 +25,7 @@ const cloudErrors: Record<string, string> = {
   serviceUnavailable: "暂时无法连接胡桃备份恢复服务，请稍后重试。",
   invalidSelection: "部分所选备份已无法恢复，请重新登录以刷新列表。",
   invalidBackup: "无法读取备份中的祈愿数据，请稍后重试。",
-  backupTooLarge: "备份数据超过恢复大小限制。可以减少选中的账号后重试。",
+  backupTooLarge: "备份数据超出大小限制，请减少所选账号后重试。",
   storage: "保存祈愿记录失败，请重试。",
 }
 
@@ -45,7 +45,7 @@ export const hutao = {
   enterProjectUid: "手动输入 UID",
   uidFormat: "请输入 9 位或 10 位原神 UID。",
   result: "导入结果",
-  back: "返回来源",
+  back: "重新选择来源",
   cancel: "取消",
   close: "关闭",
   loading: "正在读取…",
@@ -84,14 +84,14 @@ export const hutao = {
     difficulty_id: "难度",
     heraldry: "徽章难度",
     max_round_id: "最高幕数",
-    medal_num: "明星章数",
-    get_medal_round_list: "取得明星章的幕",
-    tarot_finished_cnt: "已完成秘闻",
+    medal_num: "星章数",
+    get_medal_round_list: "取得星章的幕",
+    tarot_finished_cnt: "已完成圣牌挑战",
     rounds_data: "各幕详情",
     round_id: "幕数",
-    is_get_medal: "获得明星章",
-    is_tarot: "秘闻挑战",
-    tarot_serial_no: "秘闻编号",
+    is_get_medal: "获得星章",
+    is_tarot: "圣牌挑战",
+    tarot_serial_no: "圣牌挑战编号",
     single: "单人",
     mp: "多人",
     best: "最佳成绩",

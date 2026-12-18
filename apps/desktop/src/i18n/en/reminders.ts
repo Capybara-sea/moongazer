@@ -8,7 +8,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 /** The overview cards' reminder bells, and the reminders they bring to the message center. */
 export const reminders: Text["reminders"] = {
   titles: { daily: "Daily reminders", challenges: "Challenge reminders", todo: "To-do reminders" },
-  hint: "Worked out from this account's newest snapshot. When due, they go to the message center, and also go out as Windows notifications while Moongazer runs in the background.",
+  hint: "Calculated from this account's newest snapshot. When due, they go to the message center, and also go out as Windows notifications while Moongazer runs in the background.",
   noUid: "This snapshot has no UID, so reminders cannot be set.",
   loading: "Loading…",
   loadFailed: (error: string) => `Could not read the reminder settings: ${error}`,
@@ -104,8 +104,8 @@ export const reminders: Text["reminders"] = {
     stygianEnding: "Stygian Onslaught ends soon",
     notStartedBody: (at: string) => `Not attempted this season yet; resets ${at}.`,
     starsBody: (stars: number, max: number, at: string) =>
-      `${stars}/${max} stars this period; resets ${at}.`,
-    notReadBody: (at: string) => `No record read for this period yet; resets ${at}.`,
+      `${stars}/${max} stars this season; resets ${at}.`,
+    notReadBody: (at: string) => `No record read for this season yet; resets ${at}.`,
     stygianBody: (at: string) => `Not done yet; ends ${at}.`,
     standingEnding: (name: string) => `Resetting soon: ${name}`,
     standingBody: (at: string) => `Not done yet; resets ${at}.`,

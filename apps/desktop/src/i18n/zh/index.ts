@@ -117,7 +117,7 @@ export const zh = {
       stale: (when: string) => `读取失败，显示 ${when} 的内容`,
       reading: "正在读取游戏公告…",
       failed: "暂时无法读取游戏公告，稍后将自动重试。",
-      none: "暂无进行中的活动。",
+      none: "暂无进行中的活动",
       wish: (pool: string) => `${pool}祈愿`,
       endsIn: (left: string) => `剩余 ${left}`,
       startsIn: (left: string) => `${left}后开始`,
@@ -129,8 +129,8 @@ export const zh = {
       done: "已完成",
       notDone: "未完成",
       open: "点击查看详情",
-      upFive: "概率提升 5 星",
-      upFour: "概率提升 4 星",
+      upFive: "概率提升五星",
+      upFour: "概率提升四星",
       todo: "待办",
       close: "关闭",
     },
@@ -214,7 +214,7 @@ export const zh = {
   },
   names: {
     traveler: "旅行者",
-    unknown: (key: string) => `数据未更新（${key}）`,
+    unknown: (key: string) => `暂未收录（${key}）`,
   },
   snapshot: {
     label: "快照",
@@ -227,8 +227,8 @@ export const zh = {
     /** Under a page's title. */
     at: (when: string) => `快照 ${when}`,
     older: (when: string) => `正在查看旧快照 ${when}`,
-    newerTitle: "账号有新的状态",
-    newerBody: "当前正在查看旧状态。",
+    newerTitle: "账号数据已更新",
+    newerBody: "当前显示的是旧快照。",
   },
   account: {
     label: "账号信息",
@@ -242,7 +242,7 @@ export const zh = {
     abyss: "深境螺旋",
     abyssStars: (stars: number) => `${stars}★`,
     birthday: "生日",
-    birthdayValue: (month: number, day: number) => `${month}月${day}日`,
+    birthdayValue: (month: number, day: number) => `${month} 月 ${day} 日`,
   },
   accounts: {
     title: "账号",
@@ -257,7 +257,7 @@ export const zh = {
     none: "无账号",
     noneHint: (syncOn: boolean) => (syncOn ? "等待首次同步" : "请先导入或同步"),
     deleteLabel: (name: string) => `删除账号「${name}」`,
-    deleteSyncing: "正在同步此账号，停止同步后才能删除",
+    deleteSyncing: "此账号正在同步，请先停止同步",
     deleteTitle: "删除此账号？",
     deleteBody: (name: string, uid: string, snapshots: number) =>
       `将删除「${name}」（UID ${uid}）的全部 ${snapshots.toLocaleString("en-US")} 份快照、同步时间线（含引起变化的游戏消息）、祈愿记录，以及此账号的规划、待办和提醒设置。删除后无法恢复。`,
@@ -290,7 +290,7 @@ export const zh = {
     commissionsLeft: (n: number) => `剩余 ${n} 个`,
     commissionsClaimable: "可领奖励",
     commissionsClaimed: "已领奖励",
-    commissionsNotRead: "返回标题界面重新进入即可读取。",
+    commissionsNotRead: "返回标题界面并重新进入即可读取。",
     realm: "洞天宝钱",
     realmRoom: (n: string) => `可再存 ${n}`,
     realmFull: "已存满",
@@ -385,7 +385,7 @@ export const zh = {
     sealsDetail: (left: number, claimed: number, primogems: number) =>
       left > 0
         ? `再记录 ${left} 条可领取原石 ×${primogems} · 已领取 ${claimed} 次`
-        : `可领取原石 ×${primogems}，不领不刷新新旅闻 · 已领取 ${claimed} 次`,
+        : `可领取原石 ×${primogems}，领取后才会刷新新旅闻 · 已领取 ${claimed} 次`,
     claimable: "可领取",
     lastWish: "上次许愿",
     lastWishNote: "快照时的记录",
@@ -437,7 +437,7 @@ export const zh = {
       year: "每年变化",
     },
     max: (delta: string) => `最高 ${delta}`,
-    empty: "暂无摩拉和原石记录。",
+    empty: "暂无摩拉和原石记录",
     emptyRange: "该时间段内无快照。",
   },
   month: {
@@ -451,7 +451,7 @@ export const zh = {
     lowArtifacts: "4★ / 3★ 圣遗物",
     lowArtifactsValue: (four: string, three: string) => `${four}×4★ · ${three}×3★`,
     essence: "祝圣精华",
-    empty: "该月无快照。",
+    empty: "该月无快照",
     none: "—",
   },
   game: {
@@ -634,7 +634,7 @@ export const zh = {
     markGeneric: "暂无该角色的专用权重，按攻击和双暴的通用权重计算。",
     markApplied: (names: string[]) => `已按 ${names.join("、")} 调整权重。`,
     markCauses: { crit: "双暴属性", constellation: "命座", mains: "主词条" },
-    markOff: "主词条不合适",
+    markOff: "主词条不匹配",
     markRolls: (n: string) => `约 ${n} 词条`,
     markNone: "不计分",
     viewLabel: "角色详情视图",
@@ -648,7 +648,7 @@ export const zh = {
     markAverage: (score: string) => `平均每件 ${score} 分`,
     rollsTitle: "词条统计",
     rollsNote:
-      "权重为 0～100，100 表示该属性最有用，0 表示不计分。词条数按强化记录统计，没有记录时按数值折算（≈）。有效词条为按数值折算的词条数乘以权重。",
+      "权重为 0～100，100 表示该属性最有用，0 表示不计分。词条数按强化记录统计，无记录时按数值折算（≈）。有效词条为按数值折算的词条数乘以权重。",
     rollsStat: "属性",
     rollsWeight: "权重",
     rollsCount: "词条数",
@@ -678,9 +678,9 @@ export const zh = {
     saved: "已保存",
     duplicate: (when: string) => `已存在（${when} 的快照）`,
     skipped: "已跳过",
-    unknownTitle: "数据未更新",
+    unknownTitle: "暂未收录的内容",
     unknownHint:
-      "望月内置的游戏数据中尚无这些条目，界面暂以英文键名显示。更新望月后将显示中文名称。",
+      "望月内置的游戏数据中尚无以下条目，界面暂以英文键名显示。更新望月后将显示中文名称。",
     kinds: {
       characters: "角色",
       weapons: "武器",
@@ -703,7 +703,7 @@ export const zh = {
     body: (file: string) => `${file} 与该账号上一份快照相比：`,
     fewer: {
       characters: (before: number, after: number) => `角色从 ${before} 个变为 ${after} 个`,
-      weapons: (before: number, after: number) => `武器从 ${before} 件变为 ${after} 件`,
+      weapons: (before: number, after: number) => `武器从 ${before} 把变为 ${after} 把`,
       artifacts: (before: number, after: number) => `圣遗物从 ${before} 件变为 ${after} 件`,
     },
     hint: "读取出错时可能出现此情况。请在游戏背包中核对武器和圣遗物的数量，一致后再保存。",
@@ -751,7 +751,7 @@ export const zh = {
     },
     panelLabel: (name: string, phase: string | undefined) =>
       phase ? `${name}，自动同步${phase}。切换账号或查看自动同步` : `${name}。切换账号`,
-    loadFailed: "读取失败",
+    loadFailed: "状态读取失败",
     card: {
       off: ["自动同步未开启", "点击开启"],
       declined: ["未获得管理员权限", "点击重新开启"],
@@ -763,8 +763,8 @@ export const zh = {
       waitingGame: ["同步助手已就绪", "等待游戏启动"],
       retrying: ["无法读取网络数据", "正在重试"],
       waitingLogin: ["游戏已启动", "等待进入提瓦特"],
-      relogin: ["未读取到本次登录", "返回标题界面重新进入"],
-      outdated: ["还没读到这次登录", "点这里查看原因"],
+      relogin: ["未读取到本次登录", "返回标题界面并重新进入"],
+      outdated: ["尚未读取到登录数据", "点击查看原因"],
       look: "点击查看",
       entered: "已进入提瓦特",
       reading: "正在读取账号数据",
@@ -779,7 +779,7 @@ export const zh = {
       helperStarting: "同步助手正在启动。",
       retrying: "同步助手无法读取网络数据，正在自动重试。",
       waitingGame: "同步助手已就绪，等待游戏启动。",
-      waitingLogin: "游戏已启动，进入提瓦特后开始同步。如已在游戏中，请返回标题界面重新进入。",
+      waitingLogin: "游戏已启动，进入提瓦特后开始同步。如已在游戏中，请返回标题界面并重新进入。",
       entering: "游戏已启动，进入提瓦特后开始同步。",
       gameRunning: "游戏已启动。",
       connected: "正在实时同步，游戏中的变化将自动记录。",
@@ -797,21 +797,21 @@ export const zh = {
       launchFailed: "同步助手启动失败。请重试，如仍失败请查看日志。",
       packUnavailable: "此版本缺少自动同步所需的数据，请重新下载并安装望月后再试。",
       captureFailed: "同步助手无法读取网络数据，正在自动重试。",
-      alreadyInGame: "开启自动同步时已在游戏中，未读取到本次登录。请返回标题界面重新进入。",
-      keyLost: "未读取到本次登录。请返回标题界面重新进入。",
+      alreadyInGame: "开启自动同步时已在游戏中，未读取到本次登录。请返回标题界面并重新进入。",
+      keyLost: "未读取到本次登录。请返回标题界面并重新进入。",
       packOutdated:
-        "还没读到这次登录。如果只是在标题界面停了很久、还没进入提瓦特，进入后就会开始同步，不用管这条；如果已经进入提瓦特还是这样，可能是望月还不支持这个版本的游戏，请更新望月。",
+        "尚未读取到登录数据。如仍在标题界面，进入提瓦特后将自动开始同步；如已进入提瓦特，可能是望月暂不支持当前的游戏版本，请更新望月。",
       dataOutdated: (list: string) =>
         list
-          ? `游戏已更新，部分新内容望月暂无法识别，快照中缺少这些内容（${list}）。请更新望月。`
-          : "游戏已更新，部分新内容望月暂无法识别，快照中缺少这些内容。请更新望月。",
-      switchedToCompatible: "同步助手已切换读取方式，未读取到本次登录。请返回标题界面重新进入。",
+          ? `游戏已更新，部分新内容望月暂无法识别，快照中缺少此类内容（${list}）。请更新望月。`
+          : "游戏已更新，部分新内容望月暂无法识别，快照中缺少此类内容。请更新望月。",
+      switchedToCompatible: "同步助手已切换读取方式，未读取到本次登录。请返回标题界面并重新进入。",
       updateFailed: "更新安装失败，自动同步已停止，可重新开启。",
-      npcapMissing: "读取方式为 Npcap，但尚未安装 Npcap。请在设置中安装，或换一种读取方式。",
+      npcapMissing: "读取方式为 Npcap，但尚未安装。请在设置中安装，或更换读取方式。",
     },
     leftOut: {
       characters: (n: number) => `角色 ${n} 个`,
-      weapons: (n: number) => `武器 ${n} 件`,
+      weapons: (n: number) => `武器 ${n} 把`,
       artifacts: (n: number) => `圣遗物 ${n} 件`,
       materials: (n: number) => `物品 ${n} 种`,
       affixes: (n: number) => `圣遗物副词条 ${n} 条`,
@@ -823,7 +823,7 @@ export const zh = {
       other: (n: number) => `其他 ${n} 项`,
     },
     leftOutList: (parts: readonly string[]) => parts.join("、"),
-    steps: { helper: "同步进程", game: "原神启动", login: "进入提瓦特", live: "实时同步" },
+    steps: { helper: "同步助手", game: "原神启动", login: "进入提瓦特", live: "实时同步" },
     allReady: "全部就绪",
     detail: {
       none: "—",
@@ -848,8 +848,8 @@ export const zh = {
     noChanges: "暂无变化",
     moreRows: (n: number) => `还有 ${n} 条更早的变化`,
     change: {
-      gained: (name: string, n: number) => (n > 1 ? `获得 ${name} × ${n}` : `获得 ${name}`),
-      used: (name: string, n: number) => (n > 1 ? `消耗 ${name} × ${n}` : `消耗 ${name}`),
+      gained: (name: string, n: number) => (n > 1 ? `获得 ${name} ×${n}` : `获得 ${name}`),
+      used: (name: string, n: number) => (n > 1 ? `消耗 ${name} ×${n}` : `消耗 ${name}`),
       /** A character, weapon or artifact set and what changed: "护摩之杖 · 等级 80". */
       named: (name: string, change: string) => `${name} · ${change}`,
       /** After an artifact set's name: "绝缘之旗印 · 圣遗物等级 16". */
@@ -865,7 +865,7 @@ export const zh = {
     openLog: "查看日志",
     settings: "相关设置",
     startNote:
-      "需要时系统将弹出管理员权限确认，确认一次后不再询问（可在设置中更改）。仅望月单独启动的同步进程（同步助手）使用管理员权限，它只接收网络数据，不解析内容。",
+      "系统可能请求一次管理员权限，可在设置中更改。仅单独运行的同步助手使用此权限，用于接收网络数据，不解析内容。",
     failed: "操作失败",
   },
   launcher: {
@@ -880,21 +880,21 @@ export const zh = {
     runningLabel: "本次运行",
     elapsed: "本次游戏运行时长",
     prompt: (name: string) => `检测到原神（${name}）`,
-    ask: "保存游戏路径后，下次可以直接从望月左下角启动游戏。",
-    moved: "检测到新的游戏路径。要替换已保存的路径吗？",
+    ask: "保存后，可从望月左下角直接启动游戏。",
+    moved: "检测到新的游戏路径，是否替换已保存的路径？",
     previous: "已保存的路径",
     detected: "检测到的路径",
     save: "保存路径",
     replace: "替换路径",
     keep: "保留原路径",
     skip: "暂不保存",
-    silent: "此版本不再询问",
+    silent: "不再询问此客户端",
     askOn: "检测到新路径时询问",
     starward: "使用 Starward 统计游戏时长",
     starwardHint: "从望月启动原神时，由 Starward 记录本次游戏时长。国服和国际服共用此设置。",
     starwardUnavailable: "未检测到 Starward 协议，请确认已安装 Starward 并完成配置。",
     starwardFailed: "游戏已启动，但未能调用 Starward，本次游戏时长可能无法记录。",
-    grant: "启动时不再确认管理员权限",
+    grant: "启动时仅确认一次管理员权限",
     grantHint: "开启时确认一次，之后不再询问；望月更新或游戏换位置后需再确认。",
     grantStates: {
       missing: "尚未授权，下次从望月启动原神时确认即可。",
@@ -906,14 +906,14 @@ export const zh = {
     grantDeclined: "未获得管理员权限，未开启。",
     grantFailed: "授权失败，未开启",
     grantUnprotected:
-      "无法授权，每次启动仍需确认。授权用的副本须存放在 Program Files 文件夹中，但此文件夹可被其他程序更改，或无法确认。",
+      "无法授权，每次启动仍需确认。授权需在 Program Files 文件夹中存放望月的副本，但此文件夹可能被其他程序更改。",
     grantUnprotectedLeft:
-      "授权已停用，每次启动仍需确认。Program Files 文件夹可被其他程序更改，或无法确认。以前的授权还在，其他程序仍可使用，关闭此项即可删除。",
+      "望月已停用授权，每次启动仍需确认：Program Files 文件夹可能被其他程序更改。原授权尚未删除，其他程序仍可使用；关闭此项即可删除。",
     grantAsked: "上次启动仍需确认",
     grantAskedNext: "。如再次出现，请关闭此项后重新开启。",
     grantReasons: {
       folder: (folder: string) => `文件夹“${folder}”中有其他文件，请移走后重试`,
-      unprotected: "Program Files 文件夹可被其他程序更改，或无法确认，不能在其中存放授权用的副本",
+      unprotected: "Program Files 文件夹可能被其他程序更改，无法存放授权所需的副本",
       authorize: "未能创建副本或计划任务",
       task: "计划任务未能启动游戏",
       refused: "游戏文件未通过核对，路径或数字签名不符",
@@ -930,7 +930,7 @@ export const zh = {
     running: "原神已在运行或正在启动。",
     scanFailed: "无法确认游戏是否正在运行，请稍后再试。",
     storage: "无法读取或保存游戏启动设置。",
-    corrupt: "游戏启动设置已损坏。可以重试读取，或重置启动设置。",
+    corrupt: "游戏启动设置已损坏，请重试或重置。",
     reset: "重置启动设置",
     resetTitle: "删除损坏的游戏启动设置？",
     resetHint:
@@ -944,10 +944,9 @@ export const zh = {
     title: "设置",
     sync: "自动同步",
     autoStart: "打开望月时自动开启",
-    autoStartHint: "打开望月后自动开始同步，无需手动开启。",
-    grant: "开启时不再确认管理员权限",
-    grantHint:
-      "确认一次后不再询问，望月更新后需再确认一次。授权后，电脑上的其他程序也能启动望月的同步助手。",
+    autoStartHint: "打开望月后自动开始同步。",
+    grant: "开启时仅确认一次管理员权限",
+    grantHint: "望月更新后需再确认一次。授权后，此电脑上的其他程序也可启动同步助手。",
     grantStates: {
       missing: "尚未授权，下次开启同步时确认即可。",
       outdated: "望月已更新，下次开启同步时需再确认一次。",
@@ -957,9 +956,9 @@ export const zh = {
     grantFolder: (folder: string) =>
       `无法授权，每次开启同步仍需确认。文件夹“${folder}”中有其他文件，请移走后重新开启同步。`,
     grantUnprotected:
-      "无法授权，每次开启同步仍需确认。授权用的副本须存放在 Program Files 文件夹中，但此文件夹可被其他程序更改，或无法确认。",
+      "无法授权，每次开启同步仍需确认。授权需在 Program Files 文件夹中存放望月的副本，但此文件夹可能被其他程序更改。",
     grantUnprotectedLeft:
-      "授权已停用，每次开启同步仍需确认。Program Files 文件夹可被其他程序更改，或无法确认。以前的授权还在，其他程序仍可使用，关闭此项即可删除。",
+      "望月已停用授权，每次开启同步仍需确认：Program Files 文件夹可能被其他程序更改。原授权尚未删除，其他程序仍可使用；关闭此项即可删除。",
     grantNotSetUp: "授权失败，每次开启同步仍需确认。下次开启时将重新尝试授权。",
     grantUnavailable: "当前 Windows 账户无法使用此功能，需为开启了用户账户控制的管理员账户。",
     grantSyncOn: "请先停止自动同步。",
@@ -975,11 +974,11 @@ export const zh = {
     },
     captureMethodNote: "切换后需重新进入游戏。",
     npcap: "Npcap",
-    npcapHint: "免费的网络读取驱动。望月会下载官方安装程序，按提示安装即可。",
+    npcapHint: "免费的网络数据读取驱动。望月将下载官方安装程序，按提示安装即可。",
     npcapInstalled: "已安装。",
     npcapMissing: "尚未安装。",
     npcapInstall: "下载并安装",
-    npcapManual: "下载太慢或失败时，可前往 npcap.com 自行下载安装。",
+    npcapManual: "如下载缓慢或失败，可前往 npcap.com 手动下载并安装。",
     npcapOpenPage: "打开 npcap.com",
     npcapSteps: {
       downloading: "正在从 npcap.com 下载安装程序…",
@@ -999,10 +998,10 @@ export const zh = {
     syncLoadFailed: "读取自动同步的状态和设置失败",
     saveFailed: "保存设置失败",
     maskUid: "隐藏 UID",
-    maskUidHint: "截图或共享屏幕时不会露出完整 UID。点击 UID 旁的眼睛图标也可切换。",
+    maskUidHint: "避免截图或共享屏幕时显示完整 UID。也可点击 UID 旁的眼睛图标切换。",
     general: "常规",
-    notify: "在后台时发系统通知",
-    notifyHint: "看不到望月窗口时，用 Windows 通知发送提醒。",
+    notify: "在后台运行时发送系统通知",
+    notifyHint: "望月窗口不可见时，通过 Windows 通知发送提醒。",
     updateRoute: "更新线路",
     updateRouteHint: "自动：选择可用且较快的线路。",
     updateRoutes: { auto: "自动", github: "GitHub", cnb: "国内镜像" },
@@ -1018,8 +1017,8 @@ export const zh = {
     probeError: "检查连接失败",
     data: "数据",
     dataDir: "数据位置",
-    dataDirHint: "快照、日志、图标和设置都保存在这里。",
-    dataDirFixedHint: "快照、日志、图标和设置都保存在这里。便携版不可更改。",
+    dataDirHint: "快照、日志、图标和设置均保存于此。",
+    dataDirFixedHint: "快照、日志、图标和设置均保存于此。便携版不可更改。",
     openDir: "打开文件夹",
     openFailed: "打开文件夹失败",
     changeDir: "更改",
@@ -1040,9 +1039,9 @@ export const zh = {
     ]),
     snapshots: "快照",
     snapshotsHint:
-      "登录后自动保存，退出游戏时如有变化会再保存一份。每个账号最近 100 份保留完整数据，更早的仅保留概要。",
+      "登录后自动保存，退出游戏时如有变化会再保存一份。每个账号最近 100 份保留完整数据，更早的仅保留摘要。",
     icons: "提前下载图标",
-    iconsHint: "提前下载全部图标（约 145 MB），浏览时无需等待。",
+    iconsHint: "下载全部图标（约 145 MB），浏览时无需等待。",
     iconsProgress: (done: string, total: string) => `正在下载：${done} / ${total}`,
     iconsPartial: (done: string, total: string) =>
       `已下载 ${done} / ${total}，其余将在下次启动时重试。`,
@@ -1051,13 +1050,13 @@ export const zh = {
     ui: "界面",
     language: "语言",
     theme: "主题",
-    numbers: "大数字写法",
+    numbers: "大数字格式",
     numberStyles: { kmb: "K · M · B", wan: "万 · 亿" },
     numbersEnglish: "英文界面固定使用 K、M、B",
     startup: "开机时自动启动望月",
     startupHint: "登录 Windows 后自动启动望月。",
     startupTray: "开机启动时最小化到托盘",
-    startupTrayHint: "开机启动时不显示窗口，仅在托盘中运行。",
+    startupTrayHint: "仅在托盘中运行，不显示窗口。",
     startupLoadFailed: "读取开机启动设置失败",
     closeWindow: "关闭窗口时",
     closeActions: { tray: "收起到托盘", quit: "退出望月" },
@@ -1112,7 +1111,7 @@ export const zh = {
     groupChat: "交流群",
     groupChatJoin: "欢迎加入 QQ 群",
     groupNumber: "90376195",
-    groupChatRest: "，反馈意见建议、bug 等，也可以交流游戏内容。",
+    groupChatRest: "，反馈问题和建议，交流游戏内容。",
     copyGroupNumber: "复制群号",
     groupNumberCopied: "已复制群号",
     joinGroupChat: "加入群聊",
@@ -1155,7 +1154,7 @@ export const zh = {
     current: "当前版本",
     updated: (version: string) => `望月已更新到 ${version}`,
     viewAll: "查看全部更新日志",
-    done: "知道了",
+    done: "确定",
   },
   licenses: {
     title: "第三方许可",
@@ -1187,7 +1186,7 @@ export const zh = {
     downloadFailed: "新版本下载失败",
     loadFailed: "读取程序信息失败",
     autoCheck: "启动时自动检查更新",
-    autoCheckHint: "启动时和之后每小时检查一次。",
+    autoCheckHint: "启动时检查，之后每小时检查一次。",
     readyTitle: "新版本已准备好",
     readyToast: (version: string) => `${version} 已在后台下载完成，点击“重启更新”即可安装。`,
     portableToast: "望月所在的文件夹不可写入，无法自动替换。请手动下载新版本并替换当前程序。",
@@ -1211,12 +1210,12 @@ export const zh = {
     syncInterrupted: "自动同步连接中断",
     syncRelogin: "需要重新登录游戏",
     syncOutdated: "望月需要更新",
-    syncNoLogin: "还没读到这次登录",
+    syncNoLogin: "尚未读取到登录数据",
     syncReview: "有一份快照待确认",
     syncReviewBody: (when: string) =>
       `自动同步于 ${when} 保存的快照数量少于上一份，请在总览中选择保留或删除。`,
     stillRunning: "望月仍在后台运行",
     stillRunningBody:
-      "关闭窗口不会退出望月。如需退出，请右键点击托盘图标并选择“退出望月”，也可在设置中改为关闭窗口时退出。",
+      "关闭窗口不会退出望月。如需退出，请右键单击托盘图标并选择“退出望月”，也可在设置中改为关闭窗口时退出。",
   },
 } as const

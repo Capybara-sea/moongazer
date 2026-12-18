@@ -19,7 +19,7 @@ export const tasks: Text["tasks"] = {
   todo: "To-do",
   tabsLabel: "Task categories",
   tabs: { all: "All", standing: "Regular", events: "Events", custom: "Custom" },
-  hideDone: "Hide completed",
+  hideDone: "Incomplete only",
   shown: "Shown tasks",
   shownHint:
     "Choose which tasks the To-do card shows. Custom tasks are always shown and can be edited here.",
@@ -143,7 +143,7 @@ export const resinPlan: Text["resinPlan"] = {
     plan: "Planned materials",
   },
   weeklyLeft: (n: number) => `Half cost: ${n} left`,
-  weeklyNone: "None left this week",
+  weeklyNone: "Half cost: none left this week",
   short: (n: number) => `${n} short`,
   more: (n: string) => `+${n}`,
   tomorrow: (names: string) => `Open tomorrow: ${names}`,

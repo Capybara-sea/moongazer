@@ -39,9 +39,9 @@ export const wishes: Text["wishes"] = {
     group: (kind: "characters" | "weapons", kinds: number, total: number) =>
       `${n(kinds)} ${kind === "characters" ? "characters" : "weapons"} · ${n(total)} in all`,
     empty: "The wish records hold no items of this type.",
-    pity: (pity: number) => `Pull ${n(pity)}`,
+    pity: (pity: number) => `Wish ${n(pity)}`,
     more: (count: number) => `${n(count)} more before these; click to see all`,
-    total: (count: number) => (count === 1 ? "Pulled once" : `Pulled ${n(count)} times`),
+    total: (count: number) => (count === 1 ? "Wished once" : `Wished ${n(count)} times`),
   },
   noAccount:
     "Import or sync account data first. Wish history is kept per account, so Moongazer needs to know the account.",
@@ -148,9 +148,9 @@ export const wishes: Text["wishes"] = {
     title: (count: number, days: number) =>
       `${counted(count, "wish", "wishes")} without an official record, the oldest for ${counted(days, "day")}`,
     detail:
-      'While auto sync runs, open "Wish → History" in the game once to update them. The game keeps only about 6 months of records.',
+      'While auto sync runs, open "Wish → History" in the game once to update them. The game keeps only about 6 months of records; older ones cannot be recovered.',
     detailOff:
-      'Turn on "Read the wish history" in Settings, then open "Wish → History" in the game once while auto sync runs. The game keeps only about 6 months of records.',
+      'Turn on "Read the wish history" in Settings, then open "Wish → History" in the game once while auto sync runs. The game keeps only about 6 months of records; older ones cannot be recovered.',
     nav: "wish records to update",
   },
   notice: {
@@ -177,7 +177,7 @@ export const wishes: Text["wishes"] = {
     importedUgc: (added: number, known: number) =>
       `Miliastra Wonderland: ${counted(added, "new record")}, ${n(known)} already kept`,
     unknownItems: (count: number) =>
-      `${counted(count, "record")} name an item the bundled data lacks; shown by the name in the file`,
+      `${counted(count, "record")} have items not in Moongazer's data; shown under their original names`,
     otherBanners: (count: number) => `Skipped ${counted(count, "record")} of other banners`,
     unreadable: (count: number) =>
       `Skipped ${counted(count, "record")} that could not be read (no banner, record ID or time, or not in the expected format)`,
@@ -207,7 +207,7 @@ export const wishes: Text["wishes"] = {
   display: {
     button: "Settings",
     title: "Banners shown",
-    hideEmpty: "Hide banners without records",
+    hideEmpty: "Show only banners with records",
     hideEmptyNote: (names: string) =>
       names ? `Without records now: ${names}` : "Every banner has records",
     hideNovice: "Hide the Beginners' Wish",
@@ -216,7 +216,7 @@ export const wishes: Text["wishes"] = {
   },
   row: {
     pulls: "wishes",
-    made: "Made",
+    made: "Wished",
     guaranteed: "Guaranteed",
     guaranteedTip: "The next 5-star is the featured one",
     guaranteedWeaponTip: "The next 5-star is a featured weapon",
@@ -225,9 +225,9 @@ export const wishes: Text["wishes"] = {
     smallWeaponTip: "The next 5-star is a featured weapon with a 75% chance",
     radiance: (count: number) => `Radiance ${count} / 3`,
     radianceTip: (_count: number) =>
-      `Counter worked out from the records (1 at 5.0, +1 for a lost 50/50, −1 for a won one). At 3, the next 50/50 is won by Capturing Radiance`,
+      `Counter calculated from the records (1 at 5.0, +1 for a lost 50/50, −1 for a won one). At 3, the next 50/50 is won by Capturing Radiance`,
     noFive: "No 5-star yet",
-    noviceDone: "All made",
+    noviceDone: "Completed",
     rate: pct,
     range: (from: string, to: string) => (from === to ? from : `${from} – ${to}`),
     rarityLabel: (pool: string) => `${pool} rarity`,
@@ -260,12 +260,12 @@ export const wishes: Text["wishes"] = {
     pity5: "5-star pity",
     pity4: "4-star pity",
     fiveAverage: "5-star average",
-    upAverage: "Featured average",
+    upAverage: "UP average",
     best: "Best",
     worst: "Worst",
     unknown: "Unknown",
     nextFive: "Next 5★ UP",
-    nextMeaning: "Chance the next five-star is the featured character",
+    nextMeaning: "Chance the next 5-star is the featured character",
     counter: "Counter",
     guarantee: "Guarantee",
     guaranteeYes: "Yes",
@@ -307,7 +307,7 @@ export const wishes: Text["wishes"] = {
     ratio: "Ratio",
     statLabel: (pool: string) => `${pool} numbers`,
     average: (rank: string) => `${rank} average`,
-    averageUp: "Featured average",
+    averageUp: "UP average",
     worst: "Worst",
     best: "Best",
     tick: (at: number, gap: number) => `Wish ${at} · ${gap} since the last 4-star`,
@@ -336,7 +336,7 @@ export const wishes: Text["wishes"] = {
     won: "won the 50/50",
     guaranteed: "the featured one after a lost 50/50",
     lost: "a standard 5-star",
-    radiance: "won with the counter at 3 (worked out)",
+    radiance: "won with the counter at 3 (calculated)",
   },
   full: {
     title: "All records",
@@ -370,21 +370,21 @@ export const wishes: Text["wishes"] = {
   autoReadSwitch: "Read the wish history",
   calc: {
     title: "Wish forecast",
-    bag: (when: string, old: boolean) => `${old ? "Old bag" : "Bag"} of ${when}`,
+    bag: (when: string, old: boolean) => `${old ? "Old inventory" : "Inventory"} of ${when}`,
     shared: "Event banners",
-    noBag: "No bag data; currencies count as 0",
+    noBag: "No inventory data; currencies count as 0",
     total: "Event wishes available",
     unit: "wishes",
-    parts: { have: "have", refund: "given back", extra: "extra" },
+    parts: { have: "have", refund: "returned", extra: "extra" },
     acquaint: (count: number) => `Plus ${counted(count, "Acquaint Fate")} for the Standard Wish`,
     pulls: (count: number) => counted(count, "wish", "wishes"),
     stardust: (count: number) => `${n(count)} more this month`,
     stardustGuess: "This month's purchases were not read; counted as none",
     genesisLabel: "Count Genesis Crystals",
-    refund: "Refunds",
+    refund: "Returns",
     refundNote: (starglitter: string, maxed: number, total: number) =>
-      `Starglitter from wishes turned into fates too: ${starglitter} back a wish on average (${maxed} of ${total} 4-star characters at C6)`,
-    refundLabel: "Count the Starglitter wishes give back",
+      `Starglitter from wishes is also exchanged for Fates: ${starglitter} returned per wish on average (${maxed} of ${total} 4-star characters at C6)`,
+    refundLabel: "Count Starglitter returned from wishes",
     extra: "Extra wishes",
     extraHint: "Such as what you still get before the banner ends",
     extraDec: "10 fewer wishes",
@@ -392,7 +392,7 @@ export const wishes: Text["wishes"] = {
     pityTitle: "Pity",
     pityHint: "From the records; you can change it",
     pityReset: "Back to the records",
-    fields: { pity: "Pity", guarantee: "Guarantee", radiance: "Radiance", fate: "Fate" },
+    fields: { pity: "Pity", guarantee: "Guarantee", radiance: "Radiance", fate: "Fate Points" },
     guaranteed: "Guaranteed",
     small: "50/50",
     modes: { simple: "Simple", multi: "Several targets" },
@@ -430,7 +430,7 @@ export const wishes: Text["wishes"] = {
     noTargets: "No targets yet; add one below",
     stepLabel: (label: string) => `Target ${label}`,
     model:
-      "Estimated with the public model of the rates: the 5-star chance rises with each wish from the 74th (characters) and 63rd (weapons), certain at 90 and 80; a character 50/50 is 50%, Capturing Radiance by the counter model (+1 lost, −1 won, the next is won at 3); weapons by the Epitomized Path; Starglitter given back is counted as an average.",
+      "Estimated with the public model of the rates: the 5-star chance rises with each wish from the 74th (characters) and 63rd (weapons), certain at 90 and 80; a character 50/50 is 50%, Capturing Radiance by the counter model (+1 lost, −1 won, the next is won at 3); weapons by the Epitomized Path; returned Starglitter is counted as an average.",
     percent: (share: number) =>
       share >= 0.9995 ? "100%" : share < 0.001 ? "< 0.1%" : `${(share * 100).toFixed(1)}%`,
   },

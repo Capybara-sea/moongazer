@@ -165,7 +165,7 @@ editing a table.
   `readStored` / `writeStored` in `lib/storage.ts`; when a key's meaning changes, use a new
   key.
 - Game names come only from the name tables, through the shared lookup; a missing name shows
-  "data not updated (key)".
+  "Not in Moongazer yet (key)".
 - Icons: Lucide only, no emoji. Game icons (elements, weapon types, items) are downloaded and
   cached at run time, never from an icon library.
 

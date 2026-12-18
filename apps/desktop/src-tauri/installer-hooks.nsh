@@ -37,9 +37,9 @@ LangString ^Name 2052 "望月"
       ${EndIf}
       ; 2052: Simplified Chinese, the installer's other language is English.
       ${If} $LANGUAGE = 2052
-        MessageBox MB_OK|MB_ICONSTOP "望月的同步助手还在运行，不能继续。$\n$\n请先在望月里停止自动同步，或者右键托盘图标选“退出望月”，然后再运行一次。" /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "望月的同步助手正在运行，无法继续。$\n$\n请先在望月中停止自动同步，或右键单击托盘图标并选择“退出望月”，然后重试。" /SD IDOK
       ${Else}
-        MessageBox MB_OK|MB_ICONSTOP "Moongazer's sync helper is still running, so setup cannot go on.$\n$\nStop auto sync in Moongazer first, or right-click its tray icon and choose 退出望月 (Quit Moongazer), then run this again." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "Moongazer's sync helper is still running, so this cannot continue.$\n$\nStop auto sync in Moongazer first, or right-click its tray icon and choose 退出望月 (Quit Moongazer), then try again." /SD IDOK
       ${EndIf}
       Abort
     ${EndIf}

@@ -3,6 +3,8 @@
 
 import { ChevronRight, Split } from "lucide-react"
 import { useId, useMemo } from "react"
+import { useShallow } from "zustand/react/shallow"
+import { CheckboxField } from "@/components/CheckboxField"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
@@ -15,6 +17,7 @@ import {
   listedQuests,
   QUEST_KINDS,
   type QuestCity,
+  type QuestFilters,
   type QuestItem,
   type QuestStatus,
   type QuestView,
@@ -38,6 +41,20 @@ const SORT_VALUES: SortValues<QuestItem, QuestSortKey> = {
   city: i => i.city,
   progress: i => (i.total > 0 ? i.done / i.total : undefined),
   status: i => (i.status && i.status !== "missed" ? STATUSES.indexOf(i.status) : undefined),
+}
+
+/** The filters the table and the shown count share. */
+function useQuestFilters(): QuestFilters {
+  return useQuestListStore(
+    useShallow(({ kind, city, status, query, onlyChosen, onlyOwned }) => ({
+      kind,
+      city,
+      status,
+      query,
+      onlyChosen,
+      onlyOwned,
+    })),
+  )
 }
 
 /** The Archon Quests, story quests, world quests and hangouts, and which the account has done. */
@@ -65,49 +82,54 @@ export function QuestsPage() {
 }
 
 function Toolbar({ view }: { view: QuestView }) {
-  const kind = useQuestListStore(s => s.kind)
-  const city = useQuestListStore(s => s.city)
-  const status = useQuestListStore(s => s.status)
-  const query = useQuestListStore(s => s.query)
-  const { setKind, setQuery } = useQuestListStore.getState()
+  const filters = useQuestFilters()
+  const { kind, query, onlyChosen, onlyOwned } = filters
+  const peekAll = useQuestListStore(s => s.peekAll)
+  const { setKind, setQuery, setOnlyChosen, setOnlyOwned, setPeekAll } =
+    useQuestListStore.getState()
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <fieldset aria-label={t.kindLabel} className="flex flex-wrap gap-1.5">
-        <FilterChip pressed={kind === "all"} onPress={() => setKind("all")}>
-          {t.all}
-        </FilterChip>
-        {QUEST_KINDS.map(k => {
-          const of = view.kinds[k]
-          return (
-            <FilterChip key={k} pressed={kind === k} onPress={() => setKind(k)}>
-              {t.kinds[k]}
-              {of && <ChipCount done={of.done} total={of.total} pressed={kind === k} />}
-            </FilterChip>
-          )
-        })}
-      </fieldset>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <fieldset aria-label={t.kindLabel} className="flex flex-wrap gap-1.5">
+          <FilterChip pressed={kind === "all"} onPress={() => setKind("all")}>
+            {t.all}
+          </FilterChip>
+          {QUEST_KINDS.map(k => {
+            const of = view.kinds[k]
+            return (
+              <FilterChip key={k} pressed={kind === k} onPress={() => setKind(k)}>
+                {t.kinds[k]}
+                {of && <ChipCount done={of.done} total={of.total} pressed={kind === k} />}
+              </FilterChip>
+            )
+          })}
+        </fieldset>
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchBox value={query} label={t.search} onChange={setQuery} />
+          <ShownCount
+            shown={listedQuests(view, filters).length}
+            total={view.rows.length}
+            format={t.shown}
+          />
+        </div>
+      </div>
       <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={query} label={t.search} onChange={setQuery} />
-        <ShownCount
-          shown={listedQuests(view, { kind, city, status, query }).length}
-          total={view.rows.length}
-          format={t.shown}
-        />
+        <CheckboxField checked={onlyChosen} label={t.onlyChosen} onChange={setOnlyChosen} />
+        <CheckboxField checked={onlyOwned} label={t.onlyOwned} onChange={setOnlyOwned} />
+        <CheckboxField checked={peekAll} label={t.peekAll} onChange={setPeekAll} />
       </div>
     </div>
   )
 }
 
 function Table({ view }: { view: QuestView }) {
-  const kind = useQuestListStore(s => s.kind)
-  const city = useQuestListStore(s => s.city)
-  const status = useQuestListStore(s => s.status)
-  const query = useQuestListStore(s => s.query)
+  const filters = useQuestFilters()
+  const { kind, city, status, query } = filters
   const sort = useQuestListStore(s => s.sort)
   const open = useQuestListStore(s => s.open)
   const items = useMemo(
-    () => sortRows(questItems(view, { kind, city, status, query }), sort, SORT_VALUES),
-    [view, kind, city, status, query, sort],
+    () => sortRows(questItems(view, filters), sort, SORT_VALUES),
+    [view, filters, sort],
   )
   const token = useAccountStore(s => s.shownAccount)
   const chosen = useAccountStore(s => s.shownSelected)
@@ -118,6 +140,8 @@ function Table({ view }: { view: QuestView }) {
     city,
     status,
     query,
+    filters.onlyChosen,
+    filters.onlyOwned,
     sort,
   ])
   const store = useQuestListStore.getState()

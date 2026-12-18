@@ -164,10 +164,13 @@ describe("clearing a list's filters", () => {
     })
   })
 
-  it("puts the quests' filters back and keeps the sort and the open series", () => {
+  it("puts the quests' filters and ticks back and keeps the sort, summaries and open series", () => {
     const quests = useQuestListStore
     const sort = { key: "status", desc: true } as const
     quests.setState({ kind: "world", city: [3, "other"], status: ["todo"], query: "x", sort })
+    quests.getState().setOnlyChosen(true)
+    quests.getState().setOnlyOwned(true)
+    quests.getState().setPeekAll(true)
     quests.getState().toggle("archon:x")
     quests.getState().reset()
     expect(quests.getState()).toMatchObject({
@@ -175,9 +178,13 @@ describe("clearing a list's filters", () => {
       city: [],
       status: [],
       query: "",
+      onlyChosen: false,
+      onlyOwned: false,
+      peekAll: true,
       sort,
     })
     expect([...quests.getState().open]).toEqual(["archon:x"])
+    quests.getState().setPeekAll(false)
   })
 
   it("clears each wish view on its own, the sorts kept", () => {

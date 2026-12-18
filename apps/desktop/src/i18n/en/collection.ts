@@ -89,6 +89,9 @@ export const questPage: Text["questPage"] = {
     daily: "Available the day after the previous quest",
   } as Record<string, string>,
   search: "Search quests",
+  onlyChosen: "Only the chosen quest of a choice",
+  onlyOwned: "Only with the characters needed",
+  peekAll: "Show all summaries (spoilers)",
 }
 
 export const furnishingPage: Text["furnishingPage"] = {

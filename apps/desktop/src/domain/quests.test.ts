@@ -69,7 +69,14 @@ describe("questView", () => {
   it("lists by kind, city, status and a search in the act and title", () => {
     const view = questView(account({ quests: { finished: act.quests } }))
     if (!view) throw new Error("no view")
-    const all = { kind: "all", city: [], status: [], query: "" } as const
+    const all = {
+      kind: "all",
+      city: [],
+      status: [],
+      query: "",
+      onlyChosen: false,
+      onlyOwned: false,
+    } as const
     expect(listedQuests(view, all).length).toBe(QUESTS.length)
     expect(listedQuests(view, { ...all, kind: "hangout" }).every(r => !r.info.city)).toBe(true)
     expect(listedQuests(view, { ...all, city: ["other"] }).every(r => !r.info.city)).toBe(true)
@@ -88,6 +95,8 @@ describe("questView", () => {
         city: [],
         status: [],
         query: described.desc ?? "",
+        onlyChosen: false,
+        onlyOwned: false,
       }).some(r => r.info === described)
     }
     expect(found({ quests: { finished: described.quests } })).toBe(true)
@@ -171,13 +180,29 @@ describe("questView", () => {
     const row = view?.rows.find(r => foundInParts(r, r.info.parts?.[1] ?? ""))
     if (!view || !row) throw new Error("the bundled table has no such quest")
     const query = row.info.parts?.[1] ?? ""
-    expect(listedQuests(view, { kind: "all", city: [], status: [], query })).toContain(row)
+    expect(
+      listedQuests(view, {
+        kind: "all",
+        city: [],
+        status: [],
+        query,
+        onlyChosen: false,
+        onlyOwned: false,
+      }),
+    ).toContain(row)
     expect(foundInParts(row, row.info.title)).toBe(false)
     expect(foundInParts(row, "")).toBe(false)
   })
 
   it("puts a series' listed entries together, its progress made of theirs", () => {
-    const all: QuestFilters = { kind: "archon", city: [], status: [], query: "" }
+    const all: QuestFilters = {
+      kind: "archon",
+      city: [],
+      status: [],
+      query: "",
+      onlyChosen: false,
+      onlyOwned: false,
+    }
     const itemOf = (finished: number[], filters = all) => {
       const view = questView(account({ quests: { finished } }))
       if (!view) throw new Error("no view")
@@ -203,6 +228,8 @@ describe("questView", () => {
     { count: 3, order: [71107, 71108, 71109] },
     { count: 3, order: [73279, 73281, 73282] },
     { count: 3, order: [74034, 74035, 74036] },
+    // Sandrone's tea parties.
+    { count: 16, order: [70114, 73356, 74248, 75238, 76180, 76187] },
   ])("puts the $count world quests of $order.0's series together", ({ count, order }) => {
     const name = QUESTS.find(q => q.quests[0] === order[0])?.series
     expect(name).toBeTruthy()
@@ -224,7 +251,14 @@ describe("questView", () => {
 
     const view = questView(account({ quests: { finished: taken.quests } }))
     if (!view) throw new Error("no view")
-    const todo: QuestFilters = { kind: "world", city: [], status: ["todo"], query: "" }
+    const todo: QuestFilters = {
+      kind: "world",
+      city: [],
+      status: ["todo"],
+      query: "",
+      onlyChosen: false,
+      onlyOwned: false,
+    }
     expect(listedQuests(view, todo).some(r => r.info.choice === taken.choice)).toBe(false)
     const item = questItems(view, { ...todo, status: ["done"] }).find(i => i.choice)
     expect(item).toMatchObject({ status: "done", done: 0, total: 0 })
@@ -298,7 +332,14 @@ describe("questView", () => {
     }
     const statuses = (view: ReturnType<typeof viewOf>) =>
       ids.map(id => view.rows.find(r => r.info.quests[0] === id)?.status)
-    const all: QuestFilters = { kind: "world", city: [], status: [], query: "" }
+    const all: QuestFilters = {
+      kind: "world",
+      city: [],
+      status: [],
+      query: "",
+      onlyChosen: false,
+      onlyOwned: false,
+    }
     const itemOf = (view: ReturnType<typeof viewOf>) =>
       questItems(view, all).find(i => i.rows.some(r => r.info.quests[0] === ids[0]))
 
@@ -341,9 +382,14 @@ describe("questView", () => {
     expect(view.kinds.world).toEqual({ done: 1, total: (of([]).kinds.world?.total ?? 0) - 1 })
     expect(of([75148, 75169]).kinds.world).toEqual({ done: 2, total: of([]).kinds.world?.total })
     const listed = (status: QuestFilters["status"]) =>
-      listedQuests(view, { kind: "world", city: [], status, query: "" }).some(
-        r => r.info.quests[0] === 75169,
-      )
+      listedQuests(view, {
+        kind: "world",
+        city: [],
+        status,
+        query: "",
+        onlyChosen: false,
+        onlyOwned: false,
+      }).some(r => r.info.quests[0] === 75169)
     expect(listed([])).toBe(true)
     expect(listed(["todo", "progress", "done"])).toBe(false)
   })
@@ -352,7 +398,15 @@ describe("questView", () => {
     const view = questView(account({ quests: { finished: act.quests } }))
     if (!view) throw new Error("no view")
     const listed = (filters: Partial<QuestFilters>) =>
-      listedQuests(view, { kind: "all", city: [], status: [], query: "", ...filters })
+      listedQuests(view, {
+        kind: "all",
+        city: [],
+        status: [],
+        query: "",
+        onlyChosen: false,
+        onlyOwned: false,
+        ...filters,
+      })
     const city = [1, "other"] as const
     const inCities = view.rows.filter(r => r.info.city === 1 || r.info.city === undefined)
     expect(listed({ city })).toEqual(inCities)
@@ -371,11 +425,89 @@ describe("questView", () => {
     const view = questView(account({ quests: { finished: taken.quests } }))
     if (!view) throw new Error("no view")
     const choices = (status: QuestFilters["status"]) =>
-      questItems(view, { kind: "world", city: [], status, query: "" }).filter(
-        i => i.choice && i.rows.some(r => r.info === taken),
-      )
+      questItems(view, {
+        kind: "world",
+        city: [],
+        status,
+        query: "",
+        onlyChosen: false,
+        onlyOwned: false,
+      }).filter(i => i.choice && i.rows.some(r => r.info === taken))
     expect(choices(["todo", "progress"])).toEqual([])
     expect(choices(["todo", "done"])).toHaveLength(1)
     expect(choices(["todo", "done"])[0]?.status).toBe("done")
+  })
+
+  it("needs Sandrone for her tea parties", () => {
+    const tea = QUESTS.filter(q => q.series === QUESTS.find(t => t.quests[0] === 70114)?.series)
+    expect(tea.length).toBe(16)
+    for (const q of tea) expect(q.needs).toEqual({ characters: ["Sandrone"] })
+  })
+
+  describe("the ticks", () => {
+    const none: QuestFilters = {
+      kind: "world",
+      city: [],
+      status: [],
+      query: "",
+      onlyChosen: false,
+      onlyOwned: false,
+    }
+    const listed = (collections: object, filters: Partial<QuestFilters>, characters: string[]) => {
+      const view = questView(
+        parseAccount({
+          format: "GOOD",
+          characters: characters.map(key => ({ key, level: 90 })),
+          gi_collections: collections,
+        }),
+      )
+      if (!view) throw new Error("no view")
+      return listedQuests(view, { ...none, ...filters }).map(r => r.info.quests[0])
+    }
+
+    it("leave out a choice's quests not taken once one is done", () => {
+      const [taken, other] = QUESTS.filter(
+        q => q.choice && q.choice === QUESTS.find(c => c.choice)?.choice,
+      )
+      if (!taken || !other) throw new Error("the bundled table has no choice")
+      const ids = [taken.quests[0], other.quests[0]]
+      const of = (finished: number[], onlyChosen: boolean) =>
+        listed({ quests: { finished } }, { onlyChosen }, []).filter(id => ids.includes(id))
+      expect(of(taken.quests, true)).toEqual([taken.quests[0]])
+      expect(of(taken.quests, false)).toEqual(ids)
+      expect(of([], true)).toEqual(ids)
+    })
+
+    it("leave out what needs characters the account has not got, unless done", () => {
+      const tea = [70114, 73356]
+      const of = (finished: number[], characters: string[]) =>
+        listed({ quests: { finished } }, { onlyOwned: true }, characters).filter(id =>
+          tea.includes(id ?? 0),
+        )
+      expect(of([], ["Amber"])).toEqual([])
+      expect(of([70114], ["Amber"])).toEqual([70114])
+      expect(of([], ["Sandrone"])).toEqual(tea)
+      // No characters in the snapshot: nothing is known to be missing.
+      expect(of([], [])).toEqual(tea)
+      expect(
+        listed({ quests: { finished: [] } }, {}, ["Amber"]).filter(id => tea.includes(id ?? 0)),
+      ).toEqual(tea)
+    })
+
+    it("count what they leave out", () => {
+      const view = questView(
+        parseAccount({
+          format: "GOOD",
+          characters: [{ key: "Amber", level: 1 }],
+          gi_collections: { quests: { finished: [] } },
+        }),
+      )
+      if (!view) throw new Error("no view")
+      const shown = listedQuests(view, { ...none, onlyOwned: true }).length
+      expect(shown).toBeLessThan(listedQuests(view, none).length)
+      expect(view.kinds.world?.total).toBe(
+        questView(account({ quests: { finished: [] } }))?.kinds.world?.total,
+      )
+    })
   })
 })

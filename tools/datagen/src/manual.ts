@@ -479,6 +479,16 @@ export const questSeries: Record<string, string> = {
 }
 
 /**
+ * Sandrone's tea parties: the world quests whose quest menu shows the tea table item (`item`).
+ * Their text says to seat her at it, and their steps call it her tea party.
+ */
+export const teaParties: { item: number; series: string; needs: QuestNeed } = {
+  item: 220132,
+  series: "桑多涅的茶会",
+  needs: { characters: ["Sandrone"] },
+}
+
+/**
  * Where each shop that sells recipes is, by ShopGoodsExcelConfigData's shopType: the game data
  * names no shop. Written from the Genshin Impact Wiki (Fandom) in our own words, with the names
  * checked against the game's text.
@@ -699,6 +709,7 @@ export const translations: Record<string, string> = {
   至冬: "Snezhnaya",
   伴月纪闻: "Selenic Chronicles",
   冰宫密令: "Secret Tsarist Assignment",
+  桑多涅的茶会: "Sandrone's Tea Party",
   聚所: "Meeting Point",
   忍冬之树: "Frostbearing Tree",
   神樱眷顾: "Sacred Sakura's Favor",

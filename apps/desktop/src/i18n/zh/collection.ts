@@ -71,6 +71,9 @@ export const questPage = {
     daily: "完成上一个任务后，次日可接取",
   } as Record<string, string>,
   search: "搜索任务",
+  onlyChosen: "互斥任务仅显示已选的",
+  onlyOwned: "仅显示已拥有所需角色的",
+  peekAll: "显示全部概要（可能剧透）",
 }
 
 export const furnishingPage = {

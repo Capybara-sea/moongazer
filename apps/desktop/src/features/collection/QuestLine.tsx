@@ -10,6 +10,7 @@ import { Tip } from "@/components/Tip"
 import { CITIES } from "@/domain/overviewData"
 import {
   foundInParts,
+  notChosen,
   type QuestItem,
   type QuestRow,
   type QuestStatus,
@@ -40,7 +41,7 @@ type LineProps = { row: QuestRow; tagged?: boolean; nested?: boolean; choice?: b
 
 /**
  * An entry's line: its icon, act, title and the game's summary, cut to a line, whole in its tip,
- * and behind a button until the entry is under way; in a choice, a quest not done once another is
+ * and behind a button until the entry is under way or every summary is shown; in a choice, a quest not done once another is
  * shows it was not chosen. One of several main quests opens to them, by itself while a search
  * finds it only by theirs.
  */
@@ -52,8 +53,9 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
   const key = `parts-${info.quests[0]}`
   const query = useQuestListStore(s => (parts ? s.query : ""))
   const opened = useQuestListStore(s => s.open.has(key)) || foundInParts(row, query)
-  const known = summaryKnown(row)
-  const passed = choice && row.chosen === "done" && row.status !== "done"
+  const peekAll = useQuestListStore(s => s.peekAll)
+  const known = summaryKnown(row) || peekAll
+  const passed = choice && notChosen(row)
   // Nothing left to do for it.
   const settled = row.status === "done" || row.status === "missed" || passed
   // The button's area is the whole line, under the line's other controls.

@@ -3,7 +3,7 @@
 
 import type { Game } from "./agdItems.ts"
 import { listedAchievement, triggerQuests } from "./collection.ts"
-import { type QuestNeed, questNeeds, questSeries } from "./manual.ts"
+import { type QuestNeed, questNeeds, questSeries, teaParties } from "./manual.ts"
 import { num, plain, type Raw } from "./tables.ts"
 
 export type QuestKind = "archon" | "story" | "world" | "hangout"
@@ -71,6 +71,8 @@ const TAGGED_MINIMUM: Record<string, number> = {
   MAINQUEST_TAG_SNEZ_QUEEN: 19,
   MAINQUEST_TAG_THESPIA: 26,
 }
+/** Sandrone's tea parties, as of 7.3. */
+const TEA_PARTY_MINIMUM = 16
 /** World quests that only MainQuestExcelConfigData's series field puts together, as of 7.3. */
 const LINKED_SERIES_MINIMUM = 9
 /** Entries with achievements; 239 as of 7.3. */
@@ -461,6 +463,20 @@ export async function buildQuests(
       ranks.set(entry, at < 0 ? order.length : at)
     }
   }
+  const unknownHost = teaParties.needs.characters?.find(key => !characters.has(key))
+  if (unknownHost) throw new Error(`tea parties need ${unknownHost}, not a character`)
+  const tea = worldEntries.filter(({ first }) => {
+    const shown = mainById.get(first)?.specialShowRewardId
+    return Array.isArray(shown) && shown.some(s => s?.id === teaParties.item)
+  })
+  if (tea.length < TEA_PARTY_MINIMUM)
+    throw new Error(`only ${tea.length} tea parties, expected ${TEA_PARTY_MINIMUM}`)
+  for (const { entry } of tea) {
+    if (entry.series) throw new Error(`tea party "${entry.title}" is in another series`)
+    entry.series = g.manual(teaParties.series)
+    entry.needs = teaParties.needs
+    chinese.delete(entry)
+  }
   nameSeries(entries, chinese, g.text === g.chs)
   nameLinked(entries, mainById)
   entries.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
@@ -509,6 +525,7 @@ export async function buildQuests(
   for (const [id, needs] of Object.entries(questNeeds)) {
     const e = entries.find(e => e.quests[0] === Number(id))
     if (!e) throw new Error(`world quest ${id} with needs does not start an entry`)
+    if (e.needs) throw new Error(`world quest ${id} has needs twice`)
     const unknown = needs.characters?.find(key => !characters.has(key))
     if (unknown) throw new Error(`world quest ${id} needs ${unknown}, not a character`)
     e.needs = needs

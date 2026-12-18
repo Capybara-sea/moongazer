@@ -84,6 +84,8 @@ export type QuestRow = {
   achievements?: QuestAchievement[]
   /** Whether the account has the characters it needs; missing when the snapshot has none. */
   needsMet?: boolean
+  /** True when the account has not got the characters it needs, whatever their level. */
+  lacks?: boolean
   /** Its choice's status: done when one of the quests is, under way when one is. */
   chosen?: QuestStatus
 }
@@ -124,8 +126,11 @@ export function questView(account: Account): QuestView | undefined {
   const met = ({ needs }: QuestInfo) => {
     if (!needs?.characters || levels.size === 0) return {}
     const ready = (key: string) => (levels.get(key) ?? 0) >= (needs.level ?? 1)
+    const has = (key: string) => levels.has(key)
+    const owned = needs.any ? needs.characters.some(has) : needs.characters.every(has)
     return {
       needsMet: needs.any ? needs.characters.some(ready) : needs.characters.every(ready),
+      ...(owned ? {} : { lacks: true }),
     }
   }
   const rows = QUESTS.map((info): QuestRow => {
@@ -196,7 +201,14 @@ export type QuestFilters = {
   /** Empty for all. */
   status: readonly QuestStatus[]
   query: string
+  /** Leaves out a choice's quests not taken once one of them is done. */
+  onlyChosen: boolean
+  /** Leaves out what is not done and needs characters the account has not got. */
+  onlyOwned: boolean
 }
+
+/** Whether a choice's quest is done by another of its quests instead. */
+export const notChosen = (r: QuestRow) => r.chosen === "done" && r.status !== "done"
 
 /** Whether the entry's summary is no spoiler: it is done or under way itself. */
 export const summaryKnown = (r: QuestRow) => r.status === "done" || r.status === "progress"
@@ -213,14 +225,17 @@ export function foundInParts({ info }: QuestRow, query: string) {
 }
 
 /**
- * The rows the table shows for a kind, the cities, the statuses and a search in the names, those
- * of the main quests included, and in the summary where it is no spoiler.
+ * The rows the table shows for a kind, the cities, the statuses, the ticks and a search in the
+ * names, those of the main quests included, and in the summary where it is no spoiler.
  */
-export function listedQuests(view: QuestView, { kind, city, status, query }: QuestFilters) {
+export function listedQuests(view: QuestView, filters: QuestFilters) {
+  const { kind, city, status, query, onlyChosen, onlyOwned } = filters
   const q = query.trim().toLowerCase()
   return view.rows.filter(
     r =>
       (kind === "all" || r.info.kind === kind) &&
+      !(onlyChosen && notChosen(r)) &&
+      !(onlyOwned && r.lacks && r.status !== "done") &&
       fitsPicks(city, c => c === (r.info.city ?? "other")) &&
       fitsPicks(status, s => s === statusOf(r)) &&
       (q === "" ||

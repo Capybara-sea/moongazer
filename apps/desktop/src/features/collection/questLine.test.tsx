@@ -7,6 +7,7 @@ import { tagClass } from "@/components/Tag"
 import { characterName } from "@/domain/anecdotes"
 import {
   QUESTS,
+  type QuestInfo,
   type QuestNeeds,
   type QuestPart,
   type QuestRow,
@@ -52,6 +53,28 @@ describe("a quest line's summary", () => {
 
   it("has no button without a summary", () => {
     expect(line("todo")).not.toContain(text.collection.peek)
+  })
+
+  it("shows when every summary is to show", async () => {
+    // A server render reads the store as created, so it is created again with the tick stored.
+    vi.resetModules()
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => (key === "moongazer:quests:peekAll" ? "true" : null),
+    })
+    const { QuestLine: Line } = await import("./QuestLine")
+    vi.unstubAllGlobals()
+    vi.stubGlobal("location", { hash: "" })
+    vi.stubGlobal("addEventListener", () => {})
+    const info: QuestInfo = {
+      kind: "world",
+      title: "Fake quest",
+      quests: [999001],
+      icon: "FakeIcon",
+      desc: "Fake summary",
+    }
+    const html = renderToStaticMarkup(<Line row={{ info, status: "todo", done: 0, total: 1 }} />)
+    expect(html).toContain("Fake summary")
+    expect(html).not.toContain(text.collection.peek)
   })
 })
 

@@ -102,7 +102,6 @@ function Characters({ account }: { account: Account }) {
         <div className="flex flex-wrap items-center gap-3">
           <ElementFilter />
           <RarityFilter />
-          <SetFilter sets={sets} value={set} total={account.characters.length} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* Narrower in Chinese, with the set filter, so the toolbar fits one row at 1280 px. */}
@@ -112,6 +111,7 @@ function Characters({ account }: { account: Account }) {
             onChange={useCharacterListStore.getState().setQuery}
             className={lang === "en" ? undefined : "w-32"}
           />
+          <SetFilter sets={sets} value={set} total={account.characters.length} />
           <LabeledSelect
             label={t.sort}
             value={sort}

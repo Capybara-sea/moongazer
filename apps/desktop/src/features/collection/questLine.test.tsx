@@ -59,7 +59,7 @@ describe("a quest line's summary", () => {
     // A server render reads the store as created, so it is created again with the tick stored.
     vi.resetModules()
     vi.stubGlobal("localStorage", {
-      getItem: (key: string) => (key === "moongazer:quests:peekAll" ? "true" : null),
+      getItem: (key: string) => (key === "moongazer:quests:peekAll" ? "on" : null),
     })
     const { QuestLine: Line } = await import("./QuestLine")
     vi.unstubAllGlobals()

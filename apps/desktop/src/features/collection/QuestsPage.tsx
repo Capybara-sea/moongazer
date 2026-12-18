@@ -46,13 +46,14 @@ const SORT_VALUES: SortValues<QuestItem, QuestSortKey> = {
 /** The filters the table and the shown count share. */
 function useQuestFilters(): QuestFilters {
   return useQuestListStore(
-    useShallow(({ kind, city, status, query, onlyChosen, onlyOwned }) => ({
+    useShallow(({ kind, city, status, query, onlyChosen, onlyOwned, peekAll }) => ({
       kind,
       city,
       status,
       query,
       onlyChosen,
       onlyOwned,
+      peekAll,
     })),
   )
 }
@@ -83,8 +84,7 @@ export function QuestsPage() {
 
 function Toolbar({ view }: { view: QuestView }) {
   const filters = useQuestFilters()
-  const { kind, query, onlyChosen, onlyOwned } = filters
-  const peekAll = useQuestListStore(s => s.peekAll)
+  const { kind, query, onlyChosen, onlyOwned, peekAll } = filters
   const { setKind, setQuery, setOnlyChosen, setOnlyOwned, setPeekAll } =
     useQuestListStore.getState()
   return (
@@ -142,6 +142,7 @@ function Table({ view }: { view: QuestView }) {
     query,
     filters.onlyChosen,
     filters.onlyOwned,
+    filters.peekAll,
     sort,
   ])
   const store = useQuestListStore.getState()

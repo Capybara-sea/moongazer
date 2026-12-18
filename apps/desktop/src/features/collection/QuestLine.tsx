@@ -41,9 +41,9 @@ type LineProps = { row: QuestRow; tagged?: boolean; nested?: boolean; choice?: b
 
 /**
  * An entry's line: its icon, act, title and the game's summary, cut to a line, whole in its tip,
- * and behind a button until the entry is under way or every summary is shown; in a choice, a quest not done once another is
- * shows it was not chosen. One of several main quests opens to them, by itself while a search
- * finds it only by theirs.
+ * and behind a button until the entry is under way or every summary is shown; in a choice, a
+ * quest not done once another is shows it was not chosen. One of several main quests opens to
+ * them, by itself while a search finds it only by theirs.
  */
 export function QuestLine({ row, tagged = false, nested = false, choice = false }: LineProps) {
   const [peek, setPeek] = useState(false)

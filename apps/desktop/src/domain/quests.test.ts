@@ -76,6 +76,7 @@ describe("questView", () => {
       query: "",
       onlyChosen: false,
       onlyOwned: false,
+      peekAll: false,
     } as const
     expect(listedQuests(view, all).length).toBe(QUESTS.length)
     expect(listedQuests(view, { ...all, kind: "hangout" }).every(r => !r.info.city)).toBe(true)
@@ -86,8 +87,8 @@ describe("questView", () => {
     expect(listedQuests(view, { ...all, query: act.title }).length).toBeGreaterThan(0)
   })
 
-  it("searches the summaries of entries done or under way only", () => {
-    const found = (collections: object) => {
+  it("searches the summaries of entries done or under way only, or all where all show", () => {
+    const found = (collections: object, peekAll = false) => {
       const view = questView(account(collections))
       if (!view) throw new Error("no view")
       return listedQuests(view, {
@@ -97,11 +98,13 @@ describe("questView", () => {
         query: described.desc ?? "",
         onlyChosen: false,
         onlyOwned: false,
+        peekAll,
       }).some(r => r.info === described)
     }
     expect(found({ quests: { finished: described.quests } })).toBe(true)
     expect(found({ quests: { finished: [], active: described.quests } })).toBe(true)
     expect(found({ quests: { finished: [] } })).toBe(false)
+    expect(found({ quests: { finished: [] } }, true)).toBe(true)
   })
 
   it("names each main quest of an entry of several, and says which are done", () => {
@@ -188,6 +191,7 @@ describe("questView", () => {
         query,
         onlyChosen: false,
         onlyOwned: false,
+        peekAll: false,
       }),
     ).toContain(row)
     expect(foundInParts(row, row.info.title)).toBe(false)
@@ -202,6 +206,7 @@ describe("questView", () => {
       query: "",
       onlyChosen: false,
       onlyOwned: false,
+      peekAll: false,
     }
     const itemOf = (finished: number[], filters = all) => {
       const view = questView(account({ quests: { finished } }))
@@ -258,6 +263,7 @@ describe("questView", () => {
       query: "",
       onlyChosen: false,
       onlyOwned: false,
+      peekAll: false,
     }
     expect(listedQuests(view, todo).some(r => r.info.choice === taken.choice)).toBe(false)
     const item = questItems(view, { ...todo, status: ["done"] }).find(i => i.choice)
@@ -339,6 +345,7 @@ describe("questView", () => {
       query: "",
       onlyChosen: false,
       onlyOwned: false,
+      peekAll: false,
     }
     const itemOf = (view: ReturnType<typeof viewOf>) =>
       questItems(view, all).find(i => i.rows.some(r => r.info.quests[0] === ids[0]))
@@ -389,6 +396,7 @@ describe("questView", () => {
         query: "",
         onlyChosen: false,
         onlyOwned: false,
+        peekAll: false,
       }).some(r => r.info.quests[0] === 75169)
     expect(listed([])).toBe(true)
     expect(listed(["todo", "progress", "done"])).toBe(false)
@@ -405,6 +413,7 @@ describe("questView", () => {
         query: "",
         onlyChosen: false,
         onlyOwned: false,
+        peekAll: false,
         ...filters,
       })
     const city = [1, "other"] as const
@@ -432,6 +441,7 @@ describe("questView", () => {
         query: "",
         onlyChosen: false,
         onlyOwned: false,
+        peekAll: false,
       }).filter(i => i.choice && i.rows.some(r => r.info === taken))
     expect(choices(["todo", "progress"])).toEqual([])
     expect(choices(["todo", "done"])).toHaveLength(1)
@@ -452,6 +462,7 @@ describe("questView", () => {
       query: "",
       onlyChosen: false,
       onlyOwned: false,
+      peekAll: false,
     }
     const listed = (collections: object, filters: Partial<QuestFilters>, characters: string[]) => {
       const view = questView(

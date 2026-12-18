@@ -90,7 +90,7 @@ export const questPage: Text["questPage"] = {
   } as Record<string, string>,
   search: "Search quests",
   onlyChosen: "Only the chosen quest of a choice",
-  onlyOwned: "Only with the characters needed",
+  onlyOwned: "Only quests whose characters you have",
   peekAll: "Show all summaries (spoilers)",
 }
 

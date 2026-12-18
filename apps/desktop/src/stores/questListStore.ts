@@ -13,14 +13,12 @@ const KEYS = {
   onlyOwned: "moongazer:quests:onlyOwned",
   peekAll: "moongazer:quests:peekAll",
 }
-const stored = (key: string) => readStored(key) === "true"
-const store = (key: string, on: boolean) => writeStored(key, String(on))
+const stored = (key: string) => readStored(key) === "on"
+const store = (key: string, on: boolean) => writeStored(key, on ? "on" : "off")
 
 /** How the quests page is filtered, kept while other pages show; the ticks are remembered. */
 type QuestListState = QuestFilters & {
   sort: Sort<QuestSortKey>
-  /** Whether every summary shows, spoiler or not. */
-  peekAll: boolean
   setKind: (kind: QuestFilters["kind"]) => void
   setCity: (city: QuestFilters["city"]) => void
   setStatus: (status: QuestFilters["status"]) => void

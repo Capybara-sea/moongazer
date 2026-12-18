@@ -205,6 +205,8 @@ export type QuestFilters = {
   onlyChosen: boolean
   /** Leaves out what is not done and needs characters the account has not got. */
   onlyOwned: boolean
+  /** Shows every summary, so the search looks in all of them. */
+  peekAll: boolean
 }
 
 /** Whether a choice's quest is done by another of its quests instead. */
@@ -226,10 +228,11 @@ export function foundInParts({ info }: QuestRow, query: string) {
 
 /**
  * The rows the table shows for a kind, the cities, the statuses, the ticks and a search in the
- * names, those of the main quests included, and in the summary where it is no spoiler.
+ * names, those of the main quests included, and in the summary where it is no spoiler or every
+ * summary shows.
  */
 export function listedQuests(view: QuestView, filters: QuestFilters) {
-  const { kind, city, status, query, onlyChosen, onlyOwned } = filters
+  const { kind, city, status, query, onlyChosen, onlyOwned, peekAll } = filters
   const q = query.trim().toLowerCase()
   return view.rows.filter(
     r =>
@@ -245,7 +248,7 @@ export function listedQuests(view: QuestView, filters: QuestFilters) {
             r.info.act,
             r.info.title,
             ...(r.info.parts ?? []),
-            summaryKnown(r) ? r.info.desc : undefined,
+            peekAll || summaryKnown(r) ? r.info.desc : undefined,
           ],
           q,
         )),

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { type Artifact, SLOTS, type SlotKey } from "@/domain/good"
+import {
+  type Artifact,
+  type EquipFilter,
+  passesEquipFilter,
+  SLOTS,
+  type SlotKey,
+} from "@/domain/good"
 import { lookup } from "@/domain/names"
 import { lang } from "@/i18n"
 import type { ArtifactSort } from "@/stores/artifactListStore"
@@ -54,8 +60,7 @@ export function setOptions(rows: readonly ArtifactRow[]) {
 type Options = {
   slot: SlotKey | null
   set: string | null
-  onlyEquipped: boolean
-  onlyFree: boolean
+  equip: EquipFilter
   sort: ArtifactSort
 }
 
@@ -65,14 +70,13 @@ type Options = {
  */
 export function visibleArtifacts(
   rows: readonly ArtifactRow[],
-  { slot, set, onlyEquipped, onlyFree, sort }: Options,
+  { slot, set, equip, sort }: Options,
 ) {
   const kept = rows.filter(
     ({ artifact }) =>
       (slot === null || artifact.slotKey === slot) &&
       (set === null || artifact.setKey === set) &&
-      (!onlyEquipped || artifact.location !== "") &&
-      (!onlyFree || artifact.location === ""),
+      passesEquipFilter(artifact.location, equip),
   )
   return sort === "substats"
     ? kept.sort((a, b) => b.artifact.substats.length - a.artifact.substats.length)

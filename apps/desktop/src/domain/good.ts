@@ -44,6 +44,14 @@ export const SLOT_ICONS: Record<SlotKey, string> = {
   circlet: "UI_BtnIcon_RelicType5",
 }
 
+export const EQUIP_FILTERS = ["all", "equipped", "free"] as const
+/** Which weapons or artifacts a list shows by whether they are equipped. */
+export type EquipFilter = (typeof EQUIP_FILTERS)[number]
+
+export function passesEquipFilter(location: string, filter: EquipFilter) {
+  return filter === "all" || (location !== "") === (filter === "equipped")
+}
+
 export type Substat = { key: string; value: number }
 
 export type Artifact = {

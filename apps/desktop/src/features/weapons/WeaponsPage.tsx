@@ -11,6 +11,7 @@ import {
 import { useMemo } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
+import { EquipSelect } from "@/components/EquipSelect"
 import { FilterChip } from "@/components/FilterChip"
 import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
@@ -43,7 +44,7 @@ const DIRECTIONS: readonly { value: "desc" | "asc"; label: string; icon: LucideI
 ]
 
 /**
- * The weapons: header, type filter, the equipped and level toggles, sort and view,
+ * The weapons: header, type filter, the equipped select and level toggle, sort and view,
  * then the table or the cards. Blocks are direct children of the page's root
  * so they rise in one after another.
  */
@@ -82,35 +83,25 @@ function subtitle(rows: readonly WeaponRow[]) {
 /** The toolbar and the table or the cards. */
 function Weapons({ rows }: { rows: readonly WeaponRow[] }) {
   const type = useWeaponListStore(s => s.type)
-  const onlyEquipped = useWeaponListStore(s => s.onlyEquipped)
-  const onlyFree = useWeaponListStore(s => s.onlyFree)
+  const equip = useWeaponListStore(s => s.equip)
   const onlyUnleveled = useWeaponListStore(s => s.onlyUnleveled)
   const query = useWeaponListStore(s => s.query)
   const sort = useWeaponListStore(s => s.sort)
   const desc = useWeaponListStore(s => s.desc)
   const view = useWeaponListStore(s => s.view)
   const shown = useMemo(
-    () => visibleWeapons(rows, { type, onlyEquipped, onlyFree, onlyUnleveled, query, sort, desc }),
-    [rows, type, onlyEquipped, onlyFree, onlyUnleveled, query, sort, desc],
+    () => visibleWeapons(rows, { type, equip, onlyUnleveled, query, sort, desc }),
+    [rows, type, equip, onlyUnleveled, query, sort, desc],
   )
-  const {
-    setOnlyEquipped,
-    setOnlyFree,
-    setOnlyUnleveled,
-    setQuery,
-    setSort,
-    setDesc,
-    setView,
-    reset,
-  } = useWeaponListStore.getState()
+  const { setEquip, setOnlyUnleveled, setQuery, setSort, setDesc, setView, reset } =
+    useWeaponListStore.getState()
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TypeFilter />
         <div className="flex flex-wrap items-center gap-3">
           <SearchBox value={query} label={t.search} onChange={setQuery} />
-          <CheckboxField checked={onlyEquipped} label={t.onlyEquipped} onChange={setOnlyEquipped} />
-          <CheckboxField checked={onlyFree} label={t.onlyFree} onChange={setOnlyFree} />
+          <EquipSelect value={equip} onChange={setEquip} />
           <CheckboxField
             checked={onlyUnleveled}
             label={t.onlyUnleveled}
@@ -141,7 +132,7 @@ function Weapons({ rows }: { rows: readonly WeaponRow[] }) {
         ) : (
           <WeaponTable rows={shown} />
         )
-      ) : onlyFree && !onlyUnleveled && type === null && query.trim() === "" ? (
+      ) : equip === "free" && !onlyUnleveled && type === null && query.trim() === "" ? (
         <EmptyState>{t.allEquipped}</EmptyState>
       ) : (
         <EmptyState action={<ClearFilters onPress={reset} />}>{t.none}</EmptyState>

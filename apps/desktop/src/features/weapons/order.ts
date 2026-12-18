@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { WeaponType } from "@/domain/elements"
-import type { Weapon } from "@/domain/good"
+import { type EquipFilter, passesEquipFilter, type Weapon } from "@/domain/good"
 import { lookup, weaponData } from "@/domain/names"
 import { lang } from "@/i18n"
 import type { WeaponSort } from "@/stores/weaponListStore"
@@ -46,8 +46,7 @@ function maxLevel(row: WeaponRow) {
 
 type Options = {
   type: WeaponType | null
-  onlyEquipped: boolean
-  onlyFree: boolean
+  equip: EquipFilter
   onlyUnleveled: boolean
   query: string
   sort: WeaponSort
@@ -67,8 +66,7 @@ export function visibleWeapons(rows: readonly WeaponRow[], options: Options) {
   return rows
     .filter(row => options.type === null || row.type === options.type)
     .filter(row => query === "" || row.name.toLowerCase().includes(query))
-    .filter(row => !options.onlyEquipped || row.weapon.location !== "")
-    .filter(row => !options.onlyFree || row.weapon.location === "")
+    .filter(row => passesEquipFilter(row.weapon.location, options.equip))
     .filter(row => !options.onlyUnleveled || row.weapon.level < maxLevel(row))
     .sort(
       (a, b) =>

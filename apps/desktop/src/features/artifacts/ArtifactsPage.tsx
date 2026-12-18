@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { memo, useMemo, useRef } from "react"
-import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
+import { EquipSelect } from "@/components/EquipSelect"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { GlyphIcon } from "@/components/GlyphIcon"
@@ -74,8 +74,7 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
   const chosen = useAccountStore(s => s.shownSelected)
   const slot = useArtifactListStore(s => s.slot)
   const picked = useArtifactListStore(s => s.set)
-  const onlyEquipped = useArtifactListStore(s => s.onlyEquipped)
-  const onlyFree = useArtifactListStore(s => s.onlyFree)
+  const equip = useArtifactListStore(s => s.equip)
   const sort = useArtifactListStore(s => s.sort)
   const sets = useMemo(() => setOptions(rows), [rows])
   const options = useMemo(
@@ -105,20 +104,19 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
   // A set picked in another snapshot may be missing here, where the select could not show it.
   const set = sets.some(option => option.value === picked) ? picked : null
   const shown = useMemo(
-    () => visibleArtifacts(rows, { slot, set, onlyEquipped, onlyFree, sort }),
-    [rows, slot, set, onlyEquipped, onlyFree, sort],
+    () => visibleArtifacts(rows, { slot, set, equip, sort }),
+    [rows, slot, set, equip, sort],
   )
   const { visible, page, pages, setPage } = usePages(shown, PAGE, [
     token,
     chosen,
     slot,
     set,
-    onlyEquipped,
-    onlyFree,
+    equip,
     sort,
   ])
   const list = useRef<HTMLElement>(null)
-  const { setSet, setOnlyEquipped, setOnlyFree, setSort } = useArtifactListStore.getState()
+  const { setSet, setEquip, setSort } = useArtifactListStore.getState()
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -131,8 +129,7 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
             onChange={value => setSet(value || null)}
             className={lang === "en" ? "w-72" : "w-50"}
           />
-          <CheckboxField checked={onlyEquipped} label={t.onlyEquipped} onChange={setOnlyEquipped} />
-          <CheckboxField checked={onlyFree} label={t.onlyFree} onChange={setOnlyFree} />
+          <EquipSelect value={equip} onChange={setEquip} />
           <LabeledSelect
             label={t.sort}
             value={sort}
@@ -146,7 +143,7 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
         </div>
       </div>
       {shown.length === 0 ? (
-        onlyFree && slot === null && set === null ? (
+        equip === "free" && slot === null && set === null ? (
           <EmptyState>{t.allEquipped}</EmptyState>
         ) : (
           <EmptyState action={<ClearFilters onPress={useArtifactListStore.getState().reset} />}>

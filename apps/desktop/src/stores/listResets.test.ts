@@ -30,7 +30,7 @@ describe("clearing a list's filters", () => {
     const weapons = useWeaponListStore
     weapons.setState({
       type: "bow",
-      onlyEquipped: true,
+      equip: "equipped",
       onlyUnleveled: true,
       query: "x",
       sort: "level",
@@ -40,8 +40,7 @@ describe("clearing a list's filters", () => {
     weapons.getState().reset()
     expect(weapons.getState()).toMatchObject({
       type: null,
-      onlyEquipped: false,
-      onlyFree: false,
+      equip: "all",
       onlyUnleveled: false,
       query: "",
       sort: "level",
@@ -50,31 +49,18 @@ describe("clearing a list's filters", () => {
     })
   })
 
-  it("keeps at most one of the weapons' and artifacts' equipped filters", () => {
-    for (const store of [useWeaponListStore, useArtifactListStore]) {
-      store.getState().setOnlyFree(true)
-      store.getState().setOnlyEquipped(true)
-      expect(store.getState()).toMatchObject({ onlyEquipped: true, onlyFree: false })
-      store.getState().setOnlyFree(true)
-      expect(store.getState()).toMatchObject({ onlyEquipped: false, onlyFree: true })
-      store.getState().setOnlyFree(false)
-      expect(store.getState()).toMatchObject({ onlyEquipped: false, onlyFree: false })
-    }
-  })
-
   it("puts the artifacts', materials' and achievements' filters back", () => {
     useArtifactListStore.setState({
       slot: "flower",
       set: "x",
-      onlyEquipped: true,
+      equip: "equipped",
       sort: "substats",
     })
     useArtifactListStore.getState().reset()
     expect(useArtifactListStore.getState()).toMatchObject({
       slot: null,
       set: null,
-      onlyEquipped: false,
-      onlyFree: false,
+      equip: "all",
       sort: "substats",
     })
     useMaterialListStore.setState({ onlyChanged: true, query: "x", tab: "food" })

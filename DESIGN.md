@@ -42,7 +42,7 @@ disagree, fix whichever is wrong in the same change. Coding rules are in [AGENTS
 | `--background`             | `#141c30`                              | `#eef2f9`                | Page background                                         |
 | `--foreground`             | `#e3e9f6`                              | `#141c30`                | Body text                                               |
 | `--surface`                | `rgb(30 43 72 / .78)`                  | `rgb(255 255 255 / .82)` | Cards, title bar, sidebar                               |
-| `--surface-secondary`      | `rgb(170 195 245 / .11)`               | `rgb(22 104 220 / .06)`  | Segmented track, inset boxes, tag fill, row hover       |
+| `--surface-secondary`      | `rgb(170 195 245 / .11)`               | `rgb(68 108 197 / .06)`  | Segmented track, inset boxes, tag fill, row hover       |
 | `--overlay`                | `#1f2c4b`                              | `#fff`                   | Popovers, dialogs, toasts, tips                         |
 | `--muted`                  | `#93a2c3`                              | `#55617c`                | Secondary text and icons                                |
 | `--default`                | `#2a3b62`                              | `#deebff`                | Secondary button fill, chip and pager hover             |
@@ -52,14 +52,15 @@ disagree, fix whichever is wrong in the same change. Coding rules are in [AGENTS
 | `--border`                 | `#304471`                              | `#d3dcee`                | Cards, overlays, chips                                  |
 | `--separator`              | `#2a3c64`                              | `#e0e6f2`                | Dividers, table lines                                   |
 | `--segment`                | `#35497a`                              | HeroUI's (white)         | Selected segment                                        |
-| `--accent`                 | `#1668dc`                              | `#1668dc`                | Primary button, selected chip, switch on, focused input |
-| `--accent-hover`           | `#1259c4`                              | `#1259c4`                | Primary button hover (darkens)                          |
-| `--accent-soft`            | `rgb(22 104 220 / .22)`                | `rgb(22 104 220 / .12)`  | Current sidebar item, selected view                     |
-| `--accent-soft-foreground` | `#7fb2ff`                              | HeroUI's                 | Secondary button text                                   |
-| `--accent-text`            | `#7fb2ff`                              | `#1459bd`                | Links, menu check, 3-star tag text                      |
-| `--focus`                  | `#7fb2ff`                              | `#1668dc`                | Keyboard focus ring                                     |
+| `--accent`                 | `#385dad`                              | `#446cc5`                | Primary button, selected chip, switch on, focused input |
+| `--accent-hover`           | `#597ac0`                              | `#6588d1`                | Primary button hover (one palette step lighter)         |
+| `--accent-active`          | `#324e89`                              | `#3155a7`                | Primary button press (one palette step darker)          |
+| `--accent-soft`            | `#2c3e65`                              | `#edf2fc`                | Current sidebar item, selected view, 3-star tag fill    |
+| `--accent-soft-foreground` | `#a3b8e0`                              | HeroUI's                 | Badge text                                              |
+| `--accent-text`            | `#a3b8e0`                              | `#3f67be`                | Links, menu check, 3-star tag text                      |
+| `--focus`                  | `#a3b8e0`                              | `#446cc5`                | Keyboard focus ring                                     |
 | `--on-accent`              | `#fff`                                 | `#fff`                   | Text on accent, ok and error fills                      |
-| `--info`                   | `#7fb2ff`                              | `#1459bd`                | Info icon                                               |
+| `--info`                   | `#a3b8e0`                              | `#3f67be`                | Info icon                                               |
 | `--off`                    | `#7d8aa8`                              | `#6b7690`                | Gray status dot                                         |
 | `--knob-off`               | `#93a2c3`                              | `#8792ab`                | Switch knob when off                                    |
 
@@ -68,7 +69,7 @@ With glass on, these change:
 | Variable              | Dark                     | Light                    |
 | --------------------- | ------------------------ | ------------------------ |
 | `--surface`           | `rgb(34 48 82 / .5)`     | `rgb(255 255 255 / .55)` |
-| `--surface-secondary` | `rgb(170 195 245 / .1)`  | `rgb(22 104 220 / .06)`  |
+| `--surface-secondary` | `rgb(170 195 245 / .1)`  | `rgb(68 108 197 / .06)`  |
 | `--border`            | `rgb(160 185 235 / .22)` | `rgb(140 160 205 / .32)` |
 | `--separator`         | `rgb(160 185 235 / .14)` | `rgb(110 130 180 / .18)` |
 | `--overlay-glass`     | `rgb(31 44 75 / .72)`    | `rgb(255 255 255 / .78)` |
@@ -76,20 +77,33 @@ With glass on, these change:
 Watch the naming: our `--muted` is gray **text**, `--default` is the pale blue **fill**, and
 `--accent` is the brand blue.
 
+The brand and status colors come from four Japanese traditional colors, each on a 10-step palette
+built in OKLCH (step 6 is the seed; the other steps follow the lightness and chroma proportions of
+Ant Design's blue palette): brand Konjyo `#113285`, success Aotake `#00896C`, warning
+Yamabukicha `#D19826`, error Shinsyu `#AB3B3A`. Which step a role takes follows from contrast:
+a fill under white text takes the step where white is 5:1 (a seed darker than that is lifted first,
+which is why the light accent is lighter than Konjyo); text takes the first step at 4.8:1 on the
+page (light) or 6:1 on a card (dark); hover is one step lighter and press one step darker. The dark
+palettes are mixed toward the dark background, whose blue is unchanged. The palettes and the
+script that builds them are not in the code: only these values are.
+
 ### Status
 
 Three states, the same everywhere (gains and losses too): done is green, a warning is amber,
 an error or a shortfall is red. Each must read as small text on a card.
 
-| Variable                                              | Dark             | Light     | Use                                       |
-| ----------------------------------------------------- | ---------------- | --------- | ----------------------------------------- |
-| `--ok`                                                | `#3fbf87`        | `#187a4f` | Done, success                             |
-| `--warn`                                              | `#e0a53a`        | `#946000` | Warning, the dev-build badge              |
-| `--err`                                               | `#f9736c`        | `#c53732` | Error text, danger menu items, unread dot |
-| `--on-warn`                                           | `#141c30`        | `#fff`    | Text on amber                             |
-| `--success-soft` / `--warning-soft` / `--danger-soft` | 15% of the color | same      | Dialog icon fill, danger menu hover       |
+| Variable                                              | Dark             | Light       | Use                                       |
+| ----------------------------------------------------- | ---------------- | ----------- | ----------------------------------------- |
+| `--ok`                                                | `#46b393`        | `#05785f`   | Done, success (text and icons)            |
+| `--ok-fill`                                           | `#42917a`        | `#00896c`   | The fill under a white tick               |
+| `--warn`                                              | `#d6b47a`        | `#8b6309`   | Warning text, the dev-build badge         |
+| `--warn-icon`                                         | `#c79a4c`        | `#d19826`   | Warning dots, borders and solid badges    |
+| `--err`                                               | `#f57e77`        | `#b54543`   | Error text, danger menu items, unread dot |
+| `--danger` / `-hover` / `-active`                     | `#a13a38` …      | `#bb4a48` … | Delete buttons (the error palette)        |
+| `--on-warn`                                           | `#141c30`        | `#fff`      | Text on amber                             |
+| `--success-soft` / `--warning-soft` / `--danger-soft` | 16% of the color | same        | Dialog icon fill, danger menu hover       |
 
-Delete buttons use HeroUI's own solid danger red, not `--err`.
+Delete buttons use the error palette (`--danger`), one red with the error text.
 
 ### Game colors
 
@@ -133,61 +147,68 @@ each frame, even when the window is minimized, and games running beside the app 
   "Microsoft YaHei", sans-serif. Moongazer Sarasa is the bundled Sarasa UI SC (regular up to
   500, semibold from 600; there is no 700 in the app). Moongazer Digits is the system's Segoe UI,
   used only for `0-9` and `-`, which Sarasa spaces wide.
+- Sizes are only 10, 11, 12, 13, 14, 16, 20, 24, 32 and 44; weights only 400 and 600 (the
+  bundled fonts render 500 as 400, so it is never written).
 - Counts, pagers and secondary lines use tabular figures (the `tabular` class).
 
-| Level                       | Size / weight                               | Use                                                                                                                  |
-| --------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Page title (`h1`)           | 20 / 600                                    | Outside the cards; the home and About pages use 24 with 0.04em tracking, as does a character's name in their details |
-| Dialog title                | 16 / 500                                    | Also the sync panel's title (16 / 600)                                                                               |
-| Section title               | 15 / 600                                    | Inside a card, via `CardHeader`                                                                                      |
-| Settings row title, sidebar | 14 / 500 (sidebar: current 500, others 400) |                                                                                                                      |
-| Body, controls              | 13                                          | Default, dialog body included                                                                                        |
-| Hints, counts               | 12                                          | Also group headings in select lists (gray, 500)                                                                      |
-| Small tags                  | 11                                          | Rarity, group labels                                                                                                 |
-| Corner badge                | 10                                          | Dev-build badge                                                                                                      |
+| Level                       | Size / weight | Use                                                                                                                               |
+| --------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Page title (`h1`)           | 20 / 600      | Outside the cards; the first-run home and the About card use 24 with 0.04em tracking, as does a character's name in their details |
+| Dialog title                | 16 / 400      | The sync panel's title is 16 / 600                                                                                                |
+| Section title               | 16 / 600      | Inside a card, via `CardHeader`                                                                                                   |
+| Settings row title, sidebar | 14 / 400      |                                                                                                                                   |
+| Body, controls              | 13            | Default, dialog body included                                                                                                     |
+| Hints, counts               | 12            | Also group headings in select lists (gray)                                                                                        |
+| Small tags                  | 11            | Rarity, group labels                                                                                                              |
+| Corner badge                | 10            | Dev-build badge                                                                                                                   |
 
 ## Shape and size
 
 ### Corner radius
 
-| Radius | Use                                                                                  |
-| ------ | ------------------------------------------------------------------------------------ |
-| 6      | Menu items, tags, sidebar items, XS buttons, the dev-build badge                     |
-| 7      | Segment items and the selected block, view toggle buttons                            |
-| 8      | M and S buttons, pager buttons                                                       |
-| 9      | L buttons, inputs, selects, segmented track                                          |
-| 12     | Popovers, menus, tips, toasts, pager bar, inset boxes (the sidebar's sync block too) |
-| 14     | Empty-state dashed box                                                               |
-| 16     | Cards                                                                                |
-| 18     | Dialogs, notices                                                                     |
-| Full   | Filter chips, switches, status dots, avatars, progress bars                          |
+| Radius | Use                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------- |
+| 6      | Tags, menu items, sidebar items, check boxes, segment items and the selected block, view toggle buttons |
+| 8      | Buttons, inputs, selects, segmented track, pager buttons, small icon boxes                              |
+| 12     | Popovers, menus, tips, toasts, pager bar, inset boxes, stat tiles                                       |
+| 16     | Cards, dialogs, notices, the empty-state dashed box                                                     |
+| Full   | Filter chips, switches, status dots, avatars, progress bars, info pills beside a title                  |
+
+Chart marks (bars, the wish history cells) are pictures and keep their own small radii.
 
 ### Control sizes
 
-| Size | Height | Radius | Padding | Text | Icon | Use                                                                         |
-| ---- | ------ | ------ | ------- | ---- | ---- | --------------------------------------------------------------------------- |
-| L    | 36     | 9      | 14      | 13   | 16   | Toolbar controls, dialog buttons, page actions (HeroUI default)             |
-| M    | 32     | 8      | 12      | 13   | 16   | Segments, buttons inside popovers, menu rows, pager (`size="sm"`)           |
-| S    | 28     | 8      | 10      | 13   | 14   | Buttons in a card header, toast buttons (secondary ones outlined) (`btn-s`) |
-| XS   | 24     | 6      | 8       | 12   | 14   | Small inline icon buttons (`btn-xs`)                                        |
+| Size | Height | Radius | Padding | Text | Icon | Use                                                                                             |
+| ---- | ------ | ------ | ------- | ---- | ---- | ----------------------------------------------------------------------------------------------- |
+| L    | 36     | 8      | 14      | 13   | 16   | Toolbar controls, dialog buttons, page actions (HeroUI default)                                 |
+| M    | 32     | 8      | 12      | 13   | 16   | Segments, buttons inside popovers, menu rows, pager (`size="sm"`)                               |
+| S    | 28     | 8      | 10      | 13   | 14   | Buttons in a card header, toast buttons, table header funnels, a character's back row (`btn-s`) |
 
-Buttons are rectangles in these four heights; set the size, never a height or radius at the
-call site; HeroUI's own text size and padding are overridden to these. Filter chips are full-round and 32 high; in a toolbar row the chips are 32, the other
-controls 36, centered. Switches are 44 x 24. Progress bars are 6 high.
+Buttons are rectangles in these three heights with five variants: tertiary (gray fill, the
+default for ordinary actions and Cancel), primary (one per area), outline, ghost (icon buttons
+and text links in the accent color) and danger. `btn-pill` rounds one fully (the info pills
+beside a page title, S outline). Set the size, never a height or radius at the call site;
+HeroUI's own text size and padding are overridden to these. Every control in a toolbar is 36
+high, filter chips included; chips in dialogs are 32 (`size="sm"`). Switches are 44 x 24.
+Progress bars are 6 high.
 
 ### Spacing
 
-| Where                                                                                       | Value                                                                                      |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Page padding / gap between blocks                                                           | 24 / 16                                                                                    |
-| Card padding / gap / header min height                                                      | 18 vertical, 20 horizontal (dense cards such as charts and grids may tighten it) / 12 / 36 |
-| Toolbar: between chips / between controls in a group / between groups / wrapped rows        | 6 / 12 / 12 / 12                                                                           |
-| Sidebar sync block padding                                                                  | 10                                                                                         |
-| Settings row: vertical padding / text to switch                                             | 14 / 24                                                                                    |
-| Dialog: padding / icon to title / title to body / body to buttons / between buttons         | 24 / 12 / 8 / 20 / 8                                                                       |
-| Menu padding / content popover padding and row gap / gap to trigger (menus and selects too) | 4 / 12, 10 / 6                                                                             |
-| Toast: padding / column gap / between toasts / window edge / width                          | 12 10 12 14 / 10 / 8 / 16 / 360                                                            |
-| Tip: padding / gap to trigger / window edge / max width                                     | 8 x 12 / 8 / 8 / 300                                                                       |
+Spacing uses only 2, 4, 6, 8, 12, 16, 24 and 32 (2 and 6 only inside small elements). A card's
+horizontal padding of 20 is the one exception. Control padding follows the control sizes above.
+
+| Where                                                                                       | Value                                |
+| ------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Page padding / gap between blocks                                                           | 24 / 16                              |
+| Card padding / gap / header min height                                                      | 16 vertical, 20 horizontal / 12 / 36 |
+| Toolbar: between chips / between controls / wrapped rows                                    | 6 / 12 / 12                          |
+| Sidebar sync block padding, inset boxes, stat tiles                                         | 8 x 12                               |
+| Settings row: vertical padding / text to switch                                             | 12 / 24                              |
+| Table cells                                                                                 | 8 x 12; dense tables 6 x 12          |
+| Dialog: padding / icon to title / title to body / body to buttons / between buttons         | 24 / 12 / 8 / 24 / 8                 |
+| Menu padding / content popover padding and row gap / gap to trigger (menus and selects too) | 4 / 12, 8 / 6                        |
+| Toast: padding / column gap / between toasts / window edge / width                          | 12 12 12 16 / 12 / 8 / 16 / 360      |
+| Tip: padding / gap to trigger / window edge / max width                                     | 8 x 12 / 8 / 8 / 300                 |
 
 ### Shadows and layers
 
@@ -202,7 +223,38 @@ controls 36, centered. Switches are 44 x 24. Progress bars are 6 high.
 - Sidebar items are 36 high, 32 in windows under 740 high and 28 under 650, so that the account
   block and the launch button (size L, full width) below them still fit the smallest window. An
   8px `--warn` dot at an item's right end says its page has something to see to.
-- A page has an `h1` outside any card, then blocks. A block is one card (`Panel`) with its title
+- A page starts with one of three headers. **Standard** (`components/PageHeader.tsx`): the
+  20 px `h1`, one gray sub line that is always 18 high, and one slot on the right holding one kind
+  of thing only: the page's tabs, page actions (at most one primary), stat tiles (`StatTile`, up
+  to four) or the home page's countdowns. **Sub-page**: the same with the title as a breadcrumb,
+  "parent › title" (`PageHeader`'s `parent`; the parent in 20 px gray goes back): the
+  collection pages and the About sub-pages. A character's details have a back row instead
+  (`BackRow`, an S ghost "‹ Characters" with previous and next), since their info card is their
+  title. **First run**: the home page before
+  any account, centered, logo, 24 px title and the letter. The About page's top card is its own and
+  follows no template.
+- Tabs that switch the whole page (wishes, furnishings, the optimizer) always sit in the
+  header's slot, on the right; wishes' title is always Wishes. A character's details keep their
+  tabs in a row under the info card.
+- Counts: at most two numbers, or numbers the content already shows, go in the gray line (a hint
+  on a `Tip` that keyboard focus reaches too). Stat tiles are for three or more numbers that are
+  the page's focus: in the header's slot, or on a page with tabs (whose slot holds them) as a
+  panel at the top of the tab they belong to, so the header never changes between tabs.
+- A list page's toolbar is in a fixed order: the main filter chips on the left; then, on the
+  right, search, dropdown filters, checkboxes ("Only ..."), sort (with `SortDirection` when it
+  can flip), the "Show" settings button (`ShowSettings`, which reads "Show · N hidden" when its
+  settings hide items), the view toggle (cards / list; the planner's cards / compact) and the
+  shown count, always last. Tables filter and sort in their column headers instead. Chips are
+  for a few choices that fit on the toolbar's row; a longer set (regions) goes into the table's
+  column filter, or a dropdown among the right group's filters where there is no table, each
+  option with its done/total. A table page whose only controls would be search and the shown
+  count has no toolbar: the name column's filter holds the search (`ColumnHeader`'s
+  `searchBy`), and the first column's header the count ("No. · 31 / 214", `count`).
+- Data pages fill the window (characters, weapons, artifacts, the bag, wishes, the planner and the
+  collection's tables); the others are centered at 1240 at most. Long lists load in batches as
+  they scroll; paging is only for dialogs. The achievements and anecdotes pages have two panes that
+  scroll on their own from 1060 wide.
+- After the header come blocks. A block is one card (`Panel`) with its title
   inside, top left, through `CardHeader`: one line, title on the left, a gray note or buttons on
   the right, nothing on a line of its own under the title. A block made of many small tiles
   (regions, collections, achievement categories) is one card whose tiles are inset boxes
@@ -218,28 +270,31 @@ controls 36, centered. Switches are 44 x 24. Progress bars are 6 high.
 
 Use these instead of writing the look at the call site.
 
-| Need                                                                   | Use                                                                                                                                                                                                                                                                                                                                                           |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A block                                                                | `components/Panel.tsx`; a whole-card click target uses `CARD_CLICK` (brighter on hover, border `--field-hover`, focus ring, no press scale)                                                                                                                                                                                                                   |
-| A block's title line                                                   | `components/CardHeader.tsx`                                                                                                                                                                                                                                                                                                                                   |
-| Small tags ("pity", source labels, tags on anecdotes and achievements) | `components/Tag.tsx` (`<Tag>` or `tagClass()`): tones default, accent, ok, warn, err, gold, purple, fate (Radiance); `outline`, `plain`, `small`                                                                                                                                                                                                              |
-| A notice bar                                                           | `components/Notice.tsx`, `tone` info (default), ok, warn, err; read or save failures use err. Not HeroUI's `Alert`                                                                                                                                                                                                                                            |
-| Empty list                                                             | `components/EmptyState.tsx` (dashed box); inside a card, one gray line (`EmptyLine`) instead                                                                                                                                                                                                                                                                  |
-| Clear filters                                                          | `ClearFilters` in the empty state's `action`, only when a filter or search emptied the list                                                                                                                                                                                                                                                                   |
-| Result count                                                           | `components/ShownCount.tsx` at the right end of the toolbar: "Showing N / total"                                                                                                                                                                                                                                                                              |
-| Search                                                                 | `components/SearchBox.tsx`: width 180 (only dialogs may stretch it; the Characters toolbar narrows it to 128 in Chinese to fit one row at 1280), clear button and Esc built in; case-insensitive, current UI language only; placeholder "Search" + the object                                                                                                 |
-| Other text inputs                                                      | the `mg-field` class (`controls.css`): border, hover and focus ring; errors through `aria-invalid="true"` (`data-invalid` on a frame around the input), with the message in 12 px `--err`                                                                                                                                                                     |
-| Filter chips                                                           | `components/FilterChip.tsx`: surface fill and border, blue fill (`--default`) on hover, solid accent with white semibold text when selected. A group is single-choice with an "All" chip; the character list's rarity chips are the exception, toggles that clear when pressed again. A chip's number is collection progress x / y only, never a result count |
-| Segments and tabs                                                      | `components/Segmented.tsx`; tab content in `components/TabFrame.tsx` (`mode="tab"`, `idBase`)                                                                                                                                                                                                                                                                 |
-| Collapsible rows                                                       | `components/Fold.tsx`; the row's arrow is a right chevron with `mg-fold-arrow` that turns 90 degrees when open; padding and text size follow the list's density; no glass inside                                                                                                                                                                              |
-| Live numbers                                                           | `components/RollingNumber.tsx`                                                                                                                                                                                                                                                                                                                                |
-| Hover tips                                                             | `components/Tip.tsx` or `useTip`, never the browser's `title`. Opens after 400 ms; opened by the pointer it sits below the cursor and follows it across the element, opened by keyboard focus it sits 8 px below the element                                                                                                                                  |
-| Switch, checkbox                                                       | `components/Switch.tsx` (44 x 24, settings states only), `components/CheckboxField.tsx` (filters; the box's border turns to the body color on hover). The round to-do check has a `--field-border` border that turns accent on hover                                                                                                                          |
-| Paging, view toggle                                                    | `components/Pager.tsx` (inside a dialog pass `inDialog`: solid, without glass), `components/ViewToggle.tsx`                                                                                                                                                                                                                                                   |
-| Selects                                                                | `components/LabeledSelect.tsx`; the trigger's width follows the picked value unless a `className` fixes it                                                                                                                                                                                                                                                    |
-| Tables (list views)                                                    | Header 12 px gray, `--separator` lines, `--surface-secondary` row hover; cell padding follows the list's density                                                                                                                                                                                                                                              |
-| Delete confirmation                                                    | `components/ConfirmDelete.tsx`. A delete button that cannot act says why in its accessible name too, not only in its tip                                                                                                                                                                                                                                      |
-| Progress                                                               | `components/Bar.tsx`                                                                                                                                                                                                                                                                                                                                          |
+| Need                                                                   | Use                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A block                                                                | `components/Panel.tsx`; a whole-card click target uses `CARD_CLICK` (brighter on hover, border `--field-hover`, focus ring, no press scale)                                                                                                                                                                                                                                           |
+| Page header, back row, stat tiles                                      | `components/PageHeader.tsx`, `BackRow.tsx`, `StatTile.tsx` (see Layout)                                                                                                                                                                                                                                                                                                               |
+| A "More ›" link                                                        | `components/LinkButton.tsx` (S ghost, accent text, chevron)                                                                                                                                                                                                                                                                                                                           |
+| Display settings of a list                                             | `components/ShowSettings.tsx` with `ShowOption` rows; sort direction `components/SortDirection.tsx`                                                                                                                                                                                                                                                                                   |
+| A block's title line                                                   | `components/CardHeader.tsx`                                                                                                                                                                                                                                                                                                                                                           |
+| Small tags ("pity", source labels, tags on anecdotes and achievements) | `components/Tag.tsx` (`<Tag>` or `tagClass()`): tones default, accent, ok, warn, err, gold, purple, fate (Radiance); `outline`, `plain`, `small`                                                                                                                                                                                                                                      |
+| A notice bar                                                           | `components/Notice.tsx`, `tone` info (default), ok, warn, err, optional close; read or save failures use err. Not HeroUI's `Alert`                                                                                                                                                                                                                                                    |
+| Empty list                                                             | `components/EmptyState.tsx` (dashed box); inside a card, one gray line (`EmptyLine`) instead                                                                                                                                                                                                                                                                                          |
+| Clear filters                                                          | `ClearFilters` in the empty state's `action`, only when a filter or search emptied the list                                                                                                                                                                                                                                                                                           |
+| Result count                                                           | `components/ShownCount.tsx` at the right end of the toolbar: "Showing N / total"; a table page without a toolbar puts it in its first column header (`ColumnHeader` `count`)                                                                                                                                                                                                          |
+| Search                                                                 | `components/SearchBox.tsx`: width 180 (only dialogs and a column filter's popover may stretch it; the Characters toolbar narrows it to 128 in Chinese to fit one row at 1280), clear button and Esc built in; case-insensitive, current UI language only; placeholder "Search" + the object                                                                                           |
+| Other text inputs                                                      | the `mg-field` class (`controls.css`): border, hover and focus ring; errors through `aria-invalid="true"` (`data-invalid` on a frame around the input), with the message in 12 px `--err`                                                                                                                                                                                             |
+| Filter chips                                                           | `components/FilterChip.tsx`: surface fill and border, blue fill (`--default`) on hover, solid accent with white semibold text when selected; 36 high, 32 in dialogs. A group is single-choice with an "All" chip; the character list's rarity chips are the exception, toggles that clear when pressed again. A chip's number is collection progress x / y only, never a result count |
+| Segments and tabs                                                      | `components/Segmented.tsx`; tab content in `components/TabFrame.tsx` (`mode="tab"`, `idBase`)                                                                                                                                                                                                                                                                                         |
+| Collapsible rows                                                       | `components/Fold.tsx`; the row's arrow is a right chevron with `mg-fold-arrow` that turns 90 degrees when open; padding and text size follow the list's density; no glass inside                                                                                                                                                                                                      |
+| Live numbers                                                           | `components/RollingNumber.tsx`                                                                                                                                                                                                                                                                                                                                                        |
+| Hover tips                                                             | `components/Tip.tsx` or `useTip`, never the browser's `title`. Opens after 400 ms; opened by the pointer it sits below the cursor and follows it across the element, opened by keyboard focus it sits 8 px below the element                                                                                                                                                          |
+| Switch, checkbox                                                       | `components/Switch.tsx` (44 x 24, settings states only), `components/CheckboxField.tsx` (filters; the box's border turns to the body color on hover). The round to-do check has a `--field-border` border that turns accent on hover                                                                                                                                                  |
+| Paging, view toggle                                                    | `components/Pager.tsx` (dialogs only; pass `inDialog`: solid, without glass), `components/ViewToggle.tsx`                                                                                                                                                                                                                                                                             |
+| Selects                                                                | `components/LabeledSelect.tsx`; the trigger's width follows the picked value unless a `className` fixes it                                                                                                                                                                                                                                                                            |
+| Tables (list views)                                                    | Header 12 px gray, `--separator` lines, `--surface-secondary` row hover; cell padding follows the list's density                                                                                                                                                                                                                                                                      |
+| Delete confirmation                                                    | `components/ConfirmDelete.tsx`. A delete button that cannot act says why in its accessible name too, not only in its tip                                                                                                                                                                                                                                                              |
+| Progress                                                               | `components/Bar.tsx`                                                                                                                                                                                                                                                                                                                                                                  |
 
 Column headers (`components/ColumnHeader.tsx`): pressing the name sorts; the funnel beside it opens
 a menu of ticks that stays open while picking. "All" comes first, is ticked while nothing else is,

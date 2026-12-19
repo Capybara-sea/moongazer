@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Inventory page shows each item's recent trend, and pinned items stay docked at the bottom of the window.
 - Quest prerequisites on the Quests page now show the friendship level needed.
 - New Optimizer page (beta) under Progression: it picks the highest-scoring artifacts for all your characters, and shows which artifacts are worth leveling and what each is worth to each character. Builds and stat weights can be customized.
-- Use the map button beside a Radiant Spincrystal's location to find it on the Kongying Tavern map.
+- The Spincrystals page has a map button beside each location that opens the spot on the Kongying Tavern map.
 
 ### Changed
 

@@ -28,7 +28,6 @@ import { text } from "@/i18n"
 import { openTravelersTales, toBackendError } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { useAnecdoteListStore } from "@/stores/anecdoteListStore"
-import { useGuideStore } from "@/stores/guideStore"
 import { GuideSearch } from "./GuideSearch"
 import { PeekButton } from "./PeekButton"
 
@@ -307,31 +306,28 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
 
 /** Where the guide's places and triggers come from, with a link to it. */
 function Source() {
-  const showLink = useGuideStore(s => s.sites.includes("bilibili"))
   const tip = useTip<HTMLButtonElement>(t.openSourceLabel)
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-muted">
       {t.source}
-      {showLink && (
-        <button
-          {...tip.props}
-          type="button"
-          aria-label={t.openSourceLabel}
-          onClick={() => {
-            openTravelersTales().catch((error: unknown) => {
-              toast(t.openFailed, {
-                description: toBackendError(error).message,
-                variant: "danger",
-                timeout: 0,
-              })
+      <button
+        {...tip.props}
+        type="button"
+        aria-label={t.openSourceLabel}
+        onClick={() => {
+          openTravelersTales().catch((error: unknown) => {
+            toast(t.openFailed, {
+              description: toBackendError(error).message,
+              variant: "danger",
+              timeout: 0,
             })
-          }}
-          className="cursor-pointer text-(--accent-text) hover:underline"
-        >
-          {t.openSource}
-          {tip.bubble}
-        </button>
-      )}
+          })
+        }}
+        className="cursor-pointer text-(--accent-text) hover:underline"
+      >
+        {t.openSource}
+        {tip.bubble}
+      </button>
     </p>
   )
 }

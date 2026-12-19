@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Inventory items are shown as icon tiles; hover over one to see its last 30 days.
 - Furnishing Sets and the Furnishing Archive under Collection are now one Furnishings page with Sets and Archive tabs; the Archive lists its categories on the left, and its indoor and outdoor filter is now in the list header.
+- Updated Anastasya's artifact score weights to match the upstream data.
 
 ### Fixed
 
@@ -25,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.
 - The Quests page now shows the character needed for Adeptus's Gift and for the research quests in Linnea's Naturalist Archive.
 - Fixed the trigger of Varka's anecdotes "Communications" and "A Suitable Weapon": talk to the Meeting Point itself.
+- Fixed the planner listing the wrong drops for the Leshy and some other monsters.
+- The planner now shows which boss drops Version 7.3's new weekly boss materials.
+- Fixed Mavuika's profile showing Vision instead of Gnosis.
 
 ## [0.7.1] - 2026-12-18
 

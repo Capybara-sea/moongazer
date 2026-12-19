@@ -21,15 +21,15 @@ describe("guide sources", () => {
     vi.doUnmock("@/i18n")
   })
 
-  it("defaults to the local video platform and both communities", async () => {
-    expect((await load("zh"))().sites).toEqual(["bilibili", "miyoushe", "hoyolab"])
-    expect((await load("en"))().sites).toEqual(["youtube", "miyoushe", "hoyolab"])
+  it("defaults to the video site and community of the UI language", async () => {
+    expect((await load("zh"))().sites).toEqual(["bilibili", "miyoushe"])
+    expect((await load("en"))().sites).toEqual(["youtube", "hoyolab"])
   })
 
   it("remembers every combination across reloads and language changes, including none", async () => {
     const get = await load("zh")
     get().setEnabled("youtube", true)
-    expect(get().sites).toEqual(["bilibili", "youtube", "miyoushe", "hoyolab"])
+    expect(get().sites).toEqual(["bilibili", "youtube", "miyoushe"])
     for (const site of get().sites) get().setEnabled(site, false)
     const reloaded = await load("en")
     expect(reloaded().sites).toEqual([])

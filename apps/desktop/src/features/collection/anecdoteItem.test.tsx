@@ -31,7 +31,6 @@ describe("the anecdote item's guide searches", () => {
   it("sits in the tips box of an anecdote still to do", () => {
     const html = renderToStaticMarkup(<AnecdoteItem row={row(false)} />)
     expect(html).toContain(`aria-label="${label}"`)
-    expect(html).toContain(text.collection.searchGuide.hoyolab("Fake anecdote"))
   })
 
   it("is not shown once the anecdote is recorded", () => {

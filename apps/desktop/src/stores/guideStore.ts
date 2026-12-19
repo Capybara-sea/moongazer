@@ -7,13 +7,16 @@ import { GUIDE_SITES, type GuideSite } from "@/lib/backend"
 import { readStored, writeStored } from "@/lib/storage"
 
 const KEY = "moongazer:guides:sources"
+/** Before the user picks any: the sites the UI language's players use. */
+const DEFAULTS: Record<typeof lang, readonly GuideSite[]> = {
+  zh: ["bilibili", "miyoushe"],
+  en: ["youtube", "hoyolab"],
+}
 
 function initialSites() {
   const stored = readStored(KEY)
   // An empty list means the user hid every source. Only a missing preference follows the UI language.
-  if (stored === null) {
-    return GUIDE_SITES.filter(site => site !== (lang === "en" ? "bilibili" : "youtube"))
-  }
+  if (stored === null) return DEFAULTS[lang]
   const selected = stored.split(",")
   return GUIDE_SITES.filter(site => selected.includes(site))
 }

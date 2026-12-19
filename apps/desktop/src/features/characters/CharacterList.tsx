@@ -9,6 +9,7 @@ import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import { SnapshotLine } from "@/components/SnapshotLine"
@@ -52,15 +53,18 @@ export function CharacterList() {
   const { snapshot, entry, account } = useCurrentAccount()
   return (
     <div className="flex flex-col gap-4 p-6">
-      <div className="flex flex-col">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {account && snapshot && (
-          <SnapshotLine
-            snapshot={snapshot}
-            parts={[t.summary(formatNumber(account.characters.length))]}
-          />
-        )}
-      </div>
+      <PageHeader
+        title={t.title}
+        sub={
+          account &&
+          snapshot && (
+            <SnapshotLine
+              snapshot={snapshot}
+              parts={[t.summary(formatNumber(account.characters.length))]}
+            />
+          )
+        }
+      />
       {loadError && !snapshots && (
         <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
       )}
@@ -104,7 +108,7 @@ function Characters({ account }: { account: Account }) {
           <ElementFilter />
           <RarityFilter />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           {/* Narrower in Chinese, with the set filter, so the toolbar fits one row at 1280 px. */}
           <SearchBox
             value={query}
@@ -187,7 +191,7 @@ function SetFilter({ sets, value, total }: SetFilterProps) {
       value={value ?? ""}
       options={options}
       onChange={picked => useCharacterListStore.getState().setSet(picked || null)}
-      className={lang === "en" ? "w-72" : "w-[152px]"}
+      className={lang === "en" ? "w-72" : "w-36"}
     />
   )
 }
@@ -231,7 +235,7 @@ function ElementFilter() {
             onPress={() => setElement(option)}
             selected={ELEMENT_CHIP[option]}
             label={name}
-            className="w-[34px] justify-center px-0"
+            className="w-9 justify-center px-0"
           >
             <span aria-hidden>
               <ElementIcon element={option} className="size-[18px] text-[10px]" />

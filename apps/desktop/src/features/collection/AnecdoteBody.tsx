@@ -58,27 +58,33 @@ export function AnecdoteBody({ view }: { view: AnecdoteView }) {
   // A section is that character's in the picked area anyway, as its header counts.
   const sectionDone = emptyMeansDone({ onlyTodo, onlyHidden, area: null, character: null, query })
   const { reset } = useAnecdoteListStore.getState()
+  // From 1060 px wide the two sit side by side, each scrolling on its own, as the achievements'.
   return (
-    <div className="flex flex-wrap items-start gap-4">
-      <Characters groups={groups} />
-      <section aria-label={t.entries} className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
-        {sections.length === 0 ? (
-          <EmptyState action={done ? undefined : <ClearFilters onPress={reset} />}>
-            {done ? t.none : t.noMatch}
-          </EmptyState>
-        ) : (
-          sections.map(s => (
-            <Section
-              key={s.group.character}
-              group={s.group}
-              rows={s.rows}
-              large={character !== null}
-              done={sectionDone}
-            />
-          ))
-        )}
-        <Source />
-      </section>
+    <div className="min-[1060px]:min-h-0 min-[1060px]:flex-1">
+      <div className="flex flex-wrap items-start gap-4 min-[1060px]:h-full min-[1060px]:flex-nowrap">
+        <Characters groups={groups} />
+        <section
+          aria-label={t.entries}
+          className="flex min-w-0 flex-[999_1_520px] flex-col gap-3 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto min-[1060px]:pr-1 min-[1060px]:[scrollbar-gutter:stable]"
+        >
+          {sections.length === 0 ? (
+            <EmptyState action={done ? undefined : <ClearFilters onPress={reset} />}>
+              {done ? t.none : t.noMatch}
+            </EmptyState>
+          ) : (
+            sections.map(s => (
+              <Section
+                key={s.group.character}
+                group={s.group}
+                rows={s.rows}
+                large={character !== null}
+                done={sectionDone}
+              />
+            ))
+          )}
+          <Source />
+        </section>
+      </div>
     </div>
   )
 }
@@ -105,7 +111,7 @@ function Characters({ groups }: { groups: CharacterGroup[] }) {
   return (
     <aside
       aria-label={t.characters}
-      className="glass flex max-w-[288px] flex-[1_1_260px] flex-col gap-2 rounded-[16px] border border-border bg-surface p-2"
+      className="glass flex max-w-[288px] flex-[1_1_260px] flex-col gap-2 rounded-[16px] border border-border bg-surface p-2 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto"
     >
       <button
         type="button"

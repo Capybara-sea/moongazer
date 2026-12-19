@@ -63,8 +63,8 @@ export function TeamRow(props: Props) {
   const changes = kept ? 0 : swaps(member).length
   const panel = `gear-row-${key}`
   return (
-    <li className="glass flex flex-col rounded-[14px] border border-border bg-surface">
-      <div className="flex items-center gap-1 py-2.5 pr-3 pl-1.5">
+    <li className="glass flex flex-col rounded-[16px] border border-border bg-surface">
+      <div className="flex items-center gap-1 py-2 pr-3 pl-1.5">
         <span className="flex w-8 flex-none justify-center">
           {tier >= 0 && (
             <span
@@ -83,7 +83,7 @@ export function TeamRow(props: Props) {
           aria-controls={panel}
           aria-label={t.details(name)}
           onClick={onToggle}
-          className="grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] items-center gap-x-4 rounded-[10px] py-0.5 pr-1 pl-1 text-left focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 min-[1180px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.3fr)_auto]"
+          className="grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] items-center gap-x-4 rounded-[12px] py-0.5 pr-1 pl-1 text-left focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 min-[1180px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.3fr)_auto]"
         >
           <span className="flex min-w-0 items-center gap-3">
             <Face characterKey={key} className="size-10 text-[14px]" />
@@ -121,7 +121,7 @@ export function TeamRow(props: Props) {
               {changes > 0 && (
                 <>
                   <ArrowRight aria-hidden className="size-3.5 flex-none self-center text-muted" />
-                  <span className="tabular font-semibold text-[15px]">{best.toFixed(1)}</span>
+                  <span className="tabular font-semibold text-[16px]">{best.toFixed(1)}</span>
                   <span className={cn("font-semibold text-[12px]", gradeTone(gradeOf(best / 5)))}>
                     {gradeOf(best / 5)}
                   </span>
@@ -210,7 +210,7 @@ function Details({
             </Button>
           )}
           <Button
-            variant="secondary"
+            variant="tertiary"
             size="sm"
             onPress={() => useGearViewStore.getState().showBuilds(key)}
           >

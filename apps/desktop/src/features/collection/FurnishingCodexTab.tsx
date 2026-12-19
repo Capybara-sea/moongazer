@@ -6,14 +6,11 @@ import { useShallow } from "zustand/react/shallow"
 import { Bar } from "@/components/Bar"
 import { EmptyState } from "@/components/EmptyState"
 import { Notice } from "@/components/Notice"
-import { SearchBox } from "@/components/SearchBox"
-import { ShownCount } from "@/components/ShownCount"
+import { Tip } from "@/components/Tip"
 import {
   BLUEPRINT_TOTAL,
-  CODEX,
   CODEX_CATEGORIES,
   type CodexView,
-  codexView,
   listedCodex,
 } from "@/domain/furnishingCodex"
 import { text } from "@/i18n"
@@ -22,50 +19,40 @@ import { formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useFurnishingCodexStore } from "@/stores/furnishingCodexStore"
 import { CodexTable } from "./FurnishingCodexTable"
-import { HeadStat } from "./parts"
 
 const t = text.furnishingCodexPage
 
 /**
  * Every furnishing there is: whether its blueprint is learned, how many the bag holds and where it
  * comes from. Those placed in the realm cannot be read, so none is ever said not to be owned.
+ * `view` is missing when the snapshot has neither blueprints nor the bag.
  */
-export function FurnishingCodexTab() {
+export function FurnishingCodexTab({ view }: { view: CodexView | undefined }) {
   const { account } = useCurrentAccount()
-  const view = useMemo(() => (account ? codexView(account) : undefined), [account])
   return (
     <>
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.learned === undefined && <Notice title={t.noBlueprints} />}
       {view && view.held === undefined && <Notice title={t.noBag} />}
-      {view && <Stats view={view} />}
       {view && <List view={view} />}
     </>
   )
 }
 
-function Stats({ view }: { view: CodexView }) {
-  return (
-    <div className="flex flex-wrap items-stretch gap-2">
-      {view.learned === undefined ? (
-        <HeadStat label={t.learned} value={text.snapshot.notRead} />
-      ) : (
-        <HeadStat
-          label={t.learned}
-          value={view.learned}
-          of={BLUEPRINT_TOTAL}
-          bar={view.learned / BLUEPRINT_TOTAL}
-          tip={t.learnedLine}
-        />
-      )}
-      <HeadStat
-        label={t.held}
-        value={view.held ?? text.snapshot.notRead}
-        unit={view.held === undefined ? undefined : t.kinds}
-        tip={t.heldLine}
-      />
-    </div>
-  )
+/** The blueprints learned and the kinds in the bag, for the header's gray line. */
+export function codexLine(view: CodexView) {
+  return [
+    <Tip key="learned" content={t.learnedLine} tabIndex={0}>
+      {t.learned}{" "}
+      {view.learned === undefined
+        ? text.snapshot.notRead
+        : `${formatNumber(view.learned)} / ${formatNumber(BLUEPRINT_TOTAL)}`}
+    </Tip>,
+    <Tip key="held" content={t.heldLine} tabIndex={0}>
+      {t.held}{" "}
+      {view.held === undefined ? text.snapshot.notRead : `${formatNumber(view.held)} ${t.kinds}`}
+    </Tip>,
+  ]
 }
 
 /** The search over the categories on the left and the table on the right, as the anecdotes are. */
@@ -81,24 +68,13 @@ function List({ view }: { view: CodexView }) {
     })),
   )
   const rows = useMemo(() => listedCodex(view, filters), [view, filters])
-  const { setFilters } = useFurnishingCodexStore.getState()
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchBox
-          value={filters.query}
-          label={t.search}
-          onChange={query => setFilters({ query })}
-        />
-        <ShownCount shown={rows.length} total={CODEX.length} format={t.shown} />
+    <div className="flex flex-wrap items-start gap-4">
+      <Categories view={view} category={filters.category} />
+      <div className="@container flex min-w-0 flex-[999_1_520px] flex-col">
+        <CodexTable rows={rows} filters={filters} bag={view.held !== undefined} />
       </div>
-      <div className="flex flex-wrap items-start gap-4">
-        <Categories view={view} category={filters.category} />
-        <div className="@container flex min-w-0 flex-[999_1_520px] flex-col">
-          <CodexTable rows={rows} filters={filters} bag={view.held !== undefined} />
-        </div>
-      </div>
-    </>
+    </div>
   )
 }
 

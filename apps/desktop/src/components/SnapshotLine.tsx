@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Fragment, type ReactNode } from "react"
 import { liveUid, shownTime } from "@/domain/accounts"
 import { text } from "@/i18n"
 import type { Snapshot } from "@/lib/backend"
@@ -24,7 +25,7 @@ export function useSnapshotTime(snapshot: Snapshot | undefined) {
 type Props = {
   snapshot: Snapshot
   /** Said before the snapshot's time. */
-  parts?: readonly string[] | undefined
+  parts?: readonly ReactNode[] | undefined
 }
 
 /**
@@ -35,7 +36,13 @@ export function SnapshotLine({ snapshot, parts = [] }: Props) {
   const time = useSnapshotTime(snapshot)
   return (
     <span className="min-h-[18px] text-[12px] text-muted tabular">
-      {parts.join(" · ")}
+      {parts.map((part, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts are a fixed list, never reordered.
+        <Fragment key={i}>
+          {i > 0 && " · "}
+          {part}
+        </Fragment>
+      ))}
       {time && parts.length > 0 && " · "}
       {time && (
         <span className={cn(time.old && "text-(--warn)")}>

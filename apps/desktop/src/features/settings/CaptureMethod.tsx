@@ -4,11 +4,11 @@
 import { Button, toast } from "@heroui/react"
 import { Download, ExternalLink, LoaderCircle } from "lucide-react"
 import { useEffect } from "react"
+import { ROW_BUTTON, Row, Segments } from "@/components/SettingRow"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { type CaptureMethod, onNpcapInstall, openNpcapPage } from "@/lib/backend/sync"
 import { useCaptureMethodStore } from "@/stores/captureMethodStore"
-import { ROW_BUTTON, Row, Segments } from "./parts"
 
 const t = text.settings
 

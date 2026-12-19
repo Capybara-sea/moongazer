@@ -51,7 +51,7 @@ export const planner: Text["planner"] = {
   },
   defaultsHint: "Applies only to goals added from now on; existing goals are unchanged.",
   manage: "Manage",
-  views: { cards: "Large cards", compact: "Compact" },
+  views: { cards: "Cards", compact: "Compact" },
   select: {
     start: "Select goals",
     startDetail: "Move, disable or delete several goals",
@@ -109,8 +109,7 @@ export const planner: Text["planner"] = {
     remove: "Delete all",
     removeTitle: (count: number) => `Delete the ${counted(count, "completed goal")}?`,
   },
-  empty: "No goals",
-  emptyDetail: 'Click "Add character" or "Add weapon" above.',
+  empty: 'No goals. Click "Add character" or "Add weapon" above.',
   tags: {
     unowned: "Not owned",
     talentLine: (auto: number, skill: number, burst: number) => `Talents ${auto}/${skill}/${burst}`,

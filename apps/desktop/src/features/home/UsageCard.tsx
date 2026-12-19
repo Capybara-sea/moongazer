@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Info } from "lucide-react"
+import { CardHeader } from "@/components/CardHeader"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { Tip } from "@/components/Tip"
 import type { Zone } from "@/domain/gameTime"
@@ -20,15 +22,17 @@ export function UsageCard({ snapshots, now, zone }: Props) {
   const played = usage(snapshots, now, zone)
   return (
     <Panel aria-label={h.title} className="@container min-w-0">
-      <div className="flex items-center gap-1.5">
-        <h2 className="font-semibold text-[16px]">{h.title}</h2>
-        <Tip content={h.note} className="flex text-muted">
-          <Info aria-hidden size={14} />
-          <span className="sr-only">{h.note}</span>
-        </Tip>
-      </div>
+      <CardHeader
+        title={h.title}
+        lead={
+          <Tip content={h.note} className="-ml-1.5 flex text-muted">
+            <Info aria-hidden size={14} />
+            <span className="sr-only">{h.note}</span>
+          </Tip>
+        }
+      />
       {played.since === undefined ? (
-        <p className="text-[12px] text-muted">{h.none}</p>
+        <EmptyLine className="px-0">{h.none}</EmptyLine>
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 @[520px]:grid-cols-4">

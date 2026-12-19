@@ -12,7 +12,6 @@ import { artifactMarks } from "@/domain/artifactMark"
 import { wielderKey } from "@/domain/builds"
 import { weightsOf } from "@/domain/gear"
 import type { Character } from "@/domain/good"
-import { characterData } from "@/domain/names"
 import { travelerGains } from "@/domain/travelerGains"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
@@ -118,7 +117,6 @@ function Detail({ account, uid, character, previous }: Props) {
   return (
     <>
       <DetailHeader
-        name={characterData(key).name}
         order={neighbors(
           order.map(c => c.key),
           key,
@@ -143,7 +141,7 @@ function Detail({ account, uid, character, previous }: Props) {
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {artifacts.length > 0 && (
                 <Button
-                  variant="secondary"
+                  variant="tertiary"
                   size="sm"
                   onPress={() => {
                     useGearViewStore.getState().setView("team")

@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import { Segmented } from "@/components/Segmented"
 import { useSnapshotTime } from "@/components/SnapshotLine"
 import { TabFrame } from "@/components/TabFrame"
@@ -16,7 +17,7 @@ import { BannersView } from "./BannersView"
 import { EmptyWishes } from "./EmptyWishes"
 import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
-import { DOT, NoticeBar, ReadStatus, RecordsView } from "./RecordsView"
+import { DOT, ReadStatus, RecordsNotice, RecordsView } from "./RecordsView"
 import { StaleNotice } from "./StaleWishes"
 import { SummaryView } from "./SummaryView"
 import { WishCalc } from "./WishCalc"
@@ -71,14 +72,13 @@ export function WishesPage() {
         (view === "history" || (view === "records" && hasRecords)) && "h-full",
       )}
     >
-      {/* The same header in every view, with the title giving way, so the views never move;
-          a view's own buttons are in the view. */}
-      <header className="flex items-center gap-4">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="truncate font-semibold text-[20px] leading-[1.3]">{t.views[view]}</h1>
-          {uid !== null && (
-            // Its height is kept while the records load, so the title does not move.
-            <div className="flex h-[18px] min-w-0 items-center overflow-hidden whitespace-nowrap text-[12px] text-muted tabular">
+      {/* The same title in every view; the header's slot holds the tabs, so a view's own buttons
+          are in the view. */}
+      <PageHeader
+        title={t.nav}
+        sub={
+          uid !== null && (
+            <div className="flex min-w-0 items-center overflow-hidden whitespace-nowrap">
               {(view === "records" || view === "summary") && (
                 <>
                   {owner && <span className="truncate">{owner}</span>}
@@ -108,17 +108,19 @@ export function WishesPage() {
                 <span className="truncate">{t[view].subtitle}</span>
               )}
             </div>
-          )}
-        </div>
-        <Segmented
-          mode="tab"
-          idBase={ID_BASE}
-          label={t.viewLabel}
-          value={view}
-          options={VIEWS.map(v => ({ value: v, label: t.views[v] }))}
-          onPick={v => navigate("wishes", v === "records" ? undefined : v)}
-        />
-      </header>
+          )
+        }
+        slot={
+          <Segmented
+            mode="tab"
+            idBase={ID_BASE}
+            label={t.viewLabel}
+            value={view}
+            options={VIEWS.map(v => ({ value: v, label: t.views[v] }))}
+            onPick={v => navigate("wishes", v === "records" ? undefined : v)}
+          />
+        }
+      />
       {uid === null && <Notice title={current.snapshot ? t.noUid : t.noAccount} />}
       {status === "failed" && storeUid === uid && (
         <Notice tone="err" title={t.loadFailed} detail={error ?? ""} />
@@ -139,7 +141,7 @@ export function WishesPage() {
             )}
             {shown === "records" && ready && !hasRecords && uid !== null && (
               <>
-                <NoticeBar uid={uid} />
+                <RecordsNotice uid={uid} />
                 <EmptyWishes uid={uid} />
               </>
             )}

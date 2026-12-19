@@ -70,8 +70,6 @@ type WishState = {
   /** Non-null between a confirmed delete and its definitive backend result. */
   deletingUid: number | null
   deleteArchive: (target: WishArchiveTarget) => Promise<ArchiveDeleteResult>
-  /** The pool display popover is open. */
-  displayOpen: boolean
   load: (uid: number, again?: boolean) => Promise<void>
   /** The account `uid` was deleted. */
   forget: (uid: number) => void
@@ -84,7 +82,6 @@ type WishState = {
   setHideEmpty: (on: boolean) => void
   setHideNovice: (on: boolean) => void
   setNotice: (notice: WishNotice | null) => void
-  setDisplayOpen: (open: boolean) => void
   onProgress: (progress: WishProgress) => void
   onRead: (end: WishReadEnd) => void
   onLive: (uid: number) => void
@@ -142,7 +139,6 @@ export const useWishStore = create<WishState>((set, get) => ({
   autoReadError: null,
   hideEmpty: readStored(HIDE_EMPTY_KEY) !== "false",
   hideNovice: readStored(HIDE_NOVICE_KEY) !== "false",
-  displayOpen: false,
   deletingUid: null,
   async deleteArchive(target) {
     if (get().deletingUid !== null || get().progress !== null) return "reading"
@@ -170,7 +166,6 @@ export const useWishStore = create<WishState>((set, get) => ({
             status: "ready",
             error: null,
             notice: null,
-            displayOpen: false,
           })
         } else {
           set({ wishUids })
@@ -202,7 +197,6 @@ export const useWishStore = create<WishState>((set, get) => ({
       status: "idle",
       error: null,
       notice: null,
-      displayOpen: false,
     })
   },
   async load(uid, again = false) {
@@ -282,9 +276,6 @@ export const useWishStore = create<WishState>((set, get) => ({
   },
   setNotice(notice) {
     set({ notice })
-  },
-  setDisplayOpen(open) {
-    set({ displayOpen: open })
   },
   onProgress(progress) {
     set({ progress })

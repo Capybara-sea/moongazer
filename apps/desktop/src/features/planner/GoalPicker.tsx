@@ -4,7 +4,7 @@
 import type { ReactNode } from "react"
 import { TickBox } from "@/components/CheckboxField"
 import { ElementIcon } from "@/components/ElementIcon"
-import { ClearFilters } from "@/components/EmptyState"
+import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { GlyphIcon } from "@/components/GlyphIcon"
@@ -83,9 +83,10 @@ export function GoalPicker(props: Props) {
           />
         )}
         {options.length === 0 && (
-          <li className="col-span-full flex flex-col items-center gap-3 py-6 text-center text-muted">
-            {t.noMatch}
-            {onClear && <ClearFilters onPress={onClear} />}
+          <li className="col-span-full">
+            <EmptyState action={onClear && <ClearFilters onPress={onClear} />}>
+              {t.noMatch}
+            </EmptyState>
           </li>
         )}
         {options.map(option => (
@@ -123,7 +124,7 @@ function ChipGroup<T extends string | number>({
 }: ChipGroupProps<T>) {
   return (
     <fieldset aria-label={label} className="flex flex-wrap gap-1">
-      <FilterChip pressed={value === null} onPress={() => onChange(null)} className="h-7 px-2.5">
+      <FilterChip pressed={value === null} onPress={() => onChange(null)} size="sm">
         {t.all}
       </FilterChip>
       {options.map(option =>
@@ -133,7 +134,8 @@ function ChipGroup<T extends string | number>({
             pressed={value === option.value}
             onPress={() => onChange(option.value)}
             label={option.label}
-            className="h-7 w-7 justify-center px-0"
+            size="sm"
+            className="w-8 justify-center px-0"
           >
             <span aria-hidden>{option.icon}</span>
           </FilterChip>
@@ -142,7 +144,7 @@ function ChipGroup<T extends string | number>({
             key={option.value}
             pressed={value === option.value}
             onPress={() => onChange(option.value)}
-            className="h-7 px-2.5"
+            size="sm"
           >
             {option.glyph && <GlyphIcon icon={option.glyph} className="size-4" />}
             {option.label}

@@ -128,7 +128,7 @@ describe("clearing a list's filters", () => {
       place: ["indoor"],
       getting: ["craft", "buy"],
       open: 3,
-      area: 2,
+      areas: [2],
       filter: ["bag", "none"],
       crystalQuery: "b",
     })
@@ -141,12 +141,12 @@ describe("clearing a list's filters", () => {
       place: [],
       getting: [],
       open: 3,
-      area: 2,
+      areas: [2],
       filter: ["bag", "none"],
       crystalQuery: "b",
     })
     realm.getState().resetCrystals()
-    expect(realm.getState()).toMatchObject({ area: null, filter: [], crystalQuery: "" })
+    expect(realm.getState()).toMatchObject({ areas: [], filter: [], crystalQuery: "" })
   })
 
   it("puts the furnishing archive's filters back and keeps the sort", () => {
@@ -168,14 +168,14 @@ describe("clearing a list's filters", () => {
 
   it("puts the fishing exchange's filter and search back", () => {
     useFishingListStore.setState({
-      region: "any",
+      regions: ["any"],
       filter: ["todo", "ready"],
       query: "x",
       sort: { key: "name", desc: true },
     })
     useFishingListStore.getState().reset()
     expect(useFishingListStore.getState()).toMatchObject({
-      region: null,
+      regions: [],
       filter: [],
       query: "",
       sort: { key: "name", desc: true },

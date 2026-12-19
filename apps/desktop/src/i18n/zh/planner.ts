@@ -36,7 +36,7 @@ export const planner = {
   },
   defaultsHint: "仅对之后新增的目标生效，不影响已有目标。",
   manage: "管理",
-  views: { cards: "大卡片", compact: "紧凑" },
+  views: { cards: "卡片", compact: "紧凑" },
   select: {
     start: "批量管理",
     startDetail: "移动、停用或删除多个目标",
@@ -94,8 +94,7 @@ export const planner = {
     remove: "全部移除",
     removeTitle: (count: number) => `删除已完成的 ${n(count)} 个目标？`,
   },
-  empty: "暂无目标",
-  emptyDetail: "点击上方的“添加角色”或“添加武器”。",
+  empty: "暂无目标，点击上方的“添加角色”或“添加武器”",
   tags: {
     unowned: "未拥有",
     /** An owned character's base talent levels on the pick tile: "天赋 10/10/10". */

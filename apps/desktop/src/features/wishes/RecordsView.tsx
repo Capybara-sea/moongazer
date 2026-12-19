@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { LoaderCircle, X } from "lucide-react"
+import { Button } from "@heroui/react"
+import { LoaderCircle } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
+import { Notice } from "@/components/Notice"
 import { Tip } from "@/components/Tip"
 import {
   POOLS,
@@ -57,7 +59,7 @@ export function RecordsView({ uid, name, records, pools }: Props) {
   }, [])
   return (
     <>
-      <NoticeBar uid={uid} />
+      <RecordsNotice uid={uid} />
       <PoolDeck
         cards={cards}
         onFull={onFull}
@@ -171,47 +173,34 @@ export function ReadStatus({ uid }: { uid: number }) {
   )
 }
 
-export function NoticeBar({ uid }: { uid: number }) {
+/** What an import, export or refiling just did, till closed. */
+export function RecordsNotice({ uid }: { uid: number }) {
   const notice = useWishStore(s => s.notice)
   const masked = useAppearanceStore(s => s.maskUid)
   if (!notice) return null
-  const lines = noticeLines(notice, uid, masked)
+  const [first, ...rest] = noticeLines(notice, uid, masked)
   return (
-    <div
-      role="status"
-      className="glass flex items-center gap-2 rounded-[12px] border border-border bg-surface py-2 pr-2 pl-3 text-[13px]"
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {lines.map((line, index) => (
-          <span key={line} className={cn(index > 0 && "text-[12px] text-muted")}>
-            {line}
-          </span>
-        ))}
-      </span>
-      {notice.kind === "export" && (
-        <button
-          type="button"
-          onClick={() => void revealFile(notice.path).catch(() => {})}
-          className={NOTICE_BUTTON}
-        >
-          {t.notice.reveal}
-        </button>
-      )}
-      {notice.kind === "import" && notice.misfiled > 0 && <FixButton />}
-      <button
-        type="button"
-        aria-label={t.notice.close}
-        onClick={() => useWishStore.getState().setNotice(null)}
-        className="flex size-7 flex-none cursor-pointer items-center justify-center rounded-[6px] text-muted hover:bg-default/60"
-      >
-        <X aria-hidden size={15} />
-      </button>
-    </div>
+    <Notice
+      tone={notice.kind === "error" ? "err" : "ok"}
+      title={first}
+      detail={rest.length > 0 ? t.notice.rest(rest) : undefined}
+      actions={
+        notice.kind === "export" ? (
+          <Button
+            size="sm"
+            variant="tertiary"
+            onPress={() => void revealFile(notice.path).catch(() => {})}
+          >
+            {t.notice.reveal}
+          </Button>
+        ) : (
+          notice.kind === "import" && notice.misfiled > 0 && <FixButton />
+        )
+      }
+      onClose={() => useWishStore.getState().setNotice(null)}
+    />
   )
 }
-
-const NOTICE_BUTTON =
-  "h-8 flex-none cursor-pointer rounded-[8px] border border-border px-3 text-[12px] hover:bg-default/60 disabled:cursor-default disabled:opacity-60"
 
 /** Moves the records the import found on the wrong character banner to the right one. */
 function FixButton() {
@@ -231,9 +220,9 @@ function FixButton() {
     }
   }
   return (
-    <button type="button" disabled={busy} onClick={() => void fix()} className={NOTICE_BUTTON}>
+    <Button size="sm" variant="tertiary" isDisabled={busy} onPress={() => void fix()}>
       {t.notice.fix}
-    </button>
+    </Button>
   )
 }
 

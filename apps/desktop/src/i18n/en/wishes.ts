@@ -156,7 +156,8 @@ export const wishes: Text["wishes"] = {
     nav: "wish records to update",
   },
   notice: {
-    close: "Close",
+    /** The lines after a notice's first, as one. */
+    rest: (lines: readonly string[]) => lines.join("; "),
     readDone: (added: number, parts: string) =>
       added > 0 ? `Read: ${counted(added, "new record")} (${parts})` : "Read: no new records",
     readDelay:
@@ -207,7 +208,6 @@ export const wishes: Text["wishes"] = {
     cancel: "Cancel",
   },
   display: {
-    button: "Settings",
     title: "Banners shown",
     hideEmpty: "Show only banners with records",
     hideEmptyNote: (names: string) =>
@@ -446,6 +446,7 @@ export const wishes: Text["wishes"] = {
     },
     filterLabel: "Banner type",
     onlyPulled: "Only banners wished on",
+    shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
     sum: (pulls: number, fives: number, ups: number) =>
       `${counted(pulls, "wish", "wishes")} · ${fives} 5-star · ${ups} featured`,
     phase: (second: boolean, from: string, to: string) =>
@@ -473,6 +474,7 @@ export const wishes: Text["wishes"] = {
     stars: { 5: "5-star", 4: "4-star" },
     starLabel: "Rarity",
     sortLabel: "Sort",
+    shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
     search: "Search items",
     none: "No matching characters or weapons",
     sorts: { gap: "Longest since featured", recent: "Recently featured", count: "Times featured" },

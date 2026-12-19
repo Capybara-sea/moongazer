@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
 import { Minus, Plus, RotateCcw } from "lucide-react"
 import { type ReactNode, useEffect, useId, useMemo, useState } from "react"
+import { HEADER_CELL } from "@/components/ColumnHeader"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Panel } from "@/components/Panel"
@@ -249,14 +251,15 @@ export function WishCalc({ pools, account, fate }: Props) {
             </span>
             {edited && (
               <Tip content={t.pityReset} className="contents">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  isIconOnly
                   aria-label={t.pityReset}
-                  onClick={() => setEdits(null)}
-                  className="flex size-7 cursor-pointer items-center justify-center rounded-[6px] text-muted hover:bg-default/60"
+                  onPress={() => setEdits(null)}
+                  className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
                 >
-                  <RotateCcw aria-hidden size={14} />
-                </button>
+                  <RotateCcw aria-hidden />
+                </Button>
               </Tip>
             )}
           </div>
@@ -447,14 +450,14 @@ function SimpleTable({
       </div>
       <table className="w-full border-separate border-spacing-y-1 text-[13px] tabular">
         <thead>
-          <tr className="text-[12px] text-muted">
-            <th scope="col" className="w-[150px] px-3 text-left font-normal">
+          <tr>
+            <th scope="col" className={cn(HEADER_CELL, "w-[150px]")}>
               {t.target}
             </th>
-            <th scope="col" className="px-3 text-left font-normal">
+            <th scope="col" className={HEADER_CELL}>
               {t.chance(total)}
             </th>
-            <th scope="col" className="w-[140px] px-3 text-right font-normal">
+            <th scope="col" className={cn(HEADER_CELL, "w-[140px] text-right")}>
               {t.mean}
             </th>
           </tr>

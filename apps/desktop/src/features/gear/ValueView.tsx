@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { memo, useMemo, useRef, useState } from "react"
+import { memo, useMemo, useState } from "react"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { EquipSelect } from "@/components/EquipSelect"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
-import { Pager } from "@/components/Pager"
 import { ShownCount } from "@/components/ShownCount"
+import { SortDirection } from "@/components/SortDirection"
 import type { Account } from "@/domain/account"
 import { statName } from "@/domain/builds"
 import type { GearData } from "@/domain/gear"
@@ -17,7 +17,7 @@ import { SLOT_ICONS, SLOTS } from "@/domain/good"
 import { lookup } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
-import { usePages } from "@/lib/usePages"
+import { useBatches } from "@/lib/useBatches"
 import { useAccountStore } from "@/stores/accountStore"
 import { LEVEL_FILTERS, useGearViewStore } from "@/stores/gearViewStore"
 import { ValueCard } from "./ValueCard"
@@ -26,10 +26,8 @@ import { mainOptions, rankedRows, setOptions, tableOf, type ValuedRow } from "./
 import { WearerPicker } from "./WearerPicker"
 
 const t = text.gear.value
-/** Cards a page: fills the last row at two to five cards a row. */
-const PAGE = 60
+/** Cards shown again (the same row after a new snapshot or filter) are not drawn again. */
 const Card = memo(ValueCard)
-const ORDERS = ["high", "low"] as const
 
 type Props = { account: Account; gear: GearData }
 
@@ -58,7 +56,7 @@ export function ValueView({ account, gear }: Props) {
     () => rankedRows(table, { slot, set, equip, main, levels, valuedFor, lowFirst }),
     [table, slot, set, equip, main, levels, valuedFor, lowFirst],
   )
-  const { visible, page, pages, setPage } = usePages(shown, PAGE, [
+  const { visible, more, sentinel } = useBatches(shown, [
     token,
     chosen,
     slot,
@@ -70,11 +68,10 @@ export function ValueView({ account, gear }: Props) {
     lowFirst,
   ])
   const [picked, setPicked] = useState<number>()
-  // The card picked while it is on the page, else the page's first.
+  // The card picked while it is drawn, else the first.
   const opened: ValuedRow | undefined = (
     visible.find(ranked => ranked.row.id === picked) ?? visible[0]
   )?.row
-  const list = useRef<HTMLElement>(null)
   const { setSlot, setSet, setEquip, setMain, setLevels, setLowFirst, reset } =
     useGearViewStore.getState()
   if (table.wearers.length === 0) return <EmptyState>{text.gear.noWearers}</EmptyState>
@@ -93,7 +90,7 @@ export function ValueView({ account, gear }: Props) {
             </FilterChip>
           ))}
         </fieldset>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           <LabeledSelect
             label={t.set}
             value={set ?? ""}
@@ -140,12 +137,7 @@ export function ValueView({ account, gear }: Props) {
           />
           <EquipSelect value={equip} onChange={setEquip} />
           <WearerPicker wearers={table.wearers} />
-          <LabeledSelect
-            label={t.order}
-            value={lowFirst ? "low" : "high"}
-            options={ORDERS.map(option => ({ value: option, label: t.orders[option] }))}
-            onChange={value => setLowFirst(value === "low")}
-          />
+          <SortDirection desc={!lowFirst} onChange={desc => setLowFirst(!desc)} />
           <ShownCount shown={shown.length} total={rows.length} format={t.shown} />
         </div>
       </div>
@@ -154,9 +146,8 @@ export function ValueView({ account, gear }: Props) {
       ) : (
         <div className="grid items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
           <section
-            ref={list}
             aria-label={t.list}
-            className="grid scroll-mt-6 grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-3"
+            className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-3"
           >
             {visible.map(ranked => (
               <Card
@@ -174,14 +165,7 @@ export function ValueView({ account, gear }: Props) {
           )}
         </div>
       )}
-      <Pager
-        page={page}
-        pages={pages}
-        onPage={next => {
-          setPage(next)
-          list.current?.scrollIntoView({ block: "start" })
-        }}
-      />
+      {more && <div ref={sentinel} aria-hidden className="h-px" />}
     </>
   )
 }

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Fragment, useMemo, useState } from "react"
+import { EmptyState } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { Segmented } from "@/components/Segmented"
@@ -99,7 +100,7 @@ export function SummaryView({ records }: { records: readonly WishRecord[] }) {
           </section>
         ))
       ) : (
-        <p className="py-3 text-[13px] text-muted">{t.empty}</p>
+        <EmptyState>{t.empty}</EmptyState>
       )}
       <SummaryPulls
         pulls={open === null ? null : (byItem.get(open) ?? null)}

@@ -4,6 +4,7 @@
 import { AlertDialog, Button } from "@heroui/react"
 import { GripVertical, X } from "lucide-react"
 import { useMemo, useState } from "react"
+import { EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
@@ -83,9 +84,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
   return (
     <div className="flex flex-col gap-2">
       <span className="text-[12px] text-muted">{t.multiHint}</span>
-      {targets.length === 0 && (
-        <p className="py-4 text-center text-[13px] text-muted">{t.noTargets}</p>
-      )}
+      {targets.length === 0 && <EmptyLine className="justify-center py-4">{t.noTargets}</EmptyLine>}
       {targets.map((target, index) => {
         const copies = counts[index] ?? 0
         if (target.kind === "characters") characters += copies
@@ -175,16 +174,17 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
               </span>
             </div>
             <Tip content={t.remove(name)} className="contents">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                isIconOnly
                 aria-label={t.remove(name)}
-                onClick={() =>
+                onPress={() =>
                   drag.rearrange(() => onTargets(targets.filter(x => x.id !== target.id)))
                 }
-                className="flex size-7 cursor-pointer items-center justify-center rounded-[6px] text-muted hover:bg-default/60"
+                className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
               >
-                <X aria-hidden size={15} />
-              </button>
+                <X aria-hidden />
+              </Button>
             </Tip>
             <div className="col-span-2 col-start-3 grid grid-cols-[minmax(0,1fr)_132px] items-center gap-3 tabular">
               <ChanceBar chance={chance} />
@@ -195,14 +195,9 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
       })}
       <div className="flex flex-wrap gap-2">
         {(["characters", "weapons"] as const).map(kind => (
-          <button
-            key={kind}
-            type="button"
-            onClick={() => setAdding(kind)}
-            className="mg-press h-8 cursor-pointer rounded-[8px] px-3 font-normal text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
-          >
+          <Button key={kind} variant="outline" size="sm" onPress={() => setAdding(kind)}>
             {kind === "characters" ? t.addCharacter : t.addWeapon}
-          </button>
+          </Button>
         ))}
       </div>
       <Picker

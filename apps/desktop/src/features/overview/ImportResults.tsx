@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { CloseButton } from "@heroui/react"
+import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
 import { Tip } from "@/components/Tip"
 import { NAME_KINDS } from "@/domain/names"
@@ -72,14 +73,13 @@ export function ImportResults() {
   const missing = useSnapshotStore(s => s.unnamed)
   if (!results) return null
   return (
-    <Panel aria-label={text.importResult.title} className="gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-[16px]">{text.importResult.title}</h2>
+    <Panel aria-label={text.importResult.title} className="gap-1">
+      <CardHeader title={text.importResult.title}>
         <CloseButton
           aria-label={text.importResult.close}
           onPress={() => useSnapshotStore.getState().dismissResults()}
         />
-      </div>
+      </CardHeader>
       <ul className="flex flex-col">
         {results.map(result => (
           <Row key={result.id} result={result} />

@@ -4,6 +4,7 @@
 import { AlertDialog, Button } from "@heroui/react"
 import { ChevronRight, History } from "lucide-react"
 import { useEffect, useId, useState } from "react"
+import { EmptyState } from "@/components/EmptyState"
 import { Fold } from "@/components/Fold"
 import { Pager } from "@/components/Pager"
 import { Segmented } from "@/components/Segmented"
@@ -57,7 +58,7 @@ export function ChallengeHistory({ uid }: { uid: number | null }) {
 function HistoryContents({ currentUid }: { currentUid: number | null }) {
   const [kind, setKind] = useState<ChallengeKind>("abyss")
   const tabs = useId()
-  if (currentUid === null) return <p>{t.noAccount}</p>
+  if (currentUid === null) return <EmptyState>{t.noAccount}</EmptyState>
   return (
     <>
       <Segmented
@@ -108,7 +109,7 @@ function SeasonList({ uid, kind }: { uid: number; kind: ChallengeKind }) {
       </p>
     )
   if (!seasons) return <p role="status">{t.loading}</p>
-  if (seasons.length === 0) return <p>{t.noChallenges}</p>
+  if (seasons.length === 0) return <EmptyState>{t.noChallenges}</EmptyState>
   return (
     <>
       <ol className="flex flex-col gap-1.5">

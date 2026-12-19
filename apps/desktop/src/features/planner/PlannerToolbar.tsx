@@ -30,7 +30,7 @@ type Props = {
 export function PlannerToolbar({ uid, plan, account, selecting, onAdd }: Props) {
   const view = usePlannerViewStore(s => s.view)
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       <ViewToggle
         label={text.views.label}
         value={view}
@@ -47,6 +47,6 @@ export function PlannerToolbar({ uid, plan, account, selecting, onAdd }: Props) 
         <Plus aria-hidden size={15} />
         {t.addWeapon}
       </Button>
-    </div>
+    </>
   )
 }

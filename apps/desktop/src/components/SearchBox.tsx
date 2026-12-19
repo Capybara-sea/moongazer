@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Search, X } from "lucide-react"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 
@@ -13,6 +13,8 @@ type Props = {
   onChange: (value: string) => void
   /** The box's width, 180 px unless given. */
   className?: string
+  /** Takes the focus when it appears: in a popover opened for it. */
+  autoFocus?: boolean
 }
 
 type Key = { key: string; preventDefault: () => void; stopPropagation: () => void }
@@ -31,8 +33,11 @@ export function clearOnEscape(value: string, onChange: (value: string) => void) 
  * A search field with a clear button while it holds text. Esc clears it first, and only an
  * empty box lets Esc through, so in a dialog the second Esc closes it.
  */
-export function SearchBox({ value, label, onChange, className }: Props) {
+export function SearchBox({ value, label, onChange, className, autoFocus }: Props) {
   const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (autoFocus) input.current?.focus()
+  }, [autoFocus])
   return (
     <label
       className={cn(

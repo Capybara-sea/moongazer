@@ -35,13 +35,13 @@ export function ValueCard({ ranked, selected, onSelect }: Props) {
       onClick={() => onSelect(row.id)}
       // Cards out of view skip layout and paint, as the artifact list's.
       className={cn(
-        "glass flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-border bg-surface p-3.5 [contain-intrinsic-size:auto_250px] [content-visibility:auto]",
+        "glass flex min-w-0 flex-col gap-2 rounded-[16px] border border-border bg-surface p-3 [contain-intrinsic-size:auto_250px] [content-visibility:auto]",
         CARD_CLICK,
         selected && "border-accent hover:border-accent",
       )}
     >
       <span className="flex w-full items-center gap-3">
-        <PieceIcon artifact={artifact} className="size-11 text-[18px]" />
+        <PieceIcon artifact={artifact} className="size-11 text-[16px]" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-semibold text-[14px] leading-[1.4]">{setName}</span>
           <span className="truncate text-[12px] text-muted">
@@ -49,12 +49,12 @@ export function ValueCard({ ranked, selected, onSelect }: Props) {
           </span>
         </span>
         <span className="flex flex-none flex-col items-end">
-          <ArtifactScore score={value} className="text-[17px]" />
+          <ArtifactScore score={value} className="text-[16px]" />
           {upgrades > 0 && <span className="text-[11px] text-muted">{text.gear.expected}</span>}
         </span>
       </span>
       <ArtifactSubstats artifact={artifact} />
-      <span className="flex w-full flex-col gap-1.5 border-(--separator) border-t pt-2.5 text-[12px]">
+      <span className="flex w-full flex-col gap-1.5 border-(--separator) border-t pt-2 text-[12px]">
         {best.map(fit => (
           <FitRow key={fit.wearer.character.key} fit={fit} artifact={artifact} />
         ))}

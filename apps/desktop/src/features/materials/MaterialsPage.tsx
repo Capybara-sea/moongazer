@@ -7,6 +7,7 @@ import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import { SnapshotLine } from "@/components/SnapshotLine"
@@ -102,10 +103,11 @@ export function MaterialsPage() {
     // No bottom padding: the pinned panel, last, is held 12 px up (bottom-3) into the gap above it
     // even at the end, so it never moves as the page scrolls; at its own place it would jump.
     <div className="flex min-h-full flex-col gap-4 px-6 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col">
-          <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-          {rows && snapshot && (
+      <PageHeader
+        title={t.title}
+        sub={
+          rows &&
+          snapshot && (
             <SnapshotLine
               snapshot={snapshot}
               parts={[
@@ -113,9 +115,9 @@ export function MaterialsPage() {
                 hasCompared ? t.compared : t.notCompared,
               ]}
             />
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
       {loadError && !snapshots && (
         <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
       )}
@@ -278,7 +280,7 @@ function Toolbar({ hasCompared, shown, total }: ToolbarProps) {
   const query = useMaterialListStore(s => s.query)
   const { setOnlyChanged, setQuery } = useMaterialListStore.getState()
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="ml-auto flex flex-wrap items-center gap-3">
       <SearchBox value={query} label={t.search} onChange={setQuery} />
       {hasCompared && (
         <CheckboxField checked={onlyChanged} label={t.onlyChanged} onChange={setOnlyChanged} />

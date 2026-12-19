@@ -95,7 +95,7 @@ export function UnitTable({ caption, units, bag, usedBy = false, sortable = fals
   const rows = sortable ? sortRows(units, sort, SORT_VALUES) : units
   // Out into the padding, so the cells line up with the text around the table.
   return (
-    <table className="-mx-2 w-[calc(100%+1.25rem)] text-[13px]">
+    <table className="-mx-3 w-[calc(100%+1.5rem)] text-[13px]">
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>

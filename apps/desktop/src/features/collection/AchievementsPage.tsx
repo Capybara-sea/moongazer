@@ -27,7 +27,7 @@ import { formatNumber } from "@/lib/format"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { useAchievementListStore } from "@/stores/achievementListStore"
-import { AccountNotices, BackLink, HeadStat, PageHead } from "./parts"
+import { AccountNotices, PageHead } from "./parts"
 import { SeriesCard } from "./SeriesCard"
 
 const t = text.achievementPage
@@ -57,19 +57,16 @@ export function AchievementsPage() {
   )
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6 min-[1060px]:h-full">
-      <BackLink />
-      <PageHead title={t.title}>
-        {view && (
-          <>
-            <HeadStat label={t.todo} value={t.todoValue(view.total - view.done)} />
-            <HeadStat
-              label={t.primogemsLeft}
-              value={formatNumber(view.primogems.total - view.primogems.earned)}
-              gold
-            />
-          </>
-        )}
-      </PageHead>
+      <PageHead
+        back
+        title={t.title}
+        line={
+          view && [
+            `${t.todo} ${t.todoValue(view.total - view.done)}`,
+            `${t.primogemsLeft} ${formatNumber(view.primogems.total - view.primogems.earned)}`,
+          ]
+        }
+      />
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
@@ -79,7 +76,7 @@ export function AchievementsPage() {
   )
 }
 
-/** Done or not; the version; the sort; the search; hidden ones; how many tiers the list shows. */
+/** Done or not; the search, the version, hidden ones, the sort; how many tiers the list shows. */
 function Toolbar({ view }: { view: AchievementView }) {
   const goal = useAchievementListStore(s => s.goal)
   const filter = useAchievementListStore(s => s.filter)
@@ -106,13 +103,15 @@ function Toolbar({ view }: { view: AchievementView }) {
           </FilterChip>
         ))}
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="ml-auto flex flex-wrap items-center gap-3">
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
         <LabeledSelect
           label={t.byVersion}
           value={version ?? ""}
           options={VERSIONS}
           onChange={value => setVersion(value || null)}
         />
+        <CheckboxField checked={hiddenShown} label={t.hiddenShown} onChange={setHiddenShown} />
         <LabeledSelect
           label={t.sort}
           value={sort}
@@ -122,8 +121,6 @@ function Toolbar({ view }: { view: AchievementView }) {
             if (picked) setSort(picked)
           }}
         />
-        <SearchBox value={query} label={t.search} onChange={setQuery} />
-        <CheckboxField checked={hiddenShown} label={t.hiddenShown} onChange={setHiddenShown} />
         <ShownCount shown={shown} total={view.total} format={t.shown} />
       </div>
     </div>

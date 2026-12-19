@@ -29,7 +29,7 @@ import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { type QuestSortKey, useQuestListStore } from "@/stores/questListStore"
-import { AccountNotices, BackLink, ChipCount, PageHead } from "./parts"
+import { AccountNotices, ChipCount, PageHead } from "./parts"
 import { Cells, ChapterIcon, GRID, KindTag, QuestLine } from "./QuestLine"
 import { QuestSettings } from "./QuestSettings"
 
@@ -63,11 +63,10 @@ export function QuestsPage() {
   const { account } = useCurrentAccount()
   const view = useMemo(() => (account ? questView(account) : undefined), [account])
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
-      <BackLink />
+    <div className="flex flex-col gap-4 p-6">
       <PageHead
+        back
         title={t.title}
-        extra={view && <QuestSettings />}
         line={
           view && [
             t.summary(view.rows.length),
@@ -103,8 +102,9 @@ function Toolbar({ view }: { view: QuestView }) {
           )
         })}
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="ml-auto flex flex-wrap items-center gap-3">
         <SearchBox value={query} label={t.search} onChange={setQuery} />
+        <QuestSettings />
         <ShownCount
           shown={listedQuests(view, filters).length}
           total={view.rows.length}

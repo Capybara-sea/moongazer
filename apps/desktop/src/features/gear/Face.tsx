@@ -36,7 +36,7 @@ export function PieceIcon({ artifact, className }: { artifact: Artifact; classNa
       <GameIcon
         icon={artifactIcon(setKey, slotKey)}
         label={lookup("artifactSets", setKey).name}
-        className={cn("flex-none rounded-[10px] text-[16px]", iconTone(rarity), className)}
+        className={cn("flex-none rounded-[12px] text-[16px]", iconTone(rarity), className)}
       />
     </span>
   )
@@ -86,7 +86,7 @@ export function Piece({ artifact, score, expected, children, note }: PieceProps)
           {expected && (
             <span className="flex-none text-[12px] text-muted">{text.gear.expected}</span>
           )}
-          <ArtifactScore score={score} className="text-[15px]" />
+          <ArtifactScore score={score} className="text-[16px]" />
           {children}
         </div>
         <span className="truncate text-[12px] text-muted">

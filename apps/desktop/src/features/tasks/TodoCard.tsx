@@ -6,6 +6,7 @@ import { Plus } from "lucide-react"
 import { type ReactNode, useId, useState } from "react"
 import { CardHeader } from "@/components/CardHeader"
 import { CheckboxField } from "@/components/CheckboxField"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
 import { TabFrame } from "@/components/TabFrame"
@@ -105,7 +106,7 @@ export function TodoCard({ board, uid, now, bell }: Props) {
         render={of => {
           const rows = listed(of)
           return rows.length === 0 ? (
-            <p className="py-3 text-[13px] text-muted">{emptyText(shown, of, prefs.hideDone)}</p>
+            <EmptyLine className="px-0">{emptyText(shown, of, prefs.hideDone)}</EmptyLine>
           ) : (
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-4">
               {rows.map(row => (

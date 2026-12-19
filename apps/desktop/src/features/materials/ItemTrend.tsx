@@ -4,6 +4,7 @@
 import { AlertDialog, Button } from "@heroui/react"
 import { Pin } from "lucide-react"
 import { useMemo, useState } from "react"
+import { EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
@@ -103,7 +104,7 @@ function Contents({ itemKey }: { itemKey: string }) {
   if (history.status === "failed") {
     return <Notice tone="err" title={t.trendFailed} detail={history.error} />
   }
-  if (!points || points.length === 0) return <p className="text-muted">{t.trendEmpty}</p>
+  if (!points || points.length === 0) return <EmptyLine className="px-0">{t.trendEmpty}</EmptyLine>
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,7 +129,7 @@ function Contents({ itemKey }: { itemKey: string }) {
         />
       </div>
       {buckets.length === 0 ? (
-        <p className="text-muted">{text.trend.emptyRange}</p>
+        <EmptyLine className="px-0">{text.trend.emptyRange}</EmptyLine>
       ) : (
         // Keyed by what is shown, so switching rises in fresh instead of the line jumping.
         // biome-ignore lint/a11y/noStaticElementInteractions: hovering only highlights a bucket; every value is also text

@@ -5,6 +5,8 @@ import { Button } from "@heroui/react"
 import { FolderInput } from "lucide-react"
 import { useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
+import { EmptyLine } from "@/components/EmptyState"
+import { ROW_BUTTON, Row } from "@/components/SettingRow"
 import { hutaoPlannerCatalog } from "@/domain/hutao"
 import { ITEM_IDS } from "@/domain/wishes"
 import { text } from "@/i18n"
@@ -32,7 +34,6 @@ import {
   ProjectAccountPicker,
   projectUid,
 } from "./HutaoImportParts"
-import { ROW_BUTTON, Row } from "./parts"
 
 const t = text.hutao
 
@@ -173,11 +174,7 @@ export function HutaoImportRow() {
                 {t.back}
               </Button>
             )}
-            <Button
-              variant={view?.kind === "result" ? "tertiary" : "tertiary"}
-              isDisabled={busy !== null}
-              onPress={() => leave()}
-            >
+            <Button variant="tertiary" isDisabled={busy !== null} onPress={() => leave()}>
               {view?.kind === "result" ? t.close : t.cancel}
             </Button>
             {view?.kind === "sources" && (
@@ -229,7 +226,7 @@ export function HutaoImportRow() {
           <>
             <p className="break-all text-xs text-muted">{view.preview.source}</p>
             {!view.preview.datasets.some(d => d.records > 0) && (
-              <p className="text-muted">{t.empty}</p>
+              <EmptyLine className="p-0">{t.empty}</EmptyLine>
             )}
             <ul className="flex flex-col gap-2">
               {view.preview.datasets.map(dataset => {

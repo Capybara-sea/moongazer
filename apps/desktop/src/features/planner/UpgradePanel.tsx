@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ArrowRight, ChevronRight, Plus } from "lucide-react"
+import { CardHeader } from "@/components/CardHeader"
+import { EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { GLIDES, Panel } from "@/components/Panel"
 import { type Card, type Goal, goalName } from "@/domain/plan"
@@ -29,11 +31,11 @@ export function UpgradePanel({ cards }: { cards: readonly Card[] }) {
   const panel = useListGlide<HTMLElement>(cards)
   return (
     <Panel ref={panel} aria-label={u.title} className={GLIDES}>
-      <h2 className="font-semibold text-[16px]">{u.title}</h2>
+      <CardHeader title={u.title} />
       {rows.length === 0 ? (
-        <p data-glide className="text-[12px] text-muted">
-          {u.none}
-        </p>
+        <div data-glide>
+          <EmptyLine className="p-0">{u.none}</EmptyLine>
+        </div>
       ) : (
         <ul className="-mx-2 flex flex-col">
           {rows.map(row => (

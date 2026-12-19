@@ -61,12 +61,12 @@ export function spincrystalView(account: Account): SpincrystalView {
 }
 
 /**
- * The rows the table shows for an area (null for every area), the statuses (none for all), and
+ * The rows the table shows for the areas and the statuses (none for all), and
  * a search in the number, the song title and where it is found.
  */
 export function listedSpincrystals(
   view: SpincrystalView,
-  area: number | null,
+  areas: readonly number[],
   statuses: readonly SpincrystalStatus[],
   query = "",
 ) {
@@ -75,7 +75,7 @@ export function listedSpincrystals(
     [info.label, info.song, info.hint].some(field => field?.toLowerCase().includes(q))
   return view.rows.filter(
     r =>
-      (area === null || r.info.area === area) &&
+      fitsPicks(areas, a => a === r.info.area) &&
       fitsPicks(statuses, s => s === r.status) &&
       (q === "" || found(r.info)),
   )

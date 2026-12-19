@@ -2,7 +2,9 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useEffect, useMemo, useState } from "react"
+import { EmptyState } from "@/components/EmptyState"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import { useSnapshotTime } from "@/components/SnapshotLine"
 import { serverZone } from "@/domain/gameTime"
 import { type Card, type Goal, type Plan, planCards } from "@/domain/plan"
@@ -141,7 +143,7 @@ export function PlannerPage() {
           />
         </div>
         {cards.length === 0 ? (
-          <Notice title={t.empty} detail={t.emptyDetail} />
+          <EmptyState>{t.empty}</EmptyState>
         ) : (
           <GoalBoard
             plan={plan}
@@ -166,11 +168,12 @@ export function PlannerPage() {
   )
   return (
     <div className="flex flex-col gap-4 p-6">
-      <header className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-[1_1_320px] flex-col">
-          <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-          {account && ready && (
-            <span className="text-[12px] text-muted tabular">
+      <PageHeader
+        title={t.title}
+        sub={
+          account &&
+          ready && (
+            <>
               {time && (
                 <>
                   <span className={cn(time.old && "text-(--warn)")}>
@@ -180,19 +183,23 @@ export function PlannerPage() {
                 </>
               )}
               {t.goals(plan.goals.length, plan.goals.filter(goal => goal.off).length)}
-            </span>
-          )}
-        </div>
-        {account && ready && uid !== null && (
-          <PlannerToolbar
-            uid={uid}
-            plan={plan}
-            account={account}
-            selecting={selecting}
-            onAdd={kind => setAdding({ kind })}
-          />
-        )}
-      </header>
+            </>
+          )
+        }
+        slot={
+          account &&
+          ready &&
+          uid !== null && (
+            <PlannerToolbar
+              uid={uid}
+              plan={plan}
+              account={account}
+              selecting={selecting}
+              onAdd={kind => setAdding({ kind })}
+            />
+          )
+        }
+      />
       {!snapshot && <Notice title={t.noAccount} detail={t.noAccountDetail} />}
       {snapshot && uid === null && <Notice title={t.noUid} detail={t.noUidDetail} />}
       {failed && <Notice tone="err" title={t.loadFailed} detail={error ?? ""} />}

@@ -22,7 +22,7 @@ const t = text.gear.builds
 const MODES = ["any", "four", "two"] as const
 type Mode = (typeof MODES)[number]
 const INPUT =
-  "mg-field h-9 min-w-0 flex-1 rounded-[9px] border bg-(--field-background) px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted"
+  "mg-field h-9 min-w-0 flex-1 rounded-[8px] border bg-(--field-background) px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted"
 const byName = new Intl.Collator(lang).compare
 
 type Props = {
@@ -49,7 +49,7 @@ export function BuildCard({ build, owned, worn, editing, onEdit, onChange, onDel
       <div className="flex items-center gap-3">
         <span className="flex flex-none -space-x-2">
           {build.sets.length === 0 ? (
-            <span className="size-10 rounded-[10px] border border-(--field-border) border-dashed" />
+            <span className="size-10 rounded-[8px] border border-(--field-border) border-dashed" />
           ) : (
             build.sets.map((key, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a set may be named twice
@@ -101,9 +101,9 @@ export function BuildCard({ build, owned, worn, editing, onEdit, onChange, onDel
           </Button>
         </Tip>
       </div>
-      <Fold open={editing} className="flex flex-col gap-3 pt-3.5 pb-1 pl-[52px]">
+      <Fold open={editing} className="flex flex-col gap-3 pt-3 pb-1 pl-[52px]">
         <Editor build={build} owned={owned} worn={worn} onChange={onChange} />
-        <Button variant="secondary" size="sm" className="self-start" onPress={() => onEdit(false)}>
+        <Button variant="tertiary" size="sm" className="self-start" onPress={() => onEdit(false)}>
           {t.done}
         </Button>
       </Fold>
@@ -117,7 +117,7 @@ function SetIcon({ setKey }: { setKey: string }) {
       <GameIcon
         icon={lookup("artifactSets", setKey).icon}
         label={setName(setKey)}
-        className="size-10 flex-none rounded-[10px] border border-border bg-(--gold-bg) text-(--gold-fg) text-[14px]"
+        className="size-10 flex-none rounded-[8px] border border-border bg-(--gold-bg) text-(--gold-fg) text-[14px]"
       />
     </span>
   )

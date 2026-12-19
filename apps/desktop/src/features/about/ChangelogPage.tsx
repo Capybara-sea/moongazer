@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
 import { Tag } from "@/components/Tag"
 import { text } from "@/i18n"
@@ -19,11 +20,15 @@ export function ChangelogPage() {
       <SubpageNav title={t.title} />
       {APP_CHANGELOG.map(entry => (
         <Panel key={entry.version} aria-label={entry.version}>
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <h2 className="tabular font-semibold text-[16px]">{entry.version}</h2>
-            <span className="tabular text-[12px] text-muted">{entry.date}</span>
-            {entry.version === current && <Tag tone="accent">{t.current}</Tag>}
-          </div>
+          <CardHeader
+            title={entry.version}
+            lead={
+              <>
+                <span className="tabular text-[12px] text-muted">{entry.date}</span>
+                {entry.version === current && <Tag tone="accent">{t.current}</Tag>}
+              </>
+            }
+          />
           <ChangelogSections sections={entry.sections} />
         </Panel>
       ))}

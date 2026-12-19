@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { memo, useMemo, useRef } from "react"
+import { memo, useMemo } from "react"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { EquipSelect } from "@/components/EquipSelect"
 import { FilterChip } from "@/components/FilterChip"
@@ -9,7 +9,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
-import { Pager } from "@/components/Pager"
+import { PageHeader } from "@/components/PageHeader"
 import { ShownCount } from "@/components/ShownCount"
 import { SnapshotLine } from "@/components/SnapshotLine"
 import { SLOT_ICONS, SLOTS } from "@/domain/good"
@@ -17,7 +17,7 @@ import { lookup } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
-import { usePages } from "@/lib/usePages"
+import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { type ArtifactSort, useArtifactListStore } from "@/stores/artifactListStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
@@ -25,9 +25,7 @@ import { ArtifactCard } from "./ArtifactCard"
 import { type ArtifactRow, artifactRows, setOptions, visibleArtifacts } from "./order"
 
 const t = text.artifacts
-/** Cards a page; 60 fills the last row at three to six cards a row. */
-const PAGE = 60
-/** Cards a page shows again (the same row after a new snapshot or filter) are not drawn again. */
+/** Cards shown again (the same row after a new snapshot or filter) are not drawn again. */
 const Card = memo(ArtifactCard)
 const SORTS: readonly ArtifactSort[] = ["level", "substats"]
 
@@ -44,10 +42,10 @@ export function ArtifactsPage() {
   const rows = useMemo(() => account && artifactRows(account.artifacts), [account])
   return (
     <div className="flex flex-col gap-4 p-6">
-      <div className="flex flex-col">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {rows && snapshot && <SnapshotLine snapshot={snapshot} parts={[subtitle(rows)]} />}
-      </div>
+      <PageHeader
+        title={t.title}
+        sub={rows && snapshot && <SnapshotLine snapshot={snapshot} parts={[subtitle(rows)]} />}
+      />
       {loadError && !snapshots && (
         <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
       )}
@@ -68,7 +66,7 @@ function subtitle(rows: readonly ArtifactRow[]) {
   return t.summary(formatNumber(equipped), formatNumber(rows.length))
 }
 
-/** The toolbar, one page of cards and the pager. */
+/** The toolbar and the cards, drawn in batches as the page scrolls. */
 function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
   const token = useAccountStore(s => s.shownAccount)
   const chosen = useAccountStore(s => s.shownSelected)
@@ -107,21 +105,13 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
     () => visibleArtifacts(rows, { slot, set, equip, sort }),
     [rows, slot, set, equip, sort],
   )
-  const { visible, page, pages, setPage } = usePages(shown, PAGE, [
-    token,
-    chosen,
-    slot,
-    set,
-    equip,
-    sort,
-  ])
-  const list = useRef<HTMLElement>(null)
+  const { visible, more, sentinel } = useBatches(shown, [token, chosen, slot, set, equip, sort])
   const { setSet, setEquip, setSort } = useArtifactListStore.getState()
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SlotFilter />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           <LabeledSelect
             label={t.set}
             value={set ?? ""}
@@ -152,23 +142,15 @@ function Artifacts({ rows }: { rows: readonly ArtifactRow[] }) {
         )
       ) : (
         <section
-          ref={list}
           aria-label={t.list}
-          className="grid scroll-mt-6 grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-3"
+          className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-3"
         >
           {visible.map(row => (
             <Card key={row.id} row={row} />
           ))}
         </section>
       )}
-      <Pager
-        page={page}
-        pages={pages}
-        onPage={next => {
-          setPage(next)
-          list.current?.scrollIntoView({ block: "start" })
-        }}
-      />
+      {more && <div ref={sentinel} aria-hidden className="h-px" />}
     </>
   )
 }

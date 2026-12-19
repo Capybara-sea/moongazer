@@ -3,12 +3,12 @@
 
 import { EmptyState } from "@/components/EmptyState"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import { Segmented } from "@/components/Segmented"
 import { SnapshotLine } from "@/components/SnapshotLine"
 import { TabFrame } from "@/components/TabFrame"
 import { Tag } from "@/components/Tag"
 import type { Account } from "@/domain/account"
-import type { GearData } from "@/domain/gear"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
@@ -28,9 +28,9 @@ const t = text.gear
 const ID_BASE = "gear"
 
 /**
- * The gear page: the header, then its tabs. Every character's best artifacts, the tiers
- * characters pick them by, the artifacts worth levelling, each artifact by its value, and the
- * builds characters are geared by.
+ * The gear page: the header, its tabs on the right. Every character's best
+ * artifacts, the tiers characters pick them by, the artifacts worth levelling, each artifact by
+ * its value, and the builds characters are geared by.
  */
 export function GearPage() {
   const snapshots = useSnapshotStore(s => s.snapshots)
@@ -40,15 +40,30 @@ export function GearPage() {
   const gear = useGear()
   const error = useGearStore(s => s.error)
   const saveError = useGearStore(s => s.saveError)
+  const view = useGearViewStore(s => s.view)
+  // The tabs only once there are artifacts to work with.
+  const ready = account !== undefined && account.artifacts.length > 0
   return (
     <div className="flex flex-col gap-4 p-6">
-      <div className="flex flex-col">
-        <div className="flex items-center gap-2">
-          <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-          <Tag tone="warn">{t.experimental.tag}</Tag>
-        </div>
-        {account && snapshot && <SnapshotLine snapshot={snapshot} parts={[subtitle(account)]} />}
-      </div>
+      <PageHeader
+        title={t.title}
+        extra={<Tag tone="warn">{t.experimental.tag}</Tag>}
+        sub={
+          account && snapshot && <SnapshotLine snapshot={snapshot} parts={[subtitle(account)]} />
+        }
+        slot={
+          ready && (
+            <Segmented
+              mode="tab"
+              idBase={ID_BASE}
+              label={t.viewLabel}
+              value={view}
+              options={GEAR_VIEWS.map(value => ({ value, label: t.views[value] }))}
+              onPick={useGearViewStore.getState().setView}
+            />
+          )
+        }
+      />
       <ExperimentalDialog />
       {loadError && !snapshots && (
         <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
@@ -64,50 +79,30 @@ export function GearPage() {
       {error && <Notice tone="err" title={t.loadFailed} detail={error} />}
       {saveError && <Notice tone="err" title={t.saveFailed} detail={saveError} />}
       {account &&
-        (account.artifacts.length === 0 ? (
-          <EmptyState>{t.empty}</EmptyState>
+        (ready ? (
+          <TabFrame
+            value={view}
+            order={GEAR_VIEWS}
+            idBase={ID_BASE}
+            panelClassName="flex flex-col gap-4"
+            render={of =>
+              of === "team" ? (
+                <TeamView account={account} gear={gear} />
+              ) : of === "priority" ? (
+                <PriorityView account={account} gear={gear} />
+              ) : of === "levelling" ? (
+                <LevellingView account={account} gear={gear} />
+              ) : of === "value" ? (
+                <ValueView account={account} gear={gear} />
+              ) : (
+                <BuildsView account={account} gear={gear} />
+              )
+            }
+          />
         ) : (
-          <Views account={account} gear={gear} />
+          <EmptyState>{t.empty}</EmptyState>
         ))}
     </div>
-  )
-}
-
-/** The tabs and the one shown. */
-function Views({ account, gear }: { account: Account; gear: GearData }) {
-  const view = useGearViewStore(s => s.view)
-  return (
-    <>
-      <div className="flex">
-        <Segmented
-          mode="tab"
-          idBase={ID_BASE}
-          label={t.viewLabel}
-          value={view}
-          options={GEAR_VIEWS.map(value => ({ value, label: t.views[value] }))}
-          onPick={useGearViewStore.getState().setView}
-        />
-      </div>
-      <TabFrame
-        value={view}
-        order={GEAR_VIEWS}
-        idBase={ID_BASE}
-        panelClassName="flex flex-col gap-4"
-        render={of =>
-          of === "team" ? (
-            <TeamView account={account} gear={gear} />
-          ) : of === "priority" ? (
-            <PriorityView account={account} gear={gear} />
-          ) : of === "levelling" ? (
-            <LevellingView account={account} gear={gear} />
-          ) : of === "value" ? (
-            <ValueView account={account} gear={gear} />
-          ) : (
-            <BuildsView account={account} gear={gear} />
-          )
-        }
-      />
-    </>
   )
 }
 

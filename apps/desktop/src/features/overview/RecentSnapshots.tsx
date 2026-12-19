@@ -3,8 +3,10 @@
 
 import { ChevronRight } from "lucide-react"
 import { useEffect, useId, useMemo, useState } from "react"
+import { CardHeader } from "@/components/CardHeader"
 import { LabeledList } from "@/components/Delta"
 import { Fold } from "@/components/Fold"
+import { LinkButton } from "@/components/LinkButton"
 import { Panel } from "@/components/Panel"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
@@ -23,8 +25,6 @@ const t = text.overview
 const FIRST_ROWS = 8
 /** Seconds of a session's timeline shown before "all" is pressed. */
 const FIRST_SECONDS = 20
-const MORE =
-  "h-7 cursor-pointer rounded-[8px] px-2 text-(--accent-text) text-[13px] hover:bg-default/60"
 
 /** The source auto sync writes into its exports (src-tauri/src/capture/decoder.rs). */
 const SYNC_SOURCE = "Moongazer"
@@ -72,14 +72,15 @@ export function RecentSnapshots({ snapshots }: { snapshots: Snapshot[] }) {
   const shown = all ? items : items.slice(0, FIRST_ROWS)
   return (
     <Panel aria-label={t.recent} className="gap-0 px-4 pt-3 pb-1.5">
-      <div className="flex items-center justify-between gap-2 pb-2">
-        <h2 className="font-semibold text-[16px]">{t.recent}</h2>
+      <CardHeader title={t.recent}>
         {items.length > FIRST_ROWS && (
-          <button type="button" onClick={() => setAll(!all)} className={MORE}>
-            {all ? t.showLess : t.showAll}
-          </button>
+          <LinkButton
+            label={all ? t.showLess : t.showAll}
+            arrow={false}
+            onPress={() => setAll(!all)}
+          />
         )}
-      </div>
+      </CardHeader>
       {shown.map(item =>
         item.kind === "session" ? (
           <SessionRow key={`session:${item.session}`} item={item} now={now} />
@@ -230,9 +231,13 @@ function Timeline({ id, session, version }: TimelineProps) {
         ))}
       </ul>
       {rows.length > FIRST_SECONDS && (
-        <button type="button" onClick={() => setAll(!all)} className={cn(MORE, "self-start")}>
-          {all ? t.showLess : t.showAll}
-        </button>
+        <div className="flex">
+          <LinkButton
+            label={all ? t.showLess : t.showAll}
+            arrow={false}
+            onPress={() => setAll(!all)}
+          />
+        </div>
       )}
     </div>
   )

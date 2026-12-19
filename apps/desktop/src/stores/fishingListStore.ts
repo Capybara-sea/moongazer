@@ -9,13 +9,13 @@ export type FishingSortKey = "name" | "type" | "region" | "status"
 
 /** How the fishing exchange page is filtered, kept while other pages show. */
 type FishingListState = {
-  /** Null for every region. */
-  region: FishingRegion | null
+  /** Empty for all. */
+  regions: readonly FishingRegion[]
   /** Empty for all. */
   filter: readonly FishingFilter[]
   query: string
   sort: Sort<FishingSortKey>
-  setRegion: (region: FishingRegion | null) => void
+  setRegions: (regions: readonly FishingRegion[]) => void
   setFilter: (filter: readonly FishingFilter[]) => void
   setQuery: (query: string) => void
   setSort: (sort: Sort<FishingSortKey>) => void
@@ -24,13 +24,13 @@ type FishingListState = {
 }
 
 export const useFishingListStore = create<FishingListState>(set => ({
-  region: null,
+  regions: [],
   filter: [],
   query: "",
   sort: null,
-  setRegion: region => set({ region }),
+  setRegions: regions => set({ regions }),
   setFilter: filter => set({ filter }),
   setQuery: query => set({ query }),
   setSort: sort => set({ sort }),
-  reset: () => set({ region: null, filter: [], query: "" }),
+  reset: () => set({ regions: [], filter: [], query: "" }),
 }))

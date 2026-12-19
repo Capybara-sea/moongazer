@@ -3,6 +3,7 @@
 
 import { AlertDialog, Button } from "@heroui/react"
 import { useState } from "react"
+import { HEADER_CELL } from "@/components/ColumnHeader"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { Tag } from "@/components/Tag"
@@ -69,12 +70,12 @@ function Content({ pulls }: { pulls: readonly Pull[] }) {
         <div className="max-h-[min(470px,50vh)] overflow-y-auto rounded-[12px] border border-(--separator)">
           <table className="w-full border-collapse text-[13px] tabular">
             <thead>
-              <tr className="text-left text-[12px] text-muted">
+              <tr>
                 {columns.map(column => (
                   <th
                     key={column}
                     scope="col"
-                    className="sticky top-0 z-1 bg-overlay px-3 py-2 font-normal"
+                    className={cn(HEADER_CELL, "sticky top-0 z-1 bg-overlay")}
                   >
                     {t.full.columns[column]}
                   </th>

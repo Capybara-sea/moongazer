@@ -2,10 +2,11 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Button } from "@heroui/react"
-import { Check, ChevronRight, TriangleAlert, X } from "lucide-react"
+import { Check, TriangleAlert, X } from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { LabeledList } from "@/components/Delta"
 import { Fold } from "@/components/Fold"
+import { LinkButton } from "@/components/LinkButton"
 import { ProfileAvatar } from "@/components/ProfileAvatar"
 import { StatusDot, TONE_SOFT } from "@/components/StatusDot"
 import { UidLine } from "@/components/UidLine"
@@ -154,7 +155,7 @@ function AccountBlock({ status, now }: { status: CaptureStatus; now: number }) {
         <UidLine
           uid={account.uid ?? undefined}
           className="flex-wrap gap-1 text-[12px] text-muted"
-          buttonClassName="size-[22px]"
+          buttonClassName="-my-1 size-7"
         >
           {extras.map(part => (
             <span key={part}>· {part}</span>
@@ -318,17 +319,13 @@ function act(action: Action) {
 /** "label ›", closing the panel for another page. */
 function PanelLink({ label, to }: { label: string; to: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={() => {
+    <LinkButton
+      label={label}
+      onPress={() => {
         close()
         to()
       }}
-      className="flex h-9 cursor-pointer items-center gap-1 rounded-[8px] px-1.5 text-(--accent-text) text-[13px] transition-colors hover:bg-default/60 motion-reduce:transition-none"
-    >
-      {label}
-      <ChevronRight aria-hidden className="size-3.5" />
-    </button>
+    />
   )
 }
 

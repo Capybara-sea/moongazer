@@ -4,11 +4,9 @@
 import { useMemo } from "react"
 import { ColumnHeader } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
-import { FilterChip } from "@/components/FilterChip"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
-import { SearchBox } from "@/components/SearchBox"
-import { ShownCount } from "@/components/ShownCount"
+import { StatTile } from "@/components/StatTile"
 import {
   listedSpincrystals,
   SPINCRYSTAL_AREAS,
@@ -24,7 +22,7 @@ import { formatNumber } from "@/lib/format"
 import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { type SpincrystalSortKey, useRealmListStore } from "@/stores/realmListStore"
-import { AccountNotices, BackLink, ChipCount, HeadStat, PageHead } from "./parts"
+import { AccountNotices, PageHead, progressText } from "./parts"
 
 const t = text.spincrystalPage
 const STATUSES: SpincrystalStatus[] = ["placed", "bag", "none"]
@@ -40,12 +38,12 @@ export function SpincrystalsPage() {
   const { account } = useCurrentAccount()
   const view = useMemo(() => (account ? spincrystalView(account) : undefined), [account])
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
-      <BackLink />
-      <PageHead title={t.title}>{view && <Stats view={view} />}</PageHead>
+    <div className="flex flex-col gap-4 p-6">
+      <PageHead back title={t.title}>
+        {view && <Stats view={view} />}
+      </PageHead>
       <AccountNotices />
       {view && !view.realmRead && <Notice title={t.realmNote} />}
-      {view && <Areas view={view} />}
       {view && <Table view={view} />}
     </div>
   )
@@ -56,55 +54,14 @@ function Stats({ view }: { view: SpincrystalView }) {
   const had = view.placed + view.bag
   return (
     <>
-      <HeadStat label={t.had} value={had} of={total} bar={total > 0 ? had / total : 0} />
-      <HeadStat
+      <StatTile label={t.had} value={had} of={total} bar={total > 0 ? had / total : 0} />
+      <StatTile
         label={t.placed}
         value={view.realmRead ? formatNumber(view.placed) : t.notPlacedRead}
         tip={t.placedLine}
       />
-      <HeadStat label={t.bag} value={view.bag} tip={t.bagLine} />
+      <StatTile label={t.bag} value={view.bag} tip={t.bagLine} />
     </>
-  )
-}
-
-function Areas({ view }: { view: SpincrystalView }) {
-  const area = useRealmListStore(s => s.area)
-  const filter = useRealmListStore(s => s.filter)
-  const query = useRealmListStore(s => s.crystalQuery)
-  const { setArea, setCrystalQuery } = useRealmListStore.getState()
-  const chips = [{ id: null, name: t.allAreas }, ...SPINCRYSTAL_AREAS]
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <fieldset aria-label={t.areas} className="flex flex-wrap gap-1.5">
-        {chips.map(chip => {
-          const rows = view.rows.filter(r => chip.id === null || r.info.area === chip.id)
-          return (
-            <FilterChip
-              key={chip.id ?? "all"}
-              pressed={area === chip.id}
-              onPress={() => setArea(chip.id)}
-            >
-              {chip.name}
-              {chip.id !== null && (
-                <ChipCount
-                  done={rows.filter(r => r.status !== "none").length}
-                  total={rows.length}
-                  pressed={area === chip.id}
-                />
-              )}
-            </FilterChip>
-          )
-        })}
-      </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={query} label={t.search} onChange={setCrystalQuery} />
-        <ShownCount
-          shown={listedSpincrystals(view, area, filter, query).length}
-          total={view.rows.length}
-          format={t.shown}
-        />
-      </div>
-    </div>
   )
 }
 
@@ -115,11 +72,11 @@ const STATUS_TONES: Record<string, string> = {
 }
 
 function Table({ view }: { view: SpincrystalView }) {
-  const area = useRealmListStore(s => s.area)
+  const areas = useRealmListStore(s => s.areas)
   const filter = useRealmListStore(s => s.filter)
   const query = useRealmListStore(s => s.crystalQuery)
   const sort = useRealmListStore(s => s.crystalSort)
-  const rows = sortRows(listedSpincrystals(view, area, filter, query), sort, SORT_VALUES)
+  const rows = sortRows(listedSpincrystals(view, areas, filter, query), sort, SORT_VALUES)
   const sortBy = (key: SpincrystalSortKey) => ({
     key,
     sort,
@@ -130,9 +87,32 @@ function Table({ view }: { view: SpincrystalView }) {
       <table className="w-full text-[13px]">
         <thead>
           <tr>
-            <ColumnHeader label={t.columns.label} sortBy={sortBy("label")} />
+            <ColumnHeader
+              label={t.columns.label}
+              sortBy={sortBy("label")}
+              searchBy={{
+                value: query,
+                label: t.search,
+                onChange: useRealmListStore.getState().setCrystalQuery,
+              }}
+              count={{ shown: rows.length, total: view.rows.length }}
+            />
             <ColumnHeader label={t.columns.song} sortBy={sortBy("song")} />
-            <ColumnHeader label={t.columns.hint} sortBy={sortBy("hint")} />
+            <ColumnHeader
+              label={t.columns.hint}
+              sortBy={sortBy("hint")}
+              filterBy={{
+                title: t.areas,
+                picks: areas,
+                all: t.allAreas,
+                options: SPINCRYSTAL_AREAS.map(({ id, name }) => {
+                  const rows = view.rows.filter(r => r.info.area === id)
+                  const had = rows.filter(r => r.status !== "none").length
+                  return { value: id, label: `${name} ${progressText(had, rows.length)}` }
+                }),
+                onPick: useRealmListStore.getState().setAreas,
+              }}
+            />
             <ColumnHeader
               label={t.columns.status}
               end

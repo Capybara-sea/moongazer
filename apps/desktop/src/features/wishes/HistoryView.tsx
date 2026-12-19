@@ -2,12 +2,14 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useMemo } from "react"
+import { HEADER_CELL } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
-import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
+import { LabeledSelect } from "@/components/LabeledSelect"
 import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
+import { ShownCount } from "@/components/ShownCount"
 import { Tag, tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
@@ -58,7 +60,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
   } = useWishViewsStore.getState()
   const latest = VERSIONS.length - 1
   const { second } = latestVersion()
-  const rows = useMemo(() => {
+  const { rows, total } = useMemo(() => {
     const list: Row[] = featuredHistory()
       .filter(item => item.kind === kind && String(item.rank) === star)
       .map(item => {
@@ -89,7 +91,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
       count: (a, b) => b.count - a.count || b.last - a.last,
     }
     // Ones now in the standard wish go last, whatever the order.
-    return found.sort((a, b) => Number(a.gap < 0) - Number(b.gap < 0) || compare[sort](a, b))
+    found.sort((a, b) => Number(a.gap < 0) - Number(b.gap < 0) || compare[sort](a, b))
+    return { rows: found, total: list.length }
   }, [kind, star, sort, query, account, latest])
   const fill = star === "5" ? "bg-(--gold-fg)" : "bg-(--purple-fg)"
   const sticky = "sticky z-1 bg-overlay"
@@ -97,27 +100,34 @@ export function HistoryView({ account }: { account: Account | undefined }) {
   return (
     // Fills the page's height: the table scrolls on its own, and the legend stays under it.
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented
-          label={t.kindLabel}
-          value={kind}
-          options={(["characters", "weapons"] as const).map(k => ({ value: k, label: t.kinds[k] }))}
-          onPick={setKind}
-        />
-        <Segmented
-          label={t.starLabel}
-          value={star}
-          options={(["5", "4"] as const).map(s => ({ value: s, label: t.stars[s] }))}
-          onPick={setStar}
-        />
-        <span className="flex-1" />
-        <SearchBox value={query} label={t.search} onChange={setQuery} />
-        <span className="text-[12px] text-muted">{t.sortLabel}</span>
-        {SORTS.map(s => (
-          <FilterChip key={s} pressed={sort === s} onPress={() => setSort(s)}>
-            {t.sorts[s]}
-          </FilterChip>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto flex flex-wrap gap-2">
+          <Segmented
+            label={t.kindLabel}
+            value={kind}
+            options={(["characters", "weapons"] as const).map(k => ({
+              value: k,
+              label: t.kinds[k],
+            }))}
+            onPick={setKind}
+          />
+          <Segmented
+            label={t.starLabel}
+            value={star}
+            options={(["5", "4"] as const).map(s => ({ value: s, label: t.stars[s] }))}
+            onPick={setStar}
+          />
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <SearchBox value={query} label={t.search} onChange={setQuery} />
+          <LabeledSelect
+            label={t.sortLabel}
+            value={sort}
+            options={SORTS.map(s => ({ value: s, label: t.sorts[s] }))}
+            onChange={value => setSort(SORTS.find(s => s === value) ?? "gap")}
+          />
+          <ShownCount shown={rows.length} total={total} format={t.shown} />
+        </div>
       </div>
       <section
         aria-label={t.table}
@@ -137,8 +147,9 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                 <th
                   scope="col"
                   className={cn(
+                    HEADER_CELL,
                     sticky,
-                    "top-0 left-0 z-3 min-w-[164px] border-(--separator) border-b px-3 py-2 text-left font-normal text-[12px] text-muted",
+                    "top-0 left-0 z-3 min-w-[164px] border-(--separator) border-b",
                   )}
                 >
                   {t.head(t.kinds[kind], rows.length)}
@@ -146,8 +157,9 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                 <th
                   scope="col"
                   className={cn(
+                    HEADER_CELL,
                     sticky,
-                    "top-0 left-[164px] z-3 min-w-[52px] border-(--separator) border-b px-1.5 py-2 text-right font-normal text-[12px] text-muted",
+                    "top-0 left-[164px] z-3 min-w-[52px] border-(--separator) border-b px-1.5 text-right",
                   )}
                 >
                   {t.count}
@@ -155,8 +167,9 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                 <th
                   scope="col"
                   className={cn(
+                    HEADER_CELL,
                     sticky,
-                    "top-0 left-[216px] z-3 min-w-[72px] border-(--separator) border-r border-b py-2 pr-3 pl-1.5 text-right font-normal text-[12px] text-muted",
+                    "top-0 left-[216px] z-3 min-w-[72px] border-(--separator) border-r border-b pr-3 pl-1.5 text-right",
                   )}
                 >
                   {t.gap}
@@ -167,7 +180,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                     scope="col"
                     className={cn(
                       "sticky top-0 z-2 min-w-[21px] border-(--separator) border-b bg-overlay pt-2 pb-1.5 font-normal text-[10px]",
-                      index === latest ? "font-bold text-(--accent-text)" : "text-muted",
+                      index === latest ? "font-semibold text-(--accent-text)" : "text-muted",
                       k > 0 &&
                         major(ORDER[k - 1] ?? 0) !== major(index) &&
                         "border-l border-l-border",

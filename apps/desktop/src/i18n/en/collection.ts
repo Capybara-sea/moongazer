@@ -15,7 +15,7 @@ type Need = { any?: boolean; level?: number; friendship?: number }
 
 export const collection: Text["collection"] = {
   title: "Collection",
-  back: "‹ Collection",
+  back: "Collection",
   percent: (done: number, total: number) => `${total > 0 ? Math.floor((done / total) * 100) : 0}%`,
   achievementsLeft: (primogems: number) => `${n(primogems)} Primogems left to earn`,
   anecdotesLine: (earned: string, total: number, days: string) =>
@@ -97,7 +97,6 @@ export const questPage: Text["questPage"] = {
     daily: "Available the day after the previous quest",
   } as Record<string, string>,
   search: "Search quests",
-  settings: "Settings",
   settingsLabel: "Quest list settings",
   settingsLine: "Quests not listed still count toward the totals.",
   onlyChosen: "Only the chosen quest of a choice",
@@ -121,7 +120,6 @@ export const furnishingPage: Text["furnishingPage"] = {
   noBag:
     "This snapshot has no furnishing counts from the inventory, so completeness and missing furnishings are not shown. Log in to the game with auto sync on to read them.",
   placedNote: "Furnishings placed in the realm cannot be read and count as missing.",
-  stats: "Statistics",
   learned: "Sets learned",
   learnedLine: "Set blueprints learned",
   whole: "Complete in inventory",
@@ -201,7 +199,6 @@ export const furnishingPage: Text["furnishingPage"] = {
 }
 
 export const furnishingCodexPage: Text["furnishingCodexPage"] = {
-  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   learned: "Blueprints learned",
   learnedLine: "Counts only the furnishings crafted from a blueprint",
   held: "In inventory",
@@ -257,7 +254,6 @@ export const fishingPage: Text["fishingPage"] = {
     `Whether ${counted(count, "item")} ${count === 1 ? "was" : "were"} exchanged was not read in this snapshot; the fish still needed leave ${count === 1 ? "it" : "them"} out.`,
   fish: "Fish still needed",
   fishNote: "For all items not exchanged",
-  regions: "Regions",
   allRegions: "All",
   filters: { all: "All", todo: "Not exchanged", ready: "Available", done: "Exchanged" },
   columns: {
@@ -268,7 +264,6 @@ export const fishingPage: Text["fishingPage"] = {
     status: "Status",
   },
   search: "Search items or fish",
-  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   anyRegion: "Any region",
   progress: (done: number, total: number) => `Exchanged ${n(done)} / ${n(total)}`,
   weapon: "Weapon",
@@ -278,7 +273,6 @@ export const fishingPage: Text["fishingPage"] = {
 }
 
 export const spincrystalPage: Text["spincrystalPage"] = {
-  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   title: "Spincrystals",
   had: "Obtained",
   placed: "Owned",
@@ -426,10 +420,10 @@ export const anecdotePage: Text["anecdotePage"] = {
     `So the Stamp totals differ: ${n(withHer)} with Lauma, ${n(without)} without.`,
   onlyTodo: "Incomplete only",
   onlyHidden: "Hidden only",
+  shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
   search: "Search anecdotes",
   full: (seals: number, primogems: number) =>
     `${seals} Anecdote Stamps collected. Claim the reward (${primogems} Primogems) in the game; new anecdotes appear only after that.`,
-  stats: "Statistics",
   done: "Completed",
   doneLine: (waiting: number, unmet: number) =>
     `${n(waiting)} pending · ${n(unmet)} not encountered`,
@@ -504,7 +498,7 @@ export const anecdotePage: Text["anecdotePage"] = {
   ) =>
     `There are more Stamps than anecdotes because of two exceptions: ${quoted(daily)} and ${quoted(then)} give ${total} together; ${quoted(choice)} and ${quoted(farewell)} give ${pair} together, and without Lauma the former must be completed on ${n(days)} days, ${counted(days, "Stamp")} in all.`,
   rulesSource: `Based on the guide ${quoted(GUIDE)} by Bilibili creator ${GUIDE_AUTHOR}.`,
-  areas: "Regions",
+  areas: "Region",
   allAreas: "All",
   characters: "Characters",
   allCharacters: (left: number) =>

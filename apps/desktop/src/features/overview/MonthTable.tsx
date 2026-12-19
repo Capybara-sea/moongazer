@@ -3,7 +3,9 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { type ReactNode, useMemo, useState } from "react"
+import { CardHeader } from "@/components/CardHeader"
 import { Delta } from "@/components/Delta"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { text } from "@/i18n"
 import type { Snapshot } from "@/lib/backend"
@@ -27,8 +29,7 @@ export function MonthTable({ snapshots }: { snapshots: Snapshot[] }) {
 
   return (
     <Panel aria-label={text.month.title} className="gap-3 px-4 py-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-[16px]">{text.month.title}</h2>
+      <CardHeader title={text.month.title}>
         <div className="flex items-center gap-1">
           <StepButton
             label={text.month.previous}
@@ -48,16 +49,16 @@ export function MonthTable({ snapshots }: { snapshots: Snapshot[] }) {
             <ChevronRight aria-hidden className="size-4" />
           </StepButton>
         </div>
-      </div>
+      </CardHeader>
       {rows.length === 0 ? (
-        <p className="text-[13px] text-muted">{text.month.empty}</p>
+        <EmptyLine className="px-0">{text.month.empty}</EmptyLine>
       ) : (
         <div className="overflow-x-auto">
           <div className="min-w-[640px] text-[13px]">
             <div
               className={cn(
                 COLUMNS,
-                "glass-inset rounded-[12px] bg-surface-secondary px-3 py-2 text-[12px] text-muted",
+                "border-(--separator) border-b p-2 font-normal text-[12px] text-muted",
               )}
             >
               <span>{text.month.date}</span>

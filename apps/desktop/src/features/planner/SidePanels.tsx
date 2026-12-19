@@ -3,7 +3,9 @@
 
 import { DoorOpen, GripVertical } from "lucide-react"
 import { useState } from "react"
+import { CardHeader } from "@/components/CardHeader"
 import { CheckboxField } from "@/components/CheckboxField"
+import { EmptyLine } from "@/components/EmptyState"
 import { GLIDES, Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { Tip, useTip } from "@/components/Tip"
@@ -156,15 +158,15 @@ export function TodayPanel({ totals, day }: { totals: Totals; day: DomainDay }) 
   const panel = useListGlide<HTMLElement>(totals)
   return (
     <Panel ref={panel} className={GLIDES}>
-      <h2 className="font-semibold text-[16px]">{t.today(weekday)}</h2>
+      <CardHeader title={t.today(weekday)} />
       {allOpen === undefined ? <Weekdays today={weekday} /> : <AllOpen until={allOpen} />}
-      <p className="text-[12px] text-muted">
-        {allOpen === undefined && weekday === 6
-          ? t.sunday
-          : open.length > 0
-            ? t.todayHint
-            : t.todayNone}
-      </p>
+      {allOpen === undefined && weekday === 6 ? (
+        <p className="text-[12px] text-muted">{t.sunday}</p>
+      ) : open.length > 0 ? (
+        <p className="text-[12px] text-muted">{t.todayHint}</p>
+      ) : (
+        <EmptyLine className="p-0">{t.todayNone}</EmptyLine>
+      )}
       {open.length > 0 && (
         <ul className={CELLS}>
           {open.map(total => (
@@ -253,15 +255,14 @@ export function SummaryPanel({ totals, order, resin }: SummaryProps) {
   const panel = useListGlide<HTMLElement>([...shown, resin?.estimate.rows.length].join())
   return (
     <Panel ref={panel} className={GLIDES}>
-      <div className="flex items-center gap-2">
-        <h2 className="flex-1 font-semibold text-[16px]">{t.summary}</h2>
+      <CardHeader title={t.summary}>
         <CheckboxField checked={onlyShort} label={t.onlyShort} onChange={setOnlyShort} />
-      </div>
+      </CardHeader>
       {resin && <ResinTotal {...resin} />}
       {ids.length === 0 && (
-        <p data-glide className="text-[12px] text-muted">
-          {t.summaryEmpty}
-        </p>
+        <div data-glide>
+          <EmptyLine className="p-0">{t.summaryEmpty}</EmptyLine>
+        </div>
       )}
       {ids.map((id, index) => {
         const name = groupName(id)

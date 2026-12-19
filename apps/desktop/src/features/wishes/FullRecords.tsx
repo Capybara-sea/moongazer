@@ -3,6 +3,7 @@
 
 import { AlertDialog, Button } from "@heroui/react"
 import { useMemo, useState } from "react"
+import { HEADER_CELL } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
@@ -110,7 +111,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                       onPool(key)
                       setPage(0)
                     }}
-                    className="h-7 px-2.5 text-[12px]"
+                    size="sm"
                   >
                     {key === "all" ? t.full.allPools : t.pools[key]}
                   </FilterChip>
@@ -130,7 +131,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                         rank === 3 &&
                           "text-(--accent-text) before:border-(--accent-text) before:bg-(--accent-soft)",
                       )}
-                      className="h-7 px-2.5 text-[12px]"
+                      size="sm"
                     >
                       {rank === 0 ? text.hutao.unknownRank : t.full.star(rank)}
                     </FilterChip>
@@ -149,13 +150,14 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
               <div className="max-h-[470px] overflow-y-auto rounded-[12px] border border-(--separator)">
                 <table className="w-full border-collapse text-[13px] tabular">
                   <thead>
-                    <tr className="text-left text-[12px] text-muted">
+                    <tr>
                       {(["time", "item", "pity", "banner"] as const).map(column => (
                         <th
                           key={column}
                           scope="col"
                           className={cn(
-                            "sticky top-0 z-1 bg-overlay px-3 py-2 font-normal",
+                            HEADER_CELL,
+                            "sticky top-0 z-1 bg-overlay",
                             column === "pity" && "w-[240px]",
                           )}
                         >

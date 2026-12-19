@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronRight } from "lucide-react"
+import { LinkButton } from "@/components/LinkButton"
 import { StatusDot, type Tone } from "@/components/StatusDot"
 import { changeLines, mergeChanges } from "@/domain/changes"
 import { text } from "@/i18n"
@@ -96,17 +96,15 @@ export function SyncLoadFailed() {
         {t.loadFailed}
       </StatusDot>
       <p className="select-text text-muted">{loadError}</p>
-      <button
-        type="button"
-        onClick={() => {
-          useCaptureStore.getState().setPanelOpen(false)
-          navigate("settings", "sync")
-        }}
-        className="flex h-9 cursor-pointer items-center gap-1 self-start rounded-[8px] px-1.5 text-(--accent-text) transition-colors hover:bg-default/60 motion-reduce:transition-none"
-      >
-        {t.card.loadFailed[1]}
-        <ChevronRight aria-hidden className="size-3.5" />
-      </button>
+      <div>
+        <LinkButton
+          label={t.card.loadFailed[1]}
+          onPress={() => {
+            useCaptureStore.getState().setPanelOpen(false)
+            navigate("settings", "sync")
+          }}
+        />
+      </div>
     </div>
   )
 }

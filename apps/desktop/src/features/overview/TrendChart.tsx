@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useMemo, useState } from "react"
+import { CardHeader } from "@/components/CardHeader"
+import { EmptyLine } from "@/components/EmptyState"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
@@ -54,11 +56,10 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
   const shownRange = mode === "hour" ? 7 : range
 
   return (
-    <Panel aria-label={text.trend.title} className="gap-4 px-4 pt-4 pb-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold text-[16px]">{text.trend.title}</h2>
+    <Panel aria-label={text.trend.title} className="gap-3 px-4 pt-4 pb-4">
+      <CardHeader title={text.trend.title}>
         {hasData && (
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <Segmented
               label={text.trend.granularity}
               value={mode}
@@ -83,13 +84,11 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
                 }}
               />
             )}
-          </div>
+          </>
         )}
-      </div>
+      </CardHeader>
       {buckets.mora.length === 0 && buckets.primogems.length === 0 ? (
-        <p className="text-[13px] text-muted">
-          {hasData ? text.trend.emptyRange : text.trend.empty}
-        </p>
+        <EmptyLine className="px-0">{hasData ? text.trend.emptyRange : text.trend.empty}</EmptyLine>
       ) : (
         // Keyed by what is shown, so switching rises in fresh instead of the lines jumping.
         // biome-ignore lint/a11y/noStaticElementInteractions: hovering only highlights a bucket; every value is also text

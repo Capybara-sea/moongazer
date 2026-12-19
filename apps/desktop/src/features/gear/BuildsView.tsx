@@ -71,7 +71,7 @@ export function BuildsView({ account, gear }: Props) {
     <>
       <p className="text-[12px] text-muted">{t.line}</p>
       <div className="grid items-start gap-4 min-[900px]:grid-cols-[250px_minmax(0,1fr)]">
-        <Panel className="gap-2.5 px-3 py-3 min-[900px]:sticky min-[900px]:top-4">
+        <Panel className="gap-2 px-3 py-3 min-[900px]:sticky min-[900px]:top-4">
           <SearchBox value={query} label={t.search} onChange={setQuery} className="w-auto" />
           {listed.length === 0 ? (
             <EmptyLine>{t.noCharacter}</EmptyLine>
@@ -93,7 +93,7 @@ export function BuildsView({ account, gear }: Props) {
                         setEditing(null)
                       }}
                       className={cn(
-                        "flex w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-colors duration-150 hover:bg-default focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none",
+                        "flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-2 py-1.5 text-left transition-colors duration-150 hover:bg-default focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none",
                         each === key && "bg-(--accent-soft) hover:bg-(--accent-soft)",
                       )}
                     >
@@ -123,7 +123,7 @@ export function BuildsView({ account, gear }: Props) {
                   {t.restore}
                 </Button>
               )}
-              <Button variant="secondary" size="sm" onPress={add}>
+              <Button variant="tertiary" size="sm" onPress={add}>
                 <Plus aria-hidden size={15} />
                 {t.add}
               </Button>
@@ -150,13 +150,13 @@ export function BuildsView({ account, gear }: Props) {
               </ul>
             )}
           </Panel>
-          <Panel className="gap-0 py-2.5">
+          <Panel className="gap-0 py-2">
             <button
               type="button"
               aria-expanded={advanced}
               aria-controls="gear-advanced"
               onClick={() => setAdvanced(!advanced)}
-              className="-mx-2 flex h-9 cursor-pointer items-center gap-1.5 rounded-[9px] px-2 text-left text-[13px] text-muted transition-colors duration-150 hover:bg-default hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none"
+              className="-mx-2 flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] px-2 text-left text-[13px] text-muted transition-colors duration-150 hover:bg-default hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none"
             >
               <ChevronRight
                 aria-hidden

@@ -3,6 +3,7 @@
 
 import { ChevronRight } from "lucide-react"
 import { useEffect, useId, useState } from "react"
+import { CardHeader } from "@/components/CardHeader"
 import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
 import data from "@/generated/notices.json"
@@ -77,12 +78,14 @@ export function LicensesPage() {
         const title = text.licenses.groups[group.id] ?? group.id
         return (
           <Panel key={group.id} aria-label={title} className="gap-0 pt-4 pb-1.5">
-            <div className="flex items-baseline gap-2 pb-2">
-              <h2 className="font-semibold text-[16px]">{title}</h2>
-              <span className="tabular text-[12px] text-muted">
-                {text.licenses.count(group.entries.length)}
-              </span>
-            </div>
+            <CardHeader
+              title={title}
+              lead={
+                <span className="tabular text-[12px] text-muted">
+                  {text.licenses.count(group.entries.length)}
+                </span>
+              }
+            />
             {group.id === "frontend" && <FrontendNote state={frontend} />}
             <ul>
               {group.entries.map(entry => (

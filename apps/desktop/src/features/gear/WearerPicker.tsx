@@ -5,6 +5,7 @@ import { Button, Popover } from "@heroui/react"
 import { ChevronDown } from "lucide-react"
 import { useState } from "react"
 import { TickBox } from "@/components/CheckboxField"
+import { EmptyLine } from "@/components/EmptyState"
 import { SearchBox } from "@/components/SearchBox"
 import { text } from "@/i18n"
 import { useGearViewStore } from "@/stores/gearViewStore"
@@ -30,7 +31,7 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
     <Popover>
       <Button
         variant="ghost"
-        className="btn-own-bg group h-9 min-w-0 gap-1.5 rounded-[9px] border border-(--field-border) bg-(--field-background) pr-2 pl-2.5 font-normal text-[13px] text-foreground"
+        className="btn-own-bg group h-9 min-w-0 gap-1.5 rounded-[8px] border border-(--field-border) bg-(--field-background) pr-2 pl-2.5 font-normal text-[13px] text-foreground"
       >
         <span className="text-muted">{t.valuedFor}</span>
         <span className="tabular">
@@ -41,7 +42,7 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
       <Popover.Content placement="bottom end" offset={6} className="pop w-[300px]">
         <Popover.Dialog
           aria-label={t.valuedForLabel}
-          className="pop-pad flex flex-col gap-2.5 p-3 text-[13px] outline-none"
+          className="pop-pad flex flex-col gap-2 p-3 text-[13px] outline-none"
         >
           <p className="text-[12px] text-muted">{t.valuedForLine}</p>
           <div className="flex items-center gap-2">
@@ -62,7 +63,7 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
             </Button>
           </div>
           {listed.length === 0 ? (
-            <p className="py-3 text-center text-[12px] text-muted">{t.noCharacter}</p>
+            <EmptyLine>{t.noCharacter}</EmptyLine>
           ) : (
             <ul className="-mx-1 flex max-h-[320px] flex-col overflow-y-auto px-1">
               {listed.map(wearer => {
@@ -70,7 +71,7 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
                 const checked = picks.includes(key)
                 return (
                   <li key={key}>
-                    <label className="group flex cursor-pointer select-none items-center gap-2.5 rounded-[6px] px-1.5 py-1 hover:bg-default has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus)">
+                    <label className="group flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-1.5 py-1 hover:bg-default has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus)">
                       <input
                         type="checkbox"
                         checked={checked}

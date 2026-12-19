@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Lock } from "lucide-react"
+import { CardHeader } from "@/components/CardHeader"
+import { EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
@@ -16,12 +18,12 @@ import { cn } from "@/lib/cn"
 /** The equipped weapon: icon, name, rarity, level, ascension, refinement and lock. */
 export function WeaponCard({ weapon }: { weapon?: Weapon }) {
   return (
-    <Panel aria-label={text.characterDetail.weapon} className="gap-3 px-4 py-4">
-      <h2 className="font-semibold text-[16px]">{text.characterDetail.weapon}</h2>
+    <Panel aria-label={text.characterDetail.weapon} className="gap-1 px-4 py-4">
+      <CardHeader title={text.characterDetail.weapon} />
       {weapon ? (
         <Equipped weapon={weapon} />
       ) : (
-        <p className="text-[13px] text-muted">{text.characters.noWeapon}</p>
+        <EmptyLine className="px-0">{text.characters.noWeapon}</EmptyLine>
       )}
     </Panel>
   )

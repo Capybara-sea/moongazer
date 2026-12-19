@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { PageHeader } from "@/components/PageHeader"
 import { Tip } from "@/components/Tip"
 import type { AccountGroup } from "@/domain/accounts"
 import { versionSpan } from "@/domain/calendar"
@@ -48,19 +49,21 @@ function Header({ now, zone }: { now: number; zone: Zone }) {
   const { month, day, weekday } = gameDate(now, zone)
   const version = versionSpan(now)
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-      <h1 className="font-semibold text-[20px] leading-[1.3]">{h.date(month, day, weekday)}</h1>
-      <div className="flex flex-wrap gap-x-8 gap-y-2">
-        <Countdown label={h.dailyReset} at={nextDailyReset(now, zone)} now={now} />
-        <Countdown label={h.weeklyReset} at={nextWeeklyReset(now, zone)} now={now} />
-        <Countdown
-          label={h.versionUpdate}
-          at={version.end}
-          now={now}
-          tip={h.versionTip(formatDateTime(version.end))}
-        />
-      </div>
-    </header>
+    <PageHeader
+      title={h.date(month, day, weekday)}
+      slot={
+        <div className="flex flex-wrap gap-x-8 gap-y-2">
+          <Countdown label={h.dailyReset} at={nextDailyReset(now, zone)} now={now} />
+          <Countdown label={h.weeklyReset} at={nextWeeklyReset(now, zone)} now={now} />
+          <Countdown
+            label={h.versionUpdate}
+            at={version.end}
+            now={now}
+            tip={h.versionTip(formatDateTime(version.end))}
+          />
+        </div>
+      }
+    />
   )
 }
 

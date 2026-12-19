@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { CardHeader } from "@/components/CardHeader"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { statName } from "@/domain/builds"
 import type { Artifact, Character, Weapon } from "@/domain/good"
@@ -24,11 +26,10 @@ export function StatsCard({ character, weapon, artifacts, gains }: Props) {
   const stats = characterStats(character, weapon, artifacts, gains)
   const rows = stats && statRows(stats, characterData(character.key).element)
   return (
-    <Panel aria-label={t.stats} className="gap-2 px-4 py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-        <h2 className="font-semibold text-[16px]">{t.stats}</h2>
+    <Panel aria-label={t.stats} className="gap-1 px-4 py-4">
+      <CardHeader title={t.stats}>
         {rows && <span className="text-[12px] text-muted">{t.statsHint}</span>}
-      </div>
+      </CardHeader>
       {rows ? (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-6">
           {rows.map(row => (
@@ -48,7 +49,7 @@ export function StatsCard({ character, weapon, artifacts, gains }: Props) {
           ))}
         </div>
       ) : (
-        <p className="text-[13px] text-muted">{t.noStats}</p>
+        <EmptyLine className="px-0">{t.noStats}</EmptyLine>
       )}
     </Panel>
   )

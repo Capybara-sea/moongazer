@@ -8,7 +8,12 @@ import { ClearFilters, EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { Panel } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
-import type { BlueprintStatus, CodexFilters, CodexRow } from "@/domain/furnishingCodex"
+import {
+  type BlueprintStatus,
+  CODEX,
+  type CodexFilters,
+  type CodexRow,
+} from "@/domain/furnishingCodex"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
@@ -71,6 +76,12 @@ export function CodexTable({ rows, filters, bag }: Props) {
           asDiv
           label={t.columns.item}
           sortBy={sortBy("name")}
+          searchBy={{
+            value: filters.query,
+            label: t.search,
+            onChange: query => setFilters({ query }),
+          }}
+          count={{ shown: rows.length, total: CODEX.length }}
           filterBy={{
             title: t.rarity,
             picks: filters.rarity,

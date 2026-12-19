@@ -102,7 +102,7 @@ function Candidate({ ranked: { row, value, best } }: { ranked: RankedRow }) {
   return (
     <>
       <div className="flex items-center gap-3">
-        <PieceIcon artifact={artifact} className="size-10 rounded-[9px]" />
+        <PieceIcon artifact={artifact} className="size-10 rounded-[8px]" />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-semibold text-[13px] leading-[1.4]">{setName}</span>
           <span className="truncate text-[12px] text-muted">
@@ -110,7 +110,7 @@ function Candidate({ ranked: { row, value, best } }: { ranked: RankedRow }) {
           </span>
         </div>
         <span className="flex flex-none flex-col items-end">
-          <ArtifactScore score={value} className="text-[15px]" />
+          <ArtifactScore score={value} className="text-[16px]" />
           <span className="text-[11px] text-muted">{text.gear.expected}</span>
         </span>
       </div>
@@ -135,7 +135,7 @@ function FitLine({ fit: { wearer, score }, row: { artifact } }: { fit: Fit; row:
   return (
     <div className="flex flex-col gap-1">
       <span className="flex items-center gap-2">
-        <Face characterKey={wearer.character.key} className="size-5 text-[9px]" />
+        <Face characterKey={wearer.character.key} className="size-5 text-[10px]" />
         <WearerName wearer={wearer} setKey={artifact.setKey} />
         <span className="tabular flex-none text-muted">
           {text.gear.value.range(range.low.toFixed(1), range.high.toFixed(1))}

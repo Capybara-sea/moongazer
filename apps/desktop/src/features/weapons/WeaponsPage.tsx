@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import {
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
-  LayoutGrid,
-  type LucideIcon,
-  Table,
-} from "lucide-react"
+import { LayoutGrid, List, type LucideIcon } from "lucide-react"
 import { useMemo } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
@@ -16,9 +10,11 @@ import { FilterChip } from "@/components/FilterChip"
 import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import { SnapshotLine } from "@/components/SnapshotLine"
+import { SortDirection } from "@/components/SortDirection"
 import { ViewToggle } from "@/components/ViewToggle"
 import { WEAPON_TYPE_ICONS, WEAPON_TYPES } from "@/domain/elements"
 import { useEmptyBody } from "@/features/overview/emptyBody"
@@ -35,12 +31,7 @@ const t = text.weapons
 
 const VIEWS: readonly { value: WeaponView; label: string; icon: LucideIcon }[] = [
   { value: "cards", label: text.views.cards, icon: LayoutGrid },
-  { value: "table", label: text.views.table, icon: Table },
-]
-
-const DIRECTIONS: readonly { value: "desc" | "asc"; label: string; icon: LucideIcon }[] = [
-  { value: "desc", label: t.directions.desc, icon: ArrowDownWideNarrow },
-  { value: "asc", label: t.directions.asc, icon: ArrowUpNarrowWide },
+  { value: "table", label: text.views.list, icon: List },
 ]
 
 /**
@@ -56,10 +47,10 @@ export function WeaponsPage() {
   const rows = useMemo(() => account && weaponRows(account.weapons), [account])
   return (
     <div className="flex flex-col gap-4 p-6">
-      <div className="flex flex-col">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-        {rows && snapshot && <SnapshotLine snapshot={snapshot} parts={[subtitle(rows)]} />}
-      </div>
+      <PageHeader
+        title={t.title}
+        sub={rows && snapshot && <SnapshotLine snapshot={snapshot} parts={[subtitle(rows)]} />}
+      />
       {loadError && !snapshots && (
         <Notice tone="err" title={text.overview.loadFailed} detail={loadError} />
       )}
@@ -99,7 +90,7 @@ function Weapons({ rows }: { rows: readonly WeaponRow[] }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TypeFilter />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           <SearchBox value={query} label={t.search} onChange={setQuery} />
           <EquipSelect value={equip} onChange={setEquip} />
           <CheckboxField
@@ -116,12 +107,7 @@ function Weapons({ rows }: { rows: readonly WeaponRow[] }) {
               if (picked) setSort(picked)
             }}
           />
-          <ViewToggle
-            label={t.direction}
-            value={desc ? "desc" : "asc"}
-            options={DIRECTIONS}
-            onChange={value => setDesc(value === "desc")}
-          />
+          <SortDirection desc={desc} onChange={setDesc} />
           <ViewToggle label={text.views.label} value={view} options={VIEWS} onChange={setView} />
           <ShownCount shown={shown.length} total={rows.length} format={t.shown} />
         </div>

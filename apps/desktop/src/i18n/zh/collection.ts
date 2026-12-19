@@ -9,7 +9,7 @@ type Need = { any?: boolean; level?: number; friendship?: number }
 
 export const collection = {
   title: "收集",
-  back: "‹ 收集",
+  back: "收集",
   percent: (done: number, total: number) => `${total > 0 ? Math.floor((done / total) * 100) : 0}%`,
   achievementsLeft: (primogems: number) => `尚可获得原石 ${n(primogems)}`,
   anecdotesLine: (earned: string, total: number, days: string) =>
@@ -79,7 +79,6 @@ export const questPage = {
     daily: "完成上一个任务后，次日可接取",
   } as Record<string, string>,
   search: "搜索任务",
-  settings: "设置",
   settingsLabel: "任务列表设置",
   settingsLine: "未列出的任务仍计入统计。",
   onlyChosen: "互斥任务仅显示已选的",
@@ -103,7 +102,6 @@ export const furnishingPage = {
   noBag:
     "此快照未读取到背包中的摆设数量，暂不显示是否齐全和缺少的摆设。使用望月的自动同步登录游戏后即可读取。",
   placedNote: "已摆放在洞天中的摆设无法读取，会计为缺少。",
-  stats: "统计",
   learned: "已学习套装",
   learnedLine: "已学习套装图纸",
   whole: "背包中摆设齐全",
@@ -173,7 +171,6 @@ export const furnishingPage = {
 }
 
 export const furnishingCodexPage = {
-  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   learned: "已学习图纸",
   learnedLine: "仅统计可以通过图纸制作的摆设",
   held: "背包持有",
@@ -222,7 +219,6 @@ export const fishingPage = {
     `此快照未读取到其中 ${n(count)} 件物品的兑换情况，不计入还需要的鱼。`,
   fish: "还需要的鱼",
   fishNote: "按全部未兑换的物品计算",
-  regions: "地区",
   allRegions: "全部",
   filters: { all: "全部", todo: "未兑换", ready: "可兑换", done: "已兑换" },
   columns: {
@@ -233,7 +229,6 @@ export const fishingPage = {
     status: "状态",
   },
   search: "搜索物品或鱼",
-  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   anyRegion: "任一地区",
   progress: (done: number, total: number) => `已兑换 ${n(done)} / ${n(total)}`,
   weapon: "武器",
@@ -243,7 +238,6 @@ export const fishingPage = {
 }
 
 export const spincrystalPage = {
-  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "旋曜玉帛",
   had: "已获得",
   placed: "已拥有",
@@ -380,10 +374,10 @@ export const anecdotePage = {
     `印签总数因此不同：拥有时 ${n(withHer)} 枚，未拥有时 ${n(without)} 枚。`,
   onlyTodo: "仅显示未完成",
   onlyHidden: "仅显示隐藏",
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   search: "搜索标题、描述、角色",
   full: (seals: number, primogems: number) =>
     `逸闻印签已集满 ${seals} 枚，请在游戏中领取奖励（${primogems} 原石），领取后才会出现新旅闻。`,
-  stats: "统计",
   done: "已完成",
   doneLine: (waiting: number, unmet: number) => `待完成 ${n(waiting)} · 未遇到 ${n(unmet)}`,
   seals: "逸闻印签",

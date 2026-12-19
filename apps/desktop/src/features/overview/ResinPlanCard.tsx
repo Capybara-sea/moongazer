@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronRight } from "lucide-react"
 import type { ReactNode } from "react"
 import { Bar } from "@/components/Bar"
 import { CardHeader } from "@/components/CardHeader"
+import { LinkButton } from "@/components/LinkButton"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
 import { Tip } from "@/components/Tip"
@@ -238,14 +238,7 @@ function NoPlan() {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span className="text-[12px] text-muted">{r.noPlan}</span>
-      <button
-        type="button"
-        onClick={() => navigate("planner")}
-        className="flex h-7 cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-1.5 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
-      >
-        {r.openPlanner}
-        <ChevronRight aria-hidden className="size-4" />
-      </button>
+      <LinkButton label={r.openPlanner} onPress={() => navigate("planner")} />
     </span>
   )
 }

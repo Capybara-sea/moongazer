@@ -154,7 +154,8 @@ describe("listedFishing", () => {
   })
 
   it("keeps a region's, or what every region has", () => {
-    const keysOf = (region: FishingRegion) => listedFishing(found, region, [], "").map(r => r.good)
+    const keysOf = (region: FishingRegion) =>
+      listedFishing(found, [region], [], "").map(r => r.good)
     for (const { id } of FISHING_REGIONS) {
       expect(keysOf(id)).toEqual(FISHING_GOODS.filter(g => g.city === id))
     }
@@ -162,10 +163,10 @@ describe("listedFishing", () => {
   })
 
   it("keeps those not exchanged, exchanged, or those there are fish for", () => {
-    expect(listedFishing(found, null, [], "")).toHaveLength(FISHING_GOODS.length)
-    expect(listedFishing(found, null, ["todo"], "")).toHaveLength(FISHING_GOODS.length - 2)
-    expect(listedFishing(found, null, ["done"], "")).toHaveLength(2)
-    const ready = listedFishing(found, null, ["ready"], "")
+    expect(listedFishing(found, [], [], "")).toHaveLength(FISHING_GOODS.length)
+    expect(listedFishing(found, [], ["todo"], "")).toHaveLength(FISHING_GOODS.length - 2)
+    expect(listedFishing(found, [], ["done"], "")).toHaveLength(2)
+    const ready = listedFishing(found, [], ["ready"], "")
     expect(ready).toHaveLength(found.ready)
     expect(ready.length).toBeGreaterThan(0)
     expect(ready.every(r => r.status === "ready")).toBe(true)
@@ -173,22 +174,22 @@ describe("listedFishing", () => {
 
   it("keeps what any of several filters does, each once where they overlap", () => {
     const goods = (...filters: FishingFilter[]) =>
-      listedFishing(found, null, filters, "").map(r => r.good)
+      listedFishing(found, [], filters, "").map(r => r.good)
     expect(goods("todo", "ready")).toEqual(goods("todo"))
     expect(goods("ready", "done")).toHaveLength(found.ready + 2)
     expect(goods("todo", "done")).toEqual(goods())
     const [region] = FISHING_REGIONS
     if (!region) throw new Error("the bundled table has no region")
-    expect(listedFishing(found, region.id, ["ready", "done"], "").map(r => r.good)).toEqual(
+    expect(listedFishing(found, [region.id], ["ready", "done"], "").map(r => r.good)).toEqual(
       goods("ready", "done").filter(g => g.city === region.id),
     )
   })
 
   it("searches the goods' names and their fish", () => {
     const name = rowOf(found, weapon)?.name ?? ""
-    expect(listedFishing(found, null, [], ` ${name} `).map(r => r.good)).toEqual([weapon])
+    expect(listedFishing(found, [], [], ` ${name} `).map(r => r.good)).toEqual([weapon])
     const fish = rowOf(found, weapon)?.fish[0]
     const takers = FISHING_GOODS.filter(g => g.cost.some(c => c.key === fish?.key))
-    expect(listedFishing(found, null, [], fish?.name ?? "").map(r => r.good)).toEqual(takers)
+    expect(listedFishing(found, [], [], fish?.name ?? "").map(r => r.good)).toEqual(takers)
   })
 })

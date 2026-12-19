@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
 import { AlignLeft, ChartColumn, ChartPie, LayoutGrid, List, TableProperties } from "lucide-react"
 import { useMemo, useState } from "react"
+import { EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { RollingNumber } from "@/components/RollingNumber"
 import { Segmented } from "@/components/Segmented"
-import { Tip, useTip } from "@/components/Tip"
+import { Tip } from "@/components/Tip"
 import { ViewToggle } from "@/components/ViewToggle"
 import { luckOf } from "@/domain/wishes"
 import { text } from "@/i18n"
@@ -113,7 +115,7 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
 
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
         {card.total === 0 ? (
-          <p className="px-4 py-4 text-center text-[12px] text-muted">{c.none(top)}</p>
+          <EmptyLine className="justify-center px-4 py-4">{c.none(top)}</EmptyLine>
         ) : view === "list" ? (
           <SequenceView card={card} top={top} />
         ) : (
@@ -125,18 +127,18 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
 }
 
 function FullButton({ onPress }: { onPress: () => void }) {
-  const tip = useTip<HTMLButtonElement>(c.full)
   return (
-    <button
-      {...tip.props}
-      type="button"
-      aria-label={c.full}
-      onClick={onPress}
-      className="flex size-9 flex-none cursor-pointer items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-default/60 hover:text-foreground motion-reduce:transition-none"
-    >
-      <TableProperties aria-hidden size={16} />
-      {tip.bubble}
-    </button>
+    <Tip content={c.full} className="contents">
+      <Button
+        variant="ghost"
+        isIconOnly
+        aria-label={c.full}
+        onPress={onPress}
+        className="min-w-0 flex-none text-muted hover:text-foreground"
+      >
+        <TableProperties aria-hidden />
+      </Button>
+    </Tip>
   )
 }
 
@@ -285,7 +287,9 @@ function RankedView({ card, view }: { card: PoolCardModel; view: "grid" | "bar" 
           ))}
         </ul>
       ) : (
-        <p className="wish-archive-empty">{rank === 5 ? t.row.none5 : t.row.none4}</p>
+        <EmptyLine className="w-full justify-center">
+          {rank === 5 ? t.row.none5 : t.row.none4}
+        </EmptyLine>
       )}
     </div>
   )

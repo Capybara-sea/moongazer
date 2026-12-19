@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Bar } from "@/components/Bar"
+import { CardHeader } from "@/components/CardHeader"
 import { GameIcon } from "@/components/GameIcon"
 import { HoverPreview } from "@/components/HoverPreview"
 import { Panel } from "@/components/Panel"
@@ -44,21 +45,22 @@ export function ConstellationCard({ character }: { character: Character }) {
     : "border-accent bg-(--accent-soft)"
   return (
     <Panel aria-label={t.constellations} className={CARD}>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <h2 className="font-semibold text-[16px]">{t.constellations}</h2>
-          {profile?.constellation && (
+      <CardHeader
+        title={t.constellations}
+        lead={
+          profile?.constellation && (
             <RevealOnHover
               shown={profile.constellation}
               revealed={profile.constellationRevealed}
               className="min-w-0 truncate text-[13px] text-muted"
             />
-          )}
-        </span>
+          )
+        }
+      >
         <span className="tabular text-[12px] text-muted">
           {t.activated(character.constellation)}
         </span>
-      </div>
+      </CardHeader>
       <div className="grid grid-cols-2 gap-2">
         {CONSTELLATIONS.map(n => {
           const on = n <= character.constellation
@@ -132,7 +134,7 @@ export function TalentsCard({ character }: { character: Character }) {
   const { talents, passives } = characterTalents(character.key)
   return (
     <Panel aria-label={t.talents} className={CARD}>
-      <h2 className="font-semibold text-[16px]">{t.talents}</h2>
+      <CardHeader title={t.talents} />
       {TALENTS.map(talent => {
         const { base, total, boosted } = levels[talent]
         const maxed = base >= MAX_TALENT

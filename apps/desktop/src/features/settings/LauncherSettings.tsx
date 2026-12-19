@@ -3,14 +3,15 @@
 
 import { Button } from "@heroui/react"
 import { FolderOpen } from "lucide-react"
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { ConfirmDelete } from "@/components/ConfirmDelete"
+import { ROW_BUTTON, Row } from "@/components/SettingRow"
 import { Switch } from "@/components/Switch"
 import { text } from "@/i18n"
 import { CLIENTS, GAME_FILES } from "@/lib/backend/launcher"
 import { useLauncherStore } from "@/stores/launcherStore"
 import { launchGrantLines } from "./launchGrant"
-import { ROW_BUTTON, Row, Section } from "./parts"
+import { Section } from "./parts"
 
 const t = text.launcher
 
@@ -85,16 +86,8 @@ export function LauncherSettings() {
           const file = GAME_FILES[client]
           const pick = path ? t.change : t.pick
           return (
-            <div key={client} className="flex flex-col gap-2 border-(--separator) border-t py-3">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="font-normal text-sm">{t[client]}</span>
-                  {path ? (
-                    <span className="select-text break-all font-mono text-[12px]">{path}</span>
-                  ) : (
-                    <span className="text-[12px] text-muted">{t.unset(file)}</span>
-                  )}
-                </div>
+            <Fragment key={client}>
+              <Row title={t[client]} path={path} hint={path ? undefined : t.unset(file)}>
                 <div className="flex flex-none gap-2">
                   {path && (
                     <Button
@@ -114,21 +107,20 @@ export function LauncherSettings() {
                     isDisabled={busy}
                     onPress={() => void configure(client, { kind: "pick" })}
                   >
-                    <FolderOpen aria-hidden className="size-4" />
+                    <FolderOpen aria-hidden className="m-0 size-[15px]" />
                     {pick}
                   </Button>
                 </div>
-              </div>
-              <div className="flex items-center justify-between gap-3 text-[12px] text-muted">
-                {t.askOn}
+              </Row>
+              <Row title={t.askOn}>
                 <Switch
                   checked={!silent}
                   label={`${t.askOn} · ${t[client]}`}
                   disabled={busy}
                   onChange={on => void configure(client, { kind: "setSilent", silent: !on })}
                 />
-              </div>
-            </div>
+              </Row>
+            </Fragment>
           )
         })
       )}

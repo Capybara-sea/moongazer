@@ -152,11 +152,11 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
   let group = ""
   return (
     <div className="pool-deck flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <div
           role="toolbar"
           aria-label={t.deck.label}
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+          className="mr-auto flex min-w-0 flex-wrap items-center gap-1.5"
         >
           {cards.map((card, index) => {
             const heading = card.group !== group
@@ -180,11 +180,12 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
             )
           })}
         </div>
-        <span className="mr-1 text-[12px] text-muted tabular">
-          {t.deck.count(at + 1, at + shown, count)}
-        </span>
-        <span aria-hidden className="mx-1 h-5 w-px bg-(--separator)" />
-        {tools}
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <span className="text-[12px] text-muted tabular">
+            {t.deck.count(at + 1, at + shown, count)}
+          </span>
+          {tools}
+        </div>
       </div>
       <section
         ref={stage}

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
 import { useMemo, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { ShownCount } from "@/components/ShownCount"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { CHINA, serverMonthDay } from "@/domain/gameTime"
@@ -50,16 +52,26 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
     (filter === "all" || poolOf(b.banner.type) === filter) && (!only || b.pulls > 0)
   const visible = shown.filter(v => v.banners.some(keep))
   const earlier = versions.slice(FIRST_VERSIONS)
+  const count = (list: readonly Version[], kept: (b: BannerPulls) => boolean) =>
+    list.reduce((sum, v) => sum + v.banners.filter(kept).length, 0)
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {FILTERS.map(f => (
-          <FilterChip key={f} pressed={filter === f} onPress={() => setBannerFilter(f)}>
-            {t.filters[f]}
-          </FilterChip>
-        ))}
-        <span className="flex-1" />
-        <CheckboxField checked={only} label={t.onlyPulled} onChange={setOnlyPulled} />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto flex flex-wrap gap-1.5">
+          {FILTERS.map(f => (
+            <FilterChip key={f} pressed={filter === f} onPress={() => setBannerFilter(f)}>
+              {t.filters[f]}
+            </FilterChip>
+          ))}
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <CheckboxField checked={only} label={t.onlyPulled} onChange={setOnlyPulled} />
+          <ShownCount
+            shown={count(shown, keep)}
+            total={count(versions, () => true)}
+            format={t.shown}
+          />
+        </div>
       </div>
       {visible.map(v => (
         <VersionBlock key={v.version} version={v} keep={keep} />
@@ -70,13 +82,9 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
         </EmptyState>
       )}
       {!all && earlier.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setAll(true)}
-          className="h-9 cursor-pointer self-center rounded-[8px] border border-border px-[18px] text-[13px] hover:bg-default/60"
-        >
+        <Button variant="outline" onPress={() => setAll(true)} className="self-center">
           {t.more(earlier[0]?.version ?? "", earlier.at(-1)?.version ?? "")}
-        </button>
+        </Button>
       )}
     </div>
   )

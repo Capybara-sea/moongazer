@@ -3,11 +3,9 @@
 
 import { Button, Popover } from "@heroui/react"
 import type { ReactNode } from "react"
-import { Bar } from "@/components/Bar"
 import { Notice } from "@/components/Notice"
-import { RollingNumber } from "@/components/RollingNumber"
+import { PageHeader } from "@/components/PageHeader"
 import { SnapshotLine } from "@/components/SnapshotLine"
-import { Tip } from "@/components/Tip"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -37,80 +35,32 @@ type HeadProps = {
   /** Beside the title. */
   extra?: ReactNode
   /** Said before the snapshot's time under the title. */
-  line?: string[] | undefined
-  /** On the right: the page's counts, or its toolbar. */
+  line?: ReactNode[] | undefined
+  /** A breadcrumb back to the collection. */
+  back?: boolean
+  /** On the right: the page's tabs or StatTiles. */
   children?: ReactNode
 }
 
-/** A collection page's title, the snapshot's line under it, and what sits right. */
-export function PageHead({ title, extra, line, children }: HeadProps) {
+/** A collection page's header, its line ending in the snapshot's time. */
+export function PageHead({ title, extra, line, back, children }: HeadProps) {
   const { snapshot } = useCurrentAccount()
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex flex-col gap-0.5">
-        <div className="flex items-center gap-2">
-          <h1 className="font-semibold text-[20px] leading-[1.3]">{title}</h1>
-          {extra}
-        </div>
-        {snapshot && <SnapshotLine snapshot={snapshot} parts={line} />}
-      </div>
-      {children && <div className="flex flex-wrap items-stretch gap-2">{children}</div>}
-    </div>
+    <PageHeader
+      title={title}
+      extra={extra}
+      sub={snapshot && <SnapshotLine snapshot={snapshot} parts={line} />}
+      slot={children}
+      parent={
+        back ? { label: text.collection.back, onPress: () => navigate("collection") } : undefined
+      }
+    />
   )
 }
 
-type StatProps = {
-  label: ReactNode
-  value: number | string
-  /** Written "/ of" after the value. */
-  of?: number
-  unit?: string
-  /** How full its bar is, 0 to 1; no bar when missing. */
-  bar?: number
-  gold?: boolean
-  /** Shown when the pointer rests on it. */
-  tip?: string | undefined
-  /** Under the value in place of a bar. */
-  children?: ReactNode
-}
-
-const STAT =
-  "glass flex w-[150px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface px-3 py-2"
-
-/** One of a page's counts, small, beside its title; all of them one width, a row one height. */
-export function HeadStat({ label, value, of, unit, bar, gold, tip, children }: StatProps) {
-  const body = (
-    <>
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className={cn("font-semibold text-base tabular", gold && "text-(--gold-fg)")}>
-        {typeof value === "number" ? (
-          <RollingNumber value={value} />
-        ) : (
-          <RollingNumber text={value} />
-        )}
-        {(of !== undefined || unit) && (
-          <span className="font-normal text-[13px] text-muted">
-            {of !== undefined && ` / ${formatNumber(of)}`}
-            {unit && ` ${unit}`}
-          </span>
-        )}
-      </span>
-      {/* At the bottom, so the bars of a row line up when a label takes two lines. */}
-      {(bar !== undefined || children) && (
-        <div className="mt-auto pt-1">
-          {bar !== undefined && <Bar value={bar} tone={gold ? "gold" : "accent"} className="h-1" />}
-          {children}
-        </div>
-      )}
-    </>
-  )
-  return tip ? (
-    <Tip as="div" content={tip} className={STAT}>
-      {body}
-    </Tip>
-  ) : (
-    <div className={STAT}>{body}</div>
-  )
+/** Collection progress as "done/total". */
+export function progressText(done: number, total: number) {
+  return `${formatNumber(done)}/${formatNumber(total)}`
 }
 
 /** A filter chip's "done/total", green when all are done. */
@@ -134,21 +84,8 @@ export function ChipCount({
             : "text-muted",
       )}
     >
-      {formatNumber(done)}/{formatNumber(total)}
+      {progressText(done, total)}
     </span>
-  )
-}
-
-/** "‹ Collection" above a part's title, back to the overview of the collection. */
-export function BackLink() {
-  return (
-    <button
-      type="button"
-      onClick={() => navigate("collection")}
-      className="cursor-pointer self-start text-(--accent-text) text-[13px] hover:underline"
-    >
-      {text.collection.back}
-    </button>
   )
 }
 
@@ -181,17 +118,23 @@ export function AccountNotices() {
 type InfoProps = {
   /** The trigger's content and its look. */
   trigger: ReactNode
-  triggerClassName: string
+  triggerClassName?: string
+  /** An outlined pill beside a page title, rather than a bare ghost button. */
+  pill?: boolean
   /** Read out for the trigger where it shows no text, and the dialog's name. */
   label: string
   children: ReactNode
 }
 
 /** A button that opens a short explanation under it. */
-export function InfoPopover({ trigger, triggerClassName, label, children }: InfoProps) {
+export function InfoPopover({ trigger, triggerClassName, pill, label, children }: InfoProps) {
   return (
     <Popover>
-      <Button variant="ghost" aria-label={label} className={triggerClassName}>
+      <Button
+        variant={pill ? "outline" : "ghost"}
+        aria-label={label}
+        className={cn(pill && "btn-s btn-pill min-w-0 gap-1.5", triggerClassName)}
+      >
         {trigger}
       </Button>
       <Popover.Content

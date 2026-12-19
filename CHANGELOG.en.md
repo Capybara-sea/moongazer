@@ -16,7 +16,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The interface has a calmer blue accent and status colors, with corners, text sizes and spacing on a few fixed steps; the dark background is unchanged.
+- Spincrystals, Fishing Exchange and the Furnishings Archive search and filter from the table header, with no toolbar above the table.
+- Travelers' Tales picks the region from a dropdown.
+- Pages inside Collection and About show their place as a path, such as Collection › Furnishings, and the first part goes back.
+- The Optimizer's Characters tab shows its counts at the top of the tab, so the header no longer jumps when switching tabs.
+- Achievements, Fishing Exchange and the Furnishings Archive show their counts in the line under the title.
+- The interface has a calmer blue accent and status colors, with corners, text sizes and spacing on a few fixed steps.
+- Page headers, toolbars, buttons and empty states look the same on every page.
+- The Wishes page title is always Wishes, whichever view is open.
+- The Artifacts page no longer has pages and loads more as you scroll.
+- The Weapons table view is now called List.
+- The Quests list settings moved into the toolbar's Show button.
+- Travelers' Tales shows its stats in the page header.
+- The Travelers' Tales character list and entries scroll separately.
 - Inventory items are shown as icon tiles; hover over one to see its last 30 days.
 - Furnishing Sets and the Furnishing Archive under Collection are now one Furnishings page with Sets and Archive tabs; the Archive lists its categories on the left, and its indoor and outdoor filter is now in the list header.
 - Updated Anastasya's artifact score weights to match the upstream data.

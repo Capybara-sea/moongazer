@@ -9,6 +9,7 @@ import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { Panel } from "@/components/Panel"
 import { ShownCount } from "@/components/ShownCount"
+import { StatTile } from "@/components/StatTile"
 import { Tag } from "@/components/Tag"
 import {
   ARCANA,
@@ -29,7 +30,7 @@ import { iconUrl } from "@/lib/iconUrl"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useArcanaListStore } from "@/stores/arcanaListStore"
 import { CardDialog, SiteDialog } from "./ArcanaDialogs"
-import { AccountNotices, BackLink, HeadStat, PageHead } from "./parts"
+import { AccountNotices, PageHead } from "./parts"
 
 const t = text.arcanaPage
 const FILTERS: ArcanaFilter[] = ["all", "held", "missing", "duplicate"]
@@ -41,8 +42,9 @@ export function ArcanaPage() {
   const view = useMemo(() => (account ? arcanaView(account) : undefined), [account])
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
-      <BackLink />
-      <PageHead title={t.title}>{view && <Stats view={view} />}</PageHead>
+      <PageHead back title={t.title}>
+        {view && <Stats view={view} />}
+      </PageHead>
       <AccountNotices />
       {account && !view && (
         <EmptyState action={<p className="text-[12px]">{t.notReadDetail}</p>}>
@@ -62,20 +64,20 @@ function Stats({ view }: { view: ArcanaView }) {
   const next = ARCANA_TIERS[reached]
   return (
     <>
-      <HeadStat
+      <StatTile
         label={t.kinds}
         value={view.kinds}
         unit={t.kindsOf(total)}
         bar={total > 0 ? view.kinds / total : 0}
       />
-      <HeadStat label={t.copies} value={view.copies} unit={t.copiesUnit} />
-      <HeadStat
+      <StatTile label={t.copies} value={view.copies} unit={t.copiesUnit} />
+      <StatTile
         label={t.spare}
         value={view.copies - view.kinds}
         unit={t.copiesUnit}
         tip={t.spareLine}
       />
-      <HeadStat
+      <StatTile
         label={t.achievement}
         value={reached}
         unit={t.tiersOf(ARCANA_TIERS.length)}
@@ -92,7 +94,7 @@ function Stats({ view }: { view: ArcanaView }) {
             )
           })}
         </span>
-      </HeadStat>
+      </StatTile>
     </>
   )
 }
@@ -131,7 +133,7 @@ function Cards({ view, uid }: { view: ArcanaView; uid: number | null }) {
             </FilterChip>
           ))}
         </fieldset>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           <Button variant="outline" isDisabled={none} onPress={() => void copy()}>
             <span className="mg-swap size-[15px]">
               <Copy aria-hidden className={cn("size-full", !copied && "is-shown")} />

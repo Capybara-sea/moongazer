@@ -155,19 +155,19 @@ const KEPT: Record<FishingFilter, readonly FishingStatus[]> = {
 }
 
 /**
- * The rows of the region (null for every one) any of the filters (none for all) keeps whose name,
+ * The rows of the regions (none for all) any of the filters (none for all) keeps whose name,
  * or a fish they take, has the search in it.
  */
 export function listedFishing(
   view: FishingView,
-  region: FishingRegion | null,
+  regions: readonly FishingRegion[],
   filters: readonly FishingFilter[],
   search: string,
 ) {
   const query = search.trim().toLowerCase()
   return view.rows.filter(
     ({ good, name, fish, status }) =>
-      (region === null || regionOf(good) === region) &&
+      fitsPicks(regions, r => r === regionOf(good)) &&
       fitsPicks(filters, f => KEPT[f].includes(status)) &&
       (query === "" || [name, ...fish.map(f => f.name)].some(n => n.toLowerCase().includes(query))),
   )

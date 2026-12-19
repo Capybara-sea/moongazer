@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { CircleAlert, CircleCheck, Info, type LucideIcon, TriangleAlert } from "lucide-react"
+import { Button } from "@heroui/react"
+import { CircleAlert, CircleCheck, Info, type LucideIcon, TriangleAlert, X } from "lucide-react"
 import type { ReactNode } from "react"
+import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 
 export type NoticeTone = "info" | "ok" | "warn" | "err"
@@ -36,10 +38,12 @@ type Props = {
   tone?: NoticeTone
   /** Buttons at the right end. */
   actions?: ReactNode
+  /** Puts a close button at the very end. */
+  onClose?: () => void
 }
 
 /** A bar that says why a page has nothing to show or what to mind: a note, done, a warning or an error. */
-export function Notice({ title, detail, tone = "info", actions }: Props) {
+export function Notice({ title, detail, tone = "info", actions, onClose }: Props) {
   const Icon = ICON[tone]
   return (
     <section
@@ -56,6 +60,17 @@ export function Notice({ title, detail, tone = "info", actions }: Props) {
         {detail && <p className={cn("select-text text-muted", !title && "leading-6")}>{detail}</p>}
       </div>
       {actions && <div className="flex gap-2 self-center">{actions}</div>}
+      {onClose && (
+        <Button
+          variant="ghost"
+          isIconOnly
+          aria-label={text.page.close}
+          onPress={onClose}
+          className="btn-s -my-0.5 -mr-1 min-w-0 flex-none text-muted hover:text-foreground"
+        >
+          <X aria-hidden />
+        </Button>
+      )}
     </section>
   )
 }

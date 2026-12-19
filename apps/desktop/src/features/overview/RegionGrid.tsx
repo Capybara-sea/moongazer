@@ -3,6 +3,7 @@
 
 import { Bar } from "@/components/Bar"
 import { CardHeader } from "@/components/CardHeader"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { RollingNumber } from "@/components/RollingNumber"
 import { Tip } from "@/components/Tip"
@@ -51,7 +52,7 @@ export function RegionGrid({ account }: { account: Account }) {
           ))}
         </div>
       ) : (
-        <span className="text-[13px] text-muted">{text.snapshot.notRead}</span>
+        <EmptyLine className="px-0">{text.snapshot.notRead}</EmptyLine>
       )}
     </Panel>
   )

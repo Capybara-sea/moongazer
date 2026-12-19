@@ -4,6 +4,7 @@
 import { Button } from "@heroui/react"
 import { useState } from "react"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import type { Account } from "@/domain/account"
 import { isNewest } from "@/domain/accounts"
 import { TodoCard } from "@/features/tasks/TodoCard"
@@ -102,21 +103,21 @@ export function OverviewPage() {
 /** The title, the source and how many snapshots the account has, not counting head rows. */
 function Header({ snapshot, list }: { snapshot?: Snapshot; list?: Snapshot[] }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-col">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{text.overview.title}</h1>
-        {snapshot && list && (
-          <span className="text-[12px] text-muted">
-            {text.overview.source(sourceLabel(snapshot), list.filter(s => !isHead(s)).length)}
-          </span>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <ChallengeHistory uid={snapshot?.uid ?? null} />
-        <SnapshotPicker />
-        <ImportButton menu={<ExportMenu snapshot={snapshot} />} />
-      </div>
-    </div>
+    <PageHeader
+      title={text.overview.title}
+      sub={
+        snapshot &&
+        list &&
+        text.overview.source(sourceLabel(snapshot), list.filter(s => !isHead(s)).length)
+      }
+      slot={
+        <>
+          <ChallengeHistory uid={snapshot?.uid ?? null} />
+          <SnapshotPicker />
+          <ImportButton menu={<ExportMenu snapshot={snapshot} />} />
+        </>
+      }
+    />
   )
 }
 

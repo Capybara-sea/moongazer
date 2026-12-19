@@ -3,6 +3,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react"
 import { CardHeader } from "@/components/CardHeader"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { Tag } from "@/components/Tag"
 import {
@@ -72,7 +73,7 @@ export function WishesCard({ uid, characterKey }: { uid: number; characterKey: s
         )}
       </CardHeader>
       {pulls.length === 0 ? (
-        <p className="text-[13px] text-muted">{t.character.none}</p>
+        <EmptyLine className="px-0">{t.character.none}</EmptyLine>
       ) : (
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5 text-[13px] tabular">
           {pulls.slice(0, SHOWN).map(pull => (

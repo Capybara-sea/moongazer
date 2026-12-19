@@ -14,9 +14,11 @@ import {
 } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { AnimatedLogo } from "@/components/brand/AnimatedLogo"
+import { CardHeader } from "@/components/CardHeader"
 import { CopyLink } from "@/components/CopyLink"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
+import { ROW_BUTTON, Row } from "@/components/SettingRow"
 import { text } from "@/i18n"
 import { openChannel, openGroupChat, openHomepage, openLogDir, toBackendError } from "@/lib/backend"
 import { WINDOWS } from "@/lib/platform"
@@ -83,10 +85,9 @@ function About() {
       </Panel>
       {WINDOWS && <UpdateCard />}
       <Panel aria-label={text.about.help} className="gap-0 pt-4 pb-1.5">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <h2 className="font-semibold text-[16px]">{text.about.help}</h2>
+        <CardHeader title={text.about.help}>
           <SubpageLink to={SUBPAGES.faq} label={text.faq.title} />
-        </div>
+        </CardHeader>
         <ActionRow
           title={text.about.log}
           hint={text.about.logHint}
@@ -193,12 +194,7 @@ type ActionProps = {
 function ActionRow({ title, hint, icon: Icon, label, failed, run, beside }: ActionProps) {
   const [error, setError] = useState<string | null>(null)
   return (
-    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-normal text-sm">{title}</span>
-        <span className="text-[12px] text-muted">{hint}</span>
-        {error && <span className="select-text text-[12px] text-(--err)">{error}</span>}
-      </div>
+    <Row title={title} hint={hint} error={error}>
       <div className="flex flex-none gap-2">
         {beside}
         <Button
@@ -209,23 +205,22 @@ function ActionRow({ title, hint, icon: Icon, label, failed, run, beside }: Acti
               setError(text.withReason(failed, toBackendError(e).message)),
             )
           }}
-          className="flex-none gap-1.5 px-3 font-normal text-[13px]"
+          className={ROW_BUTTON}
         >
           <Icon aria-hidden className="m-0 size-[15px]" />
           {label}
         </Button>
       </div>
-    </div>
+    </Row>
   )
 }
 
 function Credits() {
   return (
     <Panel aria-label={text.about.credits}>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-[16px]">{text.about.credits}</h2>
+      <CardHeader title={text.about.credits}>
         <SubpageLink to={SUBPAGES.licenses} label={text.about.thirdParty} />
-      </div>
+      </CardHeader>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2 text-[13px]">
         {text.about.creditList.map(credit => (
           <li

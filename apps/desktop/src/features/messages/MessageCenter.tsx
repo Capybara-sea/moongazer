@@ -105,16 +105,16 @@ function MessageList() {
   const groups = messageGroups(messages, now)
   return (
     <>
-      <div className="flex h-11 flex-none items-center justify-between border-(--separator) border-b pr-3 pl-4">
+      <div className="flex h-11 flex-none items-center justify-between border-(--separator) border-b pr-2 pl-4">
         <span className="font-semibold text-[14px]">{t.title}</span>
         {messages.length > 0 && (
-          <button
-            type="button"
-            onClick={() => useMessageStore.getState().clear()}
-            className="h-[26px] cursor-pointer rounded-[6px] px-2 text-[12px] text-muted hover:bg-surface-secondary"
+          <Button
+            variant="ghost"
+            onPress={() => useMessageStore.getState().clear()}
+            className="btn-s text-muted hover:text-foreground"
           >
             {t.clear}
-          </button>
+          </Button>
         )}
       </div>
       {messages.length === 0 ? (

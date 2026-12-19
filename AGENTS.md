@@ -167,7 +167,8 @@ editing a table.
 - Game names come only from the name tables, through the shared lookup; a missing name shows
   "Not in Moongazer yet (key)".
 - Icons: Lucide only, no emoji. Game icons (elements, weapon types, items) are downloaded and
-  cached at run time, never from an icon library.
+  cached at run time, never from an icon library. The one exception is the guide sites' marks in
+  `components/GuideLogos.tsx`, which name where a guide search goes.
 
 ### Time
 

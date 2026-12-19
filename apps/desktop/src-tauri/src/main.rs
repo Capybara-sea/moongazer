@@ -278,6 +278,7 @@ fn main() {
             wishes::wish_records,
             wishes::waiting_wishes,
             wishes::wish_uids,
+            wishes::mark_radiance,
             wishes::refile_wishes,
             wishes::delete_wish_archive,
             wishes::read_wish_file,

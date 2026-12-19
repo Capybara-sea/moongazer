@@ -324,10 +324,14 @@ export const wishes = {
     up: "UP",
   },
   tagNotes: {
-    won: "小保底未歪",
-    guaranteed: "歪了之后必出的 UP",
-    lost: "出了常驻",
-    radiance: "计数为 3 时必中（推算）",
+    radiance: "推算",
+    radianceGame: "由望月标记，不可更改",
+    manual: "手动修改",
+    locks: {
+      early: "5.0 以前没有捕获明光",
+      guaranteed: "大保底，不能标为捕获明光",
+      live: "暂无官方记录，读取后可修改",
+    },
   },
   full: {
     title: "完整记录",
@@ -340,6 +344,20 @@ export const wishes = {
     foot: (count: number) => `共 ${n(count)} 条 · 每页 50 条`,
     none: "无符合条件的记录",
     close: "关闭",
+    markRadiance: "标为捕获明光",
+    markWon: "标为 UP",
+    restoreRadiance: "恢复为推算",
+    markFailed: "修改失败",
+    markGone: "该记录已由望月标记，或已不存在。",
+  },
+  radianceAsk: {
+    mark: (name: string, date: string) => `将 ${date} 抽到的${name}标为捕获明光？`,
+    unmark: (name: string, date: string) => `将 ${date} 抽到的${name}标为 UP（未触发捕获明光）？`,
+    restore: (name: string, date: string) =>
+      `撤销 ${date} 抽到的${name}的手动修改，恢复为推算结果？`,
+    note: "之后的捕获明光计数会随之重新推算。",
+    cancel: "取消",
+    confirm: "确定",
   },
   empty: {
     autoTitle: "从游戏读取（推荐）",

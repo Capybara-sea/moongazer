@@ -14,9 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Quest prerequisites on the Quests page now show the friendship level needed.
 - New Optimizer page (beta) under Progression: it picks the highest-scoring artifacts for all your characters, and shows which artifacts are worth leveling and what each is worth to each character. Builds and stat weights can be customized.
 - The Spincrystals page has a map button beside each location that opens the spot on the Kongying Tavern map.
+- On the Wishes page, whether a five-star was won by Capturing Radiance can be changed by hand in All records and on the banner cards, and a changed one can be restored to the calculated tag.
 
 ### Changed
 
+- All records, the Banners view and character details mark five-stars only UP or Radiance, as on the banner cards; the Summary no longer marks lost 50/50s.
 - Spincrystals, Fishing Exchange and the Furnishings Archive search and filter from the table header, with no toolbar above the table.
 - Travelers' Tales picks the region from a dropdown.
 - Pages inside Collection and About show their place as a path, such as Collection › Furnishings, and the first part goes back.

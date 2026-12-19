@@ -115,7 +115,8 @@ Delete buttons use the error palette (`--danger`), one red with the error text.
 - Wish marks: UP gold; Capturing Radiance the pale pink to blue of Acquaint Fate. On a picture's
   corner both are solid (`--deck-gold`, `--fate-from` → `--fate-to` with `--fate-ink`); elsewhere
   they are tags, Radiance's a wash (`--fate-bg-from` → `--fate-bg-to`) with `--fate-fg` and the
-  border `--fate-line`.
+  border `--fate-line`. A mark the user changed by hand has a 1 px dashed outline, in the tag's
+  text color, or outside a corner badge in the foreground color.
 - Elements: `--el-<element>` (text), `--el-<element>-bg`, `--el-<element>-line`, for pyro,
   hydro, anemo, electro, dendro, cryo and geo. Their icons use `--el-<element>-glyph`, `-glow`
   and `-edge`.

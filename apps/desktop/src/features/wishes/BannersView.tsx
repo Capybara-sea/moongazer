@@ -17,7 +17,8 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
 import { type BannerFilter, useWishViewsStore } from "@/stores/wishViewsStore"
-import { itemView, TAG_TONES } from "./items"
+import { itemView } from "./items"
+import { PullTag } from "./PullTag"
 import { PullTip } from "./PullTip"
 
 const t = text.wishes.banners
@@ -267,7 +268,7 @@ function Got({ pulls: b }: { pulls: BannerPulls }) {
                 <span className="text-[12px] tabular">
                   {name} · {pull.pity}
                 </span>
-                {pull.tag && <Tag {...TAG_TONES[pull.tag]}>{text.wishes.tags[pull.tag]}</Tag>}
+                <PullTag tag={pull.tag} small={false} />
               </span>
             </Tip>
           )

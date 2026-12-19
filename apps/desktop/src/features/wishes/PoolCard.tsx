@@ -19,7 +19,7 @@ import type { CardStat, CardView } from "@/stores/poolCardStore"
 import { ongoingInterval, presentPool } from "./archivePresentation"
 import { cardPities, cardRange, cardRate, cardStats, type PityFact, RANK_FILL } from "./cardFacts"
 import { LUCK_TONES } from "./items"
-import { markText, PullBadge } from "./PullTag"
+import { markText, PullMark } from "./PullTag"
 import { PullTip } from "./PullTip"
 import type { CardPull, PoolCardModel } from "./poolCards"
 import { RadianceBadge } from "./RadianceBadge"
@@ -301,7 +301,7 @@ function GridItem({ pull, of, top }: { pull: CardPull; of: number; top: boolean 
     <Tip
       as="li"
       tabIndex={0}
-      content={<PullTip name={pull.name} time={pull.time} mark={markText(pull.tag)} />}
+      content={<PullTip name={pull.name} time={pull.time} mark={markText(pull)} />}
       className="wish-grid-item"
     >
       {/* Hidden from screen readers: the name follows. */}
@@ -321,7 +321,7 @@ function GridItem({ pull, of, top }: { pull: CardPull; of: number; top: boolean 
       >
         {pull.pity}
       </span>
-      <PullBadge tag={pull.tag} />
+      <PullMark pull={pull} badge />
     </Tip>
   )
 }

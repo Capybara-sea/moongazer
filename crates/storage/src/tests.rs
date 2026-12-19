@@ -898,7 +898,7 @@ fn a_v10_database_upgrades_empty_or_with_wishes_and_no_live_ones() {
         drop(conn);
         let db = Db::open(&path).unwrap();
         assert_eq!(db.wish_count(1).unwrap(), usize::from(rows));
-        assert!(db.radiance_wishes(1).unwrap().is_empty());
+        assert!(db.radiance_marks(1).unwrap().is_empty());
         assert!(db.live_wishes(1).unwrap().is_empty());
     }
 }

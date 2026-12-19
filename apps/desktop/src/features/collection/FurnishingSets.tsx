@@ -25,7 +25,11 @@ import { Coins, SetDetail } from "./FurnishingDetail"
 import { keptSets, listedCharacters, listedSets, nothingKept } from "./furnishingLists"
 
 const t = text.furnishingPage
-const GRID = "grid grid-cols-[44px_minmax(140px,1fr)_200px_300px_72px_16px] gap-3"
+// The primogems column is wider in English, where its text is longer.
+const GRID =
+  lang === "en"
+    ? "grid grid-cols-[44px_minmax(140px,1fr)_200px_300px_104px_16px] gap-3"
+    : "grid grid-cols-[44px_minmax(140px,1fr)_200px_300px_72px_16px] gap-3"
 const PLACES: SetPlace[] = ["indoor", "outdoor"]
 
 const craftable = (row: SetRow) => row.units.filter(u => u.getting === "craft").length
@@ -93,12 +97,7 @@ export function SetList({ view }: { view: FurnishingView }) {
                   <Companion key={c.event} character={c.character} status={c.status} />
                 ))}
               </span>
-              <span
-                className={cn(
-                  "whitespace-nowrap text-right font-semibold text-(--gold-fg) text-[13px] tabular",
-                  lang === "en" ? "w-[104px]" : "w-[72px]",
-                )}
-              >
+              <span className="whitespace-nowrap text-right font-semibold text-(--gold-fg) text-[13px] tabular">
                 {row.claimable > 0 && t.claimable(row.claimable * COMPANION_PRIMOGEMS)}
               </span>
               <ChevronRight

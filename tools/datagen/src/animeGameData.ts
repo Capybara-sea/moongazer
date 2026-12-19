@@ -3,14 +3,23 @@
 
 import type { Game } from "./agdItems.ts"
 import { download } from "./download.ts"
+import type { VisionNames } from "./snap.ts"
 import { num, record } from "./tables.ts"
 
 type Pin = { repo: string; commit: string }
 /**
  * From the character's profile: the title under the name, what the Vision is called (a few
- * carry something else, such as a Gnosis) and the constellation's name.
+ * carry something else, such as a Gnosis) and the constellation's name. `vision` and
+ * `constellation` are the names before a story reveals more; the `Revealed` ones, only where they
+ * differ, the names after.
  */
-export type Profile = { title: string; vision: string; constellation: string }
+export type Profile = {
+  title: string
+  vision: string
+  visionRevealed?: string
+  constellation: string
+  constellationRevealed?: string
+}
 /** Game text by text hash. The dump leaves out empty texts, so a hash it lacks reads as empty. */
 export type Text = (hash: unknown) => string
 
@@ -44,7 +53,7 @@ export async function textMap({ repo, commit }: Pin, language: string): Promise<
 }
 
 /** Every character's profile by avatar id; `visions` are Vision names that win over the game's. */
-export async function buildProfiles(g: Game, visions: Map<number, string>) {
+export async function buildProfiles(g: Game, visions: Map<number, VisionNames>) {
   const [fetters, labels] = await Promise.all([
     g.table("FetterInfoExcelConfigData.json"),
     g.table("ManualTextMapConfigData.json"),
@@ -60,15 +69,25 @@ export async function buildProfiles(g: Game, visions: Map<number, string>) {
   for (const row of fetters) {
     if (!(LOCKED in row && UNLOCKED in row)) throw new Error("FetterInfo's Vision names moved")
     // The locked name is what the profile shows until a story reveals more, as the star wedge of
-    // some Snezhnayans. Without either name the game's label applies, the one for after a reveal
-    // when the character has a Vision text for after one, as the Archons do.
+    // some Snezhnayans; the unlocked one, after. A character with only a locked name keeps it.
+    // Without either name the game's label applies, the one for after a reveal when the
+    // character has a Vision text for after one, as the Archons do.
     const fallback = g.chs(row.avatarVisionAfterTextMapHash) === "" ? vision : gnosis
-    const named = [LOCKED, UNLOCKED].find(field => g.chs(row[field]) !== "")
+    const name = (field: string) => (g.chs(row[field]) === "" ? "" : g.text(row[field]))
     const id = num(row, "avatarId")
+    const { locked, unlocked } = visions.get(id) ?? {
+      locked: name(LOCKED),
+      unlocked: name(UNLOCKED),
+    }
+    const revealed = unlocked || locked || fallback
+    const before = g.text(row.avatarConstellationBeforTextMapHash)
+    const after = g.text(row.avatarConstellationAfterTextMapHash) || before
     profiles.set(id, {
       title: g.text(row.avatarTitleTextMapHash),
-      vision: visions.get(id) || (named ? g.text(row[named]) : fallback),
-      constellation: g.text(row.avatarConstellationBeforTextMapHash),
+      vision: locked || revealed,
+      ...(locked && revealed !== locked && { visionRevealed: revealed }),
+      constellation: before || after,
+      ...(before && after !== before && { constellationRevealed: after }),
     })
   }
   return profiles
@@ -85,5 +104,13 @@ export function manualProfile(key: string, profiles: Map<number, Profile>): Prof
   }
   const field = (name: keyof Profile) =>
     [...new Set(found.map(profile => profile?.[name]))].join(" / ")
-  return { title: field("title"), vision: field("vision"), constellation: field("constellation") }
+  const visionRevealed = field("visionRevealed")
+  const constellationRevealed = field("constellationRevealed")
+  return {
+    title: field("title"),
+    vision: field("vision"),
+    ...(visionRevealed && { visionRevealed }),
+    constellation: field("constellation"),
+    ...(constellationRevealed && { constellationRevealed }),
+  }
 }

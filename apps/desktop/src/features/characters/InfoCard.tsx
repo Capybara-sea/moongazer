@@ -13,6 +13,7 @@ import { text } from "@/i18n"
 import { formatDate } from "@/lib/format"
 import { CharacterAvatar } from "./CharacterAvatar"
 import { ascended } from "./detail"
+import { RevealOnHover } from "./RevealOnHover"
 
 type Props = {
   character: Character
@@ -27,13 +28,8 @@ export function InfoCard({ character, info }: Props) {
   const data = characterData(character.key)
   const profile = characterProfile(character.key)
   const t = text.characterDetail
-  const traits = [
-    profile &&
-      data.element &&
-      t.vision(profile.vision || t.visionDefault, text.game.elements[data.element]),
-    profile && t.constellationName(profile.constellation),
-    data.weapon && text.game.weaponTypes[data.weapon],
-  ].filter(part => typeof part === "string")
+  const element = data.element && text.game.elements[data.element]
+  const weapon = data.weapon && text.game.weaponTypes[data.weapon]
   return (
     <Panel
       aria-label={text.characterDetail.info}
@@ -51,11 +47,24 @@ export function InfoCard({ character, info }: Props) {
             )}
           </div>
           {profile?.title && <span className="text-[13px] text-muted">{profile.title}</span>}
-          {traits.length > 0 && (
+          {(profile || weapon) && (
             <span className="flex flex-wrap gap-x-3 whitespace-nowrap text-[12px] text-muted">
-              {traits.map(part => (
-                <span key={part}>{part}</span>
-              ))}
+              {profile && element && (
+                <RevealOnHover
+                  shown={t.vision(profile.vision || t.visionDefault, element)}
+                  revealed={profile.visionRevealed && t.vision(profile.visionRevealed, element)}
+                />
+              )}
+              {profile && (
+                <RevealOnHover
+                  shown={t.constellationName(profile.constellation)}
+                  revealed={
+                    profile.constellationRevealed &&
+                    t.constellationName(profile.constellationRevealed)
+                  }
+                />
+              )}
+              {weapon && <span>{weapon}</span>}
             </span>
           )}
           {info?.obtainedAt !== undefined && (

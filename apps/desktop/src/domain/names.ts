@@ -84,8 +84,18 @@ const characters: Record<
   }
 > = names.characters
 
-/** The title under a character's name, what their Vision is called and their constellation. */
-export type Profile = { title: string; vision: string; constellation: string }
+/**
+ * The title under a character's name, what their Vision is called and their constellation.
+ * `vision` and `constellation` are the names before a story reveals more; the `Revealed` ones,
+ * where they differ, the names after.
+ */
+export type Profile = {
+  title: string
+  vision: string
+  visionRevealed?: string
+  constellation: string
+  constellationRevealed?: string
+}
 
 /** A character's profile; none for keys newer than the bundled data. */
 export function characterProfile(key: string): Profile | undefined {

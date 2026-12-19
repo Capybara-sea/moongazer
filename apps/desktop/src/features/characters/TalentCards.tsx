@@ -12,6 +12,7 @@ import { characterData, characterProfile, characterTalents, constellations } fro
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { ELEMENT_TEXT, ELEMENT_TINT } from "./elementStyles"
+import { RevealOnHover } from "./RevealOnHover"
 
 const CARD = "gap-3 px-4.5 py-4"
 const CONSTELLATIONS = [1, 2, 3, 4, 5, 6]
@@ -36,7 +37,7 @@ export function ConstellationCard({ character }: { character: Character }) {
   const t = text.characterDetail
   const element = characterData(character.key).element
   const list = constellations(character.key)
-  const constellation = characterProfile(character.key)?.constellation
+  const profile = characterProfile(character.key)
   const active = element
     ? // The border takes the element's full color through currentColor.
       cn(ELEMENT_TINT[element], ELEMENT_TEXT[element], "border-current")
@@ -46,8 +47,12 @@ export function ConstellationCard({ character }: { character: Character }) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="flex min-w-0 items-baseline gap-2">
           <h2 className="font-semibold text-[15px]">{t.constellations}</h2>
-          {constellation && (
-            <span className="truncate text-[13px] text-muted">{constellation}</span>
+          {profile?.constellation && (
+            <RevealOnHover
+              shown={profile.constellation}
+              revealed={profile.constellationRevealed}
+              className="min-w-0 truncate text-[13px] text-muted"
+            />
           )}
         </span>
         <span className="tabular text-[12px] text-muted">

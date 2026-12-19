@@ -1173,8 +1173,6 @@ export const en: Text = {
   },
   settings: {
     guideSources: "Guide sources",
-    guideSourcesHint:
-      "Choose which search buttons appear for achievements, quests and anecdotes. You can turn them all off.",
     guideNames: {
       bilibili: "Bilibili",
       youtube: "YouTube",

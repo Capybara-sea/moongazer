@@ -38,14 +38,14 @@ export function SpincrystalMapButton({
       isIconOnly
       variant="ghost"
       aria-label={name}
-      className="btn-xs min-w-0 text-muted hover:text-(--info)"
+      className="btn-s min-w-0 text-muted hover:text-foreground"
       onPress={multiple ? undefined : () => openMarker(first)}
     >
       <MapPin aria-hidden className="size-3.5" />
     </Button>
   )
   return (
-    <Tip content={menuOpen ? undefined : name} className="-my-1 flex flex-none">
+    <Tip content={menuOpen ? undefined : name} className="-my-1.5 flex flex-none">
       {multiple ? (
         <Dropdown onOpenChange={setMenuOpen}>
           {button}

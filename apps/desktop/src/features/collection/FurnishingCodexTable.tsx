@@ -119,7 +119,7 @@ export function CodexTable({ rows, filters, bag }: Props) {
       {rows.length === 0 && (
         <EmptyLine
           action={<ClearFilters onPress={reset} />}
-          className="border-border border-t px-2.5"
+          className="border-border border-t px-3"
         >
           {t.noMatch}
         </EmptyLine>
@@ -144,11 +144,11 @@ function CodexTableRow({ row }: { row: CodexRow }) {
         "items-center border-border border-t py-1.5 [contain-intrinsic-size:auto_71px] [content-visibility:auto]",
       )}
     >
-      <div className="flex min-w-0 items-center gap-2.5 px-2.5">
+      <div className="flex min-w-0 items-center gap-2 px-3">
         <GameIcon
           icon={info.icon}
           label={info.name}
-          className={cn("size-9 rounded-[7px]", iconTone(info.rarity))}
+          className={cn("size-9 rounded-[6px]", iconTone(info.rarity))}
         />
         <span className="flex min-w-0 flex-col gap-0.5">
           <CopyLink
@@ -165,12 +165,12 @@ function CodexTableRow({ row }: { row: CodexRow }) {
       </div>
       <Origin row={row} />
       {have !== undefined && (
-        <span className={cn("px-2.5 text-right tabular", have === 0 && "text-muted")}>
+        <span className={cn("px-3 text-right tabular", have === 0 && "text-muted")}>
           <span className="sr-only">{t.columns.have} </span>
           {formatNumber(have)}
         </span>
       )}
-      <span className="flex flex-col px-2.5 text-right">
+      <span className="flex flex-col px-3 text-right">
         <span className={STATUS_TONES[row.blueprint]}>{t.blueprints[row.blueprint]}</span>
         {row.blueprint === "none" && !have && (
           <span className="text-[12px] text-muted">
@@ -187,7 +187,7 @@ function Origin({ row }: { row: CodexRow }) {
   const { info, origin } = row
   const amount = origin === "craft" ? info.blueprintPrice : info.price
   return (
-    <span className="flex min-w-0 flex-col px-2.5">
+    <span className="flex min-w-0 flex-col px-3">
       {origin === "craft" && <span>{recipeText(info)}</span>}
       <span className={cn(origin === "craft" && "text-[12px] text-muted")}>
         {text.furnishingPage.sources(info.source ?? [])}

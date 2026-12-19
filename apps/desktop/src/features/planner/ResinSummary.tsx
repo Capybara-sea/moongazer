@@ -76,7 +76,7 @@ export function ResinTotal({ account, plan, estimate, now }: ResinTotalProps) {
   const how = howLines(account, plan)
   return (
     <p data-glide className="tabular flex flex-wrap items-baseline gap-x-2">
-      <span className="font-semibold text-[17px]">
+      <span className="font-semibold text-[16px]">
         <ResinAmount amount={estimate.resin} iconClass="h-5 min-w-5" />
       </span>
       <span className="inline-flex items-center gap-1 text-[12px] text-muted">

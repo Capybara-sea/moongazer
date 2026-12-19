@@ -32,7 +32,7 @@ export function SummaryPulls({ pulls, onClose }: Props) {
           <AlertDialog.Dialog className="max-w-[560px]">
             {shown && <Content pulls={shown} />}
             <AlertDialog.Footer>
-              <Button slot="close" variant="secondary">
+              <Button slot="close" variant="tertiary">
                 {t.full.close}
               </Button>
             </AlertDialog.Footer>
@@ -57,7 +57,7 @@ function Content({ pulls }: { pulls: readonly Pull[] }) {
           <GameIcon
             icon={icon}
             label={name}
-            className={cn("size-11 rounded-[10px] text-[13px]", iconTone(first.rank))}
+            className={cn("size-11 rounded-[8px] text-[13px]", iconTone(first.rank))}
           />
           <div className="flex min-w-0 flex-col">
             <AlertDialog.Heading>{name}</AlertDialog.Heading>
@@ -74,7 +74,7 @@ function Content({ pulls }: { pulls: readonly Pull[] }) {
                   <th
                     key={column}
                     scope="col"
-                    className="sticky top-0 z-1 bg-overlay px-3.5 py-2 font-medium"
+                    className="sticky top-0 z-1 bg-overlay px-3 py-2 font-normal"
                   >
                     {t.full.columns[column]}
                   </th>
@@ -84,12 +84,12 @@ function Content({ pulls }: { pulls: readonly Pull[] }) {
             <tbody>
               {pulls.map(pull => (
                 <tr key={pull.id} className="border-(--separator) border-t">
-                  <td className="whitespace-nowrap px-3.5 py-1.5 text-muted">
+                  <td className="whitespace-nowrap px-3 py-1.5 text-muted">
                     {formatDate(pull.time)} {formatTimeWithSeconds(pull.time)}
                   </td>
-                  <td className="px-3.5 py-1.5">{bannerOf(pull)?.name || t.pools[pull.pool]}</td>
+                  <td className="px-3 py-1.5">{bannerOf(pull)?.name || t.pools[pull.pool]}</td>
                   {pull.rank >= 4 && (
-                    <td className="whitespace-nowrap px-3.5 py-1.5">
+                    <td className="whitespace-nowrap px-3 py-1.5">
                       <span className="flex items-center gap-2">
                         {t.summary.pity(pull.pity)}
                         {pull.tag === "lost" && (

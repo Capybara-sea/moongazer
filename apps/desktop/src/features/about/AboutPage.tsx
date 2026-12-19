@@ -55,10 +55,10 @@ function About() {
       {loadError && <Notice tone="err" title={text.update.loadFailed} detail={loadError} />}
       <Panel
         aria-label={text.appName}
-        className="flex-row flex-wrap items-center gap-6 rounded-[18px] px-6 py-5.5"
+        className="flex-row flex-wrap items-center gap-6 rounded-[16px] px-6 py-6"
       >
         <AnimatedLogo className="size-32 flex-none" />
-        <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2.5">
+        <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
           <div className="flex flex-col gap-0.5">
             <h1 className="font-semibold text-2xl leading-[1.3] tracking-[0.04em]">
               {text.appName}{" "}
@@ -84,7 +84,7 @@ function About() {
       {WINDOWS && <UpdateCard />}
       <Panel aria-label={text.about.help} className="gap-0 pt-4 pb-1.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <h2 className="font-semibold text-[15px]">{text.about.help}</h2>
+          <h2 className="font-semibold text-[16px]">{text.about.help}</h2>
           <SubpageLink to={SUBPAGES.faq} label={text.faq.title} />
         </div>
         <ActionRow
@@ -193,9 +193,9 @@ type ActionProps = {
 function ActionRow({ title, hint, icon: Icon, label, failed, run, beside }: ActionProps) {
   const [error, setError] = useState<string | null>(null)
   return (
-    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
+    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-sm">{title}</span>
+        <span className="font-normal text-sm">{title}</span>
         <span className="text-[12px] text-muted">{hint}</span>
         {error && <span className="select-text text-[12px] text-(--err)">{error}</span>}
       </div>
@@ -209,7 +209,7 @@ function ActionRow({ title, hint, icon: Icon, label, failed, run, beside }: Acti
               setError(text.withReason(failed, toBackendError(e).message)),
             )
           }}
-          className="flex-none gap-1.5 px-3.5 font-normal text-[13px]"
+          className="flex-none gap-1.5 px-3 font-normal text-[13px]"
         >
           <Icon aria-hidden className="m-0 size-[15px]" />
           {label}
@@ -223,16 +223,16 @@ function Credits() {
   return (
     <Panel aria-label={text.about.credits}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-[15px]">{text.about.credits}</h2>
+        <h2 className="font-semibold text-[16px]">{text.about.credits}</h2>
         <SubpageLink to={SUBPAGES.licenses} label={text.about.thirdParty} />
       </div>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2 text-[13px]">
         {text.about.creditList.map(credit => (
           <li
             key={credit.name}
-            className="glass-inset flex flex-col gap-px rounded-[12px] bg-surface-secondary px-3 py-2.5"
+            className="glass-inset flex flex-col gap-px rounded-[12px] bg-surface-secondary px-3 py-2"
           >
-            <span className="break-words font-medium">{credit.name}</span>
+            <span className="break-words font-normal">{credit.name}</span>
             <span className="text-[12px] text-muted">{credit.what}</span>
           </li>
         ))}

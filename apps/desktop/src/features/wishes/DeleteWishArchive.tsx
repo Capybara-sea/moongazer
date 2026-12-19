@@ -85,15 +85,15 @@ export function DeleteWishArchive({
       busy={busy}
       onAnswer={yes => void answer(yes)}
     >
-      <div className="flex flex-col gap-2.5">
-        <div className="rounded-[9px] border border-border bg-default/30 px-3 py-2">
-          <p className="break-words font-medium tabular">{label}</p>
+      <div className="flex flex-col gap-2">
+        <div className="rounded-[8px] border border-border bg-default/30 px-3 py-2">
+          <p className="break-words font-normal tabular">{label}</p>
           <p className="mt-0.5 text-[12px] text-muted tabular">{t.counts(ordinary, ugc)}</p>
         </div>
         <p>{t.warning}</p>
         <p className="text-[12px] text-muted">{t.backup}</p>
         <label className="flex flex-col gap-1.5">
-          <span className="font-medium">{t.instruction(t.keyword)}</span>
+          <span className="font-normal">{t.instruction(t.keyword)}</span>
           <input
             type="text"
             value={typed}

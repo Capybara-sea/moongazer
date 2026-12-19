@@ -81,7 +81,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
   let characters = 0
   let weapons = 0
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <span className="text-[12px] text-muted">{t.multiHint}</span>
       {targets.length === 0 && (
         <p className="py-4 text-center text-[13px] text-muted">{t.noTargets}</p>
@@ -107,7 +107,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
           <div
             key={target.id}
             {...drag.item(index)}
-            className="grid grid-cols-[18px_56px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[12px] border border-border bg-surface-secondary px-3 py-2.5"
+            className="grid grid-cols-[18px_56px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[12px] border border-border bg-surface-secondary px-3 py-2"
           >
             <button
               type="button"
@@ -121,9 +121,9 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
               icon={icon}
               label={name}
               placeholder={custom ? "?" : undefined}
-              className={cn("row-span-2 size-14 rounded-[12px] text-[18px]", iconTone(5))}
+              className={cn("row-span-2 size-14 rounded-[12px] text-[16px]", iconTone(5))}
             />
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
               {custom ? (
                 <input
                   type="text"
@@ -134,7 +134,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
                     const value = e.currentTarget.value
                     onTargets(targets.map(x => (x.id === target.id ? { ...x, name: value } : x)))
                   }}
-                  className="mg-field h-7 w-[9em] rounded-[7px] border bg-field px-2 font-semibold text-[14px]"
+                  className="mg-field h-7 w-[9em] rounded-[6px] border bg-field px-2 font-semibold text-[14px]"
                 />
               ) : (
                 <b className="font-semibold text-[14px]">{name}</b>
@@ -157,7 +157,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
                       onTargets(targets.map(x => (x.id === target.id ? { ...x, to: level } : x)))
                     }
                     className={cn(
-                      "min-w-6 rounded-[6px] px-[5px] text-[11px] leading-5",
+                      "min-w-6 rounded-[6px] px-1 text-[11px] leading-5",
                       level === target.to
                         ? "bg-accent font-semibold text-accent-foreground"
                         : level === now
@@ -199,7 +199,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
             key={kind}
             type="button"
             onClick={() => setAdding(kind)}
-            className="mg-press h-8 cursor-pointer rounded-[8px] px-3 font-medium text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
+            className="mg-press h-8 cursor-pointer rounded-[8px] px-3 font-normal text-[13px] text-muted transition-colors duration-200 ease-[ease] before:border before:border-(--field-border) before:border-dashed hover:text-foreground hover:before:border-(--field-hover) hover:before:bg-default/60 motion-reduce:transition-none"
           >
             {kind === "characters" ? t.addCharacter : t.addWeapon}
           </button>
@@ -287,13 +287,13 @@ function Picker({
                       setQuery("")
                       onPick(CUSTOM)
                     }}
-                    className="flex cursor-pointer flex-col items-center gap-1 rounded-[10px] p-1.5 hover:bg-default/60"
+                    className="flex cursor-pointer flex-col items-center gap-1 rounded-[12px] p-1.5 hover:bg-default/60"
                   >
                     <GameIcon
                       icon={undefined}
                       label={customLabel}
                       placeholder="?"
-                      className={cn("size-14 rounded-[12px] text-[18px]", iconTone(5))}
+                      className={cn("size-14 rounded-[12px] text-[16px]", iconTone(5))}
                     />
                     <span className="w-full truncate text-center text-[12px]">{customLabel}</span>
                   </button>
@@ -306,7 +306,7 @@ function Picker({
                       setQuery("")
                       onPick(item.itemId)
                     }}
-                    className="flex cursor-pointer flex-col items-center gap-1 rounded-[10px] p-1.5 hover:bg-default/60"
+                    className="flex cursor-pointer flex-col items-center gap-1 rounded-[12px] p-1.5 hover:bg-default/60"
                   >
                     <GameIcon
                       icon={item.icon}
@@ -319,7 +319,7 @@ function Picker({
               </div>
             </AlertDialog.Body>
             <AlertDialog.Footer>
-              <Button slot="close" variant="secondary">
+              <Button slot="close" variant="tertiary">
                 {t.close}
               </Button>
             </AlertDialog.Footer>

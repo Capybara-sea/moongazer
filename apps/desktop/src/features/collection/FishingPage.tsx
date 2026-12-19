@@ -181,7 +181,7 @@ function Table({ view }: { view: FishingView }) {
       {rows.length === 0 && (
         <EmptyLine
           action={allDone ? undefined : <ClearFilters onPress={reset} />}
-          className="border-border border-t px-2.5"
+          className="border-border border-t px-3"
         >
           {allDone ? t.allDone : t.noMatch}
         </EmptyLine>
@@ -195,28 +195,28 @@ function Good({ row }: { row: FishingRow }) {
   const done = status === "done"
   return (
     <tr className={cn("border-border border-t", done && "text-muted")}>
-      <td className="px-2.5 py-1.5">
-        <span className="flex min-w-[150px] items-center gap-2.5">
+      <td className="px-3 py-1.5">
+        <span className="flex min-w-[150px] items-center gap-2">
           <GameIcon
             icon={row.icon}
             label={row.name}
-            className={cn("size-8 flex-none rounded-[7px] text-[13px]", iconTone(row.rarity))}
+            className={cn("size-8 flex-none rounded-[6px] text-[13px]", iconTone(row.rarity))}
           />
-          <span className="font-medium">{row.name}</span>
+          <span className="font-normal">{row.name}</span>
         </span>
       </td>
-      <td className="break-keep px-2.5 py-1.5">{typeText(row)}</td>
-      <td className="whitespace-nowrap px-2.5 py-1.5">
+      <td className="break-keep px-3 py-1.5">{typeText(row)}</td>
+      <td className="whitespace-nowrap px-3 py-1.5">
         {REGIONS.find(({ id }) => id === regionOf(good))?.name}
       </td>
-      <td className="px-2.5 py-1.5">
+      <td className="px-3 py-1.5">
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
           {row.fish.map(fish => (
             <Fish key={fish.key} fish={fish} done={done} />
           ))}
         </ul>
       </td>
-      <td className="whitespace-nowrap px-2.5 py-1.5 text-right">
+      <td className="whitespace-nowrap px-3 py-1.5 text-right">
         <span className="flex flex-col">
           <span className={STATUS_TONES[status]}>{t.status[status]}</span>
           {good.limit > 1 && had !== undefined && (

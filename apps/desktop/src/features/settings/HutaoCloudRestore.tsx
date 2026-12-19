@@ -143,13 +143,13 @@ export function HutaoCloudRestore() {
               </Button>
             )}
             <Button
-              variant={view?.kind === "result" ? "secondary" : "tertiary"}
+              variant={view?.kind === "result" ? "tertiary" : "tertiary"}
               onPress={() => leave()}
             >
               {view?.kind === "result" ? text.hutao.close : text.hutao.cancel}
             </Button>
             {view?.kind === "login" && !view.forceLogin && error === "credentialStore" && !busy && (
-              <Button variant="secondary" onPress={() => void login(true)}>
+              <Button variant="tertiary" onPress={() => void login(true)}>
                 {t.reauthorize}
               </Button>
             )}
@@ -200,7 +200,7 @@ export function HutaoCloudRestore() {
           <ul className="flex flex-col gap-2" aria-live="polite">
             {view.results.map(result => (
               <li key={result.uid} className="border-(--separator) border-b pb-2">
-                <p className="font-medium">{hutaoUidLabel(result.uid, masked)}</p>
+                <p className="font-normal">{hutaoUidLabel(result.uid, masked)}</p>
                 <p className="text-xs text-muted">
                   {t.resultLine(formatNumber(result.added), formatNumber(result.known))}
                 </p>

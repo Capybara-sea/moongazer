@@ -86,7 +86,7 @@ export function CompactCard(props: Props) {
             <EditGoal
               goal={goal}
               onEdit={onEdit}
-              className={cn("btn-xs -mr-1", selection && "invisible")}
+              className={cn("btn-s -mr-1", selection && "invisible")}
             />
           </div>
           <div className="flex items-center justify-between gap-2 text-[12px] leading-4">

@@ -67,12 +67,12 @@ export function ItemTrend({ row, isOpen, onClose, pinned, onPin }: Props) {
                 </AlertDialog.Body>
                 <AlertDialog.Footer>
                   {pinned !== null && (
-                    <Button variant="secondary" onPress={() => onPin(row.key)}>
+                    <Button variant="tertiary" onPress={() => onPin(row.key)}>
                       <Pin aria-hidden size={16} fill={pinned ? "currentColor" : "none"} />
                       {pinned ? t.unpin : t.pin}
                     </Button>
                   )}
-                  <Button variant="secondary" slot="close">
+                  <Button variant="tertiary" slot="close">
                     {t.close}
                   </Button>
                 </AlertDialog.Footer>

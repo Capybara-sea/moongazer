@@ -62,9 +62,9 @@ export function probeLine(probe: SourceProbe) {
 export function UpdateProbeRow() {
   const { running, probes, error } = useUpdateStore(s => s.test)
   return (
-    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
+    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-sm">{t.probe}</span>
+        <span className="font-normal text-sm">{t.probe}</span>
         <span className="text-[12px] text-muted">{t.probeHint}</span>
         {probes?.map(p => (
           <span

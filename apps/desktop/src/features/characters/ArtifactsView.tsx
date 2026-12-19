@@ -83,7 +83,7 @@ function RollsCard({ characterKey, marks, pieces }: CardProps) {
     effective: rolled.reduce((sum, rolls) => sum + rolls.effective, 0),
   }
   return (
-    <Panel aria-label={t.rollsTitle} className="gap-2 px-4.5 py-4">
+    <Panel aria-label={t.rollsTitle} className="gap-2 px-4 py-4">
       <CardHeader title={t.rollsTitle} />
       <table className="w-full text-[12px]">
         <thead>

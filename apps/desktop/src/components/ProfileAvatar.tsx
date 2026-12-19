@@ -12,12 +12,12 @@ const FADE = "transition-colors duration-300 ease-out motion-reduce:transition-n
 /** The account card's, the sync panel's and the side menu's; the last two rings reach into the padding. */
 const SIZES = {
   large: {
-    plain: "size-20 border-2 border-border bg-surface-secondary text-[30px]",
+    plain: "size-20 border-2 border-border bg-surface-secondary text-[32px]",
     box: "size-28",
-    picture: "size-[70px] border-2 bg-surface-secondary text-[26px]",
+    picture: "size-[70px] border-2 bg-surface-secondary text-[24px]",
   },
   medium: {
-    plain: "size-[42px] border border-border bg-(--overlay) text-[17px]",
+    plain: "size-[42px] border border-border bg-(--overlay) text-[16px]",
     box: "-m-2 size-[58px]",
     picture: "size-9 border bg-(--overlay) text-[14px]",
   },

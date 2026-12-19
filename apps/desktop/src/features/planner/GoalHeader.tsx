@@ -68,7 +68,7 @@ export function GoalHeader({ card, drag, selection, onEdit, onReplace }: Props) 
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
         <h3
           id={goalTitleId(goal.id)}
-          className={cn("max-w-full truncate font-semibold text-[15px]", dimmed(off))}
+          className={cn("max-w-full truncate font-semibold text-[16px]", dimmed(off))}
         >
           {name}
         </h3>
@@ -188,7 +188,7 @@ function RemoveGoal({ name, onRemove }: { name: string; onRemove: () => void }) 
       <Popover.Content placement="bottom end" offset={6} className="pop w-[236px]">
         <Popover.Dialog
           aria-label={t.remove}
-          className="pop-pad gap-3 p-3.5 text-[13px] outline-none"
+          className="pop-pad gap-3 p-3 text-[13px] outline-none"
         >
           <p>{t.removeAsk}</p>
           <div className="flex justify-end gap-2">

@@ -27,7 +27,7 @@ import { VideoSearchButton } from "./VideoSearchButton"
 
 const t = text.questPage
 /** Arrow, name, city, progress and status. */
-export const GRID = "grid grid-cols-[14px_minmax(0,1fr)_96px_72px_96px] items-center gap-x-3 px-2.5"
+export const GRID = "grid grid-cols-[14px_minmax(0,1fr)_96px_72px_96px] items-center gap-x-3 px-3"
 export const STATUS_TONES: Record<QuestStatus, string> = {
   done: "text-(--ok)",
   progress: "text-(--warn)",
@@ -68,7 +68,7 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
       onClick={() => useQuestListStore.getState().toggle(key)}
       className={cn(
         "cursor-pointer outline-none after:absolute after:inset-0 after:rounded-[8px] focus-visible:after:outline-2 focus-visible:after:outline-(--focus) focus-visible:after:-outline-offset-2",
-        nested && "-mr-2.5 w-4 flex-none",
+        nested && "-mr-2 w-4 flex-none",
       )}
     >
       <ChevronRight
@@ -91,7 +91,7 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
         {nested || !arrow ? <span /> : arrow}
         <span
           className={cn(
-            "flex min-w-0 items-center gap-2.5",
+            "flex min-w-0 items-center gap-2",
             nested && !arrow && "pl-4",
             choice && "ml-1 border-muted/50 border-l border-dashed pl-3",
           )}

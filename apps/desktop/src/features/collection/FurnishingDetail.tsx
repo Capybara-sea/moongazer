@@ -31,7 +31,7 @@ export function Coins({ amount, className }: { amount: number; className?: strin
       <GameIcon
         icon={REALM_CURRENCY.icon}
         label={REALM_CURRENCY.name}
-        className="size-4 text-[9px]"
+        className="size-4 text-[10px]"
       />
       ×{formatNumber(amount)}
     </span>
@@ -45,7 +45,7 @@ export function Coins({ amount, className }: { amount: number; className?: strin
  */
 export function SetDetail({ row, bag, coins }: { row: SetRow; bag: boolean; coins?: number }) {
   return (
-    <div className="flex flex-col gap-3 px-2.5 pt-1 pb-3.5">
+    <div className="flex flex-col gap-3 px-3 pt-1 pb-3">
       <UnitTable caption={t.units} units={row.units} bag={bag} />
       <MaterialList title={bag ? t.materials : t.materialsWhole} materials={row.materials} />
       <CoinCost title={bag ? t.coins : t.coinsWhole} cost={row.coins} have={coins} />
@@ -95,7 +95,7 @@ export function UnitTable({ caption, units, bag, usedBy = false, sortable = fals
   const rows = sortable ? sortRows(units, sort, SORT_VALUES) : units
   // Out into the padding, so the cells line up with the text around the table.
   return (
-    <table className="-mx-2.5 w-[calc(100%+1.25rem)] text-[13px]">
+    <table className="-mx-2 w-[calc(100%+1.25rem)] text-[13px]">
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
@@ -137,12 +137,12 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
   const short = unit.short ?? 0
   return (
     <tr className={cn("border-border border-t", bag && short === 0 && "text-muted")}>
-      <td className="px-2.5 py-1.5">
+      <td className="px-3 py-1.5">
         <span className="flex items-center gap-2">
           <GameIcon
             icon={unit.info.icon}
             label={unit.info.name}
-            className={cn("size-8 rounded-[7px]", iconTone(unit.info.rarity))}
+            className={cn("size-8 rounded-[6px]", iconTone(unit.info.rarity))}
           />
           <CopyLink
             value={unit.info.name}
@@ -152,14 +152,14 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
           />
         </span>
       </td>
-      <td className="px-2.5 text-right tabular">{formatNumber(unit.need)}</td>
-      {bag && <td className="px-2.5 text-right tabular">{formatNumber(unit.have ?? 0)}</td>}
+      <td className="px-3 text-right tabular">{formatNumber(unit.need)}</td>
+      {bag && <td className="px-3 text-right tabular">{formatNumber(unit.have ?? 0)}</td>}
       {bag && (
-        <td className={cn("px-2.5 text-right tabular", short > 0 && "text-(--err)")}>
+        <td className={cn("px-3 text-right tabular", short > 0 && "text-(--err)")}>
           {short > 0 ? formatNumber(short) : <DoneBadge inline label={t.complete} />}
         </td>
       )}
-      <td className="py-1.5 pr-2.5 pl-4">
+      <td className="py-1.5 pr-3 pl-4">
         <span className="flex flex-col">
           <span className={cn(unit.getting === "blueprint" && "text-(--warn)")}>
             {t.getting[unit.getting]}
@@ -171,7 +171,7 @@ function Unit({ unit, bag, usedBy }: { unit: UnitRow | NeedRow; bag: boolean; us
         </span>
       </td>
       {usedBy && "sets" in unit && (
-        <td className="py-1.5 pr-2.5 pl-4 text-[12px] text-muted">{t.usedBy(unit.sets)}</td>
+        <td className="py-1.5 pr-3 pl-4 text-[12px] text-muted">{t.usedBy(unit.sets)}</td>
       )}
     </tr>
   )
@@ -226,7 +226,7 @@ export function MaterialList({ title, materials, empty = t.noMaterials }: Materi
             return (
               <li
                 key={m.key}
-                className="flex items-center gap-2 rounded-[10px] bg-surface-secondary py-1 pr-2.5 pl-1"
+                className="flex items-center gap-2 rounded-[12px] bg-surface-secondary py-1 pr-3 pl-1"
               >
                 <GameIcon
                   icon={icon}

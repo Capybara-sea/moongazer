@@ -43,7 +43,7 @@ type Props = {
  */
 export function MaterialTile({ row, onOpen, pinned, onPin }: Props) {
   const { key, name, icon, rarity, count, change } = row
-  const tip = useTip<HTMLButtonElement>(<TileTip row={row} />, "w-[240px] gap-2 py-2.5")
+  const tip = useTip<HTMLButtonElement>(<TileTip row={row} />, "w-[240px] gap-2 py-2")
   return (
     // Tiles out of view skip layout and paint, as the artifact cards do.
     <li
@@ -56,7 +56,7 @@ export function MaterialTile({ row, onOpen, pinned, onPin }: Props) {
         {...tip.props}
         onClick={() => onOpen(key)}
         className={cn(
-          "flex w-full flex-col items-center gap-0.5 rounded-[10px] border border-transparent p-1",
+          "flex w-full flex-col items-center gap-0.5 rounded-[12px] border border-transparent p-1",
           CARD_CLICK,
           // Inside: the item's paint containment would cut a ring drawn outside it.
           "focus-visible:-outline-offset-2",

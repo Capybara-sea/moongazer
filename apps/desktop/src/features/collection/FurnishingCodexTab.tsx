@@ -46,7 +46,7 @@ export function FurnishingCodexTab() {
 
 function Stats({ view }: { view: CodexView }) {
   return (
-    <div className="flex flex-wrap items-stretch gap-2.5">
+    <div className="flex flex-wrap items-stretch gap-2">
       {view.learned === undefined ? (
         <HeadStat label={t.learned} value={text.snapshot.notRead} />
       ) : (
@@ -108,7 +108,7 @@ function Categories({ view, category }: { view: CodexView; category: string | nu
   return (
     <aside
       aria-label={t.categories}
-      className="glass flex max-w-[288px] flex-[1_1_260px] flex-col gap-2 rounded-[14px] border border-border bg-surface p-2.5"
+      className="glass flex max-w-[288px] flex-[1_1_260px] flex-col gap-2 rounded-[16px] border border-border bg-surface p-2"
     >
       <button
         type="button"
@@ -133,7 +133,7 @@ function Categories({ view, category }: { view: CodexView; category: string | nu
               aria-pressed={on}
               onClick={() => setFilters({ category: on ? null : name })}
               className={cn(
-                "flex cursor-pointer flex-col gap-1 rounded-[10px] border px-2.5 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
+                "flex cursor-pointer flex-col gap-1 rounded-[12px] border px-3 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
                 on ? "border-accent bg-(--accent-soft)" : "border-transparent hover:bg-default/60",
               )}
             >

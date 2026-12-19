@@ -71,9 +71,9 @@ export function RecentSnapshots({ snapshots }: { snapshots: Snapshot[] }) {
   const items = useMemo(() => historyItems(snapshots), [snapshots])
   const shown = all ? items : items.slice(0, FIRST_ROWS)
   return (
-    <Panel aria-label={t.recent} className="gap-0 px-4 pt-3.5 pb-1.5">
+    <Panel aria-label={t.recent} className="gap-0 px-4 pt-3 pb-1.5">
       <div className="flex items-center justify-between gap-2 pb-2">
-        <h2 className="font-semibold text-[15px]">{t.recent}</h2>
+        <h2 className="font-semibold text-[16px]">{t.recent}</h2>
         {items.length > FIRST_ROWS && (
           <button type="button" onClick={() => setAll(!all)} className={MORE}>
             {all ? t.showLess : t.showAll}
@@ -101,7 +101,7 @@ type RowProps = { snapshot: Snapshot; older: Snapshot[]; now: number }
 function SnapshotRow({ snapshot, older, now }: RowProps) {
   const change = describeChange(snapshot, older)
   return (
-    <div data-rise className="flex flex-col gap-1 border-(--separator) border-t py-2.5">
+    <div data-rise className="flex flex-col gap-1 border-(--separator) border-t py-2">
       <div className="flex items-center justify-between gap-2">
         <Tip className="font-semibold text-[13px]" content={formatDateTime(snapshot.takenAt)}>
           {formatWhen(snapshot.takenAt, now)}
@@ -133,7 +133,7 @@ function SessionRow({ item, now }: { item: SessionItem; now: number }) {
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
-        className="flex cursor-pointer flex-col gap-1 py-2.5 text-left"
+        className="flex cursor-pointer flex-col gap-1 py-2 text-left"
       >
         <span className="flex w-full items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -209,8 +209,8 @@ function Timeline({ id, session, version }: TimelineProps) {
   const rows = state.status === "ready" ? state.rows : []
   const shown = all ? rows : rows.slice(0, FIRST_SECONDS)
   return (
-    <div id={id} className="mb-2.5 flex flex-col gap-1.5">
-      <ul className="glass-inset flex flex-col gap-1.5 rounded-[12px] bg-surface-secondary px-3 py-2.5 text-[12px]">
+    <div id={id} className="mb-2 flex flex-col gap-1.5">
+      <ul className="glass-inset flex flex-col gap-1.5 rounded-[12px] bg-surface-secondary px-3 py-2 text-[12px]">
         {state.status === "loading" && <li className="text-muted">{t.timelineLoading}</li>}
         {state.status === "failed" && (
           <li className="select-text text-(--err)">
@@ -221,7 +221,7 @@ function Timeline({ id, session, version }: TimelineProps) {
           <li className="text-muted">{state.stored ? t.timelineUnnamed : t.timelineEmpty}</li>
         )}
         {shown.map(row => (
-          <li key={row.second} data-rise className="flex items-baseline gap-2.5 tabular">
+          <li key={row.second} data-rise className="flex items-baseline gap-2 tabular">
             <span className="flex-none text-muted">{row.time}</span>
             <span className="min-w-0">
               <LabeledList items={row.lines} />

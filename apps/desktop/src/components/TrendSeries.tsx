@@ -64,9 +64,9 @@ export function TrendSeries({ series, buckets, mode, hover, onHover }: Props) {
   const gap = n <= 60 ? 2 : n <= 120 ? 1 : 0
 
   return (
-    <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-2.5">
+    <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h3 className="flex items-center gap-2 font-semibold text-[15px]">
+        <h3 className="flex items-center gap-2 font-semibold text-[16px]">
           <span aria-hidden className={cn("size-2.5 rounded-[3px]", series.bg)} />
           {series.label}
         </h3>

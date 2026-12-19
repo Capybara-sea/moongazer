@@ -62,14 +62,14 @@ export function ResinPlanCard({ account, takenAt, now }: Props) {
   const short = shortBySource(totals)
   const weekly = planned ? short.weeklyBoss : []
   return (
-    <Panel aria-label={r.title} className="min-w-0 flex-[1_1_380px] gap-0 px-[18px] pt-3.5 pb-2">
+    <Panel aria-label={r.title} className="min-w-0 flex-[1_1_380px] gap-0 px-4 pt-3 pb-2">
       <CardHeader title={r.title}>
         <span className="tabular text-[12px] text-muted">
           {resin ? r.original(resin.value, RESIN_CAP) : r.originalNotRead}
         </span>
       </CardHeader>
       {/* Long English names wrap rather than squeeze the middle. */}
-      <div className="grid grid-cols-[fit-content(120px)_minmax(0,1fr)_auto] gap-x-3.5">
+      <div className="grid grid-cols-[fit-content(120px)_minmax(0,1fr)_auto] gap-x-3">
         {items.length > 0 && (
           <Row label={r.items}>
             <span className="tabular text-[13px]">
@@ -298,7 +298,7 @@ function ShortIcon({ total }: { total: MaterialTotal }) {
   const view = lineView(total.key)
   return (
     <Tip content={`${view.name} ${cellLabel(total.key, total.have, total.need)}`} className="flex">
-      <MaterialIcon view={view} className="size-7 rounded-[7px] text-[11px]" />
+      <MaterialIcon view={view} className="size-7 rounded-[6px] text-[11px]" />
     </Tip>
   )
 }

@@ -54,9 +54,9 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
   const shownRange = mode === "hour" ? 7 : range
 
   return (
-    <Panel aria-label={text.trend.title} className="gap-4 px-4.5 pt-4 pb-4.5">
+    <Panel aria-label={text.trend.title} className="gap-4 px-4 pt-4 pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold text-[15px]">{text.trend.title}</h2>
+        <h2 className="font-semibold text-[16px]">{text.trend.title}</h2>
         {hasData && (
           <div className="flex flex-wrap items-center gap-2">
             <Segmented

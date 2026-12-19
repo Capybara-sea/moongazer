@@ -79,10 +79,10 @@ export function LabeledSelect({
       }}
       className={cn("group", className)}
     >
-      <Select.Trigger className="h-9 items-center group-data-open:border-(--accent) gap-1.5 rounded-[9px] py-0 pr-2 pl-2.5 text-[13px] shadow-none">
+      <Select.Trigger className="h-9 items-center group-data-open:border-(--accent) gap-1.5 rounded-[8px] py-0 pr-2 pl-2.5 text-[13px] shadow-none">
         {mark ?? <span className="text-muted">{label}</span>}
         {picked?.icon && (
-          <span className="flex size-[22px] flex-none overflow-hidden rounded-[5px]">
+          <span className="flex size-[22px] flex-none overflow-hidden rounded-[6px]">
             {picked.icon}
           </span>
         )}
@@ -122,9 +122,9 @@ function OptionList({ options }: { options: readonly SelectOption[] }) {
       key={option.value}
       id={option.value}
       textValue={option.label}
-      className="gap-2.5 rounded-[6px] text-[13px]"
+      className="gap-2 rounded-[6px] text-[13px]"
     >
-      <Tip content={option.tip} className="flex min-w-0 flex-1 items-center gap-2.5">
+      <Tip content={option.tip} className="flex min-w-0 flex-1 items-center gap-2">
         {option.icon ? (
           <span className="flex size-6 flex-none overflow-hidden rounded-[6px]">{option.icon}</span>
         ) : (
@@ -147,7 +147,7 @@ function OptionList({ options }: { options: readonly SelectOption[] }) {
             ...options.filter(option => !option.group).map(row),
             ...groups.map(group => (
               <ListBox.Section key={group} id={group}>
-                <Header className="px-2 pt-2 pb-1 font-medium text-[12px] text-muted">
+                <Header className="px-2 pt-2 pb-1 font-normal text-[12px] text-muted">
                   {group}
                 </Header>
                 {options.filter(option => option.group === group).map(row)}

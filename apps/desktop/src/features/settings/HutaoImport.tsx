@@ -174,7 +174,7 @@ export function HutaoImportRow() {
               </Button>
             )}
             <Button
-              variant={view?.kind === "result" ? "secondary" : "tertiary"}
+              variant={view?.kind === "result" ? "tertiary" : "tertiary"}
               isDisabled={busy !== null}
               onPress={() => leave()}
             >
@@ -210,7 +210,7 @@ export function HutaoImportRow() {
             {folders.map(folder => (
               <Button
                 key={folder.path}
-                variant="secondary"
+                variant="tertiary"
                 className="h-auto min-h-11 w-full justify-start px-3 py-2 font-normal text-foreground"
                 isDisabled={busy !== null || !folder.hasDatabase}
                 onPress={() => void read(() => openPreview(folder.path))}
@@ -261,9 +261,9 @@ export function HutaoImportRow() {
                         }}
                       />
                     ) : (
-                      <p className="px-2.5 py-1 text-muted">{label}</p>
+                      <p className="px-3 py-1 text-muted">{label}</p>
                     )}
-                    {details && <p className="px-2.5 pt-1 text-xs text-muted">{details}</p>}
+                    {details && <p className="px-3 pt-1 text-xs text-muted">{details}</p>}
                     {dataset.kind === "cultivation" && picked.has(dataset.id) && (
                       <ProjectAccountPicker
                         account={projectAccount(dataset.id, dataset.uid)}

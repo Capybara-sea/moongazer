@@ -24,9 +24,9 @@ export function StatsCard({ character, weapon, artifacts, gains }: Props) {
   const stats = characterStats(character, weapon, artifacts, gains)
   const rows = stats && statRows(stats, characterData(character.key).element)
   return (
-    <Panel aria-label={t.stats} className="gap-2 px-4.5 py-4">
+    <Panel aria-label={t.stats} className="gap-2 px-4 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-        <h2 className="font-semibold text-[15px]">{t.stats}</h2>
+        <h2 className="font-semibold text-[16px]">{t.stats}</h2>
         {rows && <span className="text-[12px] text-muted">{t.statsHint}</span>}
       </div>
       {rows ? (

@@ -52,8 +52,8 @@ export function SyncPanel({ now }: { now: number }) {
   const note = problemNote(status)
   const withAccount = status.phase === "connected" || status.phase === "interrupted"
   return (
-    <div className="flex flex-col gap-3.5 p-[18px]">
-      <div className="flex items-center gap-2.5">
+    <div className="flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-2">
         <h2 className="font-semibold text-[16px]">{t.title}</h2>
         <StatusDot
           tone={tone}
@@ -74,7 +74,7 @@ export function SyncPanel({ now }: { now: number }) {
         <div
           role="note"
           data-rise
-          className="flex gap-2.5 rounded-[10px] border border-(--warn) px-3 py-2.5 text-[12px]"
+          className="flex gap-2 rounded-[12px] border border-(--warn) px-3 py-2 text-[12px]"
         >
           <TriangleAlert aria-hidden className="mt-px size-4 flex-none text-(--warn)" />
           <span className="select-text">{note}</span>
@@ -117,9 +117,9 @@ function GapFold<T>({ value, children }: { value: T | null; children: (shown: T)
   if (value !== null && value !== last) setLast(value)
   const shown = value ?? last
   return (
-    <div className="-mb-3.5">
+    <div className="-mb-3">
       <Fold open={value !== null}>
-        {shown !== null && <div className="pb-3.5">{children(shown)}</div>}
+        {shown !== null && <div className="pb-3">{children(shown)}</div>}
       </Fold>
     </div>
   )
@@ -140,7 +140,7 @@ function AccountBlock({ status, now }: { status: CaptureStatus; now: number }) {
     account.adventureRank !== null && t.adventureRank(account.adventureRank),
   ].filter(part => typeof part === "string")
   return (
-    <div className="glass-inset flex items-center gap-3 rounded-[12px] bg-surface-secondary px-3.5 py-3">
+    <div className="glass-inset flex items-center gap-3 rounded-[12px] bg-surface-secondary px-3 py-3">
       <ProfileAvatar
         picture={face?.picture}
         frame={face?.frame}
@@ -252,7 +252,7 @@ function StepRow({ step, as: Row = "li" }: { step: Step; as?: "li" | "div" }) {
         {step.look === "wait" && <span className="size-1.5 rounded-full bg-(--warn)" />}
         {step.look === "err" && <X className="size-[11px]" strokeWidth={3.5} />}
       </span>
-      <span className="min-w-0 flex-1 font-medium text-[13px]">{step.name}</span>
+      <span className="min-w-0 flex-1 font-normal text-[13px]">{step.name}</span>
       <span
         key={step.detail}
         data-rise
@@ -276,10 +276,10 @@ function Changes({ savedAt }: { savedAt: number | null }) {
           <span className="text-muted tabular">{t.lastSaved(formatTime(savedAt))}</span>
         )}
       </div>
-      <ul className="glass-inset flex flex-col gap-1.5 rounded-[12px] bg-surface-secondary px-3 py-2.5 text-[12px]">
+      <ul className="glass-inset flex flex-col gap-1.5 rounded-[12px] bg-surface-secondary px-3 py-2 text-[12px]">
         {rows.length === 0 && <li className="text-muted">{t.noChanges}</li>}
         {rows.slice(0, SHOWN_ROWS).map(row => (
-          <li key={row.second} data-rise className="flex items-baseline gap-2.5 tabular">
+          <li key={row.second} data-rise className="flex items-baseline gap-2 tabular">
             <span className="flex-none text-muted">{row.time}</span>
             {/* Keyed by what it says, so a row that gains a change fades it in. */}
             <span key={JSON.stringify(row.lines)} data-rise className="min-w-0">
@@ -346,7 +346,7 @@ function Actions({ status }: { status: CaptureStatus }) {
         <Button
           isDisabled={busy}
           onPress={() => act(primary)}
-          className="px-3.5 font-medium text-[13px]"
+          className="px-3 font-normal text-[13px]"
         >
           <span ref={fit} className="mg-fit">
             {LABEL[primary]}
@@ -358,7 +358,7 @@ function Actions({ status }: { status: CaptureStatus }) {
             variant="outline"
             isDisabled={busy}
             onPress={() => act(action)}
-            className="px-3.5 font-normal text-[13px]"
+            className="px-3 font-normal text-[13px]"
           >
             {LABEL[action]}
           </Button>

@@ -41,11 +41,11 @@ export function DetailHeader({ name, order }: { name?: string; order?: Neighbors
           <span className="tabular text-[12px] text-muted">
             {text.characterDetail.position(order.at, order.total)}
           </span>
-          <StepButton to={order.previous} className="pr-2.5 pl-1.5">
+          <StepButton to={order.previous} className="pr-3 pl-1.5">
             <ChevronLeft aria-hidden className="size-[15px]" />
             {text.characterDetail.previous}
           </StepButton>
-          <StepButton to={order.next} className="pr-1.5 pl-2.5">
+          <StepButton to={order.next} className="pr-1.5 pl-3">
             {text.characterDetail.next}
             <ChevronRight aria-hidden className="size-[15px]" />
           </StepButton>

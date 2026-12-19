@@ -29,7 +29,7 @@ export function CountTiles({ snapshot, older }: { snapshot: Snapshot; older: Sna
       {tiles.map((tile, i) => {
         const { page } = tile
         const look =
-          "glass flex min-w-0 flex-col gap-0.5 rounded-[14px] border border-border bg-surface px-4 py-3.5 text-left"
+          "glass flex min-w-0 flex-col gap-0.5 rounded-[16px] border border-border bg-surface px-4 py-3 text-left"
         return page ? (
           <button
             key={tile.label}
@@ -81,7 +81,7 @@ function TileContent({ tile, fade }: { tile: Tile; fade: number }) {
         content={tile.hint}
         className={cn(
           "font-semibold text-[24px] leading-[1.3] tabular",
-          tile.hint && "font-normal text-[15px] text-muted leading-[31px]",
+          tile.hint && "font-normal text-[16px] text-muted leading-[31px]",
         )}
       >
         <TileNumber tile={tile} />

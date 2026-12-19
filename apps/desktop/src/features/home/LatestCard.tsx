@@ -73,7 +73,7 @@ export function LatestCard({ group, newest, now }: Props) {
   return (
     <Panel aria-label={t.latest} className="min-w-0 gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-[15px]">{t.latest}</h2>
+        <h2 className="font-semibold text-[16px]">{t.latest}</h2>
         <button
           type="button"
           onClick={() => navigate("overview")}

@@ -46,7 +46,7 @@ export function SelectionBar({ plan, selecting, selected }: Props) {
     <section
       ref={bar}
       aria-label={t.bar}
-      className="glass sticky top-3 z-10 flex flex-wrap items-center gap-2 rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-2 pl-3.5 text-[13px] shadow-(--pop-shadow) [--rise-delay:0ms]"
+      className="glass sticky top-3 z-10 flex flex-wrap items-center gap-2 rounded-[12px] border border-border bg-(--overlay-glass,var(--overlay)) p-2 pl-3 text-[13px] shadow-(--pop-shadow) [--rise-delay:0ms]"
     >
       <span role="status" className="tabular">
         {t.count(selected.size)}
@@ -64,7 +64,7 @@ export function SelectionBar({ plan, selecting, selected }: Props) {
         <Button
           key={id}
           size="sm"
-          variant={id === "remove" ? "danger-soft" : "secondary"}
+          variant={id === "remove" ? "danger-soft" : "tertiary"}
           isDisabled={picked.length === 0 || useless.includes(id)}
           onPress={() => run(id)}
         >

@@ -51,7 +51,7 @@ export function CharacterRail({
     <nav
       ref={nav}
       aria-label={text.characterDetail.switcher}
-      className="glass sticky top-6 flex max-h-[calc(100vh-129px)] w-[74px] flex-none flex-col items-center gap-2 overflow-y-auto overflow-x-hidden rounded-[16px] border border-border bg-surface px-2 py-[9px] [scrollbar-width:none]!"
+      className="glass sticky top-6 flex max-h-[calc(100vh-129px)] w-[74px] flex-none flex-col items-center gap-2 overflow-y-auto overflow-x-hidden rounded-[16px] border border-border bg-surface px-2 py-2 [scrollbar-width:none]!"
     >
       {characters.map(character => {
         const name = characterData(character.key).name

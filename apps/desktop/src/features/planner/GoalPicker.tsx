@@ -203,7 +203,7 @@ function Tile(props: TileProps) {
             icon={icon}
             label={name}
             placeholder={placeholder}
-            className={cn("aspect-square w-full rounded-[12px] text-[22px]", iconTone(rarity))}
+            className={cn("aspect-square w-full rounded-[12px] text-[20px]", iconTone(rarity))}
           />
           {badge}
           {picked !== undefined && (

@@ -45,7 +45,7 @@ export function CustomTaskDialog({ editing, zone, onClose }: Props) {
 }
 
 const FIELD =
-  "mg-field flex h-9 items-center gap-2 rounded-[9px] border bg-(--field-background) px-2.5"
+  "mg-field flex h-9 items-center gap-2 rounded-[8px] border bg-(--field-background) px-2.5"
 const INPUT = "min-w-0 flex-1 bg-transparent text-foreground outline-none"
 
 function Form({ task, isNew, zone, onClose }: Editing & { zone: Zone; onClose: () => void }) {
@@ -183,7 +183,7 @@ function Remove({ onRemove }: { onRemove: () => void }) {
       <Popover.Content placement="top start" offset={6} className="pop w-[236px]">
         <Popover.Dialog
           aria-label={t.delete}
-          className="pop-pad gap-3 p-3.5 text-[13px] outline-none"
+          className="pop-pad gap-3 p-3 text-[13px] outline-none"
         >
           <p>{t.deleteAsk}</p>
           <div className="flex justify-end gap-2">

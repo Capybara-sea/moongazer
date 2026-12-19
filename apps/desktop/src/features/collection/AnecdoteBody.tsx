@@ -90,7 +90,7 @@ function Avatar({ character, className }: { character: string; className: string
     <GameIcon
       icon={icon}
       label={name}
-      className={cn("rounded-[10px] border border-border bg-surface-secondary", className)}
+      className={cn("rounded-[12px] border border-border bg-surface-secondary", className)}
     />
   )
 }
@@ -105,7 +105,7 @@ function Characters({ groups }: { groups: CharacterGroup[] }) {
   return (
     <aside
       aria-label={t.characters}
-      className="glass flex max-w-[288px] flex-[1_1_260px] flex-col gap-2 rounded-[14px] border border-border bg-surface p-2.5"
+      className="glass flex max-w-[288px] flex-[1_1_260px] flex-col gap-2 rounded-[16px] border border-border bg-surface p-2"
     >
       <button
         type="button"
@@ -130,7 +130,7 @@ function Characters({ groups }: { groups: CharacterGroup[] }) {
                 aria-pressed={on}
                 onClick={() => setCharacter(on ? null : g.character)}
                 className={cn(
-                  "relative flex cursor-pointer flex-col items-center gap-0.5 rounded-[10px] border px-0.5 py-1.5 transition-colors duration-150 motion-reduce:transition-none",
+                  "relative flex cursor-pointer flex-col items-center gap-0.5 rounded-[12px] border px-0.5 py-1.5 transition-colors duration-150 motion-reduce:transition-none",
                   on
                     ? "border-accent bg-(--accent-soft)"
                     : "border-transparent hover:bg-default/60",
@@ -167,14 +167,14 @@ function Section({ group, rows, large, done }: SectionProps) {
     [...new Set(group.rows.map(r => r.info.area))].map(id => AREA_NAMES.get(id) ?? String(id)),
   )
   return (
-    <div className="glass flex flex-col rounded-[14px] border border-border bg-surface">
-      <div className="flex items-center gap-2.5 px-3.5 py-3">
+    <div className="glass flex flex-col rounded-[16px] border border-border bg-surface">
+      <div className="flex items-center gap-2 px-3 py-3">
         <Avatar
           character={group.character}
-          className={large ? "size-14 text-[18px]" : "size-8 text-[15px]"}
+          className={large ? "size-14 text-[16px]" : "size-8 text-[16px]"}
         />
         <span className="flex flex-col">
-          <span className={cn("font-semibold", large ? "text-[18px]" : "text-[15px]")}>
+          <span className={cn("font-semibold", large ? "text-[16px]" : "text-[16px]")}>
             {characterName(group.character)}
           </span>
           <span className="text-[12px] text-muted tabular">
@@ -187,7 +187,7 @@ function Section({ group, rows, large, done }: SectionProps) {
           action={
             done ? undefined : <ClearFilters onPress={useAnecdoteListStore.getState().reset} />
           }
-          className="border-(--separator) border-t px-3.5"
+          className="border-(--separator) border-t px-3"
         >
           {done ? t.none : t.noMatch}
         </EmptyLine>
@@ -245,7 +245,7 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
     ...(unmet && info.unsure ? [{ text: t.unsure(info.unsure), warn: true }] : []),
   ].filter(tip => tip.text)
   return (
-    <div className="grid grid-cols-[22px_minmax(0,1fr)_auto] gap-x-2.5 gap-y-1 border-(--separator) border-t px-3.5 py-3">
+    <div className="grid grid-cols-[22px_minmax(0,1fr)_auto] gap-x-2 gap-y-1 border-(--separator) border-t px-3 py-3">
       <span
         role="img"
         aria-label={t.status[status]}
@@ -276,7 +276,7 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
         <span />
       )}
       {tips.length > 0 && (
-        <div className="col-span-2 col-start-2 mt-1 flex items-center gap-3 rounded-[8px] border border-border bg-surface-secondary px-2.5 py-1.5 text-[12px]">
+        <div className="col-span-2 col-start-2 mt-1 flex items-center gap-3 rounded-[8px] border border-border bg-surface-secondary px-3 py-1.5 text-[12px]">
           <ul aria-label={t.tips} className="flex min-w-0 flex-1 flex-col gap-0.5">
             {tips.map(tip => (
               <li key={tip.text} className={tip.warn ? "text-(--warn)" : "text-muted"}>

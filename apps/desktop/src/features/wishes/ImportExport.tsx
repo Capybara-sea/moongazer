@@ -129,7 +129,7 @@ export function ImportButton({
   return (
     <>
       <Button
-        variant={primary ? "primary" : outline ? "outline" : "secondary"}
+        variant={primary ? "primary" : outline ? "outline" : "tertiary"}
         size={size}
         isDisabled={busy}
         onPress={() => void read()}
@@ -241,7 +241,7 @@ export function ExportMenu({ uid, name, records, className, outline = false, siz
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Button
-        variant={className ? (outline ? "outline" : "secondary") : "primary"}
+        variant={className ? (outline ? "outline" : "tertiary") : "primary"}
         size={size}
         className={className ?? "gap-1.5"}
         aria-haspopup="menu"

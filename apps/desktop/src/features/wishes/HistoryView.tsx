@@ -97,7 +97,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
   return (
     // Fills the page's height: the table scrolls on its own, and the legend stays under it.
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <Segmented
           label={t.kindLabel}
           value={kind}
@@ -121,7 +121,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
       </div>
       <section
         aria-label={t.table}
-        className="glass flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-[14px] border border-border bg-surface"
+        className="glass flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-[16px] border border-border bg-surface"
       >
         <div
           {...handlers}
@@ -138,7 +138,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   scope="col"
                   className={cn(
                     sticky,
-                    "top-0 left-0 z-3 min-w-[164px] border-(--separator) border-b px-3 py-2.5 text-left font-medium text-[12px] text-muted",
+                    "top-0 left-0 z-3 min-w-[164px] border-(--separator) border-b px-3 py-2 text-left font-normal text-[12px] text-muted",
                   )}
                 >
                   {t.head(t.kinds[kind], rows.length)}
@@ -147,7 +147,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   scope="col"
                   className={cn(
                     sticky,
-                    "top-0 left-[164px] z-3 min-w-[52px] border-(--separator) border-b px-1.5 py-2.5 text-right font-medium text-[12px] text-muted",
+                    "top-0 left-[164px] z-3 min-w-[52px] border-(--separator) border-b px-1.5 py-2 text-right font-normal text-[12px] text-muted",
                   )}
                 >
                   {t.count}
@@ -156,7 +156,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   scope="col"
                   className={cn(
                     sticky,
-                    "top-0 left-[216px] z-3 min-w-[72px] border-(--separator) border-r border-b py-2.5 pr-3 pl-1.5 text-right font-medium text-[12px] text-muted",
+                    "top-0 left-[216px] z-3 min-w-[72px] border-(--separator) border-r border-b py-2 pr-3 pl-1.5 text-right font-normal text-[12px] text-muted",
                   )}
                 >
                   {t.gap}
@@ -166,7 +166,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                     key={index}
                     scope="col"
                     className={cn(
-                      "sticky top-0 z-2 min-w-[21px] border-(--separator) border-b bg-overlay pt-2.5 pb-1.5 font-normal text-[10px]",
+                      "sticky top-0 z-2 min-w-[21px] border-(--separator) border-b bg-overlay pt-2 pb-1.5 font-normal text-[10px]",
                       index === latest ? "font-bold text-(--accent-text)" : "text-muted",
                       k > 0 &&
                         major(ORDER[k - 1] ?? 0) !== major(index) &&
@@ -199,7 +199,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                       <GameIcon
                         icon={row.icon}
                         label={row.name}
-                        className={cn("size-7 rounded-[7px] text-[11px]", iconTone(Number(star)))}
+                        className={cn("size-7 rounded-[6px] text-[11px]", iconTone(Number(star)))}
                       />
                       <span>{row.name}</span>
                       {row.owned !== undefined && (

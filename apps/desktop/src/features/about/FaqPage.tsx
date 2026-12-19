@@ -38,18 +38,18 @@ function Question({ item, first }: { item: Item; first: boolean }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-2 rounded-[8px] px-2 py-2.5 text-left transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none"
+        className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-2 rounded-[8px] px-2 py-2 text-left transition-colors duration-200 ease-[ease] hover:bg-default/60 motion-reduce:transition-none"
       >
         <ChevronRight
           aria-hidden
           className={cn("mg-fold-arrow size-3.5 flex-none text-muted", open && "rotate-90")}
         />
-        <span className="min-w-0 font-medium text-sm">{item.question}</span>
+        <span className="min-w-0 font-normal text-sm">{item.question}</span>
       </button>
       <Fold
         open={open}
         id={id}
-        className="flex select-text flex-col gap-2 pb-3 pl-5.5 text-[13px] text-muted leading-[1.7]"
+        className="flex select-text flex-col gap-2 pb-3 pl-6 text-[13px] text-muted leading-[1.7]"
       >
         {item.answer.map(part =>
           typeof part === "string" ? (

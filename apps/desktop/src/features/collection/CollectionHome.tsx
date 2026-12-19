@@ -205,24 +205,24 @@ function PartCard({ icon: Icon, title, part, progress, line }: Props) {
       type="button"
       onClick={() => navigate("collection", part)}
       className={cn(
-        "glass flex flex-col gap-2.5 rounded-[14px] border border-border bg-surface px-4.5 py-4",
+        "glass flex flex-col gap-2 rounded-[16px] border border-border bg-surface px-4 py-4",
         CARD_CLICK,
       )}
     >
-      <span className="flex items-center gap-2.5">
+      <span className="flex items-center gap-2">
         <span
           aria-hidden
-          className="flex size-9 items-center justify-center rounded-[10px] bg-(--accent-soft) text-(--accent-text)"
+          className="flex size-9 items-center justify-center rounded-[8px] bg-(--accent-soft) text-(--accent-text)"
         >
           <Icon size={18} />
         </span>
-        <span className="font-semibold text-[15px]">{title} ›</span>
+        <span className="font-semibold text-[16px]">{title} ›</span>
       </span>
       {progress ? (
         <>
           <span className="flex items-baseline justify-between tabular">
             <span>
-              <b className="text-[22px]">
+              <b className="text-[20px]">
                 <RollingNumber value={progress.done} />
               </b>
               <span className="text-muted"> / {formatNumber(progress.total)}</span>

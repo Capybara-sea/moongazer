@@ -56,14 +56,14 @@ export function DailyCard({ account, takenAt, uid }: CardProps) {
   const tasks = account.tasks
   const zone = serverZone(account.player?.uid)
   return (
-    <Panel aria-label={t.title} className="min-w-0 flex-[1_1_380px] gap-0 px-[18px] pt-3.5 pb-2">
+    <Panel aria-label={t.title} className="min-w-0 flex-[1_1_380px] gap-0 px-4 pt-3 pb-2">
       <CardHeader title={t.title}>
         <span className="tabular text-[12px] text-muted">{t.asOf(monthDayTime(takenAt))}</span>
         <ReminderBell card="daily" uid={uid} />
       </CardHeader>
       {/* One grid for all rows, so the values take one width and the bars end together; English
       labels run past 76 px. */}
-      <div className="grid grid-cols-[minmax(76px,max-content)_minmax(0,1fr)_auto] gap-x-3.5">
+      <div className="grid grid-cols-[minmax(76px,max-content)_minmax(0,1fr)_auto] gap-x-3">
         <Resin resin={tasks?.resin} now={now} />
         <Commissions commissions={tasks?.commissions} takenAt={takenAt} now={now} zone={zone} />
         <Realm realm={tasks?.realm} takenAt={takenAt} now={now} />
@@ -270,7 +270,7 @@ function Expeditions({ expeditions, now }: { expeditions: Tasks["expeditions"]; 
       className="py-2"
     >
       {expeditions.length > 0 ? (
-        <span className="flex min-w-0 flex-wrap gap-2.5">
+        <span className="flex min-w-0 flex-wrap gap-2">
           {expeditions.map(e => (
             <Expedition key={`${e.character}-${e.doneAt}`} {...e} now={now} />
           ))}

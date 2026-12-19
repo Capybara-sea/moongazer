@@ -118,7 +118,7 @@ export function AccountList({ onDelete }: { onDelete: (account: AccountGroup) =>
   const uidText = useUidText()
   return (
     <div className="flex flex-col gap-0.5 p-3 pb-1.5">
-      <span className="px-2.5 pb-1 text-[11px] text-muted tracking-[0.08em]">{t.title}</span>
+      <span className="px-3 pb-1 text-[11px] text-muted tracking-[0.08em]">{t.title}</span>
       <ul aria-label={t.pick} className="flex flex-col gap-0.5">
         {accounts.map(item => {
           const name = accountName(accounts, names, item.token) ?? ""
@@ -136,7 +136,7 @@ export function AccountList({ onDelete }: { onDelete: (account: AccountGroup) =>
                   useCaptureStore.getState().setPanelOpen(false)
                 }}
                 className={cn(
-                  "flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[13px] transition-colors duration-150 motion-reduce:transition-none",
+                  "flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[8px] px-3 text-left text-[13px] transition-colors duration-150 motion-reduce:transition-none",
                   current ? "bg-(--accent-soft)" : "hover:bg-default/60",
                 )}
               >
@@ -181,7 +181,7 @@ export function AccountList({ onDelete }: { onDelete: (account: AccountGroup) =>
           )
         })}
       </ul>
-      <p className="px-2.5 pt-1 text-[11px] text-muted">{t.follows}</p>
+      <p className="px-3 pt-1 text-[11px] text-muted">{t.follows}</p>
     </div>
   )
 }

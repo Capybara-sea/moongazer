@@ -25,14 +25,14 @@ export function CollectionGrid({ account }: { account: Account }) {
     [text.collections.livingBeings, count(c?.livingBeings)],
   ]
   return (
-    <Panel aria-label={text.collections.title} className="gap-2.5">
+    <Panel aria-label={text.collections.title} className="gap-2">
       <CardHeader title={text.collections.title} />
       {/* Full rows only: one row from the window width where every tile fits, else rows of half. */}
-      <div className="grid grid-cols-4 gap-2.5 min-[1264px]:grid-cols-7">
+      <div className="grid grid-cols-4 gap-2 min-[1264px]:grid-cols-7">
         {tiles.map(([label, value]) => (
           <div
             key={label}
-            className="glass-inset rounded-[12px] bg-surface-secondary flex flex-col gap-0.5 px-3 py-2.5"
+            className="glass-inset rounded-[12px] bg-surface-secondary flex flex-col gap-0.5 px-3 py-2"
           >
             <span className="text-[12px] text-muted">{label}</span>
             {value === undefined ? (

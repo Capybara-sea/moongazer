@@ -153,7 +153,7 @@ function Cards({ view, uid }: { view: ArcanaView; uid: number | null }) {
         <EmptyState action={<ClearFilters onPress={reset} />}>{t.noMatch}</EmptyState>
       ) : (
         <Panel aria-label={t.list} className="p-3">
-          <div className="arcana-grid flex flex-wrap justify-center gap-x-5 gap-y-4">
+          <div className="arcana-grid flex flex-wrap justify-center gap-x-4 gap-y-4">
             {rows.map(row => (
               <Card key={row.info.id} row={row} onOpen={() => setPicked(row)} />
             ))}
@@ -192,7 +192,7 @@ function Card({ row, onOpen }: { row: ArcanumRow; onOpen: () => void }) {
       type="button"
       aria-label={t.cardLabel(info.full, count)}
       onClick={onOpen}
-      className="arcana-card flex w-[152px] cursor-pointer flex-col items-center gap-2 rounded-[12px] px-1 pt-2 pb-2.5 focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2"
+      className="arcana-card flex w-[152px] cursor-pointer flex-col items-center gap-2 rounded-[12px] px-1 pt-2 pb-2 focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2"
     >
       <span
         className="arcana-face"

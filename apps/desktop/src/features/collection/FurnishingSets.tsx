@@ -78,13 +78,13 @@ export function SetList({ view }: { view: FurnishingView }) {
               onClick={() => setOpen(opened ? null : row.info.id)}
               className={cn(
                 GRID,
-                "w-full cursor-pointer items-center rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-surface-secondary motion-reduce:transition-none",
+                "w-full cursor-pointer items-center rounded-[12px] px-3 py-2 text-left transition-colors hover:bg-surface-secondary motion-reduce:transition-none",
               )}
             >
               <GameIcon
                 icon={row.info.icon}
                 label={row.info.name}
-                className={cn("size-11 rounded-[10px]", iconTone(4))}
+                className={cn("size-11 rounded-[8px]", iconTone(4))}
               />
               <SetName row={row} />
               <SetState row={row} bag={view.bag} />
@@ -129,7 +129,7 @@ function SetHeader({ bag }: { bag: boolean }) {
     firstDesc,
   })
   return (
-    <div className={cn(GRID, "border-border border-b px-2.5")}>
+    <div className={cn(GRID, "border-border border-b px-3")}>
       <ColumnHeader
         asDiv
         label={t.setColumns.set}
@@ -254,8 +254,8 @@ export function CharacterList({ view }: { view: FurnishingView }) {
       {people.map(p => {
         const { name, icon } = lookup("characters", p.character)
         return (
-          <Panel key={p.character} className="gap-2.5 px-4 py-3.5">
-            <div className="flex items-center gap-2.5">
+          <Panel key={p.character} className="gap-2 px-4 py-3">
+            <div className="flex items-center gap-2">
               <GameIcon
                 icon={icon}
                 label={name}

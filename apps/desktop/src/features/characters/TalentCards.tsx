@@ -14,13 +14,13 @@ import { cn } from "@/lib/cn"
 import { ELEMENT_TEXT, ELEMENT_TINT } from "./elementStyles"
 import { RevealOnHover } from "./RevealOnHover"
 
-const CARD = "gap-3 px-4.5 py-4"
+const CARD = "gap-3 px-4 py-4"
 const CONSTELLATIONS = [1, 2, 3, 4, 5, 6]
 const TALENTS: readonly TalentKey[] = ["auto", "skill", "burst"]
 /** Exports cap base talent levels at 10. */
 const MAX_TALENT = 10
 const TILE =
-  "glass-inset flex min-w-0 items-center gap-2.5 rounded-[12px] bg-surface-secondary px-2 py-2"
+  "glass-inset flex min-w-0 items-center gap-2 rounded-[12px] bg-surface-secondary px-2 py-2"
 /**
  * The game's constellation and talent icons are white; the light theme inverts them. The
  * placeholder is hidden under an icon, or it shows through a faded one.
@@ -46,7 +46,7 @@ export function ConstellationCard({ character }: { character: Character }) {
     <Panel aria-label={t.constellations} className={CARD}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="flex min-w-0 items-baseline gap-2">
-          <h2 className="font-semibold text-[15px]">{t.constellations}</h2>
+          <h2 className="font-semibold text-[16px]">{t.constellations}</h2>
           {profile?.constellation && (
             <RevealOnHover
               shown={profile.constellation}
@@ -132,7 +132,7 @@ export function TalentsCard({ character }: { character: Character }) {
   const { talents, passives } = characterTalents(character.key)
   return (
     <Panel aria-label={t.talents} className={CARD}>
-      <h2 className="font-semibold text-[15px]">{t.talents}</h2>
+      <h2 className="font-semibold text-[16px]">{t.talents}</h2>
       {TALENTS.map(talent => {
         const { base, total, boosted } = levels[talent]
         const maxed = base >= MAX_TALENT

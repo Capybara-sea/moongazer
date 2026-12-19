@@ -64,7 +64,7 @@ export function PlannerSettings({ plan }: { plan: Plan }) {
     })
   return (
     <Popover>
-      <Button variant="secondary">
+      <Button variant="tertiary">
         <Settings2 aria-hidden size={15} />
         {t.settings}
       </Button>

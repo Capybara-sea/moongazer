@@ -33,16 +33,16 @@ export function QuestParts({ parts, title, query, nested = false }: Props) {
             key={part.id}
             className={cn(
               // The line's own columns, the first two as one.
-              "grid grid-cols-[minmax(0,1fr)_96px] items-center gap-x-3 py-0.5 pr-2.5",
+              "grid grid-cols-[minmax(0,1fr)_96px] items-center gap-x-3 py-0.5 pr-3",
               nested ? "pl-[52px]" : "pl-9",
               part.status === "done" && "text-muted",
             )}
           >
-            <span className="flex min-w-0 items-center gap-2.5">
+            <span className="flex min-w-0 items-center gap-2">
               <span aria-hidden className="flex w-6 flex-none justify-center">
                 <Icon className={cn("size-3.5", tone)} />
               </span>
-              <span className={cn("min-w-0", part.status !== "done" && "font-medium")}>
+              <span className={cn("min-w-0", part.status !== "done" && "font-normal")}>
                 <Found name={part.name} query={query} />
               </span>
               {part.status !== "done" && (

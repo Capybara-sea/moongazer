@@ -43,7 +43,7 @@ export function PlannerToolbar({ uid, plan, account, selecting, onAdd }: Props) 
         <Plus aria-hidden size={15} />
         {t.addCharacter}
       </Button>
-      <Button variant="secondary" onPress={() => onAdd("weapon")}>
+      <Button variant="tertiary" onPress={() => onAdd("weapon")}>
         <Plus aria-hidden size={15} />
         {t.addWeapon}
       </Button>

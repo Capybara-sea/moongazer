@@ -37,7 +37,7 @@ function withIcon({ value, label, icon, rarity, placeholder }: SlotPick) {
         <GameIcon
           icon={icon}
           label={label}
-          className={cn("size-16 flex-none rounded-[12px] text-[15px]", iconTone(rarity))}
+          className={cn("size-16 flex-none rounded-[12px] text-[16px]", iconTone(rarity))}
         />
         <span className="font-semibold">{label}</span>
       </span>
@@ -167,7 +167,7 @@ export function CustomFields({ goal, update }: Props) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="mg-field flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-[9px] border bg-(--field-background) px-2.5">
+        <label className="mg-field flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-[8px] border bg-(--field-background) px-2.5">
           <span className="flex-none text-muted">{t.name}</span>
           <input
             value={name}

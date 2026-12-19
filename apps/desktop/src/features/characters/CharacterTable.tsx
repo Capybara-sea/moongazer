@@ -39,12 +39,10 @@ export function CharacterTable({ characters, infos }: Props) {
   return (
     <section
       aria-label={t.list}
-      className="glass overflow-x-auto rounded-[14px] border border-border bg-surface"
+      className="glass overflow-x-auto rounded-[16px] border border-border bg-surface"
     >
       <div className="min-w-[1050px]">
-        <div
-          className={cn(GRID, "border-(--separator) border-b px-4 py-2.5 text-[12px] text-muted")}
-        >
+        <div className={cn(GRID, "border-(--separator) border-b px-4 py-2 text-[12px] text-muted")}>
           {COLUMNS.map(column => (
             <span key={column}>{column}</span>
           ))}
@@ -71,14 +69,14 @@ function Row({ character, info }: { character: Character; info: CardInfo }) {
           "w-full cursor-pointer items-center border-(--separator) border-b px-4 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-default/60 focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
         )}
       >
-        <span className="flex min-w-0 items-center gap-2.5">
+        <span className="flex min-w-0 items-center gap-2">
           {/* Hidden: the name beside it says the same. */}
           <span aria-hidden className="contents">
             <GameIcon
               icon={data.icon}
               label={data.name}
               className={cn(
-                "size-9 rounded-[9px] border text-[15px]",
+                "size-9 rounded-[8px] border text-[16px]",
                 data.element ? ELEMENT_TINT[data.element] : "border-border bg-surface-secondary",
               )}
             />
@@ -87,7 +85,7 @@ function Row({ character, info }: { character: Character; info: CardInfo }) {
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate font-semibold">{data.name}</span>
               {data.rarity !== undefined && (
-                <RarityChip rarity={data.rarity} className="px-[5px] py-0" />
+                <RarityChip rarity={data.rarity} className="px-1 py-0" />
               )}
             </span>
             <span className="flex min-w-0 items-center gap-1 text-[12px] text-muted">

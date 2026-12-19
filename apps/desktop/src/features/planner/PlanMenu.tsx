@@ -84,7 +84,7 @@ export function PlanMenu({ uid, plan, account, selecting }: Props) {
   return (
     <>
       <Popover isOpen={open} onOpenChange={setOpen}>
-        <Button variant="secondary" aria-haspopup="menu">
+        <Button variant="tertiary" aria-haspopup="menu">
           {text.planner.manage}
           <ChevronDown aria-hidden className={cn("mg-chev size-3.5", open && "rotate-180")} />
         </Button>

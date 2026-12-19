@@ -45,7 +45,7 @@ export function ReadMenu({ uid }: { uid: number }) {
   }
   return (
     <>
-      <ButtonGroup variant="secondary" isDisabled={asking || reading}>
+      <ButtonGroup variant="tertiary" isDisabled={asking || reading}>
         <Button onPress={() => void update(false)} className="gap-2">
           <RefreshCw
             aria-hidden
@@ -54,7 +54,7 @@ export function ReadMenu({ uid }: { uid: number }) {
           {t.update}
         </Button>
         <Dropdown>
-          <Button isIconOnly variant="secondary" isDisabled={asking || reading} aria-label={t.more}>
+          <Button isIconOnly variant="tertiary" isDisabled={asking || reading} aria-label={t.more}>
             <ChevronDown aria-hidden className="mg-chev size-4 in-aria-expanded:rotate-180" />
           </Button>
           <Dropdown.Popover placement="bottom end" offset={6} className="pop pop--menu w-[240px]">
@@ -141,7 +141,7 @@ function LinkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
                 placeholder={t.linkDialog.placeholder}
                 rows={4}
                 spellCheck={false}
-                className="mg-field resize-none break-all rounded-[9px] border bg-(--field-background) px-3 py-2 font-mono text-[12px] text-foreground"
+                className="mg-field resize-none break-all rounded-[8px] border bg-(--field-background) px-3 py-2 font-mono text-[12px] text-foreground"
               />
               {invalid && <p className="text-(--err) text-[12px]">{t.linkDialog.invalid}</p>}
             </AlertDialog.Body>

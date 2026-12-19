@@ -88,7 +88,7 @@ export function WishBars({
                   <GameIcon
                     icon={row.icon}
                     label={row.name}
-                    className={cn("size-[26px] rounded-[7px] text-[10px]", iconTone(rank))}
+                    className={cn("size-[26px] rounded-[6px] text-[10px]", iconTone(rank))}
                   />
                 }
               />

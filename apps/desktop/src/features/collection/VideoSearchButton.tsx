@@ -33,7 +33,7 @@ export function VideoSearchButton({ title, keyword = title }: Props) {
           })
         })
       }}
-      className="relative flex size-5 flex-none cursor-pointer items-center justify-center self-center rounded-[5px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground motion-reduce:transition-none"
+      className="relative flex size-5 flex-none cursor-pointer items-center justify-center self-center rounded-[6px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground motion-reduce:transition-none"
     >
       <Search size={13} aria-hidden />
       {tip.bubble}

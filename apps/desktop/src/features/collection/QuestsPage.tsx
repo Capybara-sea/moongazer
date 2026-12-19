@@ -201,7 +201,7 @@ function Table({ view }: { view: QuestView }) {
       {items.length === 0 && (
         <EmptyLine
           action={<ClearFilters onPress={store.reset} />}
-          className="border-border border-t px-2.5"
+          className="border-border border-t px-3"
         >
           {t.noMatch}
         </EmptyLine>
@@ -232,7 +232,7 @@ function SeriesLines({ item, tagged, opened, onToggle }: SeriesProps) {
           aria-hidden
           className={cn("mg-fold-arrow size-3.5 text-muted", opened && "rotate-90")}
         />
-        <span className="flex min-w-0 items-center gap-2.5 font-medium">
+        <span className="flex min-w-0 items-center gap-2 font-normal">
           {item.rows[0] && <ChapterIcon icon={item.rows[0].info.icon} />}
           {item.series}
           {tagged && <KindTag kind={item.kind} />}
@@ -254,7 +254,7 @@ function ChoiceLines({ item, tagged }: { item: QuestItem; tagged: boolean }) {
     <div className="border-border border-t">
       <div className={cn(GRID, "py-2", item.status === "done" && "text-muted")}>
         <Split aria-hidden className="size-3.5 text-muted" />
-        <span className="flex min-w-0 items-center gap-2.5 font-medium">
+        <span className="flex min-w-0 items-center gap-2 font-normal">
           {t.choice}
           {tagged && <KindTag kind={item.kind} />}
         </span>

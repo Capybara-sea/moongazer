@@ -49,7 +49,7 @@ export function ShareButton(props: Records) {
   return (
     <>
       <Button
-        variant="secondary"
+        variant="tertiary"
         aria-label={t.button}
         onPress={() => setOpen(true)}
         className="gap-1.5 max-[620px]:w-9 max-[620px]:min-w-0 max-[620px]:px-0"
@@ -173,7 +173,7 @@ function ShareForm({ uid, records, ugc, onClose }: Omit<Props, "open">) {
 
   return (
     <>
-      <AlertDialog.Body className="flex gap-5 text-[13px] max-[760px]:flex-col">
+      <AlertDialog.Body className="flex gap-4 text-[13px] max-[760px]:flex-col">
         <div
           {...handlers}
           className={cn(

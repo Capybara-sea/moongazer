@@ -26,12 +26,10 @@ export function WeaponTable({ rows }: { rows: readonly WeaponRow[] }) {
   return (
     <section
       aria-label={t.list}
-      className="glass overflow-x-auto rounded-[14px] border border-border bg-surface"
+      className="glass overflow-x-auto rounded-[16px] border border-border bg-surface"
     >
       <div className="min-w-[760px]">
-        <div
-          className={cn(GRID, "border-(--separator) border-b px-4 py-2.5 text-[12px] text-muted")}
-        >
+        <div className={cn(GRID, "border-(--separator) border-b px-4 py-2 text-[12px] text-muted")}>
           {COLUMNS.map(column => (
             <span key={column}>{t.columns[column]}</span>
           ))}
@@ -51,7 +49,7 @@ function Row({ row }: { row: WeaponRow }) {
       data-rise
       className={cn(GRID, "items-center border-(--separator) border-b px-4 py-2 text-[13px]")}
     >
-      <span className="flex min-w-0 items-center gap-2.5">
+      <span className="flex min-w-0 items-center gap-2">
         {/* Hidden: the name next to it says the same. */}
         <span aria-hidden className="contents">
           <WeaponTooltip weaponKey={weapon.key} refinement={weapon.refinement}>
@@ -62,7 +60,7 @@ function Row({ row }: { row: WeaponRow }) {
             />
           </WeaponTooltip>
         </span>
-        <span className="truncate font-medium">{row.name}</span>
+        <span className="truncate font-normal">{row.name}</span>
       </span>
       <span className="text-muted">{row.type && text.game.weaponTypes[row.type]}</span>
       <span

@@ -48,13 +48,13 @@ export function PageHead({ title, extra, line, children }: HeadProps) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex flex-col gap-0.5">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <h1 className="font-semibold text-[20px] leading-[1.3]">{title}</h1>
           {extra}
         </div>
         {snapshot && <SnapshotLine snapshot={snapshot} parts={line} />}
       </div>
-      {children && <div className="flex flex-wrap items-stretch gap-2.5">{children}</div>}
+      {children && <div className="flex flex-wrap items-stretch gap-2">{children}</div>}
     </div>
   )
 }

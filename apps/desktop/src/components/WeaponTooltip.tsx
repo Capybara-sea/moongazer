@@ -52,7 +52,7 @@ function WeaponPreview({ weaponKey, refinement }: { weaponKey: string; refinemen
     <>
       <span className="flex items-center gap-2">
         <span className="min-w-0 font-semibold text-[13px]">{name}</span>
-        {rarity !== undefined && <RarityChip rarity={rarity} className="px-[5px] py-0" />}
+        {rarity !== undefined && <RarityChip rarity={rarity} className="px-1 py-0" />}
         <span className="ml-auto flex-none text-[11px] text-muted">
           {meta.filter(part => part !== undefined).join(" · ")}
         </span>

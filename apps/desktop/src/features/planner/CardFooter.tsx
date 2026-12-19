@@ -71,7 +71,7 @@ export function CardFooter({ card, day, resin }: Props) {
   const note = resinNote(resin)
   // At the card's bottom, level with the footers of the cards beside it.
   return (
-    <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-border border-t pt-2.5 text-[12px]">
+    <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-border border-t pt-2 text-[12px]">
       {daysUnknown ? (
         <span className="text-muted">{t.daysUnknown(what)}</span>
       ) : (
@@ -94,7 +94,7 @@ export function CardFooter({ card, day, resin }: Props) {
         </Tip>
       )}
       {/* Wraps under the rest as one where a long text leaves no room beside it. */}
-      <span className="ml-auto flex items-center gap-2.5">
+      <span className="ml-auto flex items-center gap-2">
         {unknown.length > 0 && <span className="text-muted">{t.unknownKinds(unknown.length)}</span>}
         {status && <span className={cn("font-semibold", status.tone)}>{status.label}</span>}
       </span>

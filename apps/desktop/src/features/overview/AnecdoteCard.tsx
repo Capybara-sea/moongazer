@@ -21,7 +21,7 @@ export function AnecdoteCard({ account }: { account: Account }) {
   const anecdotes = account.anecdotes
   const view = useMemo(() => anecdoteView(account), [account])
   return (
-    <Panel aria-label={text.anecdotes.title} className="gap-2.5">
+    <Panel aria-label={text.anecdotes.title} className="gap-2">
       <CardHeader title={text.anecdotes.title}>
         <button
           type="button"
@@ -73,7 +73,7 @@ function Seals({ claimed, progress, target, full }: Props) {
           <span className="text-[13px] text-muted">{text.anecdotes.seals}</span>
           {full && <Tag tone="gold">{text.anecdotes.claimable}</Tag>}
         </span>
-        <span className="tabular font-semibold text-[15px]">
+        <span className="tabular font-semibold text-[16px]">
           {progress} / {target}
         </span>
       </div>
@@ -104,11 +104,11 @@ function LastWish({ at }: { at: number | undefined }) {
     <div className="flex min-w-0 flex-[0_1_200px] flex-col gap-1.5">
       <span className="text-[13px] text-muted">{text.anecdotes.lastWish}</span>
       {at ? (
-        <Tip className="tabular font-semibold text-[15px]" content={formatDateTime(at)}>
+        <Tip className="tabular font-semibold text-[16px]" content={formatDateTime(at)}>
           {`${formatMonthDay(at)} ${formatTime(at)}`}
         </Tip>
       ) : (
-        <span className="font-semibold text-[15px] text-muted">{text.anecdotes.never}</span>
+        <span className="font-semibold text-[16px] text-muted">{text.anecdotes.never}</span>
       )}
       <span className="text-[11px] text-muted">{text.anecdotes.lastWishNote}</span>
     </div>

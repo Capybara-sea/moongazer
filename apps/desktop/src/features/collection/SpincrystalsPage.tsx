@@ -152,10 +152,10 @@ function Table({ view }: { view: SpincrystalView }) {
               key={info.id}
               className={cn("border-border border-t", status === "placed" && "text-muted")}
             >
-              <td className="px-2.5 py-1.5 tabular">{info.label}</td>
-              <td className="px-2.5 py-1.5">{info.song ?? text.number.missing}</td>
-              <td className="px-2.5 py-1.5 text-muted">{info.hint ?? text.number.missing}</td>
-              <td className={cn("px-2.5 py-1.5 text-right", STATUS_TONES[status])}>
+              <td className="px-3 py-1.5 tabular">{info.label}</td>
+              <td className="px-3 py-1.5">{info.song ?? text.number.missing}</td>
+              <td className="px-3 py-1.5 text-muted">{info.hint ?? text.number.missing}</td>
+              <td className={cn("px-3 py-1.5 text-right", STATUS_TONES[status])}>
                 {t.status[status]}
               </td>
             </tr>
@@ -165,7 +165,7 @@ function Table({ view }: { view: SpincrystalView }) {
       {rows.length === 0 && (
         <EmptyLine
           action={<ClearFilters onPress={useRealmListStore.getState().resetCrystals} />}
-          className="border-border border-t px-2.5"
+          className="border-border border-t px-3"
         >
           {t.noMatch}
         </EmptyLine>

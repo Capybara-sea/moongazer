@@ -11,8 +11,8 @@ const t = text.characterDetail
 /** The changes since the previous snapshot; null when there is none to compare with. */
 export function ChangesCard({ changes }: { changes: Labeled[] | null }) {
   return (
-    <Panel aria-label={t.changes} className="gap-2.5 px-4.5 py-4">
-      <h2 className="font-semibold text-[15px]">{t.changes}</h2>
+    <Panel aria-label={t.changes} className="gap-2 px-4 py-4">
+      <h2 className="font-semibold text-[16px]">{t.changes}</h2>
       {changes && changes.length > 0 ? (
         <ul className="flex flex-col gap-1.5 text-[13px]">
           {changes.map(line => (

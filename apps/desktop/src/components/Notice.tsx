@@ -46,13 +46,13 @@ export function Notice({ title, detail, tone = "info", actions }: Props) {
       role="status"
       aria-label={title ?? detail}
       className={cn(
-        "glass flex flex-wrap items-start gap-3 rounded-[18px] border px-4 py-3 text-[13px]",
+        "glass flex flex-wrap items-start gap-3 rounded-[16px] border px-4 py-3 text-[13px]",
         LOOK[tone],
       )}
     >
       <Icon aria-hidden className={cn("mt-1 size-4 flex-none", ICON_COLOR[tone])} />
       <div className="flex min-w-0 flex-[1_1_200px] flex-col">
-        {title && <h2 className="font-medium text-[14px] leading-6">{title}</h2>}
+        {title && <h2 className="font-normal text-[14px] leading-6">{title}</h2>}
         {detail && <p className={cn("select-text text-muted", !title && "leading-6")}>{detail}</p>}
       </div>
       {actions && <div className="flex gap-2 self-center">{actions}</div>}

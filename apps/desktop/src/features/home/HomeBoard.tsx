@@ -70,7 +70,7 @@ function Countdown({ label, at, now, tip }: CountdownProps) {
   return (
     <Tip as="div" content={tip ?? formatDateTime(at)} className="flex flex-col items-end">
       <span className="text-[12px] text-muted">{label}</span>
-      <span className="tabular font-semibold text-[22px] leading-tight">
+      <span className="tabular font-semibold text-[20px] leading-tight">
         {formatCountdown(at - now)}
       </span>
     </Tip>

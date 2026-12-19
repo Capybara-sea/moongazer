@@ -197,27 +197,24 @@ function Table({ view }: { view: CookingView }) {
               key={row.info.id}
               className={cn("border-border border-t", row.status === "mastered" && "text-muted")}
             >
-              <td className="px-2.5 py-1.5">
+              <td className="px-3 py-1.5">
                 <Name info={row.info} />
               </td>
-              <td className="whitespace-nowrap px-2.5 py-1.5">{t.types[row.info.type]}</td>
-              <td className="px-2.5 py-1.5">
+              <td className="whitespace-nowrap px-3 py-1.5">{t.types[row.info.type]}</td>
+              <td className="px-3 py-1.5">
                 <Proficiency row={row} />
               </td>
-              <td className="px-2.5 py-1.5">
+              <td className="px-3 py-1.5">
                 <Special row={row} />
               </td>
               {/* Takes the width left; a longer text is cut, whole in its tip. */}
-              <td className="w-full max-w-0 px-2.5 py-1.5 text-muted">
+              <td className="w-full max-w-0 px-3 py-1.5 text-muted">
                 <Tip content={sourceText(row.info)} className="block truncate">
                   {sourceText(row.info)}
                 </Tip>
               </td>
               <td
-                className={cn(
-                  "whitespace-nowrap px-2.5 py-1.5 text-right",
-                  STATUS_TONES[row.status],
-                )}
+                className={cn("whitespace-nowrap px-3 py-1.5 text-right", STATUS_TONES[row.status])}
               >
                 {t.status[row.status]}
               </td>
@@ -228,7 +225,7 @@ function Table({ view }: { view: CookingView }) {
       {rows.length === 0 && (
         <EmptyLine
           action={<ClearFilters onPress={useCookingListStore.getState().reset} />}
-          className="border-border border-t px-2.5"
+          className="border-border border-t px-3"
         >
           {t.noMatch}
         </EmptyLine>
@@ -243,14 +240,14 @@ function Name({ info }: { info: RecipeInfo }) {
     <Tip
       content={<RecipeTip info={info} />}
       bubbleClassName="flex w-[320px] flex-col gap-2"
-      className="flex min-w-[180px] items-center gap-2.5"
+      className="flex min-w-[180px] items-center gap-2"
     >
       <GameIcon
         icon={info.icon}
         label={info.name}
-        className={cn("size-8 rounded-[7px] text-[13px]", iconTone(info.rarity))}
+        className={cn("size-8 rounded-[6px] text-[13px]", iconTone(info.rarity))}
       />
-      <span className="font-medium">{info.name}</span>
+      <span className="font-normal">{info.name}</span>
       <RarityChip rarity={info.rarity} />
     </Tip>
   )
@@ -267,7 +264,7 @@ function RecipeTip({ info }: { info: RecipeInfo }) {
           const { name, icon } = lookup("materials", key)
           return (
             <span key={key} className="flex items-center gap-1.5 tabular">
-              <GameIcon icon={icon} label={name} className="size-6 rounded-[5px] text-[11px]" />
+              <GameIcon icon={icon} label={name} className="size-6 rounded-[6px] text-[11px]" />
               {t.ingredient(name, count)}
             </span>
           )
@@ -344,7 +341,7 @@ function ShownMenu({ hidden }: { hidden: number }) {
   ]
   return (
     <Popover>
-      <Button variant="secondary" className="btn-s min-w-0 gap-1 font-normal">
+      <Button variant="tertiary" className="btn-s min-w-0 gap-1 font-normal">
         {hidden > 0 ? t.shownHidden(hidden) : t.shownMenu}
         <ChevronDown aria-hidden size={14} className="text-muted" />
       </Button>

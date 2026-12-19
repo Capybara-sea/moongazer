@@ -19,8 +19,8 @@ export function ChangelogPage() {
       <SubpageNav title={t.title} />
       {APP_CHANGELOG.map(entry => (
         <Panel key={entry.version} aria-label={entry.version}>
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            <h2 className="tabular font-semibold text-[15px]">{entry.version}</h2>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h2 className="tabular font-semibold text-[16px]">{entry.version}</h2>
             <span className="tabular text-[12px] text-muted">{entry.date}</span>
             {entry.version === current && <Tag tone="accent">{t.current}</Tag>}
           </div>

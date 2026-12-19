@@ -155,7 +155,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                           key={column}
                           scope="col"
                           className={cn(
-                            "sticky top-0 z-1 bg-overlay px-3.5 py-2 font-medium",
+                            "sticky top-0 z-1 bg-overlay px-3 py-2 font-normal",
                             column === "pity" && "w-[240px]",
                           )}
                         >
@@ -180,13 +180,13 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                         }}
                       />
                     }
-                    className="justify-center px-3.5 py-6"
+                    className="justify-center px-3 py-6"
                   >
                     {t.full.none}
                   </EmptyLine>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 text-[12px] text-muted">
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <span className="tabular">{t.full.foot(rows.length)}</span>
                 <span className="ml-auto">
                   <Pager page={shownPage} pages={pages} onPage={setPage} inDialog />
@@ -194,7 +194,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
               </div>
             </AlertDialog.Body>
             <AlertDialog.Footer>
-              <Button slot="close" variant="secondary">
+              <Button slot="close" variant="tertiary">
                 {t.full.close}
               </Button>
             </AlertDialog.Footer>
@@ -210,19 +210,19 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
   const banner = bannerOf(pull)
   return (
     <tr className="border-(--separator) border-t">
-      <td className="whitespace-nowrap px-3.5 py-1.5 text-muted">
+      <td className="whitespace-nowrap px-3 py-1.5 text-muted">
         <Tip
           content={`${formatDateTime(pull.time).slice(0, 10)} ${formatTimeWithSeconds(pull.time)}`}
         >
           {formatDateTime(pull.time)}
         </Tip>
       </td>
-      <td className="px-3.5 py-1.5">
-        <span className="flex items-center gap-2.5">
+      <td className="px-3 py-1.5">
+        <span className="flex items-center gap-2">
           <GameIcon
             icon={item.icon}
             label={item.name}
-            className={cn("size-7 rounded-[7px] text-[11px]", iconTone(pull.rank))}
+            className={cn("size-7 rounded-[6px] text-[11px]", iconTone(pull.rank))}
           />
           <span>{item.name}</span>
           {pull.tag && (
@@ -232,9 +232,9 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
           )}
         </span>
       </td>
-      <td className="px-3.5 py-1.5">
+      <td className="px-3 py-1.5">
         {pull.rank >= 4 && (
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-2">
             <span
               aria-hidden
               className="h-2 flex-1 overflow-hidden rounded-full bg-surface-secondary"
@@ -253,7 +253,7 @@ function Row({ pull, item }: { pull: Pull; item: ReturnType<typeof itemView> }) 
           </span>
         )}
       </td>
-      <td className="whitespace-nowrap px-3.5 py-1.5">
+      <td className="whitespace-nowrap px-3 py-1.5">
         {banner ? `${banner.name} · ` : ""}
         <span className="text-muted">{t.pools[pull.pool]}</span>
       </td>

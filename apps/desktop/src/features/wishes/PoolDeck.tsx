@@ -165,7 +165,7 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
             return (
               <span key={card.key} className="contents">
                 {heading && (
-                  <span className={cn("mr-0.5 text-[12px] text-muted", index > 0 && "ml-2.5")}>
+                  <span className={cn("mr-0.5 text-[12px] text-muted", index > 0 && "ml-2")}>
                     {card.group === "genshin" ? t.deck.genshin : t.ugc.heading}
                   </span>
                 )}

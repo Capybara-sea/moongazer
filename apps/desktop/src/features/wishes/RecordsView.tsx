@@ -179,7 +179,7 @@ export function NoticeBar({ uid }: { uid: number }) {
   return (
     <div
       role="status"
-      className="glass flex items-center gap-2.5 rounded-[10px] border border-border bg-surface py-2 pr-2 pl-3.5 text-[13px]"
+      className="glass flex items-center gap-2 rounded-[12px] border border-border bg-surface py-2 pr-2 pl-3 text-[13px]"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         {lines.map((line, index) => (

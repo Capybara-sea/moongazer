@@ -36,7 +36,7 @@ export function SearchBox({ value, label, onChange, className }: Props) {
   return (
     <label
       className={cn(
-        "mg-field flex h-9 w-[180px] items-center gap-2 rounded-[9px] border bg-(--field-background) px-2.5 text-[13px] text-muted",
+        "mg-field flex h-9 w-[180px] items-center gap-2 rounded-[8px] border bg-(--field-background) px-2.5 text-[13px] text-muted",
         className,
       )}
     >

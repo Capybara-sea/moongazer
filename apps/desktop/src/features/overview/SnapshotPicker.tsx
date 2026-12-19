@@ -38,7 +38,7 @@ export function SnapshotPicker() {
       }}
       className="group"
     >
-      <Select.Trigger className="h-9 items-center group-data-open:border-(--accent) gap-2 rounded-[9px] px-3 py-0 text-[13px] text-foreground shadow-none">
+      <Select.Trigger className="h-9 items-center group-data-open:border-(--accent) gap-2 rounded-[8px] px-3 py-0 text-[13px] text-foreground shadow-none">
         <History aria-hidden className="size-4 flex-none" />
         <span className="text-muted">{text.snapshot.label}</span>
         {snapshot && (

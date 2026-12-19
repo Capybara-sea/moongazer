@@ -94,7 +94,7 @@ export function GameLaunchButton() {
     const face = (
       <Button
         isDisabled
-        className="btn-own-bg w-full border border-[color-mix(in_srgb,var(--ok)_18%,transparent)] bg-[color-mix(in_srgb,var(--ok)_8%,transparent)] px-2.5 text-(--ok) text-[12px] leading-none disabled:opacity-100"
+        className="btn-own-bg w-full border border-[color-mix(in_srgb,var(--ok)_18%,transparent)] bg-[color-mix(in_srgb,var(--ok)_8%,transparent)] px-3 text-(--ok) text-[12px] leading-none disabled:opacity-100"
       >
         <span className="mg-face__in flex w-full items-center justify-center gap-1.5">
           <Clock aria-hidden className="size-3.5 shrink-0" />
@@ -117,7 +117,7 @@ export function GameLaunchButton() {
     const face = (
       <Button
         isDisabled
-        variant="secondary"
+        variant="tertiary"
         className="btn-own-bg w-full bg-(--accent-soft) text-[13px] text-(--info) leading-none disabled:opacity-100"
       >
         <span className="mg-face__in inline-flex items-center gap-2">

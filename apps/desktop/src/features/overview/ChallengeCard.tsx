@@ -90,7 +90,7 @@ export function ChallengeCard({ account, takenAt, uid }: CardProps) {
     stygian(account, takenAt, now, zone),
   ]
   return (
-    <Panel aria-label={t.title} className="min-w-0 flex-[1_1_380px] gap-0 px-[18px] pt-3.5 pb-2">
+    <Panel aria-label={t.title} className="min-w-0 flex-[1_1_380px] gap-0 px-4 pt-3 pb-2">
       <CardHeader title={t.title}>
         <span className="tabular text-[12px] text-muted">
           {text.daily.asOf(`${formatMonthDay(takenAt)} ${formatTime(takenAt)}`)}
@@ -227,7 +227,7 @@ function Row(challenge: Challenge & { zone: Zone }) {
       ? Math.min(1, Math.max(0, (now - start) / (end - start)))
       : undefined
   return (
-    <div className="flex flex-1 flex-col justify-center gap-2 border-(--separator) border-t py-2.5">
+    <div className="flex flex-1 flex-col justify-center gap-2 border-(--separator) border-t py-2">
       {/* The names and the times left take one width each, so the three bars line up. */}
       <div className="flex items-center gap-3">
         <span
@@ -257,7 +257,7 @@ function Row(challenge: Challenge & { zone: Zone }) {
           </Tip>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         {facts.map(fact => (
           <Tip
             key={fact.label ?? fact.value}
@@ -320,7 +320,7 @@ function Acts({ acts }: { acts: ActState[] }) {
             aria-label={label}
             content={label}
             className={cn(
-              "flex size-4 items-center justify-center rounded-[4px] border",
+              "flex size-4 items-center justify-center rounded-[6px] border",
               PIPS[state],
             )}
           >
@@ -342,10 +342,10 @@ function Acts({ acts }: { acts: ActState[] }) {
 /** Each team's avatars, with a line between teams. */
 function Teams({ teams }: { teams: string[][] }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
       {teams.map((team, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a fight's place is its identity
-        <span key={i} className="flex items-center gap-2.5">
+        <span key={i} className="flex items-center gap-2">
           {i > 0 && <span aria-hidden className="h-5 w-px bg-border" />}
           <span className="flex gap-1">
             {team.map(key => (
@@ -393,7 +393,7 @@ function Cast({ cast }: { cast: TheaterCast }) {
   const avatar = "size-[26px] text-[11px]"
   return (
     <>
-      <Labeled label={t.elements} className="gap-[5px]">
+      <Labeled label={t.elements} className="gap-1">
         {cast.elements.map(element => (
           <ElementIcon key={element} element={element} className="size-5 text-[10px]" />
         ))}
@@ -430,7 +430,7 @@ type SeasonProps = { label: string; enemies: StygianEnemy[]; teams: string[][] }
 function Season({ label, enemies, teams }: SeasonProps) {
   return (
     <div className="@container">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         <Tip
           content={label}
           className="-mr-1 min-w-0 max-w-max flex-[1_1_3rem] truncate text-[12px] text-muted"
@@ -457,7 +457,7 @@ function Season({ label, enemies, teams }: SeasonProps) {
         )}
         {teams.map((team, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a fight's place is its identity
-          <div key={i} className="flex items-center gap-2.5">
+          <div key={i} className="flex items-center gap-2">
             {i > 0 && <span aria-hidden className="h-5 w-px bg-border" />}
             <AvatarGroup
               className={cn(

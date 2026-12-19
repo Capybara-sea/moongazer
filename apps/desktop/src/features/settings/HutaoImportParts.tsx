@@ -47,7 +47,7 @@ export function ImportResults({ preview, results, masked, onLeave }: ResultsProp
             className="flex items-center justify-between gap-3 border-(--separator) border-b pb-2"
           >
             <span className="min-w-0">
-              <span className="block break-words font-medium">
+              <span className="block break-words font-normal">
                 {datasetName({ ...dataset, uid: result.uid }, masked)}
               </span>
               <span className="text-xs text-muted">
@@ -60,7 +60,7 @@ export function ImportResults({ preview, results, masked, onLeave }: ResultsProp
             </span>
             {uid !== null && (
               <Button
-                variant="secondary"
+                variant="tertiary"
                 size="sm"
                 onPress={() => {
                   showAccount(uid)
@@ -73,7 +73,7 @@ export function ImportResults({ preview, results, masked, onLeave }: ResultsProp
             )}
             {dataset.kind === "cultivation" && (
               <Button
-                variant="secondary"
+                variant="tertiary"
                 size="sm"
                 onPress={() => {
                   showAccount(result.uid)
@@ -106,7 +106,7 @@ export function ProjectAccountPicker({
 }) {
   const uid = projectUid(account.value)
   return (
-    <div className="flex flex-col items-start gap-1.5 px-2.5 pt-1.5">
+    <div className="flex flex-col items-start gap-1.5 px-3 pt-1.5">
       {options.length > 0 && (
         <LabeledSelect
           label={t.projectAccount}
@@ -136,7 +136,7 @@ export function ProjectAccountPicker({
             aria-invalid={account.value !== "" && uid === null}
             value={account.value}
             onChange={event => onChange({ manual: true, value: event.currentTarget.value })}
-            className="mg-field h-9 w-[220px] rounded-[9px] border bg-(--field-background) px-2.5 text-foreground"
+            className="mg-field h-9 w-[220px] rounded-[8px] border bg-(--field-background) px-2.5 text-foreground"
           />
           {uid === null && (
             <span

@@ -129,7 +129,7 @@ function Timeline({ notices, now, zone, board }: TimelineProps) {
               >
                 <span
                   className={cn(
-                    "absolute inset-x-0 top-[22px] text-center text-[11px] text-muted",
+                    "absolute inset-x-0 top-6 text-center text-[11px] text-muted",
                     weekday >= 5 && "text-foreground/70",
                   )}
                 >
@@ -327,7 +327,7 @@ function TimelineBar({ notice, prev, next, now, left, width, top, rows, onOpen }
         style={{ left, width, top, height: BAR_HEIGHT }}
       >
         {notice.image && <Strip image={notice.image} wish={notice.wish} />}
-        <span className="sticky left-0 flex min-w-0 items-center gap-1.5 px-2.5">
+        <span className="sticky left-0 flex min-w-0 items-center gap-1.5 px-3">
           {done !== undefined &&
             (done ? (
               <CircleCheck aria-hidden size={14} className="flex-none text-(--ok)" />
@@ -388,7 +388,7 @@ function UpIcons({ fives }: { fives: readonly number[] }) {
             key={id}
             icon={icon}
             label={name}
-            className={cn(iconTone(5), "size-[22px] rounded-[5px] text-[10px]")}
+            className={cn(iconTone(5), "size-[22px] rounded-[6px] text-[10px]")}
           />
         )
       })}

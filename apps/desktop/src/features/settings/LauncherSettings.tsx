@@ -85,13 +85,10 @@ export function LauncherSettings() {
           const file = GAME_FILES[client]
           const pick = path ? t.change : t.pick
           return (
-            <div
-              key={client}
-              className="flex flex-col gap-2.5 border-(--separator) border-t py-3.5"
-            >
-              <div className="flex items-center justify-between gap-5">
+            <div key={client} className="flex flex-col gap-2 border-(--separator) border-t py-3">
+              <div className="flex items-center justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-1">
-                  <span className="font-medium text-sm">{t[client]}</span>
+                  <span className="font-normal text-sm">{t[client]}</span>
                   {path ? (
                     <span className="select-text break-all font-mono text-[12px]">{path}</span>
                   ) : (

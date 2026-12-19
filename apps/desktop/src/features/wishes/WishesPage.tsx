@@ -73,7 +73,7 @@ export function WishesPage() {
     >
       {/* The same header in every view, with the title giving way, so the views never move;
           a view's own buttons are in the view. */}
-      <header className="flex items-center gap-5">
+      <header className="flex items-center gap-4">
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="truncate font-semibold text-[20px] leading-[1.3]">{t.views[view]}</h1>
           {uid !== null && (

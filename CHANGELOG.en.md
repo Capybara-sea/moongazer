@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The interface has a calmer blue accent and status colors, with corners, text sizes and spacing on a few fixed steps; the dark background is unchanged.
 - Inventory items are shown as icon tiles; hover over one to see its last 30 days.
 - Furnishing Sets and the Furnishing Archive under Collection are now one Furnishings page with Sets and Archive tabs; the Archive lists its categories on the left, and its indoor and outdoor filter is now in the list header.
 - Updated Anastasya's artifact score weights to match the upstream data.

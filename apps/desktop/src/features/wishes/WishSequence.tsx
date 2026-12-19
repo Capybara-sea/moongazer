@@ -178,7 +178,7 @@ function SequenceRow({
           <GameIcon
             label={item.name}
             icon={item.icon}
-            className={cn("size-[26px] flex-none rounded-[7px] text-[10px]", iconTone(item.rank))}
+            className={cn("size-[26px] flex-none rounded-[6px] text-[10px]", iconTone(item.rank))}
           />
         ) : (
           <Clock aria-hidden size={16} className="flex-none text-muted" />

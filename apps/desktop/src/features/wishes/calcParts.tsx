@@ -12,7 +12,7 @@ export function StepChip({ kind, count }: { kind: "characters" | "weapons"; coun
   return (
     <span
       className={cn(
-        "min-w-[34px] rounded-[6px] px-[7px] text-center font-semibold text-[12px] leading-[22px]",
+        "min-w-[34px] rounded-[6px] px-2 text-center font-semibold text-[12px] leading-[22px]",
         kind === "characters"
           ? "bg-(--gold-bg) text-(--gold-fg)"
           : "bg-(--accent-soft) text-(--accent-text)",

@@ -61,10 +61,10 @@ export function DoneGoals({ cards, forced, selecting, cardProps }: Props) {
             return selecting.drag.below(el)
           }}
           aria-label={title}
-          className="gap-0 px-3.5 py-2.5"
+          className="gap-0 px-3 py-2"
         >
           <div className="flex min-h-9 items-center justify-between gap-3 px-1.5">
-            <h2 className="font-semibold text-[15px]">
+            <h2 className="font-semibold text-[16px]">
               {/* Forced open, its arrow goes and the title takes the arrow's place. */}
               <button
                 type="button"

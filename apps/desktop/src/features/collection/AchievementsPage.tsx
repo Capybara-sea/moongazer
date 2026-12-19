@@ -212,7 +212,7 @@ function Goals({ view, goal, hits }: GoalsProps) {
   return (
     <aside
       aria-label={t.goals}
-      className="glass flex w-[280px] flex-none flex-col gap-0.5 rounded-[14px] border border-border bg-surface p-2 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto"
+      className="glass flex w-[280px] flex-none flex-col gap-0.5 rounded-[16px] border border-border bg-surface p-2 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto"
     >
       {rows.map(row => {
         const current = row.id === goal
@@ -226,7 +226,7 @@ function Goals({ view, goal, hits }: GoalsProps) {
               scrollTop()
             }}
             className={cn(
-              "flex cursor-pointer flex-col gap-1 rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
+              "flex cursor-pointer flex-col gap-1 rounded-[8px] px-3 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
               current ? "bg-(--accent-soft)" : "hover:bg-default/60",
             )}
           >

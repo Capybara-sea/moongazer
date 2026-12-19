@@ -123,7 +123,7 @@ function SyncSection() {
           aria-label={text.settings.viewStatus}
           isDisabled={!loaded}
           onPress={() => store().setPanelOpen(true)}
-          className="flex-none px-3.5 font-normal text-[13px]"
+          className="flex-none px-3 font-normal text-[13px]"
         >
           {text.settings.view}
         </Button>
@@ -192,9 +192,9 @@ function DataPanel() {
       <Row title={text.settings.snapshots} hint={text.settings.snapshotsHint} />
       <HutaoImportRow />
       <IconPrefetchRow />
-      <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
+      <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium text-sm">{text.settings.dataDir}</span>
+          <span className="font-normal text-sm">{text.settings.dataDir}</span>
           {data && <span className="select-text break-all font-mono text-[12px]">{data.dir}</span>}
           <span className="text-[12px] text-muted">
             {data && !data.movable ? text.settings.dataDirFixedHint : text.settings.dataDirHint}

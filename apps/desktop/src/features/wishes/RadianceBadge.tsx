@@ -56,7 +56,7 @@ export function RadianceBadge({ value }: { value: Radiance }) {
               ],
               [t.nextFive, value.chance === undefined ? t.unknown : `${value.chance * 100}%`],
             ].map(([label, content]) => (
-              <div key={label} className="rounded-[7px] bg-surface-secondary p-1.5">
+              <div key={label} className="rounded-[6px] bg-surface-secondary p-1.5">
                 <dt className="whitespace-nowrap text-[11px] text-muted">
                   {label === t.nextFive ? (
                     <>

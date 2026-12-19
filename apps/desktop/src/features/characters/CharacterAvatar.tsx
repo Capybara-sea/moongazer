@@ -13,16 +13,16 @@ import { ELEMENT_TINT } from "./elementStyles"
  */
 const SIZES = {
   card: {
-    box: "size-[52px] rounded-[12px] text-[18px]",
+    box: "size-[52px] rounded-[12px] text-[16px]",
     badge: "size-[22px]",
     icon: "size-[14px]",
   },
   rail: {
-    box: "size-[54px] rounded-[12px] text-[18px]",
+    box: "size-[54px] rounded-[12px] text-[16px]",
     badge: "size-[18px]",
     icon: "size-3",
   },
-  hero: { box: "size-24 rounded-[20px] text-[32px]", badge: "size-8", icon: "size-[18px]" },
+  hero: { box: "size-24 rounded-[16px] text-[32px]", badge: "size-8", icon: "size-[18px]" },
 } as const
 
 type Props = { characterKey: string; size: keyof typeof SIZES; className?: string }
@@ -49,7 +49,7 @@ export function CharacterAvatar({ characterKey, size, className }: Props) {
             sizes.badge,
           )}
         >
-          <ElementIcon element={data.element} className={cn("text-[9px]", sizes.icon)} />
+          <ElementIcon element={data.element} className={cn("text-[10px]", sizes.icon)} />
         </span>
       )}
     </span>

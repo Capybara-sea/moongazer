@@ -25,7 +25,7 @@ export function ArtifactCard({ row }: { row: ArtifactRow }) {
   return (
     // Cards out of view skip layout and paint: with every card loaded, showing
     // the page again took close to a second without it.
-    <article className="glass flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-border bg-surface p-3.5 [contain-intrinsic-size:auto_260px] [content-visibility:auto]">
+    <article className="glass flex min-w-0 flex-col gap-2 rounded-[16px] border border-border bg-surface p-3 [contain-intrinsic-size:auto_260px] [content-visibility:auto]">
       <div className="flex items-center gap-3">
         {/* Hidden: the set and slot names next to it say the same. */}
         <span aria-hidden className="contents">
@@ -33,7 +33,7 @@ export function ArtifactCard({ row }: { row: ArtifactRow }) {
             <GameIcon
               icon={artifactIcon(artifact.setKey, slotKey)}
               label={setName}
-              className={cn("size-11 rounded-[10px] text-[18px]", iconTone(rarity))}
+              className={cn("size-11 rounded-[8px] text-[16px]", iconTone(rarity))}
             />
           </SetEffectTooltip>
         </span>
@@ -76,7 +76,7 @@ export function ArtifactCard({ row }: { row: ArtifactRow }) {
           <SubstatRow key={`pending-${substat.key}`} substat={substat} pending />
         ))}
       </ul>
-      <div className="flex items-center justify-between gap-2 border-(--separator) border-t pt-2.5 text-[12px] text-muted">
+      <div className="flex items-center justify-between gap-2 border-(--separator) border-t pt-2 text-[12px] text-muted">
         <span className={cn("min-w-0 truncate", wielder && "text-foreground")}>
           {wielder ? t.wielder(wielder) : t.unequipped}
         </span>

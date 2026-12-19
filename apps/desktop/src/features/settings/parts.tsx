@@ -8,7 +8,7 @@ import { Segmented } from "@/components/Segmented"
 /** The settings page's rows, which the welcome guide uses too. */
 
 /** The outlined button a row ends with. */
-export const ROW_BUTTON = "flex-none gap-1.5 px-3.5 font-normal text-[13px]"
+export const ROW_BUTTON = "flex-none gap-1.5 px-3 font-normal text-[13px]"
 
 type SectionProps = {
   title: string
@@ -20,7 +20,7 @@ type SectionProps = {
 export function Section({ title, link, children }: SectionProps) {
   return (
     <Panel aria-label={title} data-link={link} className="scroll-mt-6 gap-0 pt-4 pb-1.5">
-      <h2 className="mb-1.5 font-semibold text-[15px]">{title}</h2>
+      <h2 className="mb-1.5 font-semibold text-[16px]">{title}</h2>
       {children}
     </Panel>
   )
@@ -37,9 +37,9 @@ type RowProps = {
 
 export function Row({ title, hint, detail, error, children }: RowProps) {
   return (
-    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
+    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-sm">{title}</span>
+        <span className="font-normal text-sm">{title}</span>
         <span className="text-[12px] text-muted">{hint}</span>
         {detail && <span className="text-[12px] text-muted tabular-nums">{detail}</span>}
         {error && <span className="select-text text-[12px] text-(--err)">{error}</span>}
@@ -71,9 +71,9 @@ export function Segments<T extends string>({
   disabledHint,
 }: SegmentsProps<T>) {
   return (
-    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
+    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-sm">{label}</span>
+        <span className="font-normal text-sm">{label}</span>
         {(disabledHint ?? hint) && (
           <span className="text-[12px] text-muted">{disabledHint ?? hint}</span>
         )}

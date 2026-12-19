@@ -24,7 +24,7 @@ export function StaleNotice({ uid }: { uid: number }) {
       actions={
         <Button
           size="sm"
-          variant="secondary"
+          variant="tertiary"
           isDisabled={reading}
           onPress={() => void updateRecords(uid)}
         >

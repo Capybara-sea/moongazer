@@ -91,7 +91,7 @@ export function SyncSummary({ side }: { side: SyncSide }) {
 export function SyncLoadFailed() {
   const loadError = useCaptureStore(s => s.loadError)
   return (
-    <div className="flex flex-col gap-2 p-[18px] text-[13px]">
+    <div className="flex flex-col gap-2 p-4 text-[13px]">
       <StatusDot tone="bad" className="font-semibold">
         {t.loadFailed}
       </StatusDot>

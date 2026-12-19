@@ -19,7 +19,7 @@ export function Panel({ className, ...props }: ComponentProps<"section">) {
   return (
     <section
       className={cn(
-        "glass flex flex-col gap-3 rounded-[16px] border border-border bg-surface px-5 py-4.5",
+        "glass flex flex-col gap-3 rounded-[16px] border border-border bg-surface px-5 py-4",
         className,
       )}
       {...props}

@@ -33,17 +33,17 @@ export function InfoCard({ character, info }: Props) {
   return (
     <Panel
       aria-label={text.characterDetail.info}
-      className="flex-row flex-wrap items-center gap-5 rounded-[18px]"
+      className="flex-row flex-wrap items-center gap-4 rounded-[16px]"
     >
-      <div className="flex min-w-0 flex-[1_1_400px] items-center gap-4.5">
+      <div className="flex min-w-0 flex-[1_1_400px] items-center gap-4">
         <CharacterAvatar characterKey={character.key} size="hero" />
         <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <h1 className="min-w-0 truncate font-semibold text-[24px] leading-[1.3]">
               {data.name}
             </h1>
             {data.rarity !== undefined && (
-              <RarityChip rarity={data.rarity} className="px-[7px] text-[12px]" />
+              <RarityChip rarity={data.rarity} className="px-2 text-[12px]" />
             )}
           </div>
           {profile?.title && <span className="text-[13px] text-muted">{profile.title}</span>}
@@ -101,7 +101,7 @@ export function InfoCard({ character, info }: Props) {
           {text.characters.constellationValue(character.constellation)}
         </Stat>
         <Stat label={text.characterDetail.friendship}>
-          <span className="flex items-center gap-[5px]">
+          <span className="flex items-center gap-1">
             <Heart aria-hidden className="size-[15px] text-muted" />
             {info?.friendship ?? text.number.missing}
           </span>
@@ -113,9 +113,9 @@ export function InfoCard({ character, info }: Props) {
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="glass-inset flex min-w-0 flex-col gap-0.5 rounded-[12px] bg-surface-secondary px-3 py-2.5">
+    <div className="glass-inset flex min-w-0 flex-col gap-0.5 rounded-[12px] bg-surface-secondary px-3 py-2">
       <span className="text-[12px] text-muted">{label}</span>
-      <span className="tabular font-semibold text-[18px]">{children}</span>
+      <span className="tabular font-semibold text-[16px]">{children}</span>
     </div>
   )
 }

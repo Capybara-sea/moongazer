@@ -20,7 +20,7 @@ import { useCaptureStore } from "@/stores/captureStore"
 import { hasGameClock, useLauncherStore } from "@/stores/launcherStore"
 
 const BLOCK =
-  "btn-own-bg glass-inset flex h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1.5 whitespace-normal rounded-[12px] border px-2.5 py-2.5 text-left font-normal text-foreground shadow-none transition-colors duration-200 motion-reduce:transition-none"
+  "btn-own-bg glass-inset flex h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1.5 whitespace-normal rounded-[12px] border px-3 py-2 text-left font-normal text-foreground shadow-none transition-colors duration-200 motion-reduce:transition-none"
 const CLOSED = "border-border bg-surface-secondary"
 // Small, and close to the text, so a ten-digit UID fits beside it.
 const ARROW = <ChevronRight aria-hidden className="-ml-1 size-3 flex-none text-muted" />
@@ -97,7 +97,7 @@ export function SidePanel() {
         <Popover.Content
           placement="end bottom"
           offset={16}
-          className="pop w-[460px] max-w-[calc(100vw-200px)] overflow-hidden rounded-[18px]"
+          className="pop w-[460px] max-w-[calc(100vw-200px)] overflow-hidden rounded-[16px]"
         >
           <Popover.Dialog
             aria-label={text.accounts.panel}
@@ -106,7 +106,7 @@ export function SidePanel() {
             {accounts.length > 1 && (
               <>
                 <AccountList onDelete={setDeleting} />
-                <span aria-hidden className="mx-5 block h-px bg-(--separator)" />
+                <span aria-hidden className="mx-4 block h-px bg-(--separator)" />
               </>
             )}
             {status ? <SyncPanel now={now} /> : side && <SyncLoadFailed />}

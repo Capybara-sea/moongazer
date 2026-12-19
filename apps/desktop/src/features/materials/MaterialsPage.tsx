@@ -208,10 +208,10 @@ function Pinned({ keys, account, compared, actions }: PinnedProps) {
     <section
       data-glide
       aria-label={t.pinned}
-      className="glass relative flex flex-col gap-2.5 rounded-[16px] border border-border bg-(--overlay-glass,var(--overlay)) p-3 shadow-(--pop-shadow)"
+      className="glass relative flex flex-col gap-2 rounded-[16px] border border-border bg-(--overlay-glass,var(--overlay)) p-3 shadow-(--pop-shadow)"
     >
       <div className="flex items-baseline gap-2">
-        <h2 className="font-semibold text-[15px]">{t.pinned}</h2>
+        <h2 className="font-semibold text-[16px]">{t.pinned}</h2>
         <span className="text-[12px] text-muted tabular">{t.kinds(formatNumber(keys.length))}</span>
       </div>
       {/*
@@ -219,7 +219,7 @@ function Pinned({ keys, account, compared, actions }: PinnedProps) {
         them for the focus ring), one in a window under 900 px high, where two
         would cover half the list, sliding between the two; more scroll inside.
       */}
-      <ul className="-m-1 grid max-h-[290px] grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5 overflow-y-auto overscroll-contain p-1 transition-[max-height] duration-450 ease-(--mg-ease-resize) motion-reduce:transition-none [@media(max-height:899px)]:max-h-[144px]">
+      <ul className="-m-1 grid max-h-[290px] grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2 overflow-y-auto overscroll-contain p-1 transition-[max-height] duration-450 ease-(--mg-ease-resize) motion-reduce:transition-none [@media(max-height:899px)]:max-h-[144px]">
         {rows.map(row => (
           <Card
             key={row.key}
@@ -344,17 +344,17 @@ function Groups({ groups, label, resetOn, elsewhere, filtered, actions }: Groups
     <section
       key={group.title ?? label}
       aria-label={group.title ?? label}
-      className="flex flex-col gap-2.5"
+      className="flex flex-col gap-2"
     >
       {group.title !== undefined && (
         <div className="flex items-baseline gap-2">
-          <h2 className="font-semibold text-[15px]">{group.title}</h2>
+          <h2 className="font-semibold text-[16px]">{group.title}</h2>
           <span className="text-[12px] text-muted tabular">
             {t.kinds(formatNumber(group.rows.length))}
           </span>
         </div>
       )}
-      <ul className="grid grid-cols-[repeat(auto-fill,80px)] gap-2.5">
+      <ul className="grid grid-cols-[repeat(auto-fill,80px)] gap-2">
         {rows.map(row => (
           <Tile
             key={row.key}

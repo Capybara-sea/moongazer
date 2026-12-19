@@ -49,7 +49,7 @@ export function Segmented<T extends string>(props: Props<T>) {
       aria-label={label}
       aria-disabled={disabled || undefined}
       className={cn(
-        "mg-segments relative flex flex-none gap-0.5 rounded-[9px] bg-surface-secondary p-0.5",
+        "mg-segments relative flex flex-none gap-0.5 rounded-[8px] bg-surface-secondary p-0.5",
         disabled && "opacity-50",
         className,
       )}
@@ -74,7 +74,7 @@ export function Segmented<T extends string>(props: Props<T>) {
             onKeyDown={arrowPick}
             onClick={e => onPick(option.value, e.currentTarget.getBoundingClientRect())}
             className={cn(
-              "relative h-8 cursor-pointer rounded-[7px] px-3 text-[13px] transition-colors duration-200 ease-[ease] disabled:cursor-default focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
+              "relative h-8 cursor-pointer rounded-[6px] px-3 text-[13px] transition-colors duration-200 ease-[ease] disabled:cursor-default focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
               on ? "font-semibold text-foreground" : "text-muted enabled:hover:text-foreground",
             )}
           >
@@ -85,7 +85,7 @@ export function Segmented<T extends string>(props: Props<T>) {
       {box && (
         <span
           aria-hidden
-          className="mg-selection absolute inset-y-0.5 left-0 rounded-[7px] bg-(--segment) shadow-(--seg-shadow)"
+          className="mg-selection absolute inset-y-0.5 left-0 rounded-[6px] bg-(--segment) shadow-(--seg-shadow)"
           style={{ width: box.width, translate: `${box.x}px 0` }}
         />
       )}

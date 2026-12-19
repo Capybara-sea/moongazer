@@ -62,7 +62,7 @@ export function TodoCard({ board, uid, now, bell }: Props) {
   const tabs = useId()
   const keep = (row: TaskRow) => setStay(new Set(stay).add(row.id))
   return (
-    <Panel aria-label={t.todo} className="min-w-0 flex-[2_1_560px] gap-0 px-[18px] pt-3.5 pb-2">
+    <Panel aria-label={t.todo} className="min-w-0 flex-[2_1_560px] gap-0 px-4 pt-3 pb-2">
       <CardHeader
         title={t.todo}
         lead={<Tabs idBase={tabs} tab={tab} counts={tabCounts(shown)} onChange={setTab} />}
@@ -107,7 +107,7 @@ export function TodoCard({ board, uid, now, bell }: Props) {
           return rows.length === 0 ? (
             <p className="py-3 text-[13px] text-muted">{emptyText(shown, of, prefs.hideDone)}</p>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-5">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-4">
               {rows.map(row => (
                 <TaskItem
                   key={row.id}

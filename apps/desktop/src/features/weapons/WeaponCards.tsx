@@ -35,7 +35,7 @@ function WeaponCard({ row }: { row: WeaponRow }) {
   const { weapon, rarity, wielder } = row
   return (
     // Cards out of view skip layout and paint, as the artifact cards do.
-    <article className="glass flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-surface p-3.5 [contain-intrinsic-size:auto_187px] [content-visibility:auto]">
+    <article className="glass flex min-w-0 flex-col gap-3 rounded-[16px] border border-border bg-surface p-3 [contain-intrinsic-size:auto_187px] [content-visibility:auto]">
       <div className="flex items-center gap-3">
         {/* Hidden: the name next to it says the same. */}
         <span aria-hidden className="contents">
@@ -47,9 +47,9 @@ function WeaponCard({ row }: { row: WeaponRow }) {
             />
           </WeaponTooltip>
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h2 className="line-clamp-2 font-semibold text-[15px] leading-[1.3]">{row.name}</h2>
+            <h2 className="line-clamp-2 font-semibold text-[16px] leading-[1.3]">{row.name}</h2>
             {rarity !== undefined && <RarityChip rarity={rarity} />}
           </div>
           <span className="text-[12px] text-muted">
@@ -69,7 +69,7 @@ function WeaponCard({ row }: { row: WeaponRow }) {
         </Stat>
         <Stat label={t.columns.refinement}>{text.characters.refinement(weapon.refinement)}</Stat>
       </div>
-      <div className="flex min-w-0 items-center gap-2 border-(--separator) border-t pt-2.5 text-[12px]">
+      <div className="flex min-w-0 items-center gap-2 border-(--separator) border-t pt-2 text-[12px]">
         {wielder ? (
           <>
             <span aria-hidden className="contents">
@@ -92,7 +92,7 @@ function WeaponCard({ row }: { row: WeaponRow }) {
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="glass-inset flex min-w-0 flex-col rounded-[12px] bg-surface-secondary px-2 py-[5px]">
+    <div className="glass-inset flex min-w-0 flex-col rounded-[12px] bg-surface-secondary px-2 py-1">
       <span className="text-[11px] text-muted">{label}</span>
       <span className="whitespace-nowrap font-semibold text-[14px] tabular">{children}</span>
     </div>

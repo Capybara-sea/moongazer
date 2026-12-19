@@ -190,7 +190,7 @@ export function AddGoal({ adding, account, plan, onClose, onPick, onPickMany }: 
                   </Button>
                 </>
               ) : (
-                <Button slot="close" variant="secondary">
+                <Button slot="close" variant="tertiary">
                   {t.close}
                 </Button>
               )}

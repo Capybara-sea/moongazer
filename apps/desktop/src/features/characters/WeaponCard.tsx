@@ -16,8 +16,8 @@ import { cn } from "@/lib/cn"
 /** The equipped weapon: icon, name, rarity, level, ascension, refinement and lock. */
 export function WeaponCard({ weapon }: { weapon?: Weapon }) {
   return (
-    <Panel aria-label={text.characterDetail.weapon} className="gap-3 px-4.5 py-4">
-      <h2 className="font-semibold text-[15px]">{text.characterDetail.weapon}</h2>
+    <Panel aria-label={text.characterDetail.weapon} className="gap-3 px-4 py-4">
+      <h2 className="font-semibold text-[16px]">{text.characterDetail.weapon}</h2>
       {weapon ? (
         <Equipped weapon={weapon} />
       ) : (
@@ -43,7 +43,7 @@ function Equipped({ weapon }: { weapon: Weapon }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-semibold text-[15px]">{data.name}</span>
+          <span className="truncate font-semibold text-[16px]">{data.name}</span>
           {data.rarity !== undefined && <RarityChip rarity={data.rarity} />}
         </div>
         <span className="tabular text-[12px] text-muted">

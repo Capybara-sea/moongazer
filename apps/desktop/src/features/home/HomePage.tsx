@@ -38,7 +38,7 @@ function Welcome() {
     // Held near the top rather than centred, so the welcome stays put when
     // what is below it comes.
     <div className="mx-auto flex w-full max-w-[520px] flex-col gap-8 px-6 pt-[14vh] pb-6">
-      <div className="flex flex-col items-center gap-5">
+      <div className="flex flex-col items-center gap-4">
         <AnimatedLogo className="size-32 flex-none" />
         <h1 className="font-semibold text-2xl leading-[1.3] tracking-[0.04em]">{t.title}</h1>
         <p className="text-center text-[12px] text-muted leading-[2] tracking-[0.12em]">
@@ -80,7 +80,7 @@ function FirstSteps() {
                 store.setPanelOpen(true)
                 void store.start()
               }}
-              className="gap-2 px-4 font-medium text-[13px]"
+              className="gap-2 px-4 font-normal text-[13px]"
             >
               <RefreshCw aria-hidden className="m-0 size-4" />
               {t.startSync}
@@ -116,9 +116,9 @@ function SyncStage() {
       {...tip.props}
       type="button"
       onClick={() => useCaptureStore.getState().setPanelOpen(true)}
-      className="flex max-w-full cursor-pointer flex-col items-center gap-1 rounded-[10px] px-4 py-2 transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
+      className="flex max-w-full cursor-pointer flex-col items-center gap-1 rounded-[12px] px-4 py-2 transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
     >
-      <StatusDot tone={side.tone} halo className="font-medium">
+      <StatusDot tone={side.tone} halo className="font-normal">
         {t.syncStage(side.label)}
       </StatusDot>
       <span className="text-[12px] text-muted">{waiting ? t.firstSnapshot : side.line}</span>

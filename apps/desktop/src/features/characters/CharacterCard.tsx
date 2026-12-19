@@ -27,7 +27,7 @@ export function CharacterCard({ character, info }: { character: Character; info:
       type="button"
       onClick={() => navigate("characters", character.key)}
       className={cn(
-        "glass flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-surface p-3.5",
+        "glass flex min-w-0 flex-col gap-3 rounded-[16px] border border-border bg-surface p-3",
         CARD_CLICK,
       )}
     >
@@ -36,9 +36,9 @@ export function CharacterCard({ character, info }: { character: Character; info:
         <span aria-hidden className="contents">
           <CharacterAvatar characterKey={character.key} size="card" />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-semibold text-[15px] leading-[1.3]">{data.name}</span>
+            <span className="truncate font-semibold text-[16px] leading-[1.3]">{data.name}</span>
             {data.rarity !== undefined && <RarityChip rarity={data.rarity} />}
           </span>
           <span className="truncate text-[12px] text-muted">
@@ -61,7 +61,7 @@ export function CharacterCard({ character, info }: { character: Character; info:
           <Talents talents={info.talents} />
         </Stat>
       </span>
-      <span className="flex w-full flex-col gap-1.5 border-(--separator) border-t pt-2.5 text-[12px]">
+      <span className="flex w-full flex-col gap-1.5 border-(--separator) border-t pt-2 text-[12px]">
         {info.weapon ? (
           <span className="flex items-center gap-3">
             <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -162,7 +162,7 @@ export function SetIcon({ set, className }: { set: CardSet; className: string })
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <span className="glass-inset flex min-w-0 flex-col rounded-[12px] bg-surface-secondary px-2 py-[5px]">
+    <span className="glass-inset flex min-w-0 flex-col rounded-[12px] bg-surface-secondary px-2 py-1">
       <span className="text-[11px] text-muted">{label}</span>
       <span className="flex gap-0.5 whitespace-nowrap font-semibold text-[14px] tabular">
         {children}

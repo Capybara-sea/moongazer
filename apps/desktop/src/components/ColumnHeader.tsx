@@ -12,7 +12,7 @@ import { MenuHighlight } from "./MenuHighlight"
 
 /** The header cells' look, the same in every list. */
 export const HEADER_CELL =
-  "whitespace-nowrap px-2.5 py-1.5 text-left font-normal text-[12px] text-muted"
+  "whitespace-nowrap px-3 py-1.5 text-left font-normal text-[12px] text-muted"
 
 type SortBy<K extends string> = {
   key: K
@@ -80,7 +80,7 @@ export function ColumnHeader<
               sortBy.onSort(nextSort(sortBy.sort, sortBy.key, sortBy.firstDesc ?? false))
             }
             className={cn(
-              "inline-flex cursor-pointer items-center gap-1 rounded-[4px] transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none",
+              "inline-flex cursor-pointer items-center gap-1 rounded-[6px] transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none",
               sorted && "text-foreground",
             )}
           >
@@ -132,7 +132,7 @@ function ColumnFilter({
         isIconOnly
         aria-label={active ? text.filters.picked(label, picked) : text.filters.column(label)}
         className={cn(
-          "btn-xs -my-1 min-w-0 flex-none hover:text-foreground",
+          "btn-s -my-1 min-w-0 flex-none hover:text-foreground",
           active ? "text-(--accent)" : "text-muted",
         )}
       >
@@ -158,7 +158,7 @@ function ColumnFilter({
               }
             >
               {filters.length > 1 && (
-                <Header className="px-2 pt-2 pb-1 font-medium text-[12px] text-muted">
+                <Header className="px-2 pt-2 pb-1 font-normal text-[12px] text-muted">
                   {filter.title}
                 </Header>
               )}
@@ -168,7 +168,7 @@ function ColumnFilter({
                   id={itemKey(at, option.value)}
                   textValue={option.label}
                   onAction={() => press(filter, option.value)}
-                  className="gap-2.5 rounded-[6px] text-[13px]"
+                  className="gap-2 rounded-[6px] text-[13px]"
                 >
                   <span className="min-w-0 flex-1 truncate">{option.label}</span>
                   <Dropdown.ItemIndicator>

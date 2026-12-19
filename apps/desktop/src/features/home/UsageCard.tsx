@@ -21,7 +21,7 @@ export function UsageCard({ snapshots, now, zone }: Props) {
   return (
     <Panel aria-label={h.title} className="@container min-w-0">
       <div className="flex items-center gap-1.5">
-        <h2 className="font-semibold text-[15px]">{h.title}</h2>
+        <h2 className="font-semibold text-[16px]">{h.title}</h2>
         <Tip content={h.note} className="flex text-muted">
           <Info aria-hidden size={14} />
           <span className="sr-only">{h.note}</span>
@@ -35,7 +35,7 @@ export function UsageCard({ snapshots, now, zone }: Props) {
             {SPANS.map(span => (
               <div key={span} className="flex min-w-0 flex-col">
                 <dt className="text-[12px] text-muted">{h.spans[span]}</dt>
-                <dd className="tabular truncate font-semibold text-[17px]">
+                <dd className="tabular truncate font-semibold text-[16px]">
                   {formatDuration(played[span])}
                 </dd>
               </div>

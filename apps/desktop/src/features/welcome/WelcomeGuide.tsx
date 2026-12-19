@@ -173,7 +173,7 @@ function Sync() {
               variant="primary"
               isDisabled={phase === null || busy}
               onPress={() => void useCaptureStore.getState().start()}
-              className="flex-none gap-2 px-3.5 font-medium text-[13px]"
+              className="flex-none gap-2 px-3 font-normal text-[13px]"
             >
               <RefreshCw aria-hidden className="m-0 size-4" />
               {t.sync.start}
@@ -183,7 +183,7 @@ function Sync() {
         ) : (
           side && (
             <div className="flex min-w-0 flex-col gap-0.5">
-              <StatusDot tone={side.tone} halo className="font-medium text-sm">
+              <StatusDot tone={side.tone} halo className="font-normal text-sm">
                 {side.label}
               </StatusDot>
               <span className="text-[12px] text-muted">{side.line}</span>

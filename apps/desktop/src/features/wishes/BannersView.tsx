@@ -51,7 +51,7 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
   const visible = shown.filter(v => v.banners.some(keep))
   const earlier = versions.slice(FIRST_VERSIONS)
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map(f => (
           <FilterChip key={f} pressed={filter === f} onPress={() => setBannerFilter(f)}>
@@ -73,7 +73,7 @@ export function BannersView({ records }: { records: readonly WishRecord[] }) {
         <button
           type="button"
           onClick={() => setAll(true)}
-          className="h-9 cursor-pointer self-center rounded-[9px] border border-border px-[18px] text-[13px] hover:bg-default/60"
+          className="h-9 cursor-pointer self-center rounded-[8px] border border-border px-[18px] text-[13px] hover:bg-default/60"
         >
           {t.more(earlier[0]?.version ?? "", earlier.at(-1)?.version ?? "")}
         </button>
@@ -103,8 +103,8 @@ function VersionBlock({ version, keep }: { version: Version; keep: (b: BannerPul
   return (
     <section aria-label={t.version(version.version)} className="@container">
       <div className="grid grid-cols-[11rem_max-content_max-content_minmax(0,1fr)] gap-x-4 gap-y-2">
-        <div className="col-span-full flex flex-wrap items-baseline gap-x-3.5 gap-y-1 border-(--separator) border-b pb-1.5">
-          <b className="font-semibold text-[26px] leading-[1.1] tabular">{version.version}</b>
+        <div className="col-span-full flex flex-wrap items-baseline gap-x-3 gap-y-1 border-(--separator) border-b pb-1.5">
+          <b className="font-semibold text-[24px] leading-[1.1] tabular">{version.version}</b>
           <span className="text-[13px] text-muted tabular">{t.sum(pulls, fives, ups)}</span>
         </div>
         {halves.map(half => {
@@ -144,8 +144,8 @@ function UpIcon({
   )
 }
 
-const UP5 = "size-[40px] rounded-[10px]"
-const UP4 = "size-[28px] rounded-[7px] text-[11px]"
+const UP5 = "size-[40px] rounded-[8px]"
+const UP4 = "size-[28px] rounded-[6px] text-[11px]"
 
 /** What a banner featured; the chronicled wish's many items mostly behind "+N". */
 function Featured({ banner, chronicled }: { banner: BannerPulls["banner"]; chronicled: boolean }) {
@@ -167,7 +167,7 @@ function Featured({ banner, chronicled }: { banner: BannerPulls["banner"]; chron
         <Tip
           content={<ChronicledTip banner={banner} />}
           bubbleClassName="max-w-[340px] gap-2"
-          className="flex h-7 items-center rounded-[7px] bg-surface-secondary px-2 text-[12px] text-muted tabular"
+          className="flex h-7 items-center rounded-[6px] bg-surface-secondary px-2 text-[12px] text-muted tabular"
         >
           +{rest}
         </Tip>
@@ -207,7 +207,7 @@ function BannerRow({ pulls: b }: { pulls: BannerPulls }) {
     <article
       aria-label={b.banner.name}
       className={cn(
-        "glass col-span-full grid grid-cols-subgrid items-center gap-y-2.5 rounded-[12px] border border-border bg-surface px-3.5 py-2.5 transition-opacity motion-reduce:transition-none",
+        "glass col-span-full grid grid-cols-subgrid items-center gap-y-2 rounded-[12px] border border-border bg-surface px-3 py-2 transition-opacity motion-reduce:transition-none",
         b.pulls === 0 && "opacity-55",
       )}
     >
@@ -218,7 +218,7 @@ function BannerRow({ pulls: b }: { pulls: BannerPulls }) {
             {t.result[result]}
           </Tag>
         </span>
-        <b className="font-semibold text-[15px] leading-[1.35]">{b.banner.name}</b>
+        <b className="font-semibold text-[16px] leading-[1.35]">{b.banner.name}</b>
       </div>
       <Featured banner={b.banner} chronicled={pool === "chronicled"} />
       {b.pulls > 0 ? (
@@ -284,13 +284,13 @@ function Got({ pulls: b }: { pulls: BannerPulls }) {
                   icon={icon}
                   label={name}
                   className={cn(
-                    "size-[30px] rounded-[7px] text-[11px]",
+                    "size-[30px] rounded-[6px] text-[11px]",
                     iconTone(4),
                     item.up && "outline-2 outline-(--accent) outline-offset-1",
                   )}
                 />
                 {/* The count on the icon's corner, as the game marks a stack. */}
-                <b className="absolute right-0 bottom-0 min-w-3.5 rounded-tl-[5px] rounded-br-[7px] bg-[rgb(0_0_0/0.62)] px-0.5 text-center font-semibold text-[10px] text-white leading-[13px] tabular">
+                <b className="absolute right-0 bottom-0 min-w-3.5 rounded-tl-[6px] rounded-br-[6px] bg-[rgb(0_0_0/0.62)] px-0.5 text-center font-semibold text-[10px] text-white leading-[13px] tabular">
                   {item.count}
                 </b>
               </Tip>

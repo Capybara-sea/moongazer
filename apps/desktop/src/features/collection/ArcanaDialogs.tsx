@@ -28,7 +28,7 @@ export function CardDialog({ row, onClose }: { row: ArcanumRow | null; onClose: 
         <AlertDialog.Container>
           <AlertDialog.Dialog className="w-[600px] max-w-full">
             {shown && (
-              <div className="flex gap-5">
+              <div className="flex gap-4">
                 <div
                   className="grid h-[332px] w-[232px] flex-none place-items-center overflow-hidden rounded-[12px] bg-[#0b1024] bg-center bg-cover"
                   style={{ backgroundImage: `url(${iconUrl(ARCANA_BACKGROUND)})` }}

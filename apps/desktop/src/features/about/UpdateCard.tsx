@@ -64,14 +64,14 @@ export function UpdateCard() {
     <Panel aria-label={text.update.title}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
-          <h2 className="font-semibold text-[15px]">{text.update.title}</h2>
+          <h2 className="font-semibold text-[16px]">{text.update.title}</h2>
           <span className="text-[12px] text-muted">{text.update.hint}</span>
         </div>
         <SubpageLink to={SUBPAGES.changelog} label={text.changelog.title} />
       </div>
       {message && <StatusDot tone={TONE[status]}>{message}</StatusDot>}
       {update?.notes && (status === "available" || status === "ready") && (
-        <p className="glass-inset whitespace-pre-wrap rounded-[12px] bg-surface-secondary px-3 py-2.5 text-[12px]">
+        <p className="glass-inset whitespace-pre-wrap rounded-[12px] bg-surface-secondary px-3 py-2 text-[12px]">
           {update.notes}
         </p>
       )}
@@ -80,7 +80,7 @@ export function UpdateCard() {
           variant="outline"
           isDisabled={busy || disabled}
           onPress={() => useUpdateStore.getState().check()}
-          className="gap-1.5 px-3.5 font-normal text-[13px]"
+          className="gap-1.5 px-3 font-normal text-[13px]"
         >
           <RotateCw
             aria-hidden
@@ -91,7 +91,7 @@ export function UpdateCard() {
         {canInstall({ status, failed }) && (
           <Button
             onPress={() => useUpdateStore.getState().install()}
-            className="px-3.5 font-medium text-[13px]"
+            className="px-3 font-normal text-[13px]"
           >
             {inPlace ? text.update.restart : text.update.openPage}
           </Button>

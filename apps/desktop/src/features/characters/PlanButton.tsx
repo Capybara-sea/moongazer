@@ -62,14 +62,14 @@ export function PlanButton({ account, uid, characterKey }: Props) {
     <>
       {planned ? (
         <Tip content={t.inPlanHint}>
-          <Button variant="secondary" onPress={() => navigate("planner", planned.id)}>
+          <Button variant="tertiary" onPress={() => navigate("planner", planned.id)}>
             <CalendarCheck aria-hidden size={16} className="text-(--ok)" />
             {t.inPlan}
           </Button>
         </Tip>
       ) : (
         <Tip content={failed ? t.planFailed : ready ? undefined : t.planLoading}>
-          <Button variant="secondary" isDisabled={!option} onPress={open}>
+          <Button variant="tertiary" isDisabled={!option} onPress={open}>
             <CalendarPlus aria-hidden size={16} />
             {t.addToPlan}
           </Button>

@@ -36,7 +36,7 @@ export function MaterialCard({ row, onOpen, onPin, trend }: Props) {
         aria-haspopup="dialog"
         onClick={() => onOpen(key)}
         className={cn(
-          "glass flex size-full min-w-0 flex-col gap-2 rounded-[12px] border border-border bg-surface px-3 py-2.5",
+          "glass flex size-full min-w-0 flex-col gap-2 rounded-[12px] border border-border bg-surface px-3 py-2",
           CARD_CLICK,
         )}
       >
@@ -75,7 +75,7 @@ export function CardBody({ row, trend, note, pinRoom = false }: BodyProps) {
           <GameIcon
             icon={icon}
             label={name}
-            className={cn("size-10 rounded-[10px] text-[16px]", iconTone(rarity))}
+            className={cn("size-10 rounded-[8px] text-[16px]", iconTone(rarity))}
           />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
@@ -90,7 +90,7 @@ export function CardBody({ row, trend, note, pinRoom = false }: BodyProps) {
         </span>
       </span>
       {/* Room above and below for the counts of the highest and lowest points. */}
-      <span className="block w-full px-1 pt-3 pb-3.5">
+      <span className="block w-full px-1 pt-3 pb-3">
         {trend && trend.length > 1 ? (
           <Sparkline buckets={trend} />
         ) : (

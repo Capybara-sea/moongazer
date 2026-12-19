@@ -52,10 +52,10 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
   return (
     <section
       aria-label={card.name}
-      className="glass flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-surface"
+      className="glass flex h-full min-w-0 flex-col overflow-hidden rounded-[16px] border border-border bg-surface"
     >
       <div className="flex h-12 flex-none items-center gap-1.5 border-(--separator) border-b pr-1.5 pl-4">
-        <h2 className="min-w-0 flex-none truncate font-semibold text-[15px]">{card.name}</h2>
+        <h2 className="min-w-0 flex-none truncate font-semibold text-[16px]">{card.name}</h2>
         <span className="min-w-0 flex-1 truncate text-[11px] text-muted tabular">
           {cardRange(card)}
         </span>
@@ -68,11 +68,11 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
         />
       </div>
 
-      <div className="flex flex-none flex-col gap-2.5 border-(--separator) border-b px-4 py-3.5">
+      <div className="flex flex-none flex-col gap-2 border-(--separator) border-b px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <div className="flex items-baseline gap-1.5 font-semibold text-[44px] leading-none tabular">
             <RollingNumber value={card.total} />
-            <small className="font-medium text-[14px] text-muted">{t.row.pulls}</small>
+            <small className="font-normal text-[14px] text-muted">{t.row.pulls}</small>
           </div>
           {(card.chips.length > 0 || card.radiance) && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -97,7 +97,7 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
         </div>
       </div>
 
-      <div className="flex flex-none flex-col gap-2.5 border-(--separator) border-b px-4 py-3.5">
+      <div className="flex flex-none flex-col gap-2 border-(--separator) border-b px-4 py-3">
         <Segmented
           label={c.statLabel(card.name)}
           value={stat}
@@ -113,7 +113,7 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
 
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
         {card.total === 0 ? (
-          <p className="px-4 py-5 text-center text-[12px] text-muted">{c.none(top)}</p>
+          <p className="px-4 py-4 text-center text-[12px] text-muted">{c.none(top)}</p>
         ) : view === "list" ? (
           <SequenceView card={card} top={top} />
         ) : (
@@ -178,10 +178,10 @@ function Stats({ card }: { card: PoolCardModel }) {
       {items.map(item => (
         <div
           key={item.label}
-          className="flex h-14 flex-col justify-center gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2.5"
+          className="flex h-14 flex-col justify-center gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-3"
         >
           <span className="truncate text-[11px] text-muted">{item.label}</span>
-          <b className={cn("whitespace-nowrap font-semibold text-[15px]", item.tone)}>
+          <b className={cn("whitespace-nowrap font-semibold text-[16px]", item.tone)}>
             {item.value}
             <small className="font-normal text-[11px] text-muted"> {t.row.pulls}</small>
           </b>
@@ -193,11 +193,11 @@ function Stats({ card }: { card: PoolCardModel }) {
 
 function Ratio({ card }: { card: PoolCardModel }) {
   return (
-    <div className="flex h-14 flex-col justify-center gap-2.5 rounded-[8px] bg-surface-secondary px-3 tabular">
+    <div className="flex h-14 flex-col justify-center gap-2 rounded-[8px] bg-surface-secondary px-3 tabular">
       <div
         role="img"
         aria-label={t.list(card.counts.map(r => `${c.rank(r.rank)} ${cardRate(card, r.count)}`))}
-        className="flex h-2 gap-0.5 overflow-hidden rounded-[4px]"
+        className="flex h-2 gap-0.5 overflow-hidden rounded-[6px]"
       >
         {card.counts.map(r => (
           <i
@@ -278,7 +278,7 @@ function RankedView({ card, view }: { card: PoolCardModel; view: "grid" | "bar" 
       ) : rows.length > 0 ? (
         <ul
           aria-label={c.listLabel(card.name, c.rank(rank))}
-          className="grid w-full grid-cols-6 gap-x-1.5 gap-y-2.5"
+          className="grid w-full grid-cols-6 gap-x-1.5 gap-y-2"
         >
           {rows.map(pull => (
             <GridItem key={pull.id} pull={pull} of={of} top={rank === card.top} />

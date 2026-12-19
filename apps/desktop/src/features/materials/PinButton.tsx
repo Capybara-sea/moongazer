@@ -29,7 +29,7 @@ export function PinButton({ pinned, onPress, className, tone }: Props) {
         aria-pressed={pinned}
         onPress={onPress}
         className={cn(
-          "btn-xs min-w-0 transition-opacity",
+          "btn-s min-w-0 transition-opacity",
           tone,
           !pinned &&
             "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[focus-visible=true]:opacity-100",

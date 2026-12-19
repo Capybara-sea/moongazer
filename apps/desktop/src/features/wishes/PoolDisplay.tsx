@@ -73,7 +73,7 @@ export function PoolDisplay({ pools, ugc, uid, name, records }: Props) {
     <>
       <Popover isOpen={open} onOpenChange={store().setDisplayOpen}>
         <Button
-          variant="secondary"
+          variant="tertiary"
           aria-label={t.display.button}
           className="gap-1.5 max-[620px]:w-9 max-[620px]:min-w-0 max-[620px]:px-0"
         >

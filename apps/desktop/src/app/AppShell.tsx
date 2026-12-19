@@ -196,9 +196,9 @@ function SideMenu({ page }: { page: PageKey }) {
               onClick={() => navigate(p.key)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex h-7 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-[6px] px-3 text-left text-sm transition-colors motion-reduce:transition-none [@media(min-height:650px)]:h-8 [@media(min-height:740px)]:h-9",
+                "relative flex h-7 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[6px] px-3 text-left text-sm transition-colors motion-reduce:transition-none [@media(min-height:650px)]:h-8 [@media(min-height:740px)]:h-9",
                 active
-                  ? "font-medium text-foreground"
+                  ? "font-normal text-foreground"
                   : "text-muted hover:bg-default/60 hover:text-foreground",
               )}
             >

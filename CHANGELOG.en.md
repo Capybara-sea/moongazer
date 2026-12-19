@@ -13,7 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Inventory page shows each item's recent trend, and pinned items stay docked at the bottom of the window.
 - Quest prerequisites on the Quests page now show the friendship level needed.
 - New Optimizer page (beta) under Progression: it picks the highest-scoring artifacts for all your characters, and shows which artifacts are worth leveling and what each is worth to each character. Builds and stat weights can be customized.
-- Choose which guide searches to show for achievements, quests and anecdotes in Settings, with options for Bilibili, YouTube, Miyoushe and HoYoLAB.
 
 ### Changed
 
@@ -34,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Furnishing Sets and the Furnishing Archive under Collection are now one Furnishings page with Sets and Archive tabs; the Archive lists its categories on the left, and its indoor and outdoor filter is now in the list header.
 - Updated Anastasya's artifact score weights to match the upstream data.
 - On a character's details, hovering the Vision or constellation name of Furina, Neuvillette and a few others shows what it is called after their story reveals it.
+- Guide searches for achievements, quests and anecdotes can use Bilibili, YouTube, Miyoushe or HoYoLAB, chosen in Settings.
 
 ### Fixed
 

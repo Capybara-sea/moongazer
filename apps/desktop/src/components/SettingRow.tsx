@@ -11,6 +11,8 @@ export const ROW_BUTTON = "flex-none gap-1.5 px-3 font-normal text-[13px]"
 
 type RowProps = {
   title: string
+  /** Before the title, in gray. */
+  icon?: ReactNode
   /** A file or folder, in monospace under the title. */
   path?: string | null
   hint?: ReactNode
@@ -20,11 +22,14 @@ type RowProps = {
   children?: ReactNode
 }
 
-export function Row({ title, path, hint, detail, error, children }: RowProps) {
+export function Row({ title, icon, path, hint, detail, error, children }: RowProps) {
   return (
     <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-normal text-sm">{title}</span>
+        <span className="flex items-center gap-2 font-normal text-sm">
+          {icon && <span className="flex text-muted">{icon}</span>}
+          {title}
+        </span>
         {path && <span className="select-text break-all font-mono text-[12px]">{path}</span>}
         {hint && <span className="text-[12px] text-muted">{hint}</span>}
         {detail && <span className="text-[12px] text-muted tabular-nums">{detail}</span>}

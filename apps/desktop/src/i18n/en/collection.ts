@@ -43,6 +43,9 @@ export const collection: Text["collection"] = {
     miyoushe: title => `Search Miyoushe for guides to ${quoted(title)}`,
     hoyolab: title => `Search HoYoLAB for guides to ${quoted(title)}`,
   },
+  searchGuides: (title: string) => `Search for guides to ${quoted(title)}`,
+  guideSettings: "Manage shown sites",
+  guideMenuHint: "Right-click to show all sites",
   searchKeyword: (title: string) => `Genshin Impact ${title}`,
   searchFailed: "Could not open the browser",
 }

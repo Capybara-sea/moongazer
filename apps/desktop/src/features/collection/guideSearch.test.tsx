@@ -2,58 +2,84 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { ReactElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { text } from "@/i18n"
-import type { GuideSite } from "@/lib/backend"
+import { GUIDE_SITES, type GuideSite } from "@/lib/backend"
 
-const openGuideSearch = vi.fn(async (_site: GuideSite, _keyword: string) => {})
+// The router reads the hash and listens for changes when loaded; tests run without a window.
+vi.hoisted(() => {
+  vi.stubGlobal("location", { hash: "" })
+  vi.stubGlobal("addEventListener", () => {})
+})
+
+// Rendered on the "server", a store hook reads only its initial state.
+let sites: readonly GuideSite[] = []
+vi.mock("@/stores/guideStore", () => ({
+  useGuideStore: <T,>(pick: (state: { sites: readonly GuideSite[] }) => T) => pick({ sites }),
+}))
+const { openGuideSearch } = vi.hoisted(() => ({
+  openGuideSearch: vi.fn(async (_site: string, _keyword: string) => {}),
+}))
 vi.mock("@/lib/backend", async importOriginal => ({
   ...(await importOriginal<typeof import("@/lib/backend")>()),
   openGuideSearch,
 }))
-vi.mock("@/components/Tip", () => ({ useTip: () => ({ props: {}, bubble: null }) }))
-const { GuideButton } = await import("./GuideSearch")
+const { GuideButton, GuideSearch, guideQuery } = await import("./GuideSearch")
 
-type Button = ReactElement<{ "aria-label": string; onClick: () => void }>
+type Element = ReactElement<{ children: Element; onClick: () => void }>
 
-describe("guide searches", () => {
+const { searchGuide, searchKeyword } = text.collection
+const render = () =>
+  renderToStaticMarkup(<GuideSearch kind="achievement" title="Fake achievement" />)
+
+describe("the guide search button", () => {
   beforeEach(() => openGuideSearch.mockClear())
 
-  it.each(["bilibili", "youtube", "miyoushe", "hoyolab"] as const)(
-    "searches %s for the achievement with the platform's query",
-    site => {
-      const title = "Fake achievement"
-      const { props } = GuideButton({ kind: "achievement", site, title }) as Button
-      expect(props["aria-label"]).toBe(text.collection.searchGuide[site](title))
-      props.onClick()
-      const query =
-        site === "bilibili" || site === "youtube"
-          ? text.collection.searchKeyword(title)
-          : text.achievementPage.guideKeyword(title)
-      expect(openGuideSearch).toHaveBeenCalledWith(site, query)
-    },
-  )
+  it("is gone with every source off", () => {
+    sites = []
+    expect(render()).toBe("")
+  })
 
-  it.each([undefined, "Act I Fake quest"])(
-    "keeps the quest title in the label with query %s",
-    keyword => {
-      const title = "Fake quest"
-      const { props } = GuideButton({ kind: "quest", site: "youtube", title, keyword }) as Button
-      expect(props["aria-label"]).toBe(text.collection.searchGuide.youtube(title))
-      props.onClick()
-      expect(openGuideSearch).toHaveBeenCalledWith(
-        "youtube",
-        text.collection.searchKeyword(keyword ?? title),
-      )
-    },
-  )
+  it("has a button for each source turned on, in their order", () => {
+    sites = ["youtube", "hoyolab"]
+    const html = render()
+    expect(html.match(/<button /g)).toHaveLength(2)
+    const at = (site: "youtube" | "hoyolab") =>
+      html.indexOf(`aria-label="${searchGuide[site]("Fake achievement")}"`)
+    expect(at("youtube")).toBeGreaterThan(-1)
+    expect(at("hoyolab")).toBeGreaterThan(at("youtube"))
+  })
+
+  it.each(GUIDE_SITES)("searches %s for a quest's own keyword", site => {
+    const props = { kind: "quest", title: "Fake part", keyword: "Fake quest Fake part" } as const
+    // The tip, then the button.
+    const button = (GuideButton({ site, ...props }) as Element).props.children
+    button.props.onClick()
+    expect(openGuideSearch).toHaveBeenCalledWith(site, searchKeyword(props.keyword))
+  })
+})
+
+describe("guide queries", () => {
+  it.each(GUIDE_SITES)("searches %s for the achievement with the platform's query", site => {
+    const title = "Fake achievement"
+    const query =
+      site === "bilibili" || site === "youtube"
+        ? searchKeyword(title)
+        : text.achievementPage.guideKeyword(title)
+    expect(guideQuery(site, { kind: "achievement", title })).toBe(query)
+  })
+
+  it.each([undefined, "Act I Fake quest"])("searches a quest by %s", keyword => {
+    const title = "Fake quest"
+    expect(guideQuery("youtube", { kind: "quest", title, keyword })).toBe(
+      searchKeyword(keyword ?? title),
+    )
+  })
 
   it.each(["bilibili", "miyoushe"] as const)("uses the anecdote query for %s", site => {
     const title = "Fake anecdote"
-    const { props } = GuideButton({ kind: "anecdote", site, title }) as Button
-    props.onClick()
-    expect(openGuideSearch).toHaveBeenCalledWith(
-      site,
+    expect(guideQuery(site, { kind: "anecdote", title })).toBe(
       text.anecdotePage.guideKeyword(title, site === "bilibili"),
     )
   })

@@ -20,7 +20,6 @@ vi.stubGlobal("location", { hash: "" })
 vi.stubGlobal("addEventListener", () => {})
 const { QuestLine } = await import("./QuestLine")
 const { QuestParts } = await import("./QuestParts")
-const { GuideSearch } = await import("./GuideSearch")
 
 const line = (status: QuestStatus | undefined, desc?: string, chosen?: QuestStatus) => {
   const row: QuestRow = {
@@ -118,7 +117,7 @@ describe("an entry of several main quests", () => {
 
   it("has guide searches on those left to do only", () => {
     const html = renderToStaticMarkup(<QuestParts parts={parts} title="Fake quest" query="" />)
-    const label = (name: string) => renderToStaticMarkup(<GuideSearch kind="quest" title={name} />)
+    const label = (name: string) => `aria-label="${text.collection.searchGuide.bilibili(name)}"`
     expect(html).toContain(label("Second fake part"))
     expect(html).not.toContain(label("First fake part"))
   })

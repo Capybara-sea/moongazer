@@ -36,6 +36,9 @@ export const collection = {
     miyoushe: (title: string) => `在米游社搜索「${title}」攻略`,
     hoyolab: (title: string) => `在 HoYoLAB 搜索「${title}」攻略`,
   },
+  searchGuides: (title: string) => `搜索「${title}」攻略`,
+  guideSettings: "管理显示的平台",
+  guideMenuHint: "右键显示所有平台",
   searchKeyword: (title: string) => `原神 ${title}`,
   searchFailed: "无法打开浏览器",
 }

@@ -2,9 +2,15 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { text } from "@/i18n"
 import { SeriesCard } from "./SeriesCard"
+
+// The router reads the hash and listens for changes when loaded; tests run without a window.
+vi.hoisted(() => {
+  vi.stubGlobal("location", { hash: "" })
+  vi.stubGlobal("addEventListener", () => {})
+})
 
 describe("achievement guides", () => {
   it("shows one set of guide buttons for a multi-tier achievement", () => {

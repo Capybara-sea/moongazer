@@ -2,10 +2,16 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import type { AnecdoteRow } from "@/domain/anecdotes"
 import { text } from "@/i18n"
 import { AnecdoteItem } from "./AnecdoteBody"
+
+// The router reads the hash and listens for changes when loaded; tests run without a window.
+vi.hoisted(() => {
+  vi.stubGlobal("location", { hash: "" })
+  vi.stubGlobal("addEventListener", () => {})
+})
 
 const t = text.anecdotePage
 const label = text.collection.searchGuide.bilibili("Fake anecdote")

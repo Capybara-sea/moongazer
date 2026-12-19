@@ -173,8 +173,9 @@ export type AnecdoteGuide = {
  * Every anecdote's place, and for the hidden ones what brings them on, by the game's id. Drawn
  * from the Bilibili creator 栖霆杨's "原神游逸旅闻"
  * (https://www.bilibili.com/toy/genshin-travelers-tales), which the author let us use with credit
- * on 2026-11-21; written in our own words. New anecdotes are added here once that page has them.
- * Times of day and the chains the game's table has come from the table instead.
+ * on 2026-11-21; written in our own words, but every entry must keep the meaning of the author's
+ * text: check the original before rewording one, including in copy reviews. New anecdotes are
+ * added here once that page has them. Times of day and the chains the game's table has come from the table instead.
  */
 export const anecdoteGuide: Record<number, AnecdoteGuide> = {
   100001: { place: "蒙德城" },
@@ -330,7 +331,7 @@ export const anecdoteGuide: Record<number, AnecdoteGuide> = {
   },
   107101: {
     place: "聚所共建·西风戍垒台阶下",
-    trigger: "与聚所人员对话后",
+    trigger: "与聚所对话后",
     unsure: "可能需先记录「诺艾尔·剑术」",
   },
   107201: { place: "伦波岛 · 那夏镇 · 秘谜书屋", trigger: "与书屋店主对话后" },
@@ -338,7 +339,7 @@ export const anecdoteGuide: Record<number, AnecdoteGuide> = {
     place: "烟硌山峰 · 秘境「月童的库藏」",
     trigger: "在此圣遗物秘境消耗体力并离开后",
   },
-  107401: { place: "聚所共建·西风戍垒", trigger: "与聚所人员对话后" },
+  107401: { place: "聚所共建·西风戍垒", trigger: "与聚所对话后" },
   107501: { place: "蒙德城", quest: { id: 6017, name: "魔神任务「真实之月」（空月之歌第八幕）" } },
   107601: {
     place: "蒙德城",
@@ -813,7 +814,7 @@ export const translations: Record<string, string> = {
   "法尔伽的传说任务「致予远征之人」（天狼之章第一幕）":
     'Varka\'s Story Quest "To Those Who Embark on the Expedition" (Lupus Majoris Chapter, Act I)',
   聚所共建·西风戍垒台阶下: "Joint Meeting Point Construction: Favonius Keep, below the steps",
-  与聚所人员对话后: "After talking to someone at the Meeting Point",
+  与聚所对话后: "After talking to the Meeting Point",
   "可能需先记录「诺艾尔·剑术」": '"Noelle: Bladework" may need to be recorded first',
   "烟硌山峰 · 秘境「月童的库藏」": 'Ashveil Peak · Domain "Moonchild\'s Treasures"',
   "魔神任务「真实之月」（空月之歌第八幕）":

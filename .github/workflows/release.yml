@@ -56,8 +56,10 @@ jobs:
     needs: prepare
     runs-on: windows-2025
     timeout-minutes: 60
-    # The dependency-free map fetch obtains a public guest token.
-    # Installation and compilation run without map credentials.
+    # No secrets here: the build runs scripts from hundreds of npm and Rust
+    # packages. The spincrystal location fetch runs before the dependencies are
+    # installed and uses only the guest credentials of Kongying Tavern's public
+    # web map.
     permissions:
       contents: read
     env:

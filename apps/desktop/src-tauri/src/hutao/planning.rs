@@ -76,7 +76,8 @@ impl Catalog {
         if requested.is_none() && talent == 0 {
             return None;
         }
-        let mut level = requested.or(original).unwrap_or(1);
+        // Levels past the last cap (95, 100) aim at the last cap: the planner has no goals past it.
+        let mut level = requested.or(original).unwrap_or(1).min(*item.caps.last()?);
         let mut phase = level_phase(
             &item.caps,
             level,

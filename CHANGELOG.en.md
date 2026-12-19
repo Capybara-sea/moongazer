@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the planner listing the wrong drops for the Leshy and some other monsters.
 - The planner now shows which boss drops Version 7.3's new weekly boss materials.
 - Fixed Mavuika's profile showing Vision instead of Gnosis.
+- Fixed planner goals for characters above level 90 (95 or 100) disappearing after reopening the app, and being skipped when importing Snap Hutao projects.
 
 ## [0.7.1] - 2026-12-18
 

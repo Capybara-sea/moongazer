@@ -286,6 +286,41 @@ fn imports_only_supported_datasets_and_resolves_their_uids() {
 }
 
 #[test]
+fn plans_characters_past_90_at_the_last_cap_with_their_talents() {
+    let catalog = planning::Catalog {
+        items: HashMap::from([(
+            10_000_002,
+            planning::Item {
+                key: "Ayaka".to_owned(),
+                kind: planning::TargetKind::Character,
+                caps: vec![20, 40, 50, 60, 70, 80, 90],
+            },
+        )]),
+        talent_phases: [0, 1, 2, 2, 3, 3, 4, 5, 6, 6],
+    };
+    for (from, level) in [(95, 95), (100, 100), (80, 100)] {
+        let entry = json!({
+            "target_id": 10_000_002, "target_type": 1,
+            "levels": {
+                "avatar_level_from": from, "avatar_level_to": level,
+                "skill_a_level_from": 6, "skill_a_level_to": 9,
+                "skill_e_level_from": 6, "skill_e_level_to": 6,
+                "skill_q_level_from": 6, "skill_q_level_to": 6,
+            }
+        });
+        let goals = catalog.goals(&[entry]);
+        assert_eq!(goals.len(), 1);
+        assert_eq!(
+            goals[0]["to"],
+            json!({
+                "stage": { "level": 90, "phase": 6 },
+                "talents": { "auto": 9, "skill": 0, "burst": 0 }
+            })
+        );
+    }
+}
+
+#[test]
 #[ignore = "set MOONGAZER_HUTAO_TEST_ROOT to Documents containing a Hutao or HutaoAlpha database"]
 fn reads_local_databases_using_the_read_only_source_copy_path() {
     let documents = PathBuf::from(std::env::var_os("MOONGAZER_HUTAO_TEST_ROOT").unwrap());

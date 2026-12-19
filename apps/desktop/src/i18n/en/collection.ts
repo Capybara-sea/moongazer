@@ -297,6 +297,8 @@ export const spincrystalPage: Text["spincrystalPage"] = {
   status: { placed: "Owned", bag: "In inventory", none: "Not owned" } as Record<string, string>,
   noMatch: "No matching Spincrystals",
   search: "Search spincrystals",
+  openMap: (label: string) => `View ${label} on the Kongying Tavern map`,
+  location: (index: number) => `Location ${n(index)}`,
 }
 
 export const cookingPage: Text["cookingPage"] = {

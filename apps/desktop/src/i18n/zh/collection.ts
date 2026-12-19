@@ -261,6 +261,8 @@ export const spincrystalPage = {
   status: { placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<string, string>,
   noMatch: "无符合条件的旋曜玉帛",
   search: "搜索旋曜玉帛",
+  openMap: (label: string) => `在空荧酒馆地图中查看「${label}」`,
+  location: (index: number) => `点位 ${n(index)}`,
 }
 
 export const cookingPage = {

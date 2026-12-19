@@ -23,6 +23,7 @@ import { type SortValues, sortRows } from "@/lib/sortRows"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { type SpincrystalSortKey, useRealmListStore } from "@/stores/realmListStore"
 import { AccountNotices, PageHead, progressText } from "./parts"
+import { SpincrystalMapButton } from "./SpincrystalMapButton"
 
 const t = text.spincrystalPage
 const STATUSES: SpincrystalStatus[] = ["placed", "bag", "none"]
@@ -127,14 +128,19 @@ function Table({ view }: { view: SpincrystalView }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ info, status }) => (
+          {rows.map(({ info, markers, status }) => (
             <tr
               key={info.id}
               className={cn("border-border border-t", status === "placed" && "text-muted")}
             >
               <td className="px-3 py-1.5 tabular">{info.label}</td>
               <td className="px-3 py-1.5">{info.song ?? text.number.missing}</td>
-              <td className="px-3 py-1.5 text-muted">{info.hint ?? text.number.missing}</td>
+              <td className="px-3 py-1.5 text-muted">
+                <span className="flex items-center gap-1">
+                  <span>{info.hint ?? text.number.missing}</span>
+                  <SpincrystalMapButton label={info.label} markers={markers} />
+                </span>
+              </td>
               <td className={cn("px-3 py-1.5 text-right", STATUS_TONES[status])}>
                 {t.status[status]}
               </td>

@@ -3,6 +3,14 @@
 
 type City = { name: string; offerings: number[] }
 
+// Kongying Tavern uses the same numbered item names as the Chinese game table.
+export const spincrystalText = {
+  name: "旋曜玉帛",
+  shop: "「周游壶灵」购买获取",
+  label: /【(旋曜玉帛·其[零一二三四五六七八九十百]+)】/g,
+  reference: /（ID：(\d+)）/g,
+}
+
 // The game calls each twin just Traveler, whatever the element.
 export const travelerNames: Record<string, string> = {
   TravelerAnemo: "旅行者（风元素）",

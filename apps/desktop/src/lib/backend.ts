@@ -453,6 +453,10 @@ export async function openGuideSearch(site: GuideSite, keyword: string) {
   await call("open_guide_search", { site, keyword })
 }
 
+export async function openSpincrystalMap(markerId: number) {
+  await call("open_spincrystal_map", { markerId })
+}
+
 /** The Bilibili page the anecdotes guide comes from; its address is fixed on the Rust side. */
 export async function openTravelersTales() {
   await call("open_travelers_tales")

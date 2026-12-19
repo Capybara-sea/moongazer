@@ -259,6 +259,7 @@ fn main() {
             snapshots::open_group_chat,
             snapshots::open_channel,
             snapshots::open_guide_search,
+            snapshots::open_spincrystal_map,
             snapshots::open_travelers_tales,
             snapshots::open_arcana_exchange,
             planner::planner_data,

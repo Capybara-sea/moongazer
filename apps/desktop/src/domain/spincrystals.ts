@@ -6,7 +6,7 @@
  * builds, and which of them an account has placed in the realm or holds in its bag.
  */
 
-import { collection as data } from "@/domain/gameData"
+import { collection as data, spincrystalMarkers } from "@/domain/gameData"
 import { fitsPicks } from "@/lib/picks"
 import type { Account } from "./account"
 
@@ -22,6 +22,7 @@ export type SpincrystalInfo = {
 type Table = { spincrystals: SpincrystalInfo[]; spincrystalAreas: Record<string, string> }
 
 const table: Table = data
+const locations: Record<string, readonly number[]> = spincrystalMarkers
 
 export const SPINCRYSTALS = table.spincrystals
 export const SPINCRYSTAL_AREAS = Object.entries(table.spincrystalAreas).map(([id, name]) => ({
@@ -32,7 +33,11 @@ export const SPINCRYSTAL_AREAS = Object.entries(table.spincrystalAreas).map(([id
 /** Placed in the realm, in the bag, or not had. */
 export type SpincrystalStatus = "placed" | "bag" | "none"
 
-export type SpincrystalRow = { info: SpincrystalInfo; status: SpincrystalStatus }
+export type SpincrystalRow = {
+  info: SpincrystalInfo
+  status: SpincrystalStatus
+  markers: readonly number[]
+}
 
 export type SpincrystalView = {
   rows: SpincrystalRow[]
@@ -46,6 +51,7 @@ export function spincrystalView(account: Account): SpincrystalView {
   const placed = account.collections?.spincrystals
   const rows = SPINCRYSTALS.map(info => ({
     info,
+    markers: locations[info.id] ?? [],
     status: (placed?.has(info.id)
       ? "placed"
       : (account.materials.get(info.key) ?? 0) > 0

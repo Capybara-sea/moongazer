@@ -30,7 +30,12 @@ export const collection = {
   fishingLine: (ready: number) => `可兑换 ${n(ready)} 件`,
   peek: "查看概要（可能剧透）",
   unpeek: "收起",
-  searchVideo: (title: string) => `在 B 站搜索「${title}」`,
+  searchGuide: {
+    bilibili: (title: string) => `在哔哩哔哩搜索「${title}」攻略`,
+    youtube: (title: string) => `在 YouTube 搜索「${title}」攻略`,
+    miyoushe: (title: string) => `在米游社搜索「${title}」攻略`,
+    hoyolab: (title: string) => `在 HoYoLAB 搜索「${title}」攻略`,
+  },
   searchKeyword: (title: string) => `原神 ${title}`,
   searchFailed: "无法打开浏览器",
 }
@@ -334,6 +339,7 @@ export const achievementPage = {
   byState: "完成状态",
   filters: { all: "全部", done: "已完成", todo: "未完成" },
   search: "搜索标题或描述",
+  guideKeyword: (title: string) => `${title} 成就`,
   byVersion: "版本",
   allVersions: "全部版本",
   sort: "排序",
@@ -484,9 +490,8 @@ export const anecdotePage = {
   needMissing: (what: string) => `前置：${what}，尚未满足，此条暂不会出现`,
   needUnknown: (what: string) => `前置：${what}（无法从此快照判断是否完成）`,
   unsure: (what: string) => `待确定：${what}`,
-  video: "视频攻略",
-  videoLabel: (title: string) => `在 B 站搜索 UP 主栖霆杨的「${title}」视频攻略`,
-  videoKeyword: (title: string) => `栖霆杨 游逸旅闻 ${title}`,
+  guideKeyword: (title: string, bilibili: boolean) =>
+    bilibili ? `栖霆杨 游逸旅闻 ${title}` : `原神 游逸旅闻 ${title}`,
   source: "每条旅闻的地点和前置、隐藏逸闻的触发方式，参考 B 站 UP 主栖霆杨的「原神游逸旅闻」整理",
   openSource: "打开",
   openSourceLabel: "在浏览器中打开「原神游逸旅闻」",

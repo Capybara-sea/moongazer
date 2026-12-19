@@ -20,10 +20,10 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
 import { useQuestListStore } from "@/stores/questListStore"
+import { GuideSearch } from "./GuideSearch"
 import { PeekButton } from "./PeekButton"
 import { QuestParts } from "./QuestParts"
 import { AchievementsTag, NeedsTags } from "./QuestTags"
-import { VideoSearchButton } from "./VideoSearchButton"
 
 const t = text.questPage
 /** Arrow, name, city, progress and status. */
@@ -106,9 +106,12 @@ export function QuestLine({ row, tagged = false, nested = false, choice = false 
                   {info.title}
                 </span>
                 {/* After the title's last word when it takes two lines. */}
-                <span className="-my-1 ml-1 inline-flex align-middle">
-                  <VideoSearchButton title={info.title} keyword={name} />
-                </span>
+                <GuideSearch
+                  kind="quest"
+                  title={info.title}
+                  keyword={name}
+                  className="-my-1 ml-1 align-middle"
+                />
               </span>
               {tagged && <KindTag kind={info.kind} />}
               {info.needs && (

@@ -658,24 +658,29 @@ fn arcana_exchange_url(code: Option<&str>, uid: Option<u64>) -> Option<String> {
     ))
 }
 
-/// Video search, with its query parameter: Bilibili's for the Chinese UI,
-/// YouTube's for the English one. The page passes only what to look for, such
-/// as an achievement's name, so the addresses stay fixed here.
-const BILIBILI_SEARCH: (&str, &str) = ("https://search.bilibili.com/all", "keyword");
-const YOUTUBE_SEARCH: (&str, &str) = ("https://www.youtube.com/results", "search_query");
+/// The page chooses a guide site and a search term. Only these addresses can be opened.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GuideSite {
+    Bilibili,
+    Youtube,
+    Miyoushe,
+    Hoyolab,
+}
 
 #[tauri::command]
-pub fn open_video_search(keyword: String) -> Result<(), SnapshotError> {
-    let url = video_search_url(&keyword, crate::text::is_english())?;
+pub fn open_guide_search(site: GuideSite, keyword: String) -> Result<(), SnapshotError> {
+    let url = guide_search_url(site, &keyword)?;
     tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
-fn video_search_url(keyword: &str, english: bool) -> Result<reqwest::Url, SnapshotError> {
-    let (address, query) = if english {
-        YOUTUBE_SEARCH
-    } else {
-        BILIBILI_SEARCH
+fn guide_search_url(site: GuideSite, keyword: &str) -> Result<reqwest::Url, SnapshotError> {
+    let (address, query) = match site {
+        GuideSite::Bilibili => ("https://search.bilibili.com/all", "keyword"),
+        GuideSite::Youtube => ("https://www.youtube.com/results", "search_query"),
+        GuideSite::Miyoushe => ("https://www.miyoushe.com/ys/search", "keyword"),
+        GuideSite::Hoyolab => ("https://www.hoyolab.com/search", "keyword"),
     };
     reqwest::Url::parse_with_params(address, [(query, keyword)])
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
@@ -804,22 +809,23 @@ mod tests {
     }
 
     #[test]
-    fn a_search_keyword_stays_inside_the_query() {
-        let url = video_search_url("a&b=c #d", false).expect("a fixed address parses");
-        assert_eq!(url.host_str(), Some("search.bilibili.com"));
-        assert_eq!(url.path(), "/all");
-        let pairs: Vec<_> = url.query_pairs().into_owned().collect();
-        assert_eq!(pairs, [("keyword".to_owned(), "a&b=c #d".to_owned())]);
-        assert_eq!(url.fragment(), None);
-    }
-
-    #[test]
-    fn the_english_ui_searches_youtube() {
-        let url = video_search_url("a&b=c #d", true).expect("a fixed address parses");
-        assert_eq!(url.host_str(), Some("www.youtube.com"));
-        assert_eq!(url.path(), "/results");
-        let pairs: Vec<_> = url.query_pairs().into_owned().collect();
-        assert_eq!(pairs, [("search_query".to_owned(), "a&b=c #d".to_owned())]);
+    fn guide_search_keeps_the_keyword_in_one_query_parameter() {
+        let keyword = "a&b=c +#d % \u{6210}\u{5c31}";
+        for (site, host, path, query) in [
+            ("bilibili", "search.bilibili.com", "/all", "keyword"),
+            ("youtube", "www.youtube.com", "/results", "search_query"),
+            ("miyoushe", "www.miyoushe.com", "/ys/search", "keyword"),
+            ("hoyolab", "www.hoyolab.com", "/search", "keyword"),
+        ] {
+            let site = serde_json::from_value(serde_json::json!(site)).expect("known guide site");
+            let url = guide_search_url(site, keyword).expect("a fixed address parses");
+            assert_eq!(url.scheme(), "https");
+            assert_eq!(url.host_str(), Some(host));
+            assert_eq!(url.path(), path);
+            let pairs: Vec<_> = url.query_pairs().into_owned().collect();
+            assert_eq!(pairs, [(query.to_owned(), keyword.to_owned())]);
+            assert_eq!(url.fragment(), None);
+        }
     }
 
     #[test]

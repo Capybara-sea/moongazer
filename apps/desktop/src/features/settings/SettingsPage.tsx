@@ -24,6 +24,7 @@ import { useCaptureStore } from "@/stores/captureStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
 import { CaptureMethodRows } from "./CaptureMethod"
+import { GuideSettings } from "./GuideSettings"
 import { HutaoImportRow } from "./HutaoImport"
 import { LauncherSettings } from "./LauncherSettings"
 import { Section } from "./parts"
@@ -73,6 +74,7 @@ export function SettingsPage() {
       <PageHeader title={text.settings.title} />
       <GeneralPanel />
       <AppearancePanel />
+      <GuideSettings />
       {WINDOWS && <LauncherSettings />}
       <SyncSection />
       <WishSection />

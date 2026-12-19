@@ -445,9 +445,12 @@ export async function openChannel() {
   await call("open_channel")
 }
 
-/** A video search for `keyword`, Bilibili's or in English YouTube's; fixed on the Rust side. */
-export async function openVideoSearch(keyword: string) {
-  await call("open_video_search", { keyword })
+export const GUIDE_SITES = ["bilibili", "youtube", "miyoushe", "hoyolab"] as const
+export type GuideSite = (typeof GUIDE_SITES)[number]
+
+/** Search addresses and their query parameters are fixed on the Rust side. */
+export async function openGuideSearch(site: GuideSite, keyword: string) {
+  await call("open_guide_search", { site, keyword })
 }
 
 /** The Bilibili page the anecdotes guide comes from; its address is fixed on the Rust side. */

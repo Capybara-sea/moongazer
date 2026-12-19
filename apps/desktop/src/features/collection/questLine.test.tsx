@@ -20,7 +20,7 @@ vi.stubGlobal("location", { hash: "" })
 vi.stubGlobal("addEventListener", () => {})
 const { QuestLine } = await import("./QuestLine")
 const { QuestParts } = await import("./QuestParts")
-const { VideoSearchButton } = await import("./VideoSearchButton")
+const { GuideSearch } = await import("./GuideSearch")
 
 const line = (status: QuestStatus | undefined, desc?: string, chosen?: QuestStatus) => {
   const row: QuestRow = {
@@ -116,9 +116,9 @@ describe("an entry of several main quests", () => {
     expect(html.match(/<mark/g)?.length).toBe(1)
   })
 
-  it("has a video search on those left to do only", () => {
+  it("has guide searches on those left to do only", () => {
     const html = renderToStaticMarkup(<QuestParts parts={parts} title="Fake quest" query="" />)
-    const label = (name: string) => renderToStaticMarkup(<VideoSearchButton title={name} />)
+    const label = (name: string) => renderToStaticMarkup(<GuideSearch kind="quest" title={name} />)
     expect(html).toContain(label("Second fake part"))
     expect(html).not.toContain(label("First fake part"))
   })

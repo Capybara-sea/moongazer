@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { toast } from "@heroui/react"
-import { Check, CirclePlay } from "lucide-react"
+import { Check } from "lucide-react"
 import { useMemo, useState } from "react"
 import { DoneBadge } from "@/components/DoneBadge"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
@@ -25,9 +25,11 @@ import {
 } from "@/domain/anecdotes"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
-import { openTravelersTales, openVideoSearch, toBackendError } from "@/lib/backend"
+import { openTravelersTales, toBackendError } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { useAnecdoteListStore } from "@/stores/anecdoteListStore"
+import { useGuideStore } from "@/stores/guideStore"
+import { GuideSearch } from "./GuideSearch"
 import { PeekButton } from "./PeekButton"
 
 const t = text.anecdotePage
@@ -296,64 +298,40 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
               </li>
             ))}
           </ul>
-          <VideoGuide title={info.title} />
+          <GuideSearch kind="anecdote" title={info.title} />
         </div>
       )}
     </div>
   )
 }
 
-/** Opens a video search for the anecdote: the guide author's videos on Bilibili in Chinese. */
-function VideoGuide({ title }: { title: string }) {
-  const label = t.videoLabel(title)
-  const tip = useTip<HTMLButtonElement>(label)
-  return (
-    <button
-      {...tip.props}
-      type="button"
-      aria-label={label}
-      onClick={() => {
-        openVideoSearch(t.videoKeyword(title)).catch((error: unknown) => {
-          toast(t.openFailed, {
-            description: toBackendError(error).message,
-            variant: "danger",
-            timeout: 0,
-          })
-        })
-      }}
-      className="flex flex-none cursor-pointer items-center gap-1 whitespace-nowrap text-(--accent-text) hover:underline"
-    >
-      <CirclePlay size={13} aria-hidden />
-      {t.video}
-      {tip.bubble}
-    </button>
-  )
-}
-
 /** Where the guide's places and triggers come from, with a link to it. */
 function Source() {
+  const showLink = useGuideStore(s => s.sites.includes("bilibili"))
   const tip = useTip<HTMLButtonElement>(t.openSourceLabel)
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-muted">
       {t.source}
-      <button
-        {...tip.props}
-        type="button"
-        aria-label={t.openSourceLabel}
-        onClick={() => {
-          openTravelersTales().catch((error: unknown) => {
-            toast(t.openFailed, {
-              description: toBackendError(error).message,
-              variant: "danger",
-              timeout: 0,
+      {showLink && (
+        <button
+          {...tip.props}
+          type="button"
+          aria-label={t.openSourceLabel}
+          onClick={() => {
+            openTravelersTales().catch((error: unknown) => {
+              toast(t.openFailed, {
+                description: toBackendError(error).message,
+                variant: "danger",
+                timeout: 0,
+              })
             })
-          })
-        }}
-        className="cursor-pointer text-(--accent-text) hover:underline"
-      >
-        {t.openSource}
-        {tip.bubble}
-      </button>
+          }}
+          className="cursor-pointer text-(--accent-text) hover:underline"
+        >
+          {t.openSource}
+          {tip.bubble}
+        </button>
+      )}
     </p>
   )
 }

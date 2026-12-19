@@ -1114,6 +1114,14 @@ export const zh = {
     retry: "重试",
   },
   settings: {
+    guideSources: "攻略来源",
+    guideSourcesHint: "选择在成就、任务和逸闻中显示的攻略搜索入口，可全部关闭。",
+    guideNames: {
+      bilibili: "哔哩哔哩",
+      youtube: "YouTube",
+      miyoushe: "米游社",
+      hoyolab: "HoYoLAB",
+    },
     title: "设置",
     sync: "自动同步",
     autoStart: "打开望月时自动开启",

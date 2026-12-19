@@ -10,7 +10,7 @@ import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
-import { VideoSearchButton } from "./VideoSearchButton"
+import { GuideSearch } from "./GuideSearch"
 
 const t = text.achievementPage
 const PRIMOGEM = lookup("materials", "Primogem")
@@ -99,7 +99,7 @@ function Tier({ row, lead, quest, goalName, version }: TierProps) {
               {version}
             </Tip>
           )}
-          {lead && <VideoSearchButton title={info.title} />}
+          {lead && <GuideSearch kind="achievement" title={info.title} />}
         </span>
         <span className="text-[13px] text-muted">{info.desc}</span>
       </span>

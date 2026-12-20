@@ -10,59 +10,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The Inventory page shows each item's recent trend, and pinned items stay docked at the bottom of the window.
-- Quest prerequisites on the Quests page now show the friendship level needed.
-- New Optimizer page (beta) under Progression: it picks the highest-scoring artifacts for all your characters, and shows which artifacts are worth leveling and what each is worth to each character. Builds and stat weights can be customized.
-- The Spincrystals page has a map button beside each location that opens the spot on the Kongying Tavern map.
-- On the Wishes page, whether a five-star was won by Capturing Radiance can be changed by hand in All records and on the banner cards, and a changed one can be restored to the calculated tag.
-- 5-star artifacts can be selected on the Artifacts page and locked or unlocked in the game automatically. Moongazer has to run as administrator for this; Genshin Impact's terms of service list simulated input as a violation, and the risk is yours.
-- New setting to always run Moongazer as administrator: with it on, starting Moongazer, turning on auto sync and launching the game from Moongazer no longer ask for administrator permission, not even after an update.
-- The Artifacts page can be sorted by newest first.
-- On the Optimizer page's Characters tab, the suggested artifacts can be equipped on one or more characters in the game automatically. Moongazer has to run as administrator for this; Genshin Impact's terms of service list simulated input as a violation, and the risk is yours.
-- On the Optimizer page's Worth leveling tab, a 5-star artifact can be found in the game's Inventory. Moongazer has to run as administrator for this; Genshin Impact's terms of service list simulated input as a violation, and the risk is yours.
-- The Characters page shows Friendship as a heart, filled as far into the level as a character below Lv. 10 is; hover to see the EXP left to Lv. 10 and the days it should take at the recent pace.
+- New Optimizer page (beta): it picks artifacts for all your characters and can equip them in the game automatically.
+- Artifacts can be locked or unlocked in bulk in the game, and artifacts worth leveling can be found in the Inventory. Moongazer has to run as administrator for this.
+- New setting "Always run as administrator".
+- The Characters page shows Friendship progress and the estimated days to the max level.
+- The Inventory page shows item trends and can pin items.
+- Capturing Radiance can be changed by hand in the wish history.
+- Spincrystals can open their spots on the Kongying Tavern map; guide searches can use a chosen source.
+- The Quests page shows the Friendship level needed; the Artifacts page can be sorted by time obtained.
 
 ### Changed
 
-- All records, the Banners view and character details mark five-stars only UP or Radiance, as on the banner cards; the Summary no longer marks lost 50/50s.
-- Spincrystals, Fishing Exchange and the Furnishings Archive search and filter from the table header, with no toolbar above the table.
-- Travelers' Tales picks the region from a dropdown.
-- Pages inside Collection and About show their place as a path, such as Collection › Furnishings, and the first part goes back.
-- The Optimizer's Characters tab shows its counts at the top of the tab, so the header no longer jumps when switching tabs.
-- Achievements, Fishing Exchange and the Furnishings Archive show their counts in the line under the title.
-- The interface has a calmer blue accent and status colors, with corners, text sizes and spacing on a few fixed steps.
-- Page headers, toolbars, buttons and empty states look the same on every page.
-- The Wishes page title is always Wishes, whichever view is open.
-- The Artifacts page no longer has pages and loads more as you scroll.
-- The Weapons table view is now called List.
-- The Quests list settings moved into the toolbar's Show button.
-- Travelers' Tales shows its stats in the page header.
-- The Travelers' Tales character list and entries scroll separately.
-- Inventory items are shown as icon tiles; hover over one to see its last 30 days.
-- Furnishing Sets and the Furnishing Archive under Collection are now one Furnishings page with Sets and Archive tabs; the Archive lists its categories on the left, and its indoor and outdoor filter is now in the list header.
-- Updated Anastasya's artifact score weights to match the upstream data.
-- On a character's details, hovering the Vision or constellation name of Furina, Neuvillette and a few others shows what it is called after their story reveals it.
-- Guide searches for achievements, quests and anecdotes can use Bilibili, YouTube, Miyoushe or HoYoLAB, chosen in Settings.
-- The planner's resin estimate help is shorter, and explains why weekly bosses take more weeks when weekly boss material conversion is off.
-- When auto sync needs administrator rights, Moongazer now restarts as administrator instead of running the sync helper as administrator on its own.
-- A new installation keeps its data in the app-data folder inside the install folder, like the portable build; existing data stays where it is, and Restore default in Settings moves it there.
+- Redesigned the interface.
+- Furnishing Sets and the Furnishing Archive are now one page.
+- A new installation keeps its data in the app-data folder inside the install folder.
+- When auto sync needs administrator rights, the whole of Moongazer restarts as administrator.
 
 ### Removed
 
-- Removed "Ask for administrator permission only once" from auto sync and game launch. If it was on for auto sync, "Always run as administrator" is turned on instead; what it set up is deleted the next time Moongazer runs as administrator.
+- Removed "Ask for administrator permission only once"; where it was on, "Always run as administrator" is turned on instead.
 
 ### Fixed
 
-- Fixed the claimable Primogems column of Furnishing Sets overlapping the expand arrow in English.
-- Closing a dropdown no longer briefly adds a scrollbar to the window that pushes the page and the title bar's buttons aside.
-- Fixed the Furnishing Archive showing nothing when filtered by both "Sold by Tubby" and "Blueprint not learned": "Sold by Tubby" now also covers furnishings whose blueprint Tubby sells.
-- Lists and bars in the share image no longer split into columns, and one too long shows only the latest, saying so.
-- The Quests page now shows the character needed for Adeptus's Gift and for the research quests in Linnea's Naturalist Archive.
-- Fixed the trigger of Varka's anecdotes "Communications" and "A Suitable Weapon": talk to the Meeting Point itself.
-- Fixed the planner listing the wrong drops for the Leshy and some other monsters.
-- The planner now shows which boss drops Version 7.3's new weekly boss materials.
-- Fixed Mavuika's profile showing Vision instead of Gnosis.
-- Fixed planner goals for characters above level 90 (95 or 100) disappearing after reopening the app, and being skipped when importing Snap Hutao projects.
+- Fixed planner characters above level 90 disappearing.
+- Fixed some drop sources, anecdote triggers, the Furnishing Archive filters and misaligned layouts.
 
 ## [0.7.1] - 2026-12-18
 

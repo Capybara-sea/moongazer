@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated Anastasya's artifact score weights to match the upstream data.
 - On a character's details, hovering the Vision or constellation name of Furina, Neuvillette and a few others shows what it is called after their story reveals it.
 - Guide searches for achievements, quests and anecdotes can use Bilibili, YouTube, Miyoushe or HoYoLAB, chosen in Settings.
+- The planner's resin estimate help is shorter, and explains why weekly bosses take more weeks when weekly boss material conversion is off.
 
 ### Fixed
 

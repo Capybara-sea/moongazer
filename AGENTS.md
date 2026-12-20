@@ -107,8 +107,9 @@ pnpm --filter @moongazer/desktop tauri dev      # run the app
   developers. `cargo xtask guard` rejects CJK text outside its allowlist (`CJK_ALLOWLIST` in
   `xtask/src/guard.rs`). Rust source writes any Chinese as `\u{...}` escapes.
 - Exceptions: `README.md` (Chinese; `README.en.md` is the English one, same content),
-  `CHANGELOG.md` (Chinese; `CHANGELOG.en.md` is English), UI text, and the hand-written game
-  names in `tools/datagen/src/manual.ts`.
+  `CHANGELOG.md` (Chinese; `CHANGELOG.en.md` is English), UI text, the hand-written game
+  names in `tools/datagen/src/manual.ts`, and the issue forms in `.github/ISSUE_TEMPLATE/`
+  (Chinese and English side by side).
 - UI text lives in two sets with the same shape: `apps/desktop/src/i18n/zh/` and `en/` for the
   web UI (import from `@/i18n`; change both sets together, a missing English key fails `tsc`),
   and `apps/desktop/src-tauri/src/text.rs` (`ZH`, `EN`) for text Rust shows itself.

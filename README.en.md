@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<a href="https://github.com/moongazer-project/moongazer/releases/latest">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/banner-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/banner-light.webp">
@@ -10,7 +10,7 @@
 </picture>
 </a>
 
-<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<a href="https://github.com/moongazer-project/moongazer/releases/latest">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/en/download-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/en/download-light.webp">
@@ -90,7 +90,7 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 
 ## Download and installation
 
-1. Open the [download page](https://github.com/Capybara-sea/moongazer/releases/latest) (no GitHub account required). In mainland China, where GitHub downloads are often slow, the [China mirror (CNB)](https://cnb.cool/capybara_sea/moongazer/-/releases/latest) has the same installer and portable zip; its "附件" list is the Assets. Do not use the green **Code** button on the repository's front page: it downloads the source code, which cannot be run directly.
+1. Open the [download page](https://github.com/moongazer-project/moongazer/releases/latest) (no GitHub account required). In mainland China, where GitHub downloads are often slow, the [China mirror (CNB)](https://cnb.cool/capybara_sea/moongazer/-/releases/latest) has the same installer and portable zip; its "附件" list is the Assets. Do not use the green **Code** button on the repository's front page: it downloads the source code, which cannot be run directly.
 2. Scroll down to **Assets** and download one of the two versions. Both have the same features; if unsure, choose the installer.
 
    |               | Installer (recommended)                                                 | Portable                                                       |
@@ -194,13 +194,13 @@ In the folder containing the file, hold Shift, right-click an empty area and cho
 Get-FileHash .\Moongazer*
 ```
 
-Compare the Hash shown with the value starting with sha256: next to that file on the GitHub download page (the button beside it copies the value; letter case does not matter). If they match, the file is the one released; files from the China mirror are checked against the same GitHub values. With the [GitHub CLI](https://cli.github.com) installed and signed in, you can also run `gh attestation verify file-name --repo Capybara-sea/moongazer` to confirm it was built by this repository's GitHub Actions.
+Compare the Hash shown with the value starting with sha256: next to that file on the GitHub download page (the button beside it copies the value; letter case does not matter). If they match, the file is the one released; files from the China mirror are checked against the same GitHub values. With the [GitHub CLI](https://cli.github.com) installed and signed in, you can also run `gh attestation verify file-name --repo moongazer-project/moongazer` to confirm it was built by this repository's GitHub Actions.
 
 </details>
 
 ## Community and feedback
 
-Questions and suggestions are welcome in the QQ group 90376195 ([join](https://qm.qq.com/q/knbjLmXja0)) or the QQ channel pd68494360 ([open](https://pd.qq.com/s/0ed4duqwl5)), both in Chinese, or in [Issues](https://github.com/Capybara-sea/moongazer/issues) with a GitHub account.
+Questions and suggestions are welcome in the QQ group 90376195 ([join](https://qm.qq.com/q/knbjLmXja0)) or the QQ channel pd68494360 ([open](https://pd.qq.com/s/0ed4duqwl5)), both in Chinese, or in [Issues](https://github.com/moongazer-project/moongazer/issues) with a GitHub account.
 
 ## Building from source (for developers)
 

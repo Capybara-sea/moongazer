@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<a href="https://github.com/moongazer-project/moongazer/releases/latest">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/banner-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/banner-light.webp">
@@ -10,7 +10,7 @@
 </picture>
 </a>
 
-<a href="https://github.com/Capybara-sea/moongazer/releases/latest">
+<a href="https://github.com/moongazer-project/moongazer/releases/latest">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/zh/download-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/zh/download-light.webp">
@@ -89,7 +89,7 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开
 
 ## 下载与安装
 
-1. 打开[下载页](https://github.com/Capybara-sea/moongazer/releases/latest)（无需注册 GitHub 账号）。国内下载缓慢时，可改用[国内镜像（CNB）](https://cnb.cool/capybara_sea/moongazer/-/releases/latest)，安装包和便携版相同，页面上 Assets 一栏名为“附件”。请勿点击仓库首页绿色的 **Code** 按钮，该按钮下载的是源代码，无法直接运行。
+1. 打开[下载页](https://github.com/moongazer-project/moongazer/releases/latest)（无需注册 GitHub 账号）。国内下载缓慢时，可改用[国内镜像（CNB）](https://cnb.cool/capybara_sea/moongazer/-/releases/latest)，安装包和便携版相同，页面上 Assets 一栏名为“附件”。请勿点击仓库首页绿色的 **Code** 按钮，该按钮下载的是源代码，无法直接运行。
 2. 在下载页向下滚动至 **Assets**，下载以下两个版本之一。两个版本功能相同，不确定时请选择安装版。
 
    | 对比项   | 安装版（推荐）                            | 便携版                                   |
@@ -193,13 +193,13 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English 界面 · 早期开
 Get-FileHash .\Moongazer*
 ```
 
-将显示的 Hash 与 GitHub 下载页上该文件旁以 sha256: 开头的值（可点击旁边的按钮复制）进行对照，两者一致（不区分大小写）即为发布时的原始文件（从国内镜像下载的文件也与 GitHub 下载页上的值对照）。如已安装并登录 [GitHub CLI](https://cli.github.com)，还可运行 `gh attestation verify 文件名 --repo Capybara-sea/moongazer`，确认文件由本仓库的 GitHub Actions 构建。
+将显示的 Hash 与 GitHub 下载页上该文件旁以 sha256: 开头的值（可点击旁边的按钮复制）进行对照，两者一致（不区分大小写）即为发布时的原始文件（从国内镜像下载的文件也与 GitHub 下载页上的值对照）。如已安装并登录 [GitHub CLI](https://cli.github.com)，还可运行 `gh attestation verify 文件名 --repo moongazer-project/moongazer`，确认文件由本仓库的 GitHub Actions 构建。
 
 </details>
 
 ## 交流与反馈
 
-如遇问题或有建议，欢迎加入 QQ 群 90376195（[点击加入](https://qm.qq.com/q/knbjLmXja0)）或 QQ 频道“望月”（频道号 pd68494360，[点击进入](https://pd.qq.com/s/0ed4duqwl5)）。也可使用 GitHub 账号在 [Issues](https://github.com/Capybara-sea/moongazer/issues) 中反馈。
+如遇问题或有建议，欢迎加入 QQ 群 90376195（[点击加入](https://qm.qq.com/q/knbjLmXja0)）或 QQ 频道“望月”（频道号 pd68494360，[点击进入](https://pd.qq.com/s/0ed4duqwl5)）。也可使用 GitHub 账号在 [Issues](https://github.com/moongazer-project/moongazer/issues) 中反馈。
 
 ## 从源码构建（面向开发者）
 

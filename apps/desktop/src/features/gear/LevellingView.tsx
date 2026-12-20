@@ -1,22 +1,24 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { ArtifactScore } from "@/components/ArtifactScore"
 import { ArtifactSubstats } from "@/components/ArtifactSubstats"
 import { CardHeader } from "@/components/CardHeader"
 import { EmptyLine, EmptyState } from "@/components/EmptyState"
 import { GlyphIcon } from "@/components/GlyphIcon"
-import { Panel } from "@/components/Panel"
+import { LinkButton } from "@/components/LinkButton"
+import { GLIDES, Panel } from "@/components/Panel"
 import { ScoreBullet } from "@/components/ScoreBullet"
 import { Tag } from "@/components/Tag"
 import type { Account } from "@/domain/account"
 import { chanceAbove, pieceValue } from "@/domain/artifactValue"
-import { statName } from "@/domain/builds"
+import { statShort } from "@/domain/builds"
 import type { GearData } from "@/domain/gear"
 import { SLOT_ICONS, SLOTS, type SlotKey } from "@/domain/good"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { useListGlide } from "@/lib/useListGlide"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { Face, PieceIcon } from "./Face"
 import { WearerName } from "./ValueCard"
@@ -24,8 +26,10 @@ import { chanceText, type Fit, type RankedRow, rankedRows, tableOf, type ValuedR
 import { WearerPicker } from "./WearerPicker"
 
 const t = text.gear.levelling
-/** Pieces listed for a slot. */
+/** Pieces listed for a slot once opened. */
 const LISTED = 5
+/** Pieces shown before the slot is opened: one line of the widest grid. */
+const FIRST = 3
 /** Characters named under a piece. */
 const NAMED = 2
 
@@ -61,7 +65,7 @@ export function LevellingView({ account, gear }: Props) {
         <p className="min-w-0 flex-[1_1_320px] text-[12px] text-muted">{t.line}</p>
         <WearerPicker wearers={table.wearers} />
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] items-start gap-4">
+      <div className="flex flex-col gap-4">
         {bySlot.map(({ slot, list }) => (
           <SlotPanel key={slot} slot={slot} list={list} />
         ))}
@@ -70,22 +74,27 @@ export function LevellingView({ account, gear }: Props) {
   )
 }
 
+/** A slot's pieces side by side: three fit a line from a 1280 px window, fewer when narrower. */
 function SlotPanel({ slot, list }: { slot: SlotKey; list: readonly RankedRow[] }) {
+  const [open, setOpen] = useState(false)
+  const shown = open ? list : list.slice(0, FIRST)
+  const panel = useListGlide<HTMLElement>(shown.map(ranked => ranked.row.id).join())
   return (
-    <Panel className="gap-1">
+    <Panel ref={panel} aria-label={text.game.slots[slot]} className={cn(GLIDES, "gap-1")}>
       <CardHeader
         title={text.game.slots[slot]}
         lead={<GlyphIcon icon={SLOT_ICONS[slot]} className="order-first size-5" />}
-      />
+      >
+        {list.length > FIRST && (
+          <LinkButton label={open ? t.less : t.more} arrow={false} onPress={() => setOpen(!open)} />
+        )}
+      </CardHeader>
       {list.length === 0 ? (
         <EmptyLine>{t.none}</EmptyLine>
       ) : (
-        <ul className="flex flex-col">
-          {list.map(ranked => (
-            <li
-              key={ranked.row.id}
-              className="flex flex-col gap-2 border-(--separator) border-t py-3 first:border-t-0 first:pt-1 last:pb-0"
-            >
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(300px,calc((100%-3rem)/3)),1fr))] gap-x-6 gap-y-4 pt-1">
+          {shown.map(ranked => (
+            <li key={ranked.row.id} data-glide className="flex min-w-0 flex-col gap-2">
               <Candidate ranked={ranked} />
             </li>
           ))}
@@ -106,7 +115,7 @@ function Candidate({ ranked: { row, value, best } }: { ranked: RankedRow }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-semibold text-[13px] leading-[1.4]">{setName}</span>
           <span className="truncate text-[12px] text-muted">
-            {statName(mainStatKey)} · {text.artifacts.level(level)}
+            {statShort(mainStatKey)} · {text.artifacts.level(level)}
           </span>
         </div>
         <span className="flex flex-none flex-col items-end">
@@ -114,7 +123,7 @@ function Candidate({ ranked: { row, value, best } }: { ranked: RankedRow }) {
           <span className="text-[11px] text-muted">{text.gear.expected}</span>
         </span>
       </div>
-      <ArtifactSubstats artifact={artifact} />
+      <ArtifactSubstats artifact={artifact} short />
       <div className="flex flex-col gap-2 text-[12px]">
         {best.slice(0, NAMED).map(fit => (
           <FitLine key={fit.wearer.character.key} fit={fit} row={row} />

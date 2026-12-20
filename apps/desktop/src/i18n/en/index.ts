@@ -70,6 +70,29 @@ const stats: Record<string, string> = {
   geo_dmg_: "Geo DMG Bonus",
 }
 
+/** Short stat names for narrow places; see statShort. */
+const statsShort: Record<string, string> = {
+  hp: "HP",
+  hp_: "HP",
+  atk: "ATK",
+  atk_: "ATK",
+  def: "DEF",
+  def_: "DEF",
+  eleMas: "EM",
+  enerRech_: "ER",
+  critRate_: "CR",
+  critDMG_: "CD",
+  heal_: "Heal",
+  physical_dmg_: "Phys",
+  pyro_dmg_: "Pyro",
+  hydro_dmg_: "Hydro",
+  anemo_dmg_: "Anemo",
+  electro_dmg_: "Electro",
+  dendro_dmg_: "Dendro",
+  cryo_dmg_: "Cryo",
+  geo_dmg_: "Geo",
+}
+
 /** How to import, inside the pages' line before the first snapshot. */
 const importHint = 'click "Import file" on Overview and select one or more Leyline files'
 
@@ -526,6 +549,7 @@ export const en: Text = {
       circlet: "Circlet",
     },
     stats,
+    statsShort,
     rarity: (stars: number) => `${stars}★`,
   },
   characters: {
@@ -793,6 +817,8 @@ export const en: Text = {
     levelling: {
       line: "For each slot, the unleveled artifacts expected to score the highest at max level. The light bar is the range leveling can end in; the line marks the score of the artifact the character has equipped.",
       none: "No artifacts below max level",
+      more: "Show more",
+      less: "Show less",
     },
   },
   characterDetail: {

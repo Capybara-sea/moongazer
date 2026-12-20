@@ -8,7 +8,7 @@ import { ScoreBullet } from "@/components/ScoreBullet"
 import { ScoreChange } from "@/components/ScoreChange"
 import { Tag, tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
-import { statName } from "@/domain/builds"
+import { statShort } from "@/domain/builds"
 import type { Artifact } from "@/domain/good"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -45,7 +45,7 @@ export function ValueCard({ ranked, selected, onSelect }: Props) {
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-semibold text-[14px] leading-[1.4]">{setName}</span>
           <span className="truncate text-[12px] text-muted">
-            {text.game.slots[slotKey]} · {statName(mainStatKey)} · {text.artifacts.level(level)}
+            {text.game.slots[slotKey]} · {statShort(mainStatKey)} · {text.artifacts.level(level)}
           </span>
         </span>
         <span className="flex flex-none flex-col items-end">
@@ -53,7 +53,7 @@ export function ValueCard({ ranked, selected, onSelect }: Props) {
           {upgrades > 0 && <span className="text-[11px] text-muted">{text.gear.expected}</span>}
         </span>
       </span>
-      <ArtifactSubstats artifact={artifact} />
+      <ArtifactSubstats artifact={artifact} short />
       <span className="flex w-full flex-col gap-1.5 border-(--separator) border-t pt-2 text-[12px]">
         {best.map(fit => (
           <FitRow key={fit.wearer.character.key} fit={fit} artifact={artifact} />

@@ -4,11 +4,13 @@
 import { describe, expect, it } from "vitest"
 import builds from "@/generated/builds.json"
 import names from "@/generated/names.json"
+import { text } from "@/i18n"
 import {
   artifactIcon,
   formatStat,
   levelCap,
   mainStatValue,
+  statShort,
   talentBoosts,
   talentLevels,
   wielderKey,
@@ -70,5 +72,21 @@ describe("build data", () => {
   it("finds the gear of any Traveler under one name", () => {
     expect(wielderKey("TravelerAnemo")).toBe("Traveler")
     expect(wielderKey("FakeHero")).toBe("FakeHero")
+  })
+})
+
+describe("statShort", () => {
+  const short = text.game.statsShort
+
+  it("names every stat that has a name", () => {
+    expect(Object.keys(short).sort()).toEqual(Object.keys(text.game.stats).sort())
+  })
+
+  it("marks percentage HP, ATK and DEF unless a value follows", () => {
+    expect(statShort("hp_")).toBe(`${short.hp_}%`)
+    expect(statShort("hp_", true)).toBe(short.hp_)
+    expect(statShort("hp")).toBe(short.hp)
+    expect(statShort("critDMG_")).toBe(short.critDMG_)
+    expect(statShort("unknown_")).toBe("unknown_")
   })
 })

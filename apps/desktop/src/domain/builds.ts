@@ -69,6 +69,15 @@ export function statName(key: string) {
   return text.game.stats[key] ?? key
 }
 
+/**
+ * A stat's short name for narrow places. Without a value beside it, percentage HP, ATK and DEF
+ * say so ("HP%"), as the flat ones share their name.
+ */
+export function statShort(key: string, valued = false) {
+  const name = text.game.statsShort[key] ?? statName(key)
+  return !valued && (key === "hp_" || key === "atk_" || key === "def_") ? `${name}%` : name
+}
+
 /** "46.6%" for percentage stats (keys ending in _), "4,780" for flat ones. */
 export function formatStat(key: string, value: number) {
   return key.endsWith("_") ? `${value.toFixed(1)}%` : Math.round(value).toLocaleString("en-US")

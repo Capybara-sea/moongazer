@@ -14,7 +14,7 @@ import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { GRADE_NAMES, gradeOf } from "@/domain/artifactMark"
 import { chanceAbove, type PieceValue, pieceValue } from "@/domain/artifactValue"
-import { formatStat, mainStatValue, statName } from "@/domain/builds"
+import { formatStat, mainStatValue, statShort } from "@/domain/builds"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -101,7 +101,7 @@ export function ValuePanel({ table, row }: { table: ValueTable; row: ValuedRow }
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="truncate font-semibold text-[16px]">{setName}</h2>
           <span className="truncate text-[12px] text-muted">
-            {text.game.slots[slotKey]} · {statName(mainStatKey)}
+            {text.game.slots[slotKey]} · {statShort(mainStatKey, main !== undefined)}
             {main !== undefined && ` ${formatStat(mainStatKey, main)}`} ·{" "}
             {text.artifacts.level(level)}
           </span>
@@ -112,7 +112,7 @@ export function ValuePanel({ table, row }: { table: ValueTable; row: ValuedRow }
           </span>
         </div>
       </div>
-      <ArtifactSubstats artifact={artifact} />
+      <ArtifactSubstats artifact={artifact} short />
       <div className="flex flex-col gap-2 border-(--separator) border-t pt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h3 className="font-semibold text-[13px]">{t.detail}</h3>

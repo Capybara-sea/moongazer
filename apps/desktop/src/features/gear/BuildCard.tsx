@@ -6,13 +6,14 @@ import { Pencil, Trash2 } from "lucide-react"
 import { FilterChip } from "@/components/FilterChip"
 import { Fold } from "@/components/Fold"
 import { GameIcon } from "@/components/GameIcon"
+import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Segmented } from "@/components/Segmented"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
-import { statName } from "@/domain/builds"
+import { statName, statShort } from "@/domain/builds"
 import { type GearBuild, MAIN_OPTIONS, MAIN_SLOTS } from "@/domain/gear"
-import type { Artifact } from "@/domain/good"
+import { type Artifact, SLOT_ICONS } from "@/domain/good"
 import { lookup } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
@@ -62,11 +63,14 @@ export function BuildCard({ build, owned, worn, editing, onEdit, onChange, onDel
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
             {MAIN_SLOTS.map(slot => (
               <span key={slot} className="flex items-center gap-1">
-                <span className="text-muted">{text.game.slotsShort[slot]}</span>
+                <Tip content={text.game.slots[slot]} className="flex flex-none text-muted">
+                  <GlyphIcon icon={SLOT_ICONS[slot]} className="size-4" />
+                  <span className="sr-only">{text.game.slots[slot]}</span>
+                </Tip>
                 {build.mains[slot].length === 0 ? (
                   <span className="text-muted">{t.anyMain}</span>
                 ) : (
-                  build.mains[slot].map(stat => <Tag key={stat}>{statName(stat)}</Tag>)
+                  build.mains[slot].map(stat => <Tag key={stat}>{statShort(stat)}</Tag>)
                 )}
               </span>
             ))}

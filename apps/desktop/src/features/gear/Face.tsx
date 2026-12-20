@@ -5,7 +5,7 @@ import { ArtifactScore } from "@/components/ArtifactScore"
 import { ArtifactSubstats } from "@/components/ArtifactSubstats"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
-import { artifactIcon, formatStat, mainStatValue, statName } from "@/domain/builds"
+import { artifactIcon, formatStat, mainStatValue, statShort } from "@/domain/builds"
 import type { Artifact } from "@/domain/good"
 import { characterData, lookup } from "@/domain/names"
 import { text } from "@/i18n"
@@ -52,7 +52,7 @@ export function PieceLine({ artifact, score }: { artifact: Artifact; score: numb
         {lookup("artifactSets", setKey).name}
         <span className="text-muted">
           {" "}
-          · {text.game.slots[slotKey]} · {statName(mainStatKey)}
+          · {text.game.slots[slotKey]} · {statShort(mainStatKey)}
         </span>
       </span>
       <ArtifactScore score={score} className="text-[13px]" />
@@ -90,11 +90,11 @@ export function Piece({ artifact, score, expected, children, note }: PieceProps)
           {children}
         </div>
         <span className="truncate text-[12px] text-muted">
-          {text.game.slots[slotKey]} · {statName(mainStatKey)}
+          {text.game.slots[slotKey]} · {statShort(mainStatKey, main !== undefined)}
           {main !== undefined && ` ${formatStat(mainStatKey, main)}`} ·{" "}
           {text.artifacts.level(level)}
         </span>
-        <ArtifactSubstats artifact={artifact} />
+        <ArtifactSubstats artifact={artifact} short />
         {note && <span className="truncate text-[12px] text-muted">{note}</span>}
       </div>
     </div>

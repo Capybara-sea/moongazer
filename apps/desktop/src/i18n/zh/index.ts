@@ -52,6 +52,29 @@ const stats: Record<string, string> = {
   geo_dmg_: "岩元素伤害加成",
 }
 
+/** Short stat names for narrow places; see statShort. */
+const statsShort: Record<string, string> = {
+  hp: "生命",
+  hp_: "生命",
+  atk: "攻击",
+  atk_: "攻击",
+  def: "防御",
+  def_: "防御",
+  eleMas: "精通",
+  enerRech_: "充能",
+  critRate_: "暴击",
+  critDMG_: "爆伤",
+  heal_: "治疗",
+  physical_dmg_: "物伤",
+  pyro_dmg_: "火伤",
+  hydro_dmg_: "水伤",
+  anemo_dmg_: "风伤",
+  electro_dmg_: "雷伤",
+  dendro_dmg_: "草伤",
+  cryo_dmg_: "冰伤",
+  geo_dmg_: "岩伤",
+}
+
 /** How to import, in the pages' line before the first snapshot. */
 const importHint = "在“总览”点击“导入文件”，选择 Leyline 文件（可多选）"
 
@@ -498,6 +521,7 @@ export const zh = {
     /** For the artifact page's slot filter. */
     slotsShort: { flower: "花", plume: "羽", sands: "沙", goblet: "杯", circlet: "冠" },
     stats,
+    statsShort,
     rarity: (stars: number) => `${stars}★`,
   },
   characters: {
@@ -756,6 +780,8 @@ export const zh = {
     levelling: {
       line: "各部位未满级的圣遗物中，满级后期望评分最高的几件。浅色条为强化后可能的评分范围，竖线为该角色现有圣遗物的评分。",
       none: "暂无未满级的圣遗物",
+      more: "展开",
+      less: "收起",
     },
   },
   characterDetail: {

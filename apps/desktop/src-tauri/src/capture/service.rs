@@ -150,6 +150,7 @@ pub enum Problem {
     Declined,
     /// This Windows account cannot run the app elevated, which the reading
     /// method takes.
+    #[cfg(windows)]
     NoAdmin,
     /// The capture mode could not be started.
     LaunchFailed,
@@ -208,6 +209,7 @@ enum Event {
     Stop,
     SaveNow,
     /// Stores what changed since the last snapshot, then answers.
+    #[cfg(windows)]
     SaveChanges(Sender<()>),
     /// Stops sync before the app exits or updates; answers whether the
     /// capture mode exited.
@@ -215,6 +217,7 @@ enum Event {
     /// The update sync was stopped for did not install.
     UpdateFailed,
     /// Where the gear changes the game confirms go from now on.
+    #[cfg(windows)]
     WatchGame(Sender<GameEvent>),
     /// Reading the wish history was turned on or off.
     WishAutoRead(bool),
@@ -306,6 +309,7 @@ pub struct AutoSync {
     status: Arc<Mutex<Status>>,
     batches: Arc<Mutex<Vec<Batch>>>,
     /// The main window, which elevation prompts belong to.
+    #[cfg(windows)]
     pub owner: Option<isize>,
 }
 
@@ -334,12 +338,14 @@ impl AutoSync {
             events,
             status,
             batches,
+            #[cfg(windows)]
             owner,
         }
     }
 
     /// The gear changes the game confirms from now on, while the receiver
     /// lives; an earlier receiver gets no more.
+    #[cfg(windows)]
     pub fn watch_game(&self) -> Receiver<GameEvent> {
         let (tap, rx) = mpsc::channel();
         let _ = self.events.send(Event::WatchGame(tap));
@@ -348,6 +354,7 @@ impl AutoSync {
 
     /// Stores what the game changed since the last snapshot, waiting up to
     /// `wait` for it.
+    #[cfg(windows)]
     pub fn save_changes(&self, wait: Duration) {
         let (done, stored) = mpsc::channel();
         let _ = self.events.send(Event::SaveChanges(done));
@@ -695,6 +702,7 @@ impl Supervisor {
                 self.stop();
             }
             Event::SaveNow => self.save_now(),
+            #[cfg(windows)]
             Event::SaveChanges(done) => {
                 self.save(true);
                 let _ = done.send(());
@@ -703,6 +711,7 @@ impl Supervisor {
                 let exited = self.stop();
                 let _ = reply.send(exited);
             }
+            #[cfg(windows)]
             Event::WatchGame(tap) => self.game_tap = Some(tap),
             Event::UpdateFailed => {
                 if self.run.is_none() {

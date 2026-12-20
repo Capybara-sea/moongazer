@@ -13,6 +13,7 @@ mod capture;
 mod data_location;
 #[cfg(windows)]
 mod elevation;
+mod friendship;
 mod gear;
 mod hutao;
 mod icons;
@@ -300,6 +301,7 @@ fn main() {
             materials::pinned_materials,
             materials::save_pinned_materials,
             materials::material_history,
+            friendship::friendship_history,
             wishes::wish_records,
             wishes::waiting_wishes,
             wishes::wish_uids,

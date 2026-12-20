@@ -586,6 +586,17 @@ export const en: Text = {
     pieces: (n: number) => `×${n}`,
     noWeapon: "No weapon equipped",
     noArtifacts: "No artifacts equipped",
+    friendshipLevel: (level: number, percent?: number) =>
+      percent === undefined
+        ? `Friendship Lv. ${level}`
+        : `Friendship Lv. ${level}, ${percent}% to Lv. ${level + 1}`,
+    friendshipLeft: (max: number, exp: string) => `${exp} Friendship EXP to Lv. ${max}`,
+    friendshipDays: (max: number, days: number) =>
+      `About ${days} ${days === 1 ? "day" : "days"} to Lv. ${max}`,
+    friendshipOverMonth: (max: number) => `More than a month to Lv. ${max}`,
+    friendshipNoEstimate:
+      "No estimate yet: needs snapshots at least a day apart with Friendship EXP gained",
+    friendshipReadFailed: "Failed to read earlier snapshots",
   },
   weapons: {
     title: "Weapons",

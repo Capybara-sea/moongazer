@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronRight } from "lucide-react"
 import { Fragment, type ReactNode } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { gradeTone } from "@/components/gradeTone"
@@ -16,11 +15,18 @@ import { cn } from "@/lib/cn"
 import { navigate } from "@/lib/route"
 import { CharacterAvatar } from "./CharacterAvatar"
 import { type CardInfo, type CardSet, traits } from "./cardInfo"
+import { FriendshipHeart } from "./FriendshipHeart"
+import type { Friendship } from "./friendship"
 
 const t = text.characters
 
-/** One character in the list, as in the design; the whole card opens its details. */
-export function CharacterCard({ character, info }: { character: Character; info: CardInfo }) {
+type Props = { character: Character; info: CardInfo; friendship?: Friendship }
+
+/**
+ * One character in the list, as in the design, with the friendship at the top right; the whole
+ * card opens its details.
+ */
+export function CharacterCard({ character, info, friendship }: Props) {
   const data = characterData(character.key)
   return (
     <button
@@ -40,6 +46,11 @@ export function CharacterCard({ character, info }: { character: Character; info:
           <span className="flex min-w-0 items-center gap-2">
             <span className="truncate font-semibold text-[16px] leading-[1.3]">{data.name}</span>
             {data.rarity !== undefined && <RarityChip rarity={data.rarity} />}
+            {friendship && (
+              <span className="ml-auto flex flex-none">
+                <FriendshipHeart friendship={friendship} />
+              </span>
+            )}
           </span>
           <span className="truncate text-[12px] text-muted">
             {/* The avatar showing the element is hidden from screen readers. */}
@@ -51,12 +62,10 @@ export function CharacterCard({ character, info }: { character: Character; info:
             {traits(data)}
           </span>
         </span>
-        <ChevronRight aria-hidden size={16} className="flex-none text-muted" />
       </span>
-      <span className="grid w-full grid-cols-[repeat(3,minmax(0,1fr))_max-content] gap-1.5">
+      <span className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))_max-content] gap-1.5">
         <Stat label={t.level}>{character.level}</Stat>
         <Stat label={t.constellation}>{t.constellationValue(character.constellation)}</Stat>
-        <Stat label={t.friendship}>{info.friendship ?? text.number.missing}</Stat>
         <Stat label={t.talents}>
           <Talents talents={info.talents} />
         </Stat>

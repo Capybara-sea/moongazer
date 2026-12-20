@@ -552,6 +552,13 @@ export const zh = {
     pieces: (n: number) => `×${n}`,
     noWeapon: "未装备武器",
     noArtifacts: "未装备圣遗物",
+    friendshipLevel: (level: number, percent?: number) =>
+      percent === undefined ? `好感 ${level} 级` : `好感 ${level} 级，本级进度 ${percent}%`,
+    friendshipLeft: (max: number, exp: string) => `距 ${max} 级还差 ${exp} 点好感经验`,
+    friendshipDays: (max: number, days: number) => `预计约 ${days} 天达到 ${max} 级`,
+    friendshipOverMonth: (max: number) => `预计一个月以上达到 ${max} 级`,
+    friendshipNoEstimate: "暂无法估计：需有相隔一天以上、好感经验有增长的快照",
+    friendshipReadFailed: "读取历史快照失败",
   },
   weapons: {
     title: "武器",

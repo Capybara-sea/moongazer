@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Artifacts page can be sorted by newest first.
 - On the Optimizer page's Characters tab, the suggested artifacts can be equipped on one or more characters in the game automatically. Moongazer has to run as administrator for this; Genshin Impact's terms of service list simulated input as a violation, and the risk is yours.
 - On the Optimizer page's Worth leveling tab, a 5-star artifact can be found in the game's Inventory. Moongazer has to run as administrator for this; Genshin Impact's terms of service list simulated input as a violation, and the risk is yours.
+- The Characters page shows Friendship as a heart, filled as far into the level as a character below Lv. 10 is; hover to see the EXP left to Lv. 10 and the days it should take at the recent pace.
 
 ### Changed
 

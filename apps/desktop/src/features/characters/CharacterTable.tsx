@@ -13,6 +13,8 @@ import { navigate } from "@/lib/route"
 import { Mark, SetIcon, Talents, WeaponIcon } from "./CharacterCard"
 import { type CardInfo, traits } from "./cardInfo"
 import { ELEMENT_TINT } from "./elementStyles"
+import { FriendshipHeart } from "./FriendshipHeart"
+import type { Friendship } from "./friendship"
 
 const t = text.characters
 const GRID =
@@ -29,13 +31,17 @@ const COLUMNS = [
   "",
 ]
 
-type Props = { characters: readonly Character[]; infos: Map<string, CardInfo> }
+type Props = {
+  characters: readonly Character[]
+  infos: Map<string, CardInfo>
+  friendships: Map<string, Friendship>
+}
 
 /**
  * The characters as rows in one glass frame, with what the cards show; a row
  * opens the character's details. Scrolls sideways in a narrow window.
  */
-export function CharacterTable({ characters, infos }: Props) {
+export function CharacterTable({ characters, infos, friendships }: Props) {
   return (
     <section
       aria-label={t.list}
@@ -49,14 +55,25 @@ export function CharacterTable({ characters, infos }: Props) {
         </div>
         {characters.map(character => {
           const info = infos.get(character.key)
-          return info && <Row key={character.key} character={character} info={info} />
+          return (
+            info && (
+              <Row
+                key={character.key}
+                character={character}
+                info={info}
+                friendship={friendships.get(character.key)}
+              />
+            )
+          )
         })}
       </div>
     </section>
   )
 }
 
-function Row({ character, info }: { character: Character; info: CardInfo }) {
+type RowProps = { character: Character; info: CardInfo; friendship?: Friendship }
+
+function Row({ character, info, friendship }: RowProps) {
   const data = characterData(character.key)
   return (
     // The rise is on a wrapper: on the button, its transition would replace the hover's.
@@ -100,7 +117,9 @@ function Row({ character, info }: { character: Character; info: CardInfo }) {
         </span>
         <span className="tabular">{character.level}</span>
         <span className="tabular">{t.constellationValue(character.constellation)}</span>
-        <span className="tabular">{info.friendship ?? text.number.missing}</span>
+        <span className="flex">
+          {friendship ? <FriendshipHeart friendship={friendship} /> : text.number.missing}
+        </span>
         <span className="flex gap-0.5 whitespace-nowrap tabular">
           <Talents talents={info.talents} />
         </span>

@@ -32,6 +32,7 @@ import { CharacterCard } from "./CharacterCard"
 import { CharacterTable } from "./CharacterTable"
 import { cardInfos } from "./cardInfo"
 import { ELEMENT_CHIP } from "./elementStyles"
+import { useFriendships } from "./friendship"
 import { setOptions, shownSet, visibleCharacters } from "./order"
 
 const t = text.characters
@@ -95,6 +96,7 @@ function Characters({ account }: { account: Account }) {
   const view = useCharacterListStore(s => s.view)
   const gear = useGear()
   const infos = useMemo(() => cardInfos(account, gear), [account, gear])
+  const friendships = useFriendships(account)
   const sets = useMemo(() => setOptions(infos), [infos])
   const set = shownSet(infos, picked)
   const shown = useMemo(
@@ -140,12 +142,21 @@ function Characters({ account }: { account: Account }) {
           {t.none}
         </EmptyState>
       ) : view === "list" ? (
-        <CharacterTable characters={shown} infos={infos} />
+        <CharacterTable characters={shown} infos={infos} friendships={friendships} />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
           {shown.map(character => {
             const info = infos.get(character.key)
-            return info && <CharacterCard key={character.key} character={character} info={info} />
+            return (
+              info && (
+                <CharacterCard
+                  key={character.key}
+                  character={character}
+                  info={info}
+                  friendship={friendships.get(character.key)}
+                />
+              )
+            )
           })}
         </div>
       )}

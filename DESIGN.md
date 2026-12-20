@@ -121,6 +121,8 @@ Delete buttons use the error palette (`--danger`), one red with the error text.
   hydro, anemo, electro, dendro, cryo and geo. Their icons use `--el-<element>-glyph`, `-glow`
   and `-edge`.
 - Currencies: `--c-mora`, `--c-primo`.
+- Friendship: a heart in `--err`, filled from the bottom as far into the level as the
+  character is. The one red that does not mean an error, by the maintainer's choice.
 
 ### Background glows
 

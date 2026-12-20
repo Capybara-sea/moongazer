@@ -175,7 +175,7 @@ function Stats({ card }: { card: PoolCardModel }) {
   return (
     <div
       className="grid gap-1.5 tabular"
-      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(min-content, 1fr))` }}
     >
       {items.map(item => (
         <div

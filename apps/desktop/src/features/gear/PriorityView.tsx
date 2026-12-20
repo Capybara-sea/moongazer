@@ -20,7 +20,7 @@ import { type BoardDrop, POOL, useBoardDrag } from "./useBoardDrag"
 
 const t = text.gear.priority
 /** Two faces fit a column side by side in the narrowest window. */
-const FACE = "size-9 text-[13px] min-[1180px]:size-10 min-[1180px]:text-[14px]"
+const FACE = "size-9 rounded-[8px] text-[13px] min-[1180px]:size-10 min-[1180px]:text-[14px]"
 const CELL = "flex min-h-[58px] flex-wrap content-start gap-1 border-(--separator) border-l p-1.5"
 
 type Props = { account: Account; gear: GearData }
@@ -153,7 +153,7 @@ export function PriorityView({ account, gear }: Props) {
                             aria-label={t.face(name, tier === null ? t.pool : t.tier(tier))}
                             onKeyDown={e => onKey(e, key)}
                             className={cn(
-                              "cursor-grab touch-none rounded-full transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-1 motion-reduce:transition-none",
+                              "cursor-grab touch-none rounded-[8px] transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-1 motion-reduce:transition-none",
                               drag.held === key ? "opacity-25" : idle && "opacity-45",
                             )}
                           >

@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
 ### 新增
 
 - 新增“配装”页（实验性）：为所有角色挑选圣遗物，可在游戏中自动换上。
@@ -648,7 +650,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.7.1...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Capybara-sea/moongazer/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Capybara-sea/moongazer/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...v0.6.9

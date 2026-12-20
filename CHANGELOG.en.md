@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
 ### Added
 
 - New Optimizer page (beta): it picks artifacts for all your characters and can equip them in the game automatically.
@@ -777,7 +779,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.7.1...HEAD
+[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Capybara-sea/moongazer/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Capybara-sea/moongazer/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Capybara-sea/moongazer/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/Capybara-sea/moongazer/compare/v0.6.8...v0.6.9

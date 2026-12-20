@@ -14,7 +14,7 @@ import { useIngameStore } from "@/stores/ingameStore"
 
 const t = text.ingame.lock
 /** Written once the user has gone on past the risk, which then is not shown again. */
-const TOLD_KEY = "moongazer:ingame:toldRisk"
+export const TOLD_KEY = "moongazer:ingame:toldRisk"
 
 /** The set and slot of the piece `guid`, to name it to the user. */
 function usePieceName(guid: string | null) {

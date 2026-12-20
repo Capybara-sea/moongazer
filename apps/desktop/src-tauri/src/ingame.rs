@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Actions in the game by simulated clicks: locking and unlocking artifacts.
+//! Actions in the game by simulated clicks: locking and unlocking artifacts,
+//! and putting artifacts on a character.
 //! Each click is checked by the server's reply that auto sync reads; the
 //! clicks go only into the game's window while it is in front, and stop when
 //! the user moves the mouse or presses the right button or Esc. The game runs
 //! elevated, so the app has to as well (see `elevation`).
 
+mod equip;
 mod layout;
 mod lock;
 mod screen;
@@ -21,14 +23,18 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::capture::service::{AutoSync, GAME_PROCESSES, GameEvent, Phase};
 use crate::win::input::{self, GameWindow};
-use layout::Bag;
+use equip::{Fitting, Listed, Outfit, Piece};
+use layout::{Bag, Wardrobe};
 use lock::{Failed, Failure, Game, Key, Stop, Target};
-use screen::Screen;
+use screen::{Panels, Screen};
 
 /// Progress: a guid done, as text (guids pass 2^53).
 const DONE_EVENT: &str = "ingame://done";
 /// The end, `null` when all went well.
 const FINISHED_EVENT: &str = "ingame://finished";
+/// The same for putting artifacts on.
+const EQUIP_DONE_EVENT: &str = "ingame://equip-done";
+const EQUIP_FINISHED_EVENT: &str = "ingame://equip-finished";
 /// For the game to come to the front, or the user to switch to it.
 const FRONT_WAIT: Duration = Duration::from_secs(15);
 /// How long a finished run waits for auto sync to store its changes; the
@@ -87,7 +93,7 @@ pub enum IngameError {
 struct Finished {
     /// `null` when every target is done.
     failure: Option<&'static str>,
-    /// The artifact whose lock may be left changed, as text.
+    /// The weapon or artifact whose lock may be left changed, as text.
     changed: Option<String>,
 }
 
@@ -109,16 +115,7 @@ pub fn ingame_lock(
     total: usize,
     targets: Vec<LockTarget>,
 ) -> Result<(), IngameError> {
-    if !crate::win::grant::elevated() {
-        return Err(IngameError::NotElevated);
-    }
-    let status = sync.status();
-    let reading = status.phase == Phase::Connected
-        && status.entered
-        && status.account.as_ref().and_then(|account| account.uid) == Some(uid);
-    if !reading {
-        return Err(IngameError::NotReading);
-    }
+    check_ready(&sync, uid)?;
     let order = order
         .iter()
         .map(|guid| parse_guid(guid))
@@ -132,15 +129,9 @@ pub fn ingame_lock(
             })
         })
         .collect::<Result<Vec<_>, IngameError>>()?;
-    let cancel = Arc::new(AtomicBool::new(false));
-    {
-        let mut slot = running.0.lock().unwrap_or_else(|e| e.into_inner());
-        if slot.is_some() {
-            return Err(IngameError::Busy);
-        }
-        *slot = Some(cancel.clone());
-    }
+    let cancel = claim(&running)?;
     let events = sync.watch_game();
+    let handle = app.clone();
     std::thread::Builder::new()
         .name("moongazer-ingame".to_owned())
         .spawn(move || {
@@ -166,14 +157,221 @@ pub fn ingame_lock(
                     changed: failed.changed.map(|guid| guid.to_string()),
                 },
             };
-            *app.state::<Running>()
-                .0
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) = None;
+            release(&app);
             let _ = app.emit(FINISHED_EVENT, finished);
         })
-        .map_err(|err| IngameError::Invalid(err.to_string()))?;
+        .map_err(|err| {
+            release(&handle);
+            IngameError::Invalid(err.to_string())
+        })?;
     Ok(())
+}
+
+/// The app elevated and auto sync reading this account in the game.
+fn check_ready(sync: &AutoSync, uid: u32) -> Result<(), IngameError> {
+    if !crate::win::grant::elevated() {
+        return Err(IngameError::NotElevated);
+    }
+    let status = sync.status();
+    let reading = status.phase == Phase::Connected
+        && status.entered
+        && status.account.as_ref().and_then(|account| account.uid) == Some(uid);
+    if reading {
+        Ok(())
+    } else {
+        Err(IngameError::NotReading)
+    }
+}
+
+/// Takes the one job slot, or says another job has it.
+fn claim(running: &Running) -> Result<Arc<AtomicBool>, IngameError> {
+    let mut slot = running.0.lock().unwrap_or_else(|e| e.into_inner());
+    if slot.is_some() {
+        return Err(IngameError::Busy);
+    }
+    let cancel = Arc::new(AtomicBool::new(false));
+    *slot = Some(cancel.clone());
+    Ok(cancel)
+}
+
+fn release(app: &AppHandle) {
+    *app.state::<Running>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedPiece {
+    guid: String,
+    group: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EquipPiece {
+    guid: String,
+    slot: usize,
+    list: Vec<ListedPiece>,
+}
+
+/// The pieces (at most one a slot, flower to circlet as 0 to 4, each with
+/// its slot's pieces as the list shows them by level) to put on the
+/// character that wields `weapon`. The grid is filtered by `element` (none
+/// for the Traveler) and `weapon_type`, as the filter lists them, and should
+/// show the character on card `card` of `cards`.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EquipOutfit {
+    weapon: String,
+    element: Option<usize>,
+    weapon_type: usize,
+    card: usize,
+    cards: usize,
+    pieces: Vec<EquipPiece>,
+}
+
+fn parse_outfit(outfit: &EquipOutfit, wardrobe: &Wardrobe) -> Result<Outfit, IngameError> {
+    let pieces = outfit
+        .pieces
+        .iter()
+        .map(|piece| {
+            let list = piece
+                .list
+                .iter()
+                .map(|listed| {
+                    Ok(Listed {
+                        guid: parse_guid(&listed.guid)?,
+                        group: listed.group,
+                    })
+                })
+                .collect::<Result<Vec<_>, IngameError>>()?;
+            Ok(Piece {
+                guid: parse_guid(&piece.guid)?,
+                slot: piece.slot,
+                list,
+            })
+        })
+        .collect::<Result<Vec<_>, IngameError>>()?;
+    let mut taken = [false; 5];
+    let fits = outfit
+        .element
+        .is_none_or(|element| element < wardrobe.elements.len())
+        && outfit.weapon_type < wardrobe.weapon_types.len()
+        && pieces.iter().all(|piece| {
+            piece.slot < taken.len() && !std::mem::replace(&mut taken[piece.slot], true)
+        });
+    if !fits {
+        return Err(IngameError::Invalid("not an outfit".to_owned()));
+    }
+    Ok(Outfit {
+        weapon: parse_guid(&outfit.weapon)?,
+        element: outfit.element,
+        weapon_type: outfit.weapon_type,
+        card: outfit.card,
+        cards: outfit.cards,
+        pieces,
+    })
+}
+
+/// Puts each outfit on its character in the game, in turn. Returns once the
+/// job runs; it reports by events.
+#[tauri::command]
+pub fn ingame_equip(
+    app: AppHandle,
+    sync: State<'_, AutoSync>,
+    running: State<'_, Running>,
+    uid: u32,
+    outfits: Vec<EquipOutfit>,
+) -> Result<(), IngameError> {
+    check_ready(&sync, uid)?;
+    let wardrobe = Wardrobe::SIXTEEN_NINE;
+    let outfits = outfits
+        .iter()
+        .map(|outfit| parse_outfit(outfit, &wardrobe))
+        .collect::<Result<Vec<_>, IngameError>>()?;
+    if outfits.is_empty() {
+        return Err(IngameError::Invalid("no outfit".to_owned()));
+    }
+    let cancel = claim(&running)?;
+    let events = sync.watch_game();
+    let handle = app.clone();
+    std::thread::Builder::new()
+        .name("moongazer-ingame".to_owned())
+        .spawn(move || {
+            let result = run_equip(&app, &events, &cancel, &outfits);
+            tracing::info!(
+                outfits = outfits.len(),
+                pieces = outfits
+                    .iter()
+                    .map(|outfit| outfit.pieces.len())
+                    .sum::<usize>(),
+                failure = result
+                    .as_ref()
+                    .err()
+                    .map_or("", |failed| equip_failure_kind(&failed.failure)),
+                "putting artifacts on in the game ended"
+            );
+            app.state::<AutoSync>().save_changes(SAVE_WAIT);
+            let finished = match result {
+                Ok(()) => Finished {
+                    failure: None,
+                    changed: None,
+                },
+                Err(failed) => Finished {
+                    failure: Some(equip_failure_kind(&failed.failure)),
+                    changed: failed.changed.map(|guid| guid.to_string()),
+                },
+            };
+            release(&app);
+            let _ = app.emit(EQUIP_FINISHED_EVENT, finished);
+        })
+        .map_err(|err| {
+            release(&handle);
+            IngameError::Invalid(err.to_string())
+        })?;
+    Ok(())
+}
+
+fn equip_failure_kind(failure: &equip::Failure) -> &'static str {
+    use equip::Failure as F;
+    match failure {
+        F::Stopped(stop) => failure_kind(&Failure::Stopped(*stop)),
+        F::NotCharacters => "notCharacters",
+        F::NotGrid => "notGrid",
+        F::NotSorted => "notSorted",
+        F::NoReply => "noReply",
+        F::Unexpected => "unexpected",
+        F::Unknown => "unknown",
+        F::CharacterNotFound => "characterNotFound",
+        F::NotList => "notList",
+        F::NotFound(_) => "notFound",
+        F::NotPutOn(_) => "notPutOn",
+    }
+}
+
+fn run_equip(
+    app: &AppHandle,
+    events: &Receiver<GameEvent>,
+    cancel: &AtomicBool,
+    outfits: &[Outfit],
+) -> Result<(), equip::Failed> {
+    let window = wait_for_game(cancel).map_err(|failed| match failed.failure {
+        Failure::Stopped(stop) => equip::Failed::from(stop),
+        _ => equip::Failed::from(Stop::Window),
+    })?;
+    let mut game = RealGame {
+        window,
+        cursor: None,
+        events,
+        cancel,
+    };
+    game.pause(SETTLE)?;
+    while events.try_recv().is_ok() {}
+    equip::run_all(&mut game, &Wardrobe::SIXTEEN_NINE, outfits, |guid| {
+        let _ = app.emit(EQUIP_DONE_EVENT, guid.to_string());
+    })
 }
 
 #[tauri::command]
@@ -397,6 +595,9 @@ impl Game for RealGame<'_> {
         let key = match key {
             Key::Bag => input::KEY_BAG,
             Key::Back => input::KEY_BACK,
+            Key::Characters => input::KEY_CHARACTERS,
+            Key::Open => input::KEY_OPEN,
+            Key::Replace => input::KEY_REPLACE,
         };
         if !input::key(key) {
             return Err(Stop::Input);
@@ -422,5 +623,39 @@ impl Game for RealGame<'_> {
         let released = input::release();
         moved?;
         if released { Ok(()) } else { Err(Stop::Input) }
+    }
+}
+
+impl Fitting for RealGame<'_> {
+    fn next_equip(&mut self, wait: Duration) -> Result<Option<Vec<u64>>, Stop> {
+        let until = Instant::now() + wait;
+        loop {
+            self.check()?;
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(None);
+            }
+            match self.events.recv_timeout(left.min(TICK)) {
+                Ok(GameEvent::Equipped { guids }) => return Ok(Some(guids)),
+                Ok(GameEvent::Locked { .. }) | Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return Ok(None),
+            }
+        }
+    }
+
+    fn panels(&mut self) -> Result<Panels, Stop> {
+        self.check()?;
+        let window = &self.window;
+        let frame =
+            crate::win::screen::capture(window.left, window.top, window.width, window.height)
+                .ok_or(Stop::Input)?;
+        let panels = screen::read_panels(&frame);
+        if !panels.characters && !panels.inner() {
+            tracing::info!(
+                seen = screen::seen_panels(&frame),
+                "the game does not show the character screen"
+            );
+        }
+        Ok(panels)
     }
 }

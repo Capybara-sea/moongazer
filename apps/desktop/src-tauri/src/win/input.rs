@@ -212,6 +212,11 @@ pub fn release() -> bool {
 
 /// The game's key for the bag: B.
 pub const KEY_BAG: u16 = b'B' as u16;
+/// The character screen's keys: C opens it, F opens the artifact list, R
+/// puts on the piece picked there.
+pub const KEY_CHARACTERS: u16 = b'C' as u16;
+pub const KEY_OPEN: u16 = b'F' as u16;
+pub const KEY_REPLACE: u16 = b'R' as u16;
 /// Esc, which is also a stop key: [`stop_pressed`] reads it held, and
 /// [`key`] lets go of it before returning.
 pub const KEY_BACK: u16 = VK_ESCAPE;

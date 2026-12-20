@@ -22,6 +22,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useGearStore } from "@/stores/gearStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
+import { EquipButton } from "./EquipButton"
 import { Face, Piece, PieceIcon, PieceLine } from "./Face"
 import { buildName, byName } from "./names"
 import { TIER_TONES } from "./tiers"
@@ -208,6 +209,9 @@ function Details({
             <Button variant="tertiary" size="sm" onPress={onRemove}>
               {t.remove}
             </Button>
+          )}
+          {!kept && picks?.some(pick => !worn.some(each => each.artifact === pick.artifact)) && (
+            <EquipButton characterKey={key} picks={picks.map(pick => pick.artifact)} />
           )}
           <Button
             variant="tertiary"

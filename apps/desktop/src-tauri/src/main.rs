@@ -250,6 +250,8 @@ fn main() {
             #[cfg(windows)]
             ingame::ingame_lock,
             #[cfg(windows)]
+            ingame::ingame_equip,
+            #[cfg(windows)]
             ingame::ingame_cancel,
             background::set_language,
             background::set_close_quits,

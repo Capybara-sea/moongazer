@@ -74,6 +74,12 @@ pub enum Key {
     Bag,
     /// Esc: closes a menu, a panel or a dialog, a step back to the world.
     Back,
+    /// Opens the character screen from the world.
+    Characters,
+    /// Opens the artifact list from the character screen's artifact page.
+    Open,
+    /// Puts on the piece picked in the artifact list.
+    Replace,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -532,6 +538,7 @@ mod tests {
                 // Esc in the world opens its menu.
                 Key::Back if self.menus == 0 => self.menus = 1,
                 Key::Back => self.menus -= 1,
+                _ => {}
             }
             Ok(())
         }

@@ -10,12 +10,13 @@ import { ShowOption, ShowSettings } from "@/components/ShowSettings"
 import { StatTile } from "@/components/StatTile"
 import type { Account } from "@/domain/account"
 import type { GearData } from "@/domain/gear"
-import { gain, swaps, type Team, teamGear } from "@/domain/gearTeam"
+import { gain, type MemberGear, swaps, type Team, teamGear } from "@/domain/gearTeam"
 import { placeInTier, tierOf } from "@/domain/gearTiers"
 import { text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
 import { useGearStore } from "@/stores/gearStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
+import { EquipAllButton } from "./EquipButton"
 import { TeamRow } from "./TeamRow"
 
 const t = text.gear.team
@@ -23,6 +24,11 @@ const t = text.gear.team
 const SOME = 0.05
 
 type Props = { account: Account; gear: GearData }
+
+/** Whether a piece is picked for the member that it does not wear yet. */
+function gains({ worn, picks }: Pick<MemberGear, "worn" | "picks">) {
+  return picks?.some(pick => !worn.some(each => each.artifact === pick.artifact)) === true
+}
 
 /** Every character's best pieces, as the tab's options say to pick them. */
 function useTeam({ account, gear }: Props) {
@@ -38,6 +44,7 @@ function useTeam({ account, gear }: Props) {
 function summary(team: Team) {
   const changed = team.members.filter(member => !member.kept && swaps(member).length > 0)
   return {
+    changed,
     up: changed.filter(member => gain(member) >= SOME),
     pieces: changed.reduce((sum, member) => sum + swaps(member).length, 0),
     gained: changed.reduce((sum, member) => sum + gain(member), 0),
@@ -68,7 +75,7 @@ export function TeamView(props: Props) {
   const [onlyUp, setOnlyUp] = useState(false)
   const [opened, setOpened] = useState<string | null>(null)
   const team = useTeam(props)
-  const { up } = summary(team)
+  const { changed, up } = summary(team)
   const shown = onlyUp ? up : team.members
   if (team.members.length === 0 && team.bench.length === 0) {
     return <EmptyState>{text.gear.noWearers}</EmptyState>
@@ -91,6 +98,12 @@ export function TeamView(props: Props) {
         </fieldset>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <Options />
+          <EquipAllButton
+            wanted={(onlyUp ? up : changed).filter(gains).map(member => ({
+              characterKey: member.character.key,
+              picks: (member.picks ?? []).map(pick => pick.artifact),
+            }))}
+          />
           <ShownCount shown={shown.length} total={team.members.length} format={t.shown} />
         </div>
       </div>

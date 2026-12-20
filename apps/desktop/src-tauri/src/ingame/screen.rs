@@ -4,8 +4,9 @@
 //! What the game shows, read off a few of its pixels: whether the bag is open,
 //! and covered by a dialog, whether on its artifacts with "show 5-star
 //! artifacts in order of acquisition" on (which allows no filter), and where
-//! the scrollbar's thumb is. The colours and places are read off the game at
-//! 1920 × 1080.
+//! the scrollbar's thumb is; and whether the character screen is open, its
+//! artifact list or a dialog over it. The colours and places are read off the
+//! game at 1920 × 1080.
 
 use super::layout::Bar;
 use crate::win::screen::Frame;
@@ -177,6 +178,154 @@ fn thumb(frame: &Frame, bar: &Bar) -> Option<(f64, f64)> {
         .then(|| (f64::from(top) / height, f64::from(bottom) / height))
 }
 
+/// What the character screen shows, read like [`Screen`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Panels {
+    /// The character screen, on any page.
+    pub characters: bool,
+    /// The artifact list of one slot, opened from the character screen.
+    pub list: bool,
+    /// A dialog with two buttons, as the one asking whether to take a piece
+    /// off another character.
+    pub dialog: bool,
+    /// The list's button says "Take off": the character wears the piece
+    /// picked, and R would take it off. Otherwise it says "Replace" or, on a
+    /// slot the character has nothing in, "Equip", and R puts the piece on.
+    pub take_off: bool,
+    /// The character screen's grid of characters.
+    pub grid: bool,
+    /// The grid's filter panel.
+    pub filter: bool,
+    /// The artifact list's sort panel.
+    pub sort: bool,
+    /// The list's tab picked, flower to circlet as 0 to 4.
+    pub slot: Option<usize>,
+}
+
+impl Panels {
+    /// Something opened from the character screen, which Esc steps back
+    /// from.
+    pub fn inner(&self) -> bool {
+        self.list || self.dialog || self.grid || self.filter || self.sort
+    }
+}
+
+/// The key hints Q, E, W and S, white boxes.
+const CHARACTERS: [Mark; 4] = [
+    mark(482.0, 38.0, 0xFF_FFFF),
+    mark(1416.0, 38.0, 0xFF_FFFF),
+    mark(67.0, 138.0, 0xFF_FFFF),
+    mark(67.0, 186.0, 0xFF_FFFF),
+];
+
+/// The list's key hints Q and E, and its set filter's light bar.
+const LIST: [Mark; 4] = [
+    mark(22.0, 38.0, 0xFF_FFFF),
+    mark(583.0, 38.0, 0xFF_FFFF),
+    mark(60.0, 1009.0, 0xED_E5D7),
+    mark(480.0, 1009.0, 0xED_E5D7),
+];
+
+/// The dialog's light paper and its two dark buttons.
+const DIALOG: [Mark; 4] = [
+    mark(700.0, 330.0, 0xE5_E2DA),
+    mark(1250.0, 650.0, 0xE5_E1DC),
+    mark(640.0, 757.0, 0x4A_5367),
+    mark(1260.0, 757.0, 0x4A_5367),
+];
+
+/// The grid's sort bar and its order button, light.
+const GRID: [Mark; 3] = [
+    mark(300.0, 1008.0, 0xED_E5D7),
+    mark(540.0, 1008.0, 0xED_E5D7),
+    mark(648.0, 995.0, 0xEE_E6DA),
+];
+
+/// The filter panel's "Confirm" bar and its dark top.
+const FILTER: [Mark; 4] = [
+    mark(150.0, 1019.0, 0xED_E5D7),
+    mark(600.0, 1019.0, 0xED_E5D7),
+    mark(376.0, 1035.0, 0xED_E5D7),
+    mark(300.0, 90.0, 0x25_303F),
+];
+
+/// The sort panel's "Reset" and "Confirm" buttons and its dark top.
+const SORT: [Mark; 5] = [
+    mark(100.0, 1019.0, 0xED_E5D7),
+    mark(420.0, 1019.0, 0xED_E5D7),
+    mark(540.0, 1019.0, 0xED_E5D7),
+    mark(300.0, 90.0, 0x25_303F),
+    mark(620.0, 48.0, 0x25_313E),
+];
+
+/// A word on the list's button, as points of its strokes and of the paper
+/// between them.
+struct Word {
+    strokes: [(f64, f64); 3],
+    paper: [(f64, f64); 2],
+}
+
+const TAKE_OFF: Word = Word {
+    strokes: [(1566.0, 999.0), (1568.0, 999.0), (1538.0, 1001.0)],
+    paper: [(1562.0, 1001.0), (1576.0, 1001.0)],
+};
+
+/// The list's tabs, by the middle of each: the one picked has a light disc
+/// behind its icon, read above and below the icon.
+const TABS: [f64; 5] = [91.0, 204.0, 312.0, 422.0, 532.0];
+const TAB_DISC: [f64; 2] = [24.0, 73.0];
+const DISC: u32 = 0xED_E5D7;
+
+/// Strokes are darker, the paper lighter, by luminance.
+const STROKE: f64 = 120.0;
+const PAPER: f64 = 180.0;
+
+pub fn read_panels(frame: &Frame) -> Panels {
+    let shows = |marks: &[Mark]| {
+        marks.iter().all(|mark| {
+            pixel(frame, mark.at).is_some_and(|color| near(color, mark.color, TOLERANCE))
+        })
+    };
+    let lit = |(x, y): (f64, f64)| pixel(frame, (x / 1920.0, y / 1080.0)).map(luminance);
+    let says = |word: &Word| {
+        word.strokes
+            .iter()
+            .all(|at| lit(*at).is_some_and(|l| l < STROKE))
+            && word
+                .paper
+                .iter()
+                .all(|at| lit(*at).is_some_and(|l| l > PAPER))
+    };
+    let list = shows(&LIST);
+    let filter = shows(&FILTER);
+    Panels {
+        characters: shows(&CHARACTERS),
+        list,
+        dialog: shows(&DIALOG),
+        take_off: list && says(&TAKE_OFF),
+        grid: shows(&GRID) && !filter,
+        filter,
+        sort: shows(&SORT),
+        slot: TABS
+            .iter()
+            .position(|x| shows(&TAB_DISC.map(|y| mark(*x, y, DISC)))),
+    }
+}
+
+/// The colours at the marks, for the log.
+pub fn seen_panels(frame: &Frame) -> String {
+    CHARACTERS
+        .iter()
+        .chain(&LIST)
+        .chain(&DIALOG)
+        .chain(&GRID)
+        .chain(&FILTER)
+        .chain(&SORT)
+        .map(|mark| pixel(frame, mark.at).map_or_else(|| "-".to_owned(), |c| format!("{c:06X}")))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -271,5 +420,67 @@ mod tests {
         let screen = read(&shown, &Bag::SIXTEEN_NINE.bar);
         assert!(screen.artifacts && screen.in_order);
         assert!((screen.thumb.unwrap().0 - Bag::SIXTEEN_NINE.bar.top).abs() < 0.002);
+    }
+
+    fn paint_word(frame: &mut Frame, word: &Word) {
+        #[expect(clippy::cast_possible_truncation, reason = "a test frame")]
+        let at = |(x, y): (f64, f64)| (x.round() as i32, y.round() as i32);
+        for (x, y) in word.strokes.map(at) {
+            paint(frame, x, y, 0x3E_4150);
+        }
+        for (x, y) in word.paper.map(at) {
+            paint(frame, x, y, 0xDB_E1D8);
+        }
+    }
+
+    #[test]
+    fn the_character_screen_its_list_and_its_button_are_read() {
+        let mut characters = frame(1920, 1080);
+        paint_marks(&mut characters, &CHARACTERS);
+        let panels = read_panels(&characters);
+        assert!(panels.characters && !panels.list && !panels.dialog);
+        let mut list = frame(1920, 1080);
+        paint_marks(&mut list, &LIST);
+        // "Replace" has its strokes where "Take off" has paper.
+        let replace = Word {
+            strokes: [TAKE_OFF.paper[0], TAKE_OFF.paper[1], (1540.0, 1003.0)],
+            paper: [TAKE_OFF.strokes[0], TAKE_OFF.strokes[1]],
+        };
+        paint_word(&mut list, &replace);
+        let panels = read_panels(&list);
+        assert!(!panels.characters && panels.list && !panels.take_off);
+        paint_word(&mut list, &TAKE_OFF);
+        let panels = read_panels(&list);
+        assert!(panels.list && panels.take_off);
+        let mut dialog = frame(1920, 1080);
+        paint_marks(&mut dialog, &DIALOG);
+        let panels = read_panels(&dialog);
+        assert!(panels.dialog && !panels.list && !panels.take_off);
+    }
+
+    #[test]
+    fn the_grid_its_filter_and_the_sort_panel_are_told_apart() {
+        let mut grid = frame(1920, 1080);
+        paint_marks(&mut grid, &GRID);
+        let panels = read_panels(&grid);
+        assert!(panels.grid && !panels.filter && !panels.sort && panels.inner());
+        let mut filter = frame(1920, 1080);
+        paint_marks(&mut filter, &FILTER);
+        paint_marks(&mut filter, &GRID);
+        let panels = read_panels(&filter);
+        assert!(panels.filter && !panels.grid && !panels.sort);
+        let mut sort = frame(1920, 1080);
+        paint_marks(&mut sort, &SORT);
+        let panels = read_panels(&sort);
+        assert!(panels.sort && !panels.filter && !panels.grid && !panels.list);
+    }
+
+    #[test]
+    fn the_tab_picked_is_read() {
+        let mut list = frame(1920, 1080);
+        paint_marks(&mut list, &[mark(TABS[4], TAB_DISC[0], DISC)]);
+        assert_eq!(read_panels(&list).slot, None);
+        paint_marks(&mut list, &[mark(TABS[4], TAB_DISC[1], DISC)]);
+        assert_eq!(read_panels(&list).slot, Some(4));
     }
 }

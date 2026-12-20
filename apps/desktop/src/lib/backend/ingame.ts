@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { listen } from "@tauri-apps/api/event"
+import type { EquipJob } from "@/domain/ingameEquip"
 import { call, isNullableString, isRecord } from "./shared"
 
 export type LockTarget = { guid: string; lock: boolean }
@@ -34,6 +35,37 @@ export function onIngameDone(handler: (guid: string) => void) {
 
 export function onIngameFinished(handler: (finished: IngameFinished) => void) {
   return listen<unknown>("ingame://finished", event => {
+    const value = event.payload
+    if (isRecord(value) && isNullableString(value.failure) && isNullableString(value.changed))
+      handler({ failure: value.failure, changed: value.changed })
+  })
+}
+
+/**
+ * Starts putting each job's pieces on its character in the game, in turn; it reports through the
+ * listeners below. The jobs are of one account.
+ */
+export async function ingameEquip(uid: number, jobs: readonly EquipJob[]) {
+  const outfits = jobs.map(({ weapon, element, weaponType, card, cards, pieces }) => ({
+    weapon,
+    element,
+    weaponType,
+    card,
+    cards,
+    pieces,
+  }))
+  await call("ingame_equip", { uid, outfits })
+}
+
+/** Each piece put on, by guid. */
+export function onEquipDone(handler: (guid: string) => void) {
+  return listen<unknown>("ingame://equip-done", event => {
+    if (typeof event.payload === "string") handler(event.payload)
+  })
+}
+
+export function onEquipFinished(handler: (finished: IngameFinished) => void) {
+  return listen<unknown>("ingame://equip-finished", event => {
     const value = event.payload
     if (isRecord(value) && isNullableString(value.failure) && isNullableString(value.changed))
       handler({ failure: value.failure, changed: value.changed })

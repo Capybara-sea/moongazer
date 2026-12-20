@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 5-star artifacts can be selected on the Artifacts page and locked or unlocked in the game automatically. Moongazer has to run as administrator for this; Genshin Impact's terms of service list simulated input as a violation, and the risk is yours.
 - New setting to always run Moongazer as administrator: with it on, starting Moongazer, turning on auto sync and launching the game from Moongazer no longer ask for administrator permission, not even after an update.
 - The Artifacts page can be sorted by newest first.
+- On the Optimizer page's Characters tab, the suggested artifacts can be equipped on one or more characters in the game automatically. Moongazer has to run as administrator for this; Genshin Impact's terms of service list simulated input as a violation, and the risk is yours.
 
 ### Changed
 

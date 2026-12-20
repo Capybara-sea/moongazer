@@ -77,6 +77,51 @@ export const ingame: Text["ingame"] = {
     } as Record<string, string>,
     startFailed: "Could not start",
   },
+  equip: {
+    button: "Equip in the game",
+    buttonAll: (n: string) => `Equip in the game (${n})`,
+    title: (name: string, n: number) =>
+      `Equip ${n} ${n === 1 ? "artifact" : "artifacts"} on ${name} in the game`,
+    titleMany: (characters: number, n: number) =>
+      `Equip ${n} ${n === 1 ? "artifact" : "artifacts"} on ${characters} characters in the game`,
+    order: (names: string) => `Equips ${names} in turn, from the highest priority down.`,
+    estimate: (minutes: number) =>
+      `Takes about ${minutes} ${minutes === 1 ? "minute" : "minutes"} (estimate).`,
+    now: (name: string, at: number, n: number) => `Equipping ${name} (character ${at} / ${n})`,
+    from: (names: string) => `Takes artifacts from ${names}.`,
+    separator: ", ",
+    steps: [
+      "The game's window is 16:9, with HDR off.",
+      "Auto sync is on and you are in the game world.",
+      "In the game, stand in the open world with no menu open, and not in a dialogue, a fight or a cutscene.",
+      "Once started, Moongazer switches to the game, finds the character on the character screen by filtering for its element and weapon, resets the artifact list's sort to the default, then finds each artifact by its place and equips it. To tell which character or artifact it is looking at, it clicks the lock and clicks it back. Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.",
+    ],
+    running: (done: number, total: number) => `Equipped: ${done} / ${total}`,
+    doneAll: (n: number) => `Equipped: ${n}.`,
+    partial: (done: number, total: number) => `Equipped: ${done} / ${total}.`,
+    stoppedAt: (name: string) => ` Stopped at ${name}.`,
+    failures: {
+      user: "The mouse moved or a stop key was pressed, so it stopped.",
+      window: "The game's window left the front, moved, or is not 16:9, so it stopped.",
+      input: "Windows did not take the simulated clicks, so it stopped.",
+      cancelled: "Stopped.",
+      notCharacters:
+        "Could not open the character screen, so it stopped. Go back to the game world and try again.",
+      notGrid: "Could not open the character screen's filter, so it stopped.",
+      notSorted: "Could not reset the artifact list's sort, so it stopped.",
+      noReply: "The game did not answer a click on a lock, so it stopped.",
+      unexpected: "The game's answer was not the one expected, so it stopped.",
+      unknown:
+        "The artifact list holds an artifact Moongazer has not read yet, so it stopped. Try again once auto sync has caught up.",
+      characterNotFound: "The character was not found on the character screen, so it stopped.",
+      notList: "Could not open the artifact list, so it stopped.",
+      notFound:
+        "An artifact to equip was not found in the artifact list, so it stopped. Try again once auto sync has caught up.",
+      notPutOn: "The game did not confirm the artifact equipped, so it stopped.",
+    } as Record<string, string>,
+    noData:
+      "This snapshot lacks the IDs auto sync writes, so nothing can be equipped in the game. Turn on auto sync and try again.",
+  },
   suggest: {
     open: "Lock suggestions",
     title: "Lock suggestions",

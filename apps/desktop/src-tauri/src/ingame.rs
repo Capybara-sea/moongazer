@@ -72,7 +72,8 @@ pub struct Running(Mutex<Option<Arc<AtomicBool>>>);
 #[serde(rename_all = "camelCase")]
 pub struct LockTarget {
     guid: String,
-    lock: bool,
+    /// `null` only selects the artifact.
+    lock: Option<bool>,
 }
 
 #[derive(Debug, Serialize)]

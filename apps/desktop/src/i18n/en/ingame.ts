@@ -77,6 +77,15 @@ export const ingame: Text["ingame"] = {
     } as Record<string, string>,
     startFailed: "Could not start",
   },
+  locate: {
+    button: "Find in the Inventory",
+    label: (piece: string) => `Find "${piece}" in the Inventory`,
+    title: (piece: string) => `Find "${piece}" in the Inventory`,
+    check:
+      "To make sure the right one is selected, Moongazer clicks its lock and clicks it back; the lock ends as it was.",
+    running: "Finding it in the game",
+    done: "The artifact is selected in the Inventory.",
+  },
   equip: {
     button: "Equip in the game",
     buttonAll: (n: string) => `Equip in the game (${n})`,

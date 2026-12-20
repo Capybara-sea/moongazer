@@ -91,7 +91,7 @@ export function GearPage() {
               ) : of === "priority" ? (
                 <PriorityView account={account} gear={gear} />
               ) : of === "levelling" ? (
-                <LevellingView account={account} gear={gear} />
+                <LevellingView account={account} gear={gear} uid={snapshot?.uid ?? null} />
               ) : of === "value" ? (
                 <ValueView account={account} gear={gear} uid={snapshot?.uid ?? null} />
               ) : (

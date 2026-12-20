@@ -67,6 +67,14 @@ export const ingame = {
     } as Record<string, string>,
     startFailed: "无法开始",
   },
+  locate: {
+    button: "在游戏背包中定位",
+    label: (piece: string) => `在游戏背包中定位“${piece}”`,
+    title: (piece: string) => `在游戏背包中定位“${piece}”`,
+    check: "为确认选中的是这件，望月会点一下锁再点回去，锁定状态不变。",
+    running: "正在游戏中定位",
+    done: "已在背包中选中这件圣遗物。",
+  },
   equip: {
     button: "在游戏中换上",
     buttonAll: (n: string) => `在游戏中换上（${n} 人）`,

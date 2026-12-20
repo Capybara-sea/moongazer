@@ -85,7 +85,9 @@ pub enum Key {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Target {
     pub guid: u64,
-    pub lock: bool,
+    /// The lock it should end with; `None` only selects it, its lock left as
+    /// the game has it, whatever Moongazer's data last read.
+    pub lock: Option<bool>,
 }
 
 /// Why the actions stopped, and the artifact whose lock may be left changed.
@@ -330,12 +332,13 @@ fn set_one(
         game.pause(SELECT_WAIT)?;
         let (guid, locked) = toggle(game, grid.bag)?;
         if guid == target.guid {
-            if locked == target.lock {
+            if target.lock == Some(locked) {
                 return Ok(());
             }
-            // It was set already, and the click turned it the other way.
+            // It was set already, or is only to be selected: the click that
+            // told it goes back.
             return match toggle(game, grid.bag) {
-                Ok((again, locked)) if again == guid && locked == target.lock => Ok(()),
+                Ok((again, back)) if again == guid && back != locked => Ok(()),
                 Ok(_) => Err(Failed {
                     failure: Failure::Unexpected,
                     changed: Some(guid),
@@ -572,7 +575,14 @@ mod tests {
     }
 
     fn lock(guid: u64) -> Target {
-        Target { guid, lock: true }
+        Target {
+            guid,
+            lock: Some(true),
+        }
+    }
+
+    fn select(guid: u64) -> Target {
+        Target { guid, lock: None }
     }
 
     #[test]
@@ -750,6 +760,18 @@ mod tests {
         game.locked.insert(order[5], true);
         run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap();
         assert!(game.locked[&order[5]]);
+    }
+
+    #[test]
+    fn a_target_only_to_select_ends_selected_with_its_lock_as_it_was() {
+        let order = guids(20);
+        for was in [false, true] {
+            let mut game = FakeBag::new(order.clone());
+            game.locked.insert(order[5], was);
+            run_all(&mut game, &order, &[select(order[5])], |_| {}).unwrap();
+            assert_eq!(game.locked[&order[5]], was);
+            assert_eq!(game.selected, Some(order[5]));
+        }
     }
 
     #[test]

@@ -18,6 +18,8 @@ export type LockJob = {
   /** Every artifact the bag lists. */
   total: number
   targets: LockTarget[]
+  /** Only selects the one target in the bag (its `lock` null), as the dialog says. */
+  locate?: boolean
 }
 
 type IngameState = {

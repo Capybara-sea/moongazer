@@ -5,7 +5,8 @@ import { listen } from "@tauri-apps/api/event"
 import type { EquipJob } from "@/domain/ingameEquip"
 import { call, isNullableString, isRecord } from "./shared"
 
-export type LockTarget = { guid: string; lock: boolean }
+/** `lock` null only selects the artifact in the bag, its lock left as the game has it. */
+export type LockTarget = { guid: string; lock: boolean | null }
 /** How a job ended: `failure` null when every target is done. */
 export type IngameFinished = { failure: string | null; changed: string | null }
 

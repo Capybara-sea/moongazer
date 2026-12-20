@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
+import { LocateFixed } from "lucide-react"
 import { useMemo, useState } from "react"
 import { ArtifactScore } from "@/components/ArtifactScore"
 import { ArtifactSubstats } from "@/components/ArtifactSubstats"
@@ -11,15 +13,19 @@ import { LinkButton } from "@/components/LinkButton"
 import { GLIDES, Panel } from "@/components/Panel"
 import { ScoreBullet } from "@/components/ScoreBullet"
 import { Tag } from "@/components/Tag"
+import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { chanceAbove, pieceValue } from "@/domain/artifactValue"
 import { statShort } from "@/domain/builds"
 import type { GearData } from "@/domain/gear"
-import { SLOT_ICONS, SLOTS, type SlotKey } from "@/domain/good"
+import { type Artifact, SLOT_ICONS, SLOTS, type SlotKey } from "@/domain/good"
+import { bagOrder, lockable } from "@/domain/ingame"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { WINDOWS } from "@/lib/platform"
 import { useListGlide } from "@/lib/useListGlide"
 import { useGearViewStore } from "@/stores/gearViewStore"
+import { useIngameStore } from "@/stores/ingameStore"
 import { Face, PieceIcon } from "./Face"
 import { WearerName } from "./ValueCard"
 import { chanceText, type Fit, type RankedRow, rankedRows, tableOf, type ValuedRow } from "./values"
@@ -33,14 +39,16 @@ const FIRST = 3
 /** Characters named under a piece. */
 const NAMED = 2
 
-type Props = { account: Account; gear: GearData }
+type Props = { account: Account; gear: GearData; uid: number | null }
+/** Selects a piece in the game's bag. */
+type Locate = (artifact: Artifact & { guid: string }) => void
 
 /**
  * For each slot, the artifacts below max level expected to score the highest once levelled:
  * for the characters each is worth the most to, the range it can end in as a bar against the
  * piece that character wears, and the chance it ends above it.
  */
-export function LevellingView({ account, gear }: Props) {
+export function LevellingView({ account, gear, uid }: Props) {
   const valuedFor = useGearViewStore(s => s.valuedFor)
   const table = useMemo(() => tableOf(account, gear), [account, gear])
   const bySlot = useMemo(
@@ -59,6 +67,18 @@ export function LevellingView({ account, gear }: Props) {
     [table, valuedFor],
   )
   if (table.wearers.length === 0) return <EmptyState>{text.gear.noWearers}</EmptyState>
+  const locate: Locate | undefined =
+    WINDOWS && uid !== null
+      ? artifact =>
+          useIngameStore.getState().ask({
+            uid,
+            lock: artifact.lock,
+            order: bagOrder(account.artifacts),
+            total: account.artifacts.length,
+            targets: [{ guid: artifact.guid, lock: null }],
+            locate: true,
+          })
+      : undefined
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -67,7 +87,7 @@ export function LevellingView({ account, gear }: Props) {
       </div>
       <div className="flex flex-col gap-4">
         {bySlot.map(({ slot, list }) => (
-          <SlotPanel key={slot} slot={slot} list={list} />
+          <SlotPanel key={slot} slot={slot} list={list} locate={locate} />
         ))}
       </div>
     </>
@@ -75,7 +95,9 @@ export function LevellingView({ account, gear }: Props) {
 }
 
 /** A slot's pieces side by side: three fit a line from a 1280 px window, fewer when narrower. */
-function SlotPanel({ slot, list }: { slot: SlotKey; list: readonly RankedRow[] }) {
+type SlotProps = { slot: SlotKey; list: readonly RankedRow[]; locate: Locate | undefined }
+
+function SlotPanel({ slot, list, locate }: SlotProps) {
   const [open, setOpen] = useState(false)
   const shown = open ? list : list.slice(0, FIRST)
   const panel = useListGlide<HTMLElement>(shown.map(ranked => ranked.row.id).join())
@@ -95,7 +117,7 @@ function SlotPanel({ slot, list }: { slot: SlotKey; list: readonly RankedRow[] }
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(300px,calc((100%-3rem)/3)),1fr))] gap-x-6 gap-y-4 pt-1">
           {shown.map(ranked => (
             <li key={ranked.row.id} data-glide className="flex min-w-0 flex-col gap-2">
-              <Candidate ranked={ranked} />
+              <Candidate ranked={ranked} locate={locate} />
             </li>
           ))}
         </ul>
@@ -104,8 +126,14 @@ function SlotPanel({ slot, list }: { slot: SlotKey; list: readonly RankedRow[] }
   )
 }
 
-/** One piece of a slot's list. */
-function Candidate({ ranked: { row, value, best } }: { ranked: RankedRow }) {
+/** One piece of a slot's list; a 5-star one can be found in the game's bag. */
+function Candidate({
+  ranked: { row, value, best },
+  locate,
+}: {
+  ranked: RankedRow
+  locate: Locate | undefined
+}) {
   const { artifact, setName } = row
   const { mainStatKey, level } = artifact
   return (
@@ -113,7 +141,25 @@ function Candidate({ ranked: { row, value, best } }: { ranked: RankedRow }) {
       <div className="flex items-center gap-3">
         <PieceIcon artifact={artifact} className="size-10 rounded-[8px]" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold text-[13px] leading-[1.4]">{setName}</span>
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="truncate font-semibold text-[13px] leading-[1.4]">{setName}</span>
+            {locate && lockable(artifact) && (
+              // Pulled into the name's line height, so the line stays as tall.
+              <Tip content={text.ingame.locate.button} className="-my-1.5 flex flex-none">
+                <Button
+                  variant="ghost"
+                  isIconOnly
+                  aria-label={text.ingame.locate.label(
+                    `${setName} · ${statShort(mainStatKey)} · ${text.artifacts.level(level)}`,
+                  )}
+                  onPress={() => locate(artifact)}
+                  className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
+                >
+                  <LocateFixed aria-hidden size={15} />
+                </Button>
+              </Tip>
+            )}
+          </span>
           <span className="truncate text-[12px] text-muted">
             {statShort(mainStatKey)} · {text.artifacts.level(level)}
           </span>

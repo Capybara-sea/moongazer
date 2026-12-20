@@ -13,6 +13,7 @@ import { useElevationStore } from "@/stores/elevationStore"
 import { useIngameStore } from "@/stores/ingameStore"
 
 const t = text.ingame.lock
+const tl = text.ingame.locate
 /** Written once the user has gone on past the risk, which then is not shown again. */
 export const TOLD_KEY = "moongazer:ingame:toldRisk"
 
@@ -36,6 +37,7 @@ export function IngameDialog() {
   const elevationBusy = useElevationStore(s => s.busy)
   const elevationError = useElevationStore(s => s.error)
   const changed = usePieceName(finished?.changed ?? null)
+  const located = usePieceName(asked?.locate ? (asked.targets[0]?.guid ?? null) : null)
   const [told, setTold] = useState(() => readStored(TOLD_KEY) !== null)
   useEffect(() => {
     const done = onIngameDone(() => useIngameStore.getState().noteDone())
@@ -47,17 +49,18 @@ export function IngameDialog() {
   }, [])
   if (!asked) return null
   const total = asked.targets.length
+  const locate = asked.locate === true
   const elevated = elevation?.elevated === true
   const store = useIngameStore.getState()
   let outcome: { tone: "ok" | "err"; title: string; detail?: string } | null = null
   if (finished) {
     outcome =
       finished.failure === null
-        ? { tone: "ok", title: t.doneAll(total) }
+        ? { tone: "ok", title: locate ? tl.done : t.doneAll(total) }
         : {
             tone: "err",
             title: t.failures[finished.failure] ?? finished.failure,
-            detail: t.partial(done, total),
+            detail: locate ? undefined : t.partial(done, total),
           }
   } else if (startError) {
     const known = t.startErrors[startError.kind]
@@ -78,12 +81,14 @@ export function IngameDialog() {
           <AlertDialog.Dialog aria-busy={running || undefined}>
             <AlertDialog.Header>
               <AlertDialog.Icon status="warning" />
-              <AlertDialog.Heading>{t.title(asked.lock, total)}</AlertDialog.Heading>
+              <AlertDialog.Heading>
+                {locate ? (located ? tl.title(located) : tl.button) : t.title(asked.lock, total)}
+              </AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body className="flex flex-col gap-3 text-[13px]">
               {running ? (
                 <div className="flex flex-col gap-1">
-                  <span className="tabular">{t.running(done, total)}</span>
+                  <span className="tabular">{locate ? tl.running : t.running(done, total)}</span>
                   <span className="text-muted">{t.runningHint}</span>
                 </div>
               ) : outcome ? (
@@ -104,6 +109,7 @@ export function IngameDialog() {
                       <li key={step}>{step}</li>
                     ))}
                   </ol>
+                  {locate && <p className="text-muted">{tl.check}</p>}
                   {!elevated && <p className="text-(--warn)">{t.needElevation}</p>}
                   {!elevated && elevationError?.on === null && (
                     <p className="select-text text-(--err)">

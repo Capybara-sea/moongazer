@@ -106,7 +106,7 @@ fn main() {
     if !webview2::check() {
         return;
     }
-    let portable = portable::detect(data_location::in_use(&context.config().identifier));
+    let portable = portable::detect(data_location::in_use(context.config()));
     let data_beside = portable
         .as_ref()
         .filter(|portable| portable.data_beside)
@@ -132,7 +132,7 @@ fn main() {
                 dir.join(portable::DATA_DIR),
             ))
         }
-        None => data_location::resolve(&mut context),
+        None => data_location::resolve(&mut context, portable.is_some()),
     };
     let is_portable = portable.is_some();
     let data_beside = data_beside.is_some();

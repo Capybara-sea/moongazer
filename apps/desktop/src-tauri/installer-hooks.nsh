@@ -86,6 +86,10 @@ LangString ^Name 2052 "望月"
 !define MOONGAZER_PROTOCOL_COMMAND '"$INSTDIR\${MAINBINARYNAME}.exe" --oauth-callback "%1"'
 
 !macro NSIS_HOOK_POSTINSTALL
+  ; Where this identifier is installed, for the app to find its data
+  ; (src/data_location.rs). The template's default value of this key is shared
+  ; by builds with other identifiers; it deletes the key with the app's data.
+  WriteRegStr SHCTX "${MANUPRODUCTKEY}" "${BUNDLEID}" "$INSTDIR"
   ; The app runs an update elevated when it runs elevated itself, and then this
   ; copies the new exe for its grant, if this user has one (src/elevation.rs),
   ; so that the next start does not ask again. Not elevated, the exe exits at

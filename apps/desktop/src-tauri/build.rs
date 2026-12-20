@@ -9,7 +9,7 @@ fn main() {
     // `cargo xtask icons` would otherwise keep the old ones in local builds.
     println!("cargo:rerun-if-changed=icons");
     println!("cargo::rustc-check-cfg=cfg(capture_pack)");
-    identifier();
+    config_values();
     upstream_source();
     capture_pack();
     // The exe's own imports load from System32 only, not from the folder it
@@ -22,21 +22,29 @@ fn main() {
     tauri_build::build();
 }
 
-/// Passes on the app's identifier as tauri-build reads it: `tauri.conf.json`,
-/// with `TAURI_CONFIG` (`tauri build --config`) merged over it. The capture
-/// mode starts before Tauri and names its mutex after it.
-fn identifier() {
-    let read = |text: &str| {
+/// Passes on config values as tauri-build reads them: `tauri.conf.json`, with
+/// `TAURI_CONFIG` (`tauri build --config`) merged over it. The capture mode
+/// starts before Tauri and names its mutex after the identifier; the
+/// publisher, which names the installer's registry key, is left out of the
+/// config Tauri keeps at run time.
+fn config_values() {
+    let read = |text: &str, pointer: &str| {
         let config: serde_json::Value = serde_json::from_str(text).ok()?;
-        config.get("identifier")?.as_str().map(str::to_owned)
+        config.pointer(pointer)?.as_str().map(str::to_owned)
     };
     let file = std::fs::read_to_string("tauri.conf.json").expect("tauri.conf.json is readable");
-    let identifier = std::env::var("TAURI_CONFIG")
-        .ok()
-        .and_then(|config| read(&config))
-        .or_else(|| read(&file))
-        .expect("tauri.conf.json names the identifier");
-    println!("cargo:rustc-env=MOONGAZER_IDENTIFIER={identifier}");
+    let merged = std::env::var("TAURI_CONFIG").ok();
+    for (name, pointer) in [
+        ("MOONGAZER_IDENTIFIER", "/identifier"),
+        ("MOONGAZER_PUBLISHER", "/bundle/publisher"),
+    ] {
+        let value = merged
+            .as_deref()
+            .and_then(|config| read(config, pointer))
+            .or_else(|| read(&file, pointer))
+            .expect("tauri.conf.json has the value");
+        println!("cargo:rustc-env={name}={value}");
+    }
 }
 
 /// Passes on which upstream source the capture module is linked against: the

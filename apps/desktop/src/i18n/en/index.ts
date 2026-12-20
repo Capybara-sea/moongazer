@@ -701,8 +701,10 @@ export const en: Text = {
     experimental: {
       tag: "Beta",
       title: "The artifact optimizer is in beta",
-      body: "It is still being refined. Scores and suggestions are for reference only, and the page may change in later versions.",
+      body: "It is still being refined. Scores and suggestions are for reference only, and the page may change in later versions. If you have data or suggestions, share them on GitHub or in the QQ channel, or discuss them in the QQ group.",
       ok: "OK",
+      neverAgain: "Don't show again",
+      neverAgainIn: (seconds: number) => `Don't show again (${seconds})`,
     },
     noWearers: "This snapshot has no characters that can be scored.",
     empty: "This snapshot has no artifacts.",

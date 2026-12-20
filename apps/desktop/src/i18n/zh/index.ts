@@ -663,8 +663,10 @@ export const zh = {
     experimental: {
       tag: "实验性",
       title: "配装为实验性功能",
-      body: "配装仍在完善，评分和推荐结果仅供参考，功能和界面在后续版本中可能调整。",
+      body: "配装仍在完善，评分和推荐结果仅供参考，功能和界面在后续版本中可能调整。如有资料或建议，欢迎通过 GitHub 或 QQ 频道反馈，也可在 QQ 群中讨论。",
       ok: "确定",
+      neverAgain: "不再显示",
+      neverAgainIn: (seconds: number) => `不再显示（${seconds}）`,
     },
     noWearers: "此快照未读取到可评分的角色。",
     empty: "此快照未读取到圣遗物。",

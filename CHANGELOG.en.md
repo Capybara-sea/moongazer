@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Guide searches for achievements, quests and anecdotes can use Bilibili, YouTube, Miyoushe or HoYoLAB, chosen in Settings.
 - The planner's resin estimate help is shorter, and explains why weekly bosses take more weeks when weekly boss material conversion is off.
 - When auto sync needs administrator rights, Moongazer now restarts as administrator instead of running the sync helper as administrator on its own.
+- A new installation keeps its data in the app-data folder inside the install folder, like the portable build; existing data stays where it is, and Restore default in Settings moves it there.
 
 ### Removed
 

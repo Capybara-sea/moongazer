@@ -145,5 +145,12 @@ LangString ^Name 2052 "望月"
     ${AndIf} $R8 == '${MOONGAZER_PROTOCOL_COMMAND}'
       DeleteRegKey HKCU "${MOONGAZER_PROTOCOL_KEY}"
     ${EndIf}
+    ; The data's default folder (src/data_location.rs); the template deletes
+    ; only the local and roaming data folders. Unticked, it stays, and so
+    ; does the install folder.
+    ${If} $DeleteAppDataCheckboxState = 1
+      RMDir /r "$INSTDIR\app-data"
+      RMDir "$INSTDIR"
+    ${EndIf}
   ${EndIf}
 !macroend

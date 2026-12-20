@@ -93,14 +93,14 @@ In mainland China, you can also download from the [China mirror (CNB)](https://c
 1. Open the [download page](https://github.com/Capybara-sea/moongazer/releases/latest) (no GitHub account required). In mainland China, where GitHub downloads are often slow, the [China mirror (CNB)](https://cnb.cool/capybara_sea/moongazer/-/releases/latest) has the same installer and portable zip; its "附件" list is the Assets. Do not use the green **Code** button on the repository's front page: it downloads the source code, which cannot be run directly.
 2. Scroll down to **Assets** and download one of the two versions. Both have the same features; if unsure, choose the installer.
 
-   |               | Installer (recommended)                                | Portable                                                       |
-   | ------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
-   | File          | Name ends in `setup.exe`                               | Name ends in `portable.zip`                                    |
-   | How to start  | Run the installer; no administrator rights required    | Extract, then run `Moongazer.exe`                              |
-   | Data location | Your user's AppData folder; can be changed in Settings | The `app-data` folder next to the program                      |
-   | Updates       | Automatic                                              | Automatic (the folder must be writable)                        |
-   | Uninstalling  | Through Apps in Windows Settings                       | Delete the whole folder, data included                         |
-   | Suitable for  | Most users                                             | Using without installing, or from another drive or a USB stick |
+   |               | Installer (recommended)                                                 | Portable                                                       |
+   | ------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+   | File          | Name ends in `setup.exe`                                                | Name ends in `portable.zip`                                    |
+   | How to start  | Run the installer; no administrator rights required                     | Extract, then run `Moongazer.exe`                              |
+   | Data location | The `app-data` folder in the install folder; can be changed in Settings | The `app-data` folder next to the program                      |
+   | Updates       | Automatic                                                               | Automatic (the folder must be writable)                        |
+   | Uninstalling  | Through Apps in Windows Settings                                        | Delete the whole folder, data included                         |
+   | Suitable for  | Most users                                                              | Using without installing, or from another drive or a USB stick |
 
    The other files under Assets (`.sig`, `latest.json`, `SHA256SUMS.txt`, `THIRD_PARTY_NOTICES.txt`, Source code) are not needed. If the page does not load or the download is slow, try again later or use the China mirror.
 3. The following warnings may appear while downloading and running it, because Moongazer has no digital signature:

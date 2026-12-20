@@ -206,7 +206,8 @@ Two kinds of time, kept apart:
 - Each import is one transaction; WAL is on. Every schema change is a migration
   (`user_version` + 1) with a test upgrading an empty and a sample database.
 - The database, icon cache and logs live in the app data directory (`app-data/` next to the exe
-  for the portable build), never in the repository. Test databases go in a temp directory.
+  for the portable build and a new installation), never in the repository. Test databases go
+  in a temp directory.
 - localStorage holds only small UI preferences, never account data.
 
 ## Dependencies

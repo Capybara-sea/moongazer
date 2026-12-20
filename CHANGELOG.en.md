@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - New Optimizer page (beta): it picks artifacts for all your characters and can equip them in the game automatically.
-- Artifacts can be locked or unlocked in bulk in the game, and artifacts worth leveling can be found in the Inventory. Moongazer has to run as administrator for this.
+- Artifacts can be locked or unlocked in bulk in the game, and artifacts worth leveling can be located in the in-game Inventory. Moongazer has to run as administrator for this.
 - New setting "Always run as administrator".
 - The Characters page shows Friendship progress and the estimated days to the max level.
 - The Inventory page shows item trends and can pin items.

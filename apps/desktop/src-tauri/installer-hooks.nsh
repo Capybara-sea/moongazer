@@ -23,7 +23,7 @@ LangString ^Name 2052 "望月"
   StrCpy $R8 0
   moongazer_sync_${MoongazerId}:
     ; SYNCHRONIZE. Denied access means it exists all the same.
-    System::Call 'kernel32::OpenMutexW(i 0x00100000, i 0, w "Local\io.github.capybara-sea.moongazer.capture") p .R9 ?e'
+    System::Call 'kernel32::OpenMutexW(i 0x00100000, i 0, w "Local\${BUNDLEID}.capture") p .R9 ?e'
     Pop $R7
     ${If} $R9 P<> 0
       System::Call 'kernel32::CloseHandle(p R9)'

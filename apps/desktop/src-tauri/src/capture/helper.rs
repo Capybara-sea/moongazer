@@ -43,8 +43,9 @@ pub const ARG: &str = "--capture";
 pub const PIPE_PREFIX: &str = r"\\.\pipe\moongazer-capture-";
 /// Exists while a capture mode runs. The installer looks for it
 /// (installer-hooks.nsh): it cannot replace the exe under a running capture
-/// mode, nor end that elevated process.
-const RUNNING_MUTEX: &str = r"Local\io.github.capybara-sea.moongazer.capture";
+/// mode, nor end that elevated process. Named after the app's identifier, so
+/// a build with another one does not hold up this one's installer.
+const RUNNING_MUTEX: &str = concat!(r"Local\", env!("MOONGAZER_IDENTIFIER"), ".capture");
 
 /// How long a capture waits for a frame before looking at its stop flag.
 const POLL: Duration = Duration::from_millis(250);

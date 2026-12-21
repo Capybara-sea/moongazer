@@ -27,6 +27,7 @@ mod notices;
 mod planner;
 mod portable;
 mod protocol;
+mod public_data;
 mod reminders;
 mod shell;
 mod snapshots;
@@ -168,6 +169,7 @@ fn main() {
             let guard = logging::init(&app.path().app_log_dir()?)?;
             app.manage(guard);
             let data = app.path().app_local_data_dir()?;
+            public_data::start(app.handle(), data.join("cache/public"));
             app.manage(
                 location.unwrap_or_else(|| data_location::DataLocation::fixed(data.clone())),
             );
@@ -286,6 +288,8 @@ fn main() {
             snapshots::open_channel,
             snapshots::open_guide_search,
             snapshots::open_spincrystal_map,
+            public_data::public_index,
+            public_data::open_character_guide,
             snapshots::open_travelers_tales,
             snapshots::open_arcana_exchange,
             planner::planner_data,

@@ -14,6 +14,7 @@ import { CharacterAvatar } from "./CharacterAvatar"
 import { ascended } from "./detail"
 import { FriendshipIcon } from "./FriendshipHeart"
 import { type Friendship, friendshipTip } from "./friendship"
+import { GuideLinks } from "./GuideLinks"
 import { RevealOnHover } from "./RevealOnHover"
 
 type Props = {
@@ -47,6 +48,7 @@ export function InfoCard({ character, info, friendship }: Props) {
             {data.rarity !== undefined && (
               <RarityChip rarity={data.rarity} className="px-2 text-[12px]" />
             )}
+            <GuideLinks characterKey={character.key} />
           </div>
           {profile?.title && <span className="text-[13px] text-muted">{profile.title}</span>}
           {(profile || weapon) && (

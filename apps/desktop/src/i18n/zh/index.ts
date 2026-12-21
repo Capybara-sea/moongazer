@@ -823,6 +823,7 @@ export const zh = {
     },
   },
   characterDetail: {
+    openGuide: (site: string) => `在${site}查看角色攻略`,
     openGear: "查看配装",
     customWeights: "自定义权重",
     back: "角色",

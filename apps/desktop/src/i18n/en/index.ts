@@ -872,6 +872,7 @@ export const en: Text = {
     },
   },
   characterDetail: {
+    openGuide: (site: string) => `View character guide on ${site}`,
     openGear: "Open in optimizer",
     customWeights: "Custom weights",
     back: "Characters",

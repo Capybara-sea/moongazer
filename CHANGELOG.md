@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-22
+
 ### 修复
 
 - 用过“在游戏中换上”的玩家，请检查自己的武器是否被解锁！
@@ -674,7 +676,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.1...HEAD
+[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.0...v0.7.1

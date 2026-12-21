@@ -322,16 +322,78 @@ describe("gearFor", () => {
   })
 
   it("goes by the first build while none is picked, whatever sets are worn", () => {
-    const worn = five("BloodstainedChivalry", CRIT, "Arlecchino")
-    const wanted = want(worn, five("GladiatorsFinale", LOW))
+    const wanted = want(
+      five("BloodstainedChivalry", LOW, "Arlecchino"),
+      five("GladiatorsFinale", CRIT),
+    )
     for (const picked of [undefined, "deleted"]) {
       const geared = gearFor(wanted, builds, picked)
       expect(geared?.by).toBe("g")
-      expect(sets(geared)).toMatchObject({ GladiatorsFinale: 4 })
-      // The worn pieces do more, but the sets are part of the build.
-      expect(geared?.next?.value).toBeLessThan(geared?.now.value ?? 0)
+      expect(geared?.eased).toBeUndefined()
+      expect(sets(geared)).toEqual({ GladiatorsFinale: 5 })
     }
-    expect(gearFor(wanted, builds, "b")?.picks).toEqual(worn)
+  })
+
+  it("asks for a build's sets at a loss only once the player picked it", () => {
+    const worn = five("GladiatorsFinale", MID, "Arlecchino")
+    // One better piece of the worn set, and a full set of the default build that is worse.
+    const spare = at(five("GladiatorsFinale", CRIT), 0)
+    const wanted = want(worn, [spare, ...five("BloodstainedChivalry", LOW)])
+    const unasked = gearFor(wanted, [...builds].reverse(), undefined)
+    expect(unasked).toMatchObject({ by: CURRENT, short: false, eased: { sets: true } })
+    expect(unasked?.picks).toEqual([spare, ...worn.slice(1)])
+    const asked = gearFor(wanted, [...builds].reverse(), "b")
+    expect(asked?.by).toBe("b")
+    expect(asked?.eased).toBeUndefined()
+    expect(sets(asked)).toMatchObject({ BloodstainedChivalry: 4 })
+    expect(asked?.next?.value).toBeLessThan(asked?.now.value ?? 0)
+  })
+
+  it("meets the default Energy Recharge only where that costs nothing", () => {
+    const xiangling = (worn: Artifact[], others: Artifact[]) => ({
+      ...want(worn, others),
+      character: hero("Xiangling"),
+    })
+    const [preset] = presetBuilds("Xiangling")
+    if (!preset) throw new Error("no build")
+    const set = preset.sets[0] ?? ""
+    const floor = goalOf("Xiangling", preset).erFloor ?? 0
+    const charge = (value: number) => ({ key: "enerRech_", value })
+    const worn = five(set, [...CRIT, charge(4)], "Xiangling")
+    // More Energy Recharge for much less damage, and a piece better in both.
+    const charged = five(set, [charge(20)])
+    const better = at(five(set, [...CRIT, charge(4), { key: "atk_", value: 10 }]), 0)
+    const wanted = xiangling(worn, [...charged, better])
+    const eased = gearFor(wanted, [preset], undefined)
+    expect(eased?.eased).toEqual({ erFloor: floor })
+    expect(eased?.picks).toEqual([better, ...worn.slice(1)])
+    expect(eased?.next?.recharge).toBeGreaterThanOrEqual(eased?.now.recharge ?? 0)
+    expect(eased?.next?.recharge).toBeLessThan(floor)
+    // Entered by the player it comes first, on a build picked or not.
+    const own = { ...preset, erFloor: floor }
+    for (const picked of [undefined, preset.id]) {
+      const met = gearFor(wanted, [own], picked)
+      expect(met?.eased?.erFloor).toBeUndefined()
+      expect(met?.next?.recharge).toBeGreaterThan(eased?.next?.recharge ?? 0)
+      expect(met?.next?.value).toBeLessThan(met?.now.value ?? 0)
+    }
+  })
+
+  it("never suggests a lower number for what the player did not ask for", () => {
+    const keys = ["HuTao", "Ganyu", "Bennett", "Thoma", "Citlali", "KaedeharaKazuha", "Furina"]
+    for (const [seed, key] of keys.entries()) {
+      const own = presetBuilds(key)
+      const names = [...new Set(own.flatMap(each => each.sets)), "Berserker"]
+      const pieces = drawn(seed + 1, names, 3)
+      const worn = SLOTS.flatMap(slot =>
+        pieces.filter(each => each.slotKey === slot && each.setKey === "Berserker").slice(0, 1),
+      )
+      const wanted = { ...want(worn, []), pool: pieces, character: hero(key) }
+      const geared = gearFor(wanted, own, undefined)
+      const number = (reading: Geared["next"]) =>
+        reading?.kind === BY_WEIGHTS ? reading.score : (reading?.value ?? -1)
+      expect(number(geared?.next)).toBeGreaterThanOrEqual(number(geared?.now) * (1 - 1e-9))
+    }
   })
 
   it("does not try another build when the pieces cannot make up the one asked for", () => {

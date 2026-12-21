@@ -13,6 +13,7 @@ import { expectedScore } from "./artifactValue"
 import { wielderKey } from "./builds"
 import { BY_WEIGHTS, type GearData, weightsOf } from "./gear"
 import type { Reading } from "./gearJudge"
+import type { Eased } from "./gearSearch"
 import { pickOrder } from "./gearTiers"
 import { type Artifact, type Character, SLOTS, type SlotKey, type Weapon } from "./good"
 import type { Gains } from "./stats"
@@ -45,6 +46,8 @@ export type MemberGear = Waiting & {
   short: boolean
   /** The least Energy Recharge the pieces were picked for. */
   erFloor?: number
+  /** What was let go of, as the character would do worse by it and the player had not asked for it. */
+  eased?: Eased
   /** How the character does with what it wears. */
   now: Reading
   /**

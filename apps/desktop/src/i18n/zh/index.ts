@@ -715,6 +715,10 @@ export const zh = {
       critDamage: "爆伤",
       overflow: (percent: string) => `溢出 ${percent}`,
       shortOfFloor: (percent: number) => `充能未达到下限 ${percent}%，已选择最接近的。`,
+      easedSets:
+        "换成默认方案的套装会使数值下降，已按当前套装挑选。如需更换，请在“方案”中选择该方案。",
+      easedRecharge: (percent: number) =>
+        `充能低于参考值 ${percent}%，提高充能会使数值下降，因此未按参考值挑选。如需保证充能，请在方案中填写充能下限。`,
       forSets: "为换成方案的套装，数值有所下降。如需保留，可将方案改为“保持当前套装”。",
       working: "正在计算配装",
       failed: "配装计算失败",

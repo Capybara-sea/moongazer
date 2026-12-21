@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Luckin Coffee collab dish now says how to get it.
+
 ## [0.8.1] - 2026-12-21
 
 ### Changed

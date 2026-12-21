@@ -709,7 +709,8 @@ export const en: Text = {
     noWearers: "This snapshot has no characters that can be scored.",
     empty: "This snapshot has no artifacts.",
     expected: "Expected",
-    by: { auto: "Automatic", current: "Keep current sets", any: "Any set" },
+    defaultBuild: "Default",
+    by: { current: "Keep current sets", any: "Any set" },
     roles: { damage: "DPS", support: "Support", recharge: "Energy Recharge" },
     byWeights: "Stat weights",
     erAtLeast: (percent: number) => `ER ≥ ${percent}%`,
@@ -742,8 +743,6 @@ export const en: Text = {
       kept: "Kept as is",
       keepHint: "Suggests no change for this character, and no one takes its artifacts.",
       build: "Build",
-      autoHint:
-        "Automatic: uses the build the equipped sets match; without a match, the first build your artifacts can make up.",
       editBuilds: "Edit builds",
       short: "The artifacts cannot make up a build's sets, so any set was allowed.",
       shortKept: "The artifacts cannot make up a build's sets, so the equipped ones were kept.",
@@ -755,6 +754,8 @@ export const en: Text = {
       overflow: (percent: string) => `${percent} over the cap`,
       shortOfFloor: (percent: number) =>
         `Below the minimum of ${percent}% Energy Recharge; the closest artifacts are suggested.`,
+      forSets:
+        'The number drops because the build asks for another set. To keep the equipped one, change the build to "Keep current sets".',
       working: "Optimizing artifacts",
       failed: "Optimization failed",
       slotEmpty: "None",

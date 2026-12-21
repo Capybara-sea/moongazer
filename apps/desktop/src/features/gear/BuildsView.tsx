@@ -137,10 +137,11 @@ export function BuildsView({ account, gear }: Props) {
               <EmptyLine className="px-0">{t.none}</EmptyLine>
             ) : (
               <ul className="flex flex-col">
-                {builds.map(build => (
+                {builds.map((build, index) => (
                   <li key={build.id} className="border-(--separator) border-t first:border-t-0">
                     <BuildCard
                       build={build}
+                      isDefault={index === 0}
                       owned={sets}
                       worn={worn}
                       goals={goals}

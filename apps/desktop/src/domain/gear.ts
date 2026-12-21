@@ -69,7 +69,6 @@ export const MAIN_OPTIONS: Record<MainSlot, readonly string[]> = {
 }
 
 /** The ways a character can be geared other than by a build of its own. */
-export const AUTO = "auto"
 export const CURRENT = "current"
 export const ANY = "any"
 
@@ -82,7 +81,7 @@ export type GearData = {
    * even an empty one, takes their place.
    */
   builds: Record<string, GearBuild[]>
-  /** By character key: a build's id, CURRENT or ANY. A character left out is geared by AUTO. */
+  /** By character key: a build's id, CURRENT or ANY. A character left out is geared by its first build. */
   picked: Record<string, string>
   /** The player's own weights by character key, 0 to 100 by miao-plugin's stat name. */
   weights: Record<string, Weights>

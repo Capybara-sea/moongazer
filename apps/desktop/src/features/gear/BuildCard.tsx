@@ -29,6 +29,8 @@ const byName = new Intl.Collator(lang).compare
 
 type Props = {
   build: GearBuild
+  /** Whether it is the one used while the player picks none. */
+  isDefault: boolean
   /** How many pieces of each set the account has. */
   owned: ReadonlyMap<string, number>
   /** The pieces the character wears. */
@@ -48,7 +50,8 @@ type Props = {
  * compared by. Opened, each of them can be changed; every change is saved at once.
  */
 export function BuildCard(props: Props) {
-  const { build, owned, worn, goals, erFloor, editing, onEdit, onChange, onDelete } = props
+  const { build, isDefault, owned, worn, goals, erFloor, editing, onEdit, onChange, onDelete } =
+    props
   const name = buildName(build)
   const goal = goals?.builds[build.id]
   const pieces = build.sets.reduce((sum, key) => sum + (owned.get(key) ?? 0), 0)
@@ -66,9 +69,16 @@ export function BuildCard(props: Props) {
           )}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Tip whenCut content={name} className="truncate font-semibold text-[14px] leading-[1.4]">
-            {name}
-          </Tip>
+          <div className="flex min-w-0 items-center gap-2">
+            <Tip
+              whenCut
+              content={name}
+              className="truncate font-semibold text-[14px] leading-[1.4]"
+            >
+              {name}
+            </Tip>
+            {isDefault && <Tag tone="accent">{text.gear.defaultBuild}</Tag>}
+          </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
             {MAIN_SLOTS.map(slot => (
               <span key={slot} className="flex items-center gap-1">

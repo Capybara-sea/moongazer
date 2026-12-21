@@ -206,9 +206,9 @@ export type Suggestion = {
 }
 
 /**
- * The best pieces for a character under a need; none for a character that has no score. With
- * `lenient`, what is worn stays unless other pieces do better, whatever main stats the need asks
- * for: the need was not the player's choice.
+ * The best pieces for a character under a need; none for a character that has no score. What is worn
+ * stays unless others do better, when it meets the need itself. With `lenient` it does so whatever
+ * its main stats: the need was not the player's choice.
  */
 export function suggestGear(
   wanted: Wanted,
@@ -231,24 +231,21 @@ export function suggestGear(
   if (!picks) return { now }
   const next = readPieces(judge, picks)
   const free = worn.every(artifact => pool.includes(artifact))
-  // Stat weights cannot see what a set gives, so there the worn sets have to be the ones asked for.
-  const answers = !lenient || now.kind !== BY_WEIGHTS || wearsSets(worn, need)
-  if (free && answers && meets(worn, asked, pool, held, lenient) && !better(next, now)) {
+  if (free && meets(worn, asked, pool, held) && !better(next, now)) {
     return { now, picks: inSlotOrder(worn), next: now }
   }
   return { now, picks, next }
 }
 
-/** Whether what is worn may be the answer to a need, among the pieces to pick from. */
+/** Whether what is worn meets a need as bestGear reads it, among the pieces to pick from. */
 function meets(
   worn: readonly Artifact[],
   need: GearNeed,
   pieces: readonly Artifact[],
   held: readonly Artifact[],
-  lenient: boolean,
 ) {
   return (
-    (lenient || wearsSets(worn, need)) &&
+    wearsSets(worn, need) &&
     SLOTS.every(slot => {
       const mains = need.mains[slot] ?? []
       const fits = (artifact: Artifact) =>
@@ -267,51 +264,41 @@ const inSlotOrder = (pieces: readonly Artifact[]) =>
 export type Geared = Suggestion & {
   /** What the pieces were picked by: a build's id, CURRENT or ANY. */
   by: string
-  /** Whether the build asked for, or every build of the character, could not be met, so its pieces were picked by ANY. */
+  /** Whether the pieces cannot make up the build, so they were picked by ANY, or CURRENT kept. */
   short: boolean
   /** The least Energy Recharge the pieces were picked for. */
   erFloor?: number
 }
 
 /**
- * The best pieces for a character by the build picked for it; any pieces when they cannot
- * make it up, so a character whose pieces others took is not left without. With none picked, the
- * build is one the worn pieces already make up, else the first the pieces can meet: builds are
- * ways to play, so what one comes to says nothing about another. CURRENT and ANY go by the first
- * build's goal. A character that can make up none, and whose first goes by stat weights, keeps
- * what it wears.
+ * The best pieces for a character by the build picked for it, its first when none is. A build is a
+ * way to play and its sets are part of it: they are asked for even where the entry loses by them,
+ * since what a set gives the party does not show in it. Pieces that cannot make the build up are
+ * picked from any set, by the same goal, so a character whose pieces others took is not left
+ * without; but where only stat weights judge them, which cannot see what the sets worn give, what
+ * is worn stays. CURRENT and ANY go by the first build's goal.
  */
 export function gearFor(
   wanted: Wanted,
   builds: readonly GearBuild[],
   picked: string | undefined,
 ): Geared | undefined {
-  const { key } = wanted.character
-  const by = (id: string, need: GearNeed, build = builds[0], lenient = false) => {
-    const goal = goalOf(key, build)
+  const own = builds.find(each => each.id === picked)
+  const build = own ?? builds[0]
+  const goal = goalOf(wanted.character.key, build)
+  const by = (id: string, need: GearNeed, lenient = false) => {
     const found = suggestGear(wanted, need, goal, lenient)
     return found && { ...found, by: id, short: false, erFloor: goal.erFloor }
   }
-  const short = () => {
-    const any = by(ANY, NO_NEED)
-    return any && { ...any, short: true }
+  if (picked === ANY || (!build && picked !== CURRENT)) return by(ANY, NO_NEED)
+  const asked =
+    picked === CURRENT || !build
+      ? by(CURRENT, wornNeed(wanted.worn))
+      : by(build.id, buildNeed(build), !own)
+  if (!asked || asked.picks) return asked
+  if (asked.now.kind === BY_WEIGHTS && wanted.worn.length > 0) {
+    return { ...asked, by: CURRENT, short: true, picks: inSlotOrder(wanted.worn), next: asked.now }
   }
-  if (picked === ANY) return by(ANY, NO_NEED)
-  const build = builds.find(each => each.id === picked)
-  if (picked === CURRENT || build) {
-    const asked = build ? by(build.id, buildNeed(build), build) : by(CURRENT, wornNeed(wanted.worn))
-    return asked?.picks ? asked : short()
-  }
-  const wearing = builds.find(
-    each => each.sets.length > 0 && wearsSets(wanted.worn, buildNeed(each)),
-  )
-  for (const each of wearing ? [wearing, ...builds] : builds) {
-    const found = by(each.id, buildNeed(each), each, true)
-    if (!found || found.picks) return found
-  }
-  if (builds.length === 0) return by(ANY, NO_NEED)
-  const any = short()
-  // Stat weights cannot see what the sets worn give, so they are no reason to break them up.
-  if (any?.now.kind !== BY_WEIGHTS || wanted.worn.length === 0) return any
-  return { ...any, by: CURRENT, picks: inSlotOrder(wanted.worn), next: any.now }
+  const any = by(ANY, NO_NEED)
+  return any && { ...any, short: true }
 }

@@ -11,7 +11,16 @@ import { ScoreChange } from "@/components/ScoreChange"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { upgradesLeft } from "@/domain/artifactValue"
-import { ANY, AUTO, BY_WEIGHTS, buildsOf, CURRENT, type GearData } from "@/domain/gear"
+import {
+  ANY,
+  BY_WEIGHTS,
+  buildNeed,
+  buildsOf,
+  CURRENT,
+  type GearBuild,
+  type GearData,
+  wearsSets,
+} from "@/domain/gear"
 import { type GearPick, type MemberGear, swaps, total, type Waiting } from "@/domain/gearTeam"
 import { type Artifact, SLOTS } from "@/domain/good"
 import { characterData } from "@/domain/names"
@@ -58,13 +67,10 @@ export function TeamRow(props: Props) {
   const { name } = characterData(key)
   const builds = buildsOf(gear, key)
   const picked = Object.hasOwn(gear.picked, key) ? gear.picked[key] : undefined
-  const build = builds.some(each => each.id === picked) || picked === CURRENT || picked === ANY
-  const auto = !kept && (!build || (by !== undefined && by !== picked))
   const plan = kept
     ? t.kept
     : [
-        auto && text.gear.by.auto,
-        by !== undefined ? byName(by, builds) : build && picked && byName(picked, builds),
+        byName(by ?? pickedBy(picked, builds), builds),
         reading && entryName(reading.title ?? BY_WEIGHTS),
       ]
         .filter(Boolean)
@@ -167,6 +173,12 @@ export function TeamRow(props: Props) {
   )
 }
 
+/** What a character is geared by: the player's pick while it is there, else its first build. */
+function pickedBy(picked: string | undefined, builds: readonly GearBuild[]) {
+  if (picked === CURRENT || picked === ANY) return picked
+  return builds.find(build => build.id === picked)?.id ?? builds[0]?.id ?? ANY
+}
+
 /** What the worker adds to a character; none of it before the first result. */
 function suggested(member: MemberGear | Waiting): Partial<MemberGear> {
   return member
@@ -187,17 +199,31 @@ function Details({
   const { key } = character
   const builds = buildsOf(gear, key)
   const options = [
-    { value: AUTO, label: text.gear.by.auto, tip: t.autoHint },
-    ...builds.map(build => ({ value: build.id, label: buildName(build) })),
+    ...builds.map((build, index) => ({
+      value: build.id,
+      label: buildName(build),
+      hint: index === 0 ? text.gear.defaultBuild : undefined,
+    })),
     { value: CURRENT, label: text.gear.by.current },
     { value: ANY, label: text.gear.by.any },
   ]
-  const value = options.find(option => option.value === picked)?.value ?? AUTO
+  const value = pickedBy(picked, builds)
+  const build = builds.find(each => each.id === by)
+  const forSets =
+    build !== undefined &&
+    !wearsSets(
+      worn.map(each => each.artifact),
+      buildNeed(build),
+    )
   const { change } = useGearStore.getState()
   const pick = (next: string) =>
     change(data => {
       const { [key]: _, ...rest } = data.picked
-      return { ...data, picked: next === AUTO ? rest : { ...rest, [key]: next } }
+      // The first build needs no choice kept: it stands for none.
+      return {
+        ...data,
+        picked: next === pickedBy(undefined, builds) ? rest : { ...rest, [key]: next },
+      }
     })
   const keep = (on: boolean) =>
     change(data => ({
@@ -243,6 +269,9 @@ function Details({
       </div>
       {short && (
         <p className="text-[12px] text-(--warn)">{by === CURRENT ? t.shortKept : t.short}</p>
+      )}
+      {forSets && reading && next && next.value < reading.value && (
+        <p className="text-[12px] text-muted">{t.forSets}</p>
       )}
       {reading && next && <PanelLine now={reading} next={next} erFloor={erFloor} />}
       {!kept && picks && (

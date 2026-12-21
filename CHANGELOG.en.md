@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Optimizer now counts artifacts at their current level by default; counting the expected score at max level is still an option.
 - The Optimizer now meets a character's Energy Recharge first and then picks by the damage, healing or shield of its build instead of the score alone; CRIT Rate past the cap does not count.
 - Each build in the Optimizer can set what to optimize for, a maximum CRIT Rate and a minimum Energy Recharge.
+- The Optimizer no longer has an "Automatic" build: characters without a chosen build use the one marked "Default"; to keep the equipped sets, choose "Keep current sets".
 
 ### Fixed
 

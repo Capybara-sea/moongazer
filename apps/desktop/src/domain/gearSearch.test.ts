@@ -312,22 +312,32 @@ describe("gearFor", () => {
     expect(sets(geared)).toEqual({ GladiatorsFinale: 4, NoblesseOblige: 1 })
   })
 
-  it("takes the first build the pieces can meet when the worn ones make up none", () => {
-    const pool = [...five("GladiatorsFinale", LOW), ...five("BloodstainedChivalry", CRIT)]
-    // The second would do more, but another way to play says nothing about the first.
-    const first = gearFor(want([], pool), builds, undefined)
-    expect(first?.by).toBe("g")
-    expect(sets(first)).toMatchObject({ GladiatorsFinale: 4 })
-    const second = gearFor(want([], pool), [build("t", ["ThunderingFury"]), ...builds], undefined)
-    expect(second?.by).toBe("g")
+  it("goes by the first build while none is picked, whatever sets are worn", () => {
+    const worn = five("BloodstainedChivalry", CRIT, "Arlecchino")
+    const wanted = want(worn, five("GladiatorsFinale", LOW))
+    for (const picked of [undefined, "deleted"]) {
+      const geared = gearFor(wanted, builds, picked)
+      expect(geared?.by).toBe("g")
+      expect(sets(geared)).toMatchObject({ GladiatorsFinale: 4 })
+      // The worn pieces do more, but the sets are part of the build.
+      expect(geared?.next?.value).toBeLessThan(geared?.now.value ?? 0)
+    }
+    expect(gearFor(wanted, builds, "b")?.picks).toEqual(worn)
   })
 
-  it("keeps better pieces of other sets worn, unless the build was picked", () => {
-    const worn = five("NoblesseOblige", CRIT, "Arlecchino")
-    const wanted = want(worn, five("BloodstainedChivalry", LOW))
-    const own = [build("b", ["BloodstainedChivalry"])]
-    expect(gearFor(wanted, own, undefined)?.picks).toEqual(worn)
-    expect(sets(gearFor(wanted, own, "b"))).toMatchObject({ BloodstainedChivalry: 4 })
+  it("does not try another build when the pieces cannot make up the one asked for", () => {
+    const pool = five("GladiatorsFinale", LOW)
+    const geared = gearFor(want([], pool), [build("t", ["ThunderingFury"]), ...builds], undefined)
+    expect(geared).toMatchObject({ by: ANY, short: true })
+  })
+
+  it("keeps to the goal of the build picked when its sets cannot be made up", () => {
+    const own = [
+      { ...build("t", ["ThunderingFury"]), erFloor: 110 },
+      { ...build("f", ["ThunderingFury"]), erFloor: 130 },
+    ]
+    const floor = (picked?: string) => gearFor(want([], others), own, picked)?.erFloor
+    expect([floor(), floor("t"), floor("f"), floor(ANY)]).toEqual([110, 110, 130, 110])
   })
 
   it("does not break up what is worn by stat weights alone", () => {

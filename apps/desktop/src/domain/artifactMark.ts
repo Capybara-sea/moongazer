@@ -208,6 +208,8 @@ export type PieceScorer = {
   score: (artifact: Artifact) => number
   /** What a unit of a substat adds to the score of a piece of this slot and main stat, below the cap. */
   perUnit: (slotKey: SlotKey, mainStatKey: string, substatKey: string) => number
+  /** What a unit of a stat is worth before it is set against a slot's best: its weight by rolls. */
+  points: (statKey: string) => number
 }
 
 /** Scores a character's artifacts; none for the Manekins, whom miao-plugin does not score. */
@@ -278,6 +280,7 @@ export function pieceScorer(
       const points = pointsOf(statOf(substatKey))
       return best > 0 ? ((points * (1 + fit)) / 2 / best) * PIECE_BEST : 0
     },
+    points: key => pointsOf(statOf(key)),
   }
 }
 

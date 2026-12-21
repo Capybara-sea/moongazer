@@ -24,9 +24,31 @@ export type GearBuild = {
   sets: string[]
   /** The main stats each slot may have; none for any. */
   mains: Record<MainSlot, string[]>
+  /**
+   * What its pieces are picked by: the title of an entry of miao-plugin's, or BY_WEIGHTS. Left
+   * out to follow the default.
+   */
+  entry?: string
+  /** The most CRIT Rate on the panel that counts; left out for as much as counts in battle. */
+  critCap?: number
+  /** The least Energy Recharge on the panel; null for none, left out to follow the default. */
+  erFloor?: number | null
 }
 
-type Preset = { id: string; set: string; mains: Record<MainSlot, string[]> }
+/** Picks pieces by stat weights instead of an entry. */
+export const BY_WEIGHTS = "weights"
+export const CRIT_CAPS = [1, 100] as const
+export const ER_FLOORS = [100, 400] as const
+
+type Preset = {
+  id: string
+  set: string
+  mains: Record<MainSlot, string[]>
+  entry?: string
+  erFloor?: number
+  weights: Weights
+  role?: string
+}
 const presets: Record<string, Preset[]> = data.gearPresets
 
 const ELEMENT_DMG = [
@@ -76,8 +98,46 @@ export const EMPTY_GEAR: GearData = { builds: {}, picked: {}, weights: {}, tiers
 
 /** GGArtifact's builds for the character, in its order; none for one it has no build for. */
 export function presetBuilds(characterKey: string): GearBuild[] {
-  const list = Object.hasOwn(presets, characterKey) ? presets[characterKey] : undefined
-  return (list ?? []).map(({ id, set, mains }) => ({ id, name: "", sets: [set], mains }))
+  return presetsOf(characterKey).map(({ id, set, mains }) => ({ id, name: "", sets: [set], mains }))
+}
+
+const presetsOf = (characterKey: string) =>
+  Object.hasOwn(presets, characterKey) ? (presets[characterKey] ?? []) : []
+
+/** What tells a default build apart from another of the character's with the same set. */
+export function presetRole({ id, sets }: Pick<GearBuild, "id" | "sets">): string | undefined {
+  const preset = byId.get(id)
+  return sets.length === 1 && sets[0] === preset?.set ? preset?.role : undefined
+}
+const byId = new Map(
+  Object.values(presets).flatMap(list => list.map(preset => [preset.id, preset] as const)),
+)
+
+/** What a build's pieces are compared by, with the defaults it follows filled in. */
+export type GearGoal = {
+  /** An entry's title or BY_WEIGHTS; none for miao-plugin's own default. */
+  entry?: string
+  critCap?: number
+  erFloor?: number
+  /** The default build's stat weights, for BY_WEIGHTS. */
+  weights?: Weights
+}
+
+/**
+ * What a build's pieces are compared by. What it leaves out is the default build's it was made
+ * from, or the one's with the same set; none for a character without one.
+ */
+export function goalOf(characterKey: string, build: GearBuild | undefined): GearGoal {
+  if (!build) return {}
+  const defaults = presetsOf(characterKey)
+  const same = ({ set }: Preset) => build.sets.length > 0 && build.sets.every(key => key === set)
+  const preset = defaults.find(each => each.id === build.id && same(each)) ?? defaults.find(same)
+  return {
+    entry: build.entry ?? preset?.entry,
+    critCap: build.critCap,
+    erFloor: build.erFloor === undefined ? preset?.erFloor : (build.erFloor ?? undefined),
+    weights: preset?.weights,
+  }
 }
 
 /** The character's builds: the player's when saved, else GGArtifact's. */
@@ -144,6 +204,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const strings = (value: unknown) =>
   Array.isArray(value) ? value.filter(item => typeof item === "string") : []
 
+const within = (value: unknown, [low, high]: readonly [number, number]): value is number =>
+  typeof value === "number" && value >= low && value <= high
+
 /** The saved builds; anything malformed is dropped rather than failing the rest. */
 export function parseGear(saved: unknown): GearData {
   if (!isRecord(saved)) return EMPTY_GEAR
@@ -163,6 +226,11 @@ export function parseGear(saved: unknown): GearData {
             goblet: strings(mains.goblet),
             circlet: strings(mains.circlet),
           },
+          ...(typeof item.entry === "string" && item.entry !== "" && { entry: item.entry }),
+          ...(within(item.critCap, CRIT_CAPS) && { critCap: item.critCap }),
+          ...((item.erFloor === null || within(item.erFloor, ER_FLOORS)) && {
+            erFloor: item.erFloor,
+          }),
         },
       ]
     })

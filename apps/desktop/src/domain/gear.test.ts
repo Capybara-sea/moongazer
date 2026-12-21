@@ -6,8 +6,10 @@ import {
   buildNeed,
   buildsOf,
   EMPTY_GEAR,
+  goalOf,
   parseGear,
   presetBuilds,
+  presetRole,
   TIER_COUNT,
   weightsOf,
   wornNeed,
@@ -77,7 +79,53 @@ describe("builds", () => {
   })
 })
 
+describe("goalOf", () => {
+  const NONE = { sands: [], goblet: [], circlet: [] }
+  const melt = { id: "gg-EB7CPu8", name: "", sets: ["ScrollOfTheHeroOfCinderCity"], mains: NONE }
+
+  it("follows the default build it was made from, or the first with the same set", () => {
+    const own = goalOf("Citlali", melt)
+    expect(own).toMatchObject({ erFloor: 120, critCap: undefined })
+    expect(own.entry).not.toBe("weights")
+    expect(goalOf("Citlali", { ...melt, id: "mine" })).toMatchObject({
+      entry: "weights",
+      erFloor: 150,
+    })
+    // Another set is another way to play: nothing is known of it.
+    expect(goalOf("Citlali", { ...melt, sets: ["Berserker"] })).toEqual({})
+    expect(goalOf("Citlali", undefined)).toEqual({})
+  })
+
+  it("lets the player's choices take the defaults' place", () => {
+    expect(goalOf("Citlali", { ...melt, entry: "x", critCap: 70, erFloor: 200 })).toMatchObject({
+      entry: "x",
+      critCap: 70,
+      erFloor: 200,
+    })
+    expect(goalOf("Citlali", { ...melt, erFloor: null }).erFloor).toBeUndefined()
+  })
+
+  it("tells two default builds with one set apart", () => {
+    const roles = presetBuilds("Citlali").map(presetRole)
+    expect(roles.filter(Boolean).sort()).toEqual(["damage", "support"])
+    expect(presetRole({ ...melt, sets: ["Berserker"] })).toBeUndefined()
+  })
+})
+
 describe("parseGear", () => {
+  it("keeps what a build goes by, and drops what cannot be", () => {
+    const build = (more: object) => ({ id: "a", name: "", sets: [], mains: {}, ...more })
+    const read = (more: object) => parseGear({ builds: { HuTao: [build(more)] } }).builds.HuTao?.[0]
+    const plain = { id: "a", name: "", sets: [], mains: { sands: [], goblet: [], circlet: [] } }
+    // Builds saved before there was a choice follow the defaults.
+    expect(read({})).toEqual(plain)
+    const chosen = { entry: "x", critCap: 80, erFloor: 180 }
+    expect(read(chosen)).toEqual({ ...plain, ...chosen })
+    expect(read({ erFloor: null })).toEqual({ ...plain, erFloor: null })
+    expect(read({ entry: 5, critCap: 900, erFloor: "180" })).toEqual(plain)
+    expect(read({ entry: "", critCap: 0, erFloor: 50 })).toEqual(plain)
+  })
+
   it("reads what was saved", () => {
     const saved = {
       version: 1,

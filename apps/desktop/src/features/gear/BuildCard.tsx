@@ -12,11 +12,13 @@ import { Segmented } from "@/components/Segmented"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { type GearBuild, MAIN_OPTIONS, MAIN_SLOTS } from "@/domain/gear"
+import type { BuildGoals } from "@/domain/gearTeamSearch"
 import { type Artifact, SLOT_ICONS } from "@/domain/good"
 import { lookup, statName, statShort } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
-import { buildName, setName } from "./names"
+import { EditRow, GoalEditor } from "./GoalEditor"
+import { buildName, entryName, setName } from "./names"
 
 const t = text.gear.builds
 const MODES = ["any", "four", "two"] as const
@@ -31,6 +33,10 @@ type Props = {
   owned: ReadonlyMap<string, number>
   /** The pieces the character wears. */
   worn: readonly Artifact[]
+  /** What it goes by, and the entries there are; none until known. */
+  goals: BuildGoals | undefined
+  /** The least Energy Recharge it asks for, its default filled in. */
+  erFloor: number | undefined
   editing: boolean
   onEdit: (editing: boolean) => void
   onChange: (build: GearBuild) => void
@@ -38,11 +44,13 @@ type Props = {
 }
 
 /**
- * One build: its sets as icons, its name, and the main stats it asks for. Opened, its name,
- * sets and main stats can be changed; every change is saved at once.
+ * One build: its sets as icons, its name, the main stats it asks for, and what its pieces are
+ * compared by. Opened, each of them can be changed; every change is saved at once.
  */
-export function BuildCard({ build, owned, worn, editing, onEdit, onChange, onDelete }: Props) {
+export function BuildCard(props: Props) {
+  const { build, owned, worn, goals, erFloor, editing, onEdit, onChange, onDelete } = props
   const name = buildName(build)
+  const goal = goals?.builds[build.id]
   const pieces = build.sets.reduce((sum, key) => sum + (owned.get(key) ?? 0), 0)
   return (
     <div className="flex flex-col py-3">
@@ -75,6 +83,10 @@ export function BuildCard({ build, owned, worn, editing, onEdit, onChange, onDel
                 )}
               </span>
             ))}
+            {goal && <span className="text-muted">{entryName(goal.entry)}</span>}
+            {erFloor !== undefined && (
+              <span className="text-muted">{text.gear.erAtLeast(erFloor)}</span>
+            )}
           </div>
         </div>
         {build.sets.length > 0 && (
@@ -108,6 +120,15 @@ export function BuildCard({ build, owned, worn, editing, onEdit, onChange, onDel
       </div>
       <Fold open={editing} className="flex flex-col gap-3 pt-3 pb-1 pl-[52px]">
         <Editor build={build} owned={owned} worn={worn} onChange={onChange} />
+        {goals && goal && (
+          <GoalEditor
+            build={build}
+            goal={goal}
+            entries={goals.entries}
+            erFloor={erFloor}
+            onChange={onChange}
+          />
+        )}
         <Button variant="tertiary" size="sm" className="self-start" onPress={() => onEdit(false)}>
           {t.done}
         </Button>
@@ -170,7 +191,7 @@ function Editor({ build, owned, worn, onChange }: EditorProps) {
   const width = lang === "en" ? "w-72" : "w-56"
   return (
     <>
-      <Row label={t.name}>
+      <EditRow label={t.name}>
         <input
           aria-label={t.name}
           value={build.name}
@@ -179,8 +200,8 @@ function Editor({ build, owned, worn, onChange }: EditorProps) {
           onChange={e => onChange({ ...build, name: e.currentTarget.value })}
           className={`${INPUT} max-w-[320px]`}
         />
-      </Row>
-      <Row label={t.sets}>
+      </EditRow>
+      <EditRow label={t.sets}>
         <Segmented
           label={t.modeLabel}
           value={mode}
@@ -205,9 +226,9 @@ function Editor({ build, owned, worn, onChange }: EditorProps) {
             className={width}
           />
         )}
-      </Row>
+      </EditRow>
       {MAIN_SLOTS.map(slot => (
-        <Row key={slot} label={`${text.game.slots[slot]} · ${t.mains}`}>
+        <EditRow key={slot} label={`${text.game.slots[slot]} · ${t.mains}`}>
           <FilterChip
             pressed={build.mains[slot].length === 0}
             onPress={() => onChange({ ...build, mains: { ...build.mains, [slot]: [] } })}
@@ -223,17 +244,8 @@ function Editor({ build, owned, worn, onChange }: EditorProps) {
               {statName(stat)}
             </FilterChip>
           ))}
-        </Row>
+        </EditRow>
       ))}
     </>
-  )
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
-    </div>
   )
 }

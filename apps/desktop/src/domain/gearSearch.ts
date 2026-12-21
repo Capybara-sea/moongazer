@@ -1,169 +1,254 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-/** The pieces of an account that score the highest for a character under a build. */
+/** The pieces of an account a character does best with under a build. */
 
-import { pieceScorer } from "./artifactMark"
-import type { Weights } from "./artifactMarkCharacters"
-import { expectedScore } from "./artifactValue"
 import {
   ANY,
+  BY_WEIGHTS,
   buildNeed,
   CURRENT,
   type GearBuild,
+  type GearGoal,
   type GearNeed,
+  goalOf,
   NO_NEED,
   wearsSets,
   wornNeed,
 } from "./gear"
-import { type Artifact, type Character, SLOTS, type Weapon } from "./good"
+import {
+  type Bearer,
+  better,
+  covers,
+  type Judge,
+  judgeOf,
+  LENGTH,
+  plus,
+  RECHARGE,
+  type Reading,
+  readPieces,
+  SCORE,
+  type Sets,
+  type Sum,
+  slopes,
+} from "./gearJudge"
+import { type Artifact, SLOTS } from "./good"
 
-export type GearPick = { artifact: Artifact; score: number }
+/** What the search asks of a judge. */
+type Scale = Pick<Judge, "sumOf" | "start" | "value" | "short">
+
+/** The pieces kept for each slot once the slopes say which look the best. */
+const WIDTH = 8
+/** How much a unit of Energy Recharge short of the floor counts for, against the best roll. */
+const EAGERNESS = [0, 1, 3, 1000]
+
+type Item = { artifact?: Artifact; sum: Sum }
+/** A slot left empty, when there is no piece for it. */
+const EMPTY: Item = { sum: new Float64Array(LENGTH) }
+
+type Found = Pick<Reading, "short" | "value" | "score"> & { pieces: Artifact[] }
 
 /**
- * The pieces with the highest scores in all that meet the need, one a slot at most, in slot
- * order; none when the pieces cannot meet it. Among pieces that score the same, the one that
- * comes first is kept. The pieces in `held` may stay whatever their main stat.
+ * The pieces that do best of all that meet the need, one a slot, in slot order; none when the
+ * pieces cannot meet it. A slot with no piece at all stays empty. The pieces in `held` may stay
+ * whatever their main stat.
  */
 export function bestGear(
+  judge: Scale,
   pieces: readonly Artifact[],
   need: GearNeed,
-  scoreOf: (artifact: Artifact) => number,
   held: readonly Artifact[] = [],
-): GearPick[] | undefined {
-  // For each slot, the best piece of any set, then the best of each set needed.
-  const choices = SLOTS.map(slot => {
-    const ofSlot = pieces.filter(artifact => artifact.slotKey === slot)
+): Artifact[] | undefined {
+  const slots = SLOTS.map(slot => {
+    const all = pieces.filter(artifact => artifact.slotKey === slot)
     const mains = need.mains[slot] ?? []
-    const fitting = ofSlot.filter(artifact => mains.includes(artifact.mainStatKey))
+    const fitting = all.filter(artifact => mains.includes(artifact.mainStatKey))
     const allowed =
-      fitting.length > 0 ? ofSlot.filter(a => fitting.includes(a) || held.includes(a)) : ofSlot
-    const best: (GearPick | undefined)[] = [undefined, ...need.sets.map(() => undefined)]
-    for (const artifact of allowed) {
-      const score = scoreOf(artifact)
-      const of = need.sets.findIndex(set => set.key === artifact.setKey) + 1
-      for (const index of of > 0 ? [0, of] : [0]) {
-        if (score > (best[index]?.score ?? Number.NEGATIVE_INFINITY)) {
-          best[index] = { artifact, score }
+      fitting.length > 0 ? all.filter(a => fitting.includes(a) || held.includes(a)) : all
+    return allowed.map(artifact => ({ artifact, sum: judge.sumOf(artifact) }))
+  })
+  const anySet = slots.map(items => (items.length > 0 ? front(items) : [EMPTY]))
+  const ofSet = need.sets.map(({ key }) =>
+    slots.map(items => front(items.filter(({ artifact }) => artifact.setKey === key))),
+  )
+  // What the free slots add to other sets is left out here; the pieces found are read with it.
+  const sets: Sets = need.sets.map(({ key, count }) => [key, count])
+  const start = judge.start(sets)
+  let top: Found | undefined
+  for (const pattern of patterns(need.sets.map(set => set.count))) {
+    const lists = pattern.map((set, slot) => (set < 0 ? anySet : ofSet[set])?.[slot] ?? [])
+    if (lists.some(list => list.length === 0)) continue
+    const found = climb(judge, lists, start, sets)
+    if (!top || better(found, top)) top = found
+  }
+  return top?.pieces
+}
+
+/** Every way to give each slot a set by its place among those needed, -1 for a free slot. */
+function patterns(counts: readonly number[]): number[][] {
+  const all: number[][] = []
+  const walk = (pattern: number[], left: readonly number[]) => {
+    const slots = SLOTS.length - pattern.length
+    const missing = left.reduce((sum, count) => sum + count, 0)
+    if (missing > slots) return
+    if (slots === 0) {
+      all.push(pattern)
+      return
+    }
+    for (const [set, count] of left.entries()) {
+      if (count > 0) walk([...pattern, set], left.with(set, count - 1))
+    }
+    walk([...pattern, -1], left)
+  }
+  walk([], counts)
+  return all
+}
+
+const size = (sum: Sum) => sum.reduce((total, value) => total + value, 0)
+
+/** The pieces no other piece is at least as good as in everything; of equal ones the first. */
+function front<T extends Item>(items: readonly T[]): T[] {
+  const kept: T[] = []
+  const sized = items.map(item => ({ item, size: size(item.sum) }))
+  for (const { item } of sized.sort((a, b) => b.size - a.size)) {
+    if (!kept.some(each => covers(each.sum, item.sum))) kept.push(item)
+  }
+  return kept
+}
+
+type Rate = Pick<Reading, "short" | "value" | "score">
+type State = { items: Item[]; at: Rate }
+
+/**
+ * The best pick of one item from each list: a first guess by what each stat is worth around it,
+ * then one or two items changed at a time for as long as that helps, among those that look the
+ * best from there. Against plain enumeration it misses the best about once in a thousand, by a
+ * percent or two.
+ */
+function climb(judge: Scale, lists: readonly Item[][], start: Sum, sets: Sets): Found {
+  const add = (items: readonly (Item | undefined)[]) =>
+    items.reduce((sum, item) => (item ? plus(sum, item.sum) : sum), start)
+  const rate = (sum: Sum): Rate => ({
+    short: judge.short(sum),
+    value: judge.value(sum, sets),
+    score: sum[SCORE] ?? 0,
+  })
+  /** The best few of each list by what their stats are worth around these items. */
+  const ranked = (items: readonly Item[], eagerness: number) => {
+    const { slope, best } = slopes(judge, add(items), sets)
+    const worth = ({ sum }: Item) => {
+      let total = eagerness * best * (sum[RECHARGE] ?? 0)
+      for (let i = 0; i < LENGTH; i++) total += (slope[i] ?? 0) * (sum[i] ?? 0)
+      return total
+    }
+    return lists.map(list =>
+      list
+        .map(item => ({ item, worth: worth(item) }))
+        .sort((a, b) => b.worth - a.worth)
+        .slice(0, WIDTH)
+        .map(({ item }) => item),
+    )
+  }
+  const guess = (eagerness: number): State => {
+    let items = lists.map(list => list[0] ?? EMPTY)
+    let at = rate(add(items))
+    for (let round = 0; round < 4; round++) {
+      const next = ranked(items, eagerness).map(list => list[0] ?? EMPTY)
+      const nextAt = rate(add(next))
+      if (round > 0 && !better(nextAt, at)) break
+      items = next
+      at = nextAt
+    }
+    return { items, at }
+  }
+  /** The best change of one or two items; the same state when none helps. */
+  const step = (state: State, near: readonly Item[][]): State => {
+    const { items } = state
+    let best = state
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i; j < items.length; j++) {
+        const rest = add(items.map((item, k) => (k === i || k === j ? undefined : item)))
+        for (const first of near[i] ?? []) {
+          const partly = plus(rest, first.sum)
+          for (const second of i === j ? [undefined] : (near[j] ?? [])) {
+            const at = rate(second ? plus(partly, second.sum) : partly)
+            if (!better(at, best.at)) continue
+            const changed = items.with(i, first)
+            best = { items: second ? changed.with(j, second) : changed, at }
+          }
         }
       }
     }
     return best
-  })
-  let top: { total: number; picks: GearPick[] } | undefined
-  const counts = need.sets.map(() => 0)
-  const picks: GearPick[] = []
-  const walk = (slot: number, total: number) => {
-    const choice = choices[slot]
-    if (!choice) {
-      const met = need.sets.every((set, index) => (counts[index] ?? 0) >= set.count)
-      if (met && total > (top?.total ?? Number.NEGATIVE_INFINITY))
-        top = { total, picks: [...picks] }
-      return
-    }
-    // A slot with no piece stays empty.
-    if (!choice[0]) walk(slot + 1, total)
-    for (const [index, pick] of choice.entries()) {
-      if (!pick) continue
-      // A piece of a needed set as the slot's best of any set counts for its set as well.
-      const of =
-        index > 0 ? index : need.sets.findIndex(set => set.key === pick.artifact.setKey) + 1
-      if (of > 0) counts[of - 1] = (counts[of - 1] ?? 0) + 1
-      picks.push(pick)
-      walk(slot + 1, total + pick.score)
-      picks.pop()
-      if (of > 0) counts[of - 1] = (counts[of - 1] ?? 0) - 1
-    }
   }
-  walk(0, 0)
-  return top?.picks
+  let top: State | undefined
+  for (const eagerness of judge.short(start) > 0 ? EAGERNESS : [0]) {
+    let state = guess(eagerness)
+    const near = ranked(state.items, eagerness)
+    for (let next = step(state, near); next !== state; next = step(state, near)) state = next
+    if (!top || better(state.at, top.at)) top = state
+  }
+  const { items, at } = top ?? { items: [], at: { short: 0, value: 0, score: 0 } }
+  return { pieces: items.flatMap(({ artifact }) => artifact ?? []), ...at }
 }
 
-export type Suggestion = {
-  /** The pieces worn, in slot order, as the character scores them now. */
-  worn: GearPick[]
-  /**
-   * The pieces suggested, in slot order, as the character would score them wearing these: the
-   * sets and main stats worn change what some characters value. None when the pieces cannot
-   * meet the need.
-   */
-  picks: GearPick[] | undefined
-}
-
-export type Wanted = {
-  character: Character
-  weapon: Weapon | undefined
-  /** The player's own weights, if any. */
-  weights?: Weights
-  /** The pieces the character wears. */
-  worn: readonly Artifact[]
+export type Wanted = Bearer & {
   /** The pieces that may be picked, those of the worn ones among them first. */
   pool: readonly Artifact[]
-  /** Whether a piece below its highest level counts by the average of what levelling gives. */
-  expected: boolean
+}
+export type Suggestion = {
+  /** How the character does with what it wears. */
+  now: Reading
+  /** The pieces suggested, in slot order; none when the pieces cannot meet the need. */
+  picks?: Artifact[]
+  /** How it would do with those. */
+  next?: Reading
 }
 
 /**
  * The best pieces for a character under a need; none for a character that has no score. With
- * `lenient`, a piece worn stays in its slot unless another scores higher, whatever main stat the
- * need asks for: the need was not the player's choice.
+ * `lenient`, what is worn stays unless other pieces do better, whatever main stats the need asks
+ * for: the need was not the player's choice.
  */
 export function suggestGear(
   wanted: Wanted,
   need: GearNeed,
+  goal: GearGoal,
   lenient = false,
 ): Suggestion | undefined {
-  const { character, weapon, weights, pool, expected } = wanted
-  const scored = (worn: readonly Artifact[], pieces: readonly Artifact[]) => {
-    const scorer = pieceScorer(character, weapon, worn, weights)
-    if (!scorer) return undefined
-    // Each need of a character asks for the same scores again.
-    const known = new Map<Artifact, number>()
-    const scoreOf = (artifact: Artifact) => {
-      const score =
-        known.get(artifact) ?? (expected ? expectedScore(scorer, artifact) : scorer.score(artifact))
-      known.set(artifact, score)
-      return score
-    }
-    const picks = inSlotOrder(pieces).map(artifact => ({ artifact, score: scoreOf(artifact) }))
-    return { scoreOf, picks }
-  }
-  const now = scored(wanted.worn, wanted.worn)
-  if (!now) return undefined
-  const held = lenient ? wanted.worn : []
+  const { worn, pool } = wanted
+  const judge = judgeOf(wanted, goal)
+  if (!judge) return undefined
+  const now = readPieces(judge, worn)
+  const held = lenient ? worn : []
   // A set short of pieces with the main stats asked for is completed with others.
-  const asked = bestGear(pool, need, now.scoreOf, held) ? need : { sets: need.sets, mains: {} }
-  let top: GearPick[] | undefined
-  let before: readonly Artifact[] | undefined
-  let scoreOf = now.scoreOf
-  // The pieces picked change the weights they were picked by, so the search runs again with
-  // theirs until the same pieces come out; a few rounds settle it, or the best round is kept.
-  for (let round = 0; round < 4; round++) {
-    const found = bestGear(pool, asked, scoreOf, held)?.map(pick => pick.artifact)
-    if (!found || (found.length === before?.length && found.every(a => before?.includes(a)))) break
-    const next = scored(found, found)
-    if (!next) break
-    if (!top || total(next.picks) > total(top)) top = next.picks
-    before = found
-    scoreOf = next.scoreOf
+  let asked = need
+  let picks = bestGear(judge, pool, need, held)
+  if (!picks) {
+    asked = { sets: need.sets, mains: {} }
+    picks = bestGear(judge, pool, asked, held)
   }
-  // What is worn stays unless something scores higher, when it is itself an answer.
-  const free = wanted.worn.every(artifact => pool.includes(artifact))
-  if (top && free && total(now.picks) >= total(top) && meets(wanted.worn, asked, pool, held)) {
-    top = now.picks
+  if (!picks) return { now }
+  const next = readPieces(judge, picks)
+  const free = worn.every(artifact => pool.includes(artifact))
+  // Stat weights cannot see what a set gives, so there the worn sets have to be the ones asked for.
+  const answers = !lenient || now.kind !== BY_WEIGHTS || wearsSets(worn, need)
+  if (free && answers && meets(worn, asked, pool, held, lenient) && !better(next, now)) {
+    return { now, picks: inSlotOrder(worn), next: now }
   }
-  return { worn: now.picks, picks: top }
+  return { now, picks, next }
 }
 
-/** Whether pieces worn meet a need as bestGear reads it, among the pieces it could pick from. */
+/** Whether what is worn may be the answer to a need, among the pieces to pick from. */
 function meets(
   worn: readonly Artifact[],
   need: GearNeed,
   pieces: readonly Artifact[],
   held: readonly Artifact[],
+  lenient: boolean,
 ) {
   return (
-    wearsSets(worn, need) &&
+    (lenient || wearsSets(worn, need)) &&
     SLOTS.every(slot => {
       const mains = need.mains[slot] ?? []
       const fits = (artifact: Artifact) =>
@@ -176,36 +261,36 @@ function meets(
   )
 }
 
-export const total = (picks: readonly GearPick[]) =>
-  picks.reduce((sum, pick) => sum + pick.score, 0)
-
-function inSlotOrder(pieces: readonly Artifact[]) {
-  return SLOTS.flatMap(slot => pieces.filter(artifact => artifact.slotKey === slot))
-}
+const inSlotOrder = (pieces: readonly Artifact[]) =>
+  SLOTS.flatMap(slot => pieces.filter(artifact => artifact.slotKey === slot))
 
 export type Geared = Suggestion & {
   /** What the pieces were picked by: a build's id, CURRENT or ANY. */
   by: string
   /** Whether the build asked for, or every build of the character, could not be met, so its pieces were picked by ANY. */
   short: boolean
+  /** The least Energy Recharge the pieces were picked for. */
+  erFloor?: number
 }
 
 /**
  * The best pieces for a character by the build picked for it; any pieces when they cannot
- * make it up, so a character whose pieces others took is not left without. With none picked, the build is
- * chosen for it: one the worn pieces already make up; else the sets worn, when they are four of
- * a set or two and two; else the build that scores the highest of those the pieces can meet;
- * else any pieces. Scores cannot weigh one set effect against another, so sets the player wears
- * are kept while the pieces allow.
+ * make it up, so a character whose pieces others took is not left without. With none picked, the
+ * build is one the worn pieces already make up, else the first the pieces can meet: builds are
+ * ways to play, so what one comes to says nothing about another. CURRENT and ANY go by the first
+ * build's goal. A character that can make up none, and whose first goes by stat weights, keeps
+ * what it wears.
  */
 export function gearFor(
   wanted: Wanted,
   builds: readonly GearBuild[],
   picked: string | undefined,
 ): Geared | undefined {
-  const by = (id: string, need: GearNeed, lenient = false) => {
-    const found = suggestGear(wanted, need, lenient)
-    return found && { ...found, by: id, short: false }
+  const { key } = wanted.character
+  const by = (id: string, need: GearNeed, build = builds[0], lenient = false) => {
+    const goal = goalOf(key, build)
+    const found = suggestGear(wanted, need, goal, lenient)
+    return found && { ...found, by: id, short: false, erFloor: goal.erFloor }
   }
   const short = () => {
     const any = by(ANY, NO_NEED)
@@ -214,24 +299,19 @@ export function gearFor(
   if (picked === ANY) return by(ANY, NO_NEED)
   const build = builds.find(each => each.id === picked)
   if (picked === CURRENT || build) {
-    const asked = build ? by(build.id, buildNeed(build)) : by(CURRENT, wornNeed(wanted.worn))
+    const asked = build ? by(build.id, buildNeed(build), build) : by(CURRENT, wornNeed(wanted.worn))
     return asked?.picks ? asked : short()
   }
   const wearing = builds.find(
     each => each.sets.length > 0 && wearsSets(wanted.worn, buildNeed(each)),
   )
-  const kept = wornNeed(wanted.worn)
-  const first = wearing
-    ? by(wearing.id, buildNeed(wearing), true)
-    : kept.sets.reduce((sum, set) => sum + set.count, 0) >= 4
-      ? by(CURRENT, kept)
-      : undefined
-  if (first?.picks) return first
-  let top: Geared | undefined
-  for (const each of builds) {
-    const found = by(each.id, buildNeed(each), true)
-    if (found?.picks && (!top?.picks || total(found.picks) > total(top.picks))) top = found
+  for (const each of wearing ? [wearing, ...builds] : builds) {
+    const found = by(each.id, buildNeed(each), each, true)
+    if (!found || found.picks) return found
   }
-  if (top) return top
-  return builds.length > 0 || first ? short() : by(ANY, NO_NEED)
+  if (builds.length === 0) return by(ANY, NO_NEED)
+  const any = short()
+  // Stat weights cannot see what the sets worn give, so they are no reason to break them up.
+  if (any?.now.kind !== BY_WEIGHTS || wanted.worn.length === 0) return any
+  return { ...any, by: CURRENT, picks: inSlotOrder(wanted.worn), next: any.now }
 }

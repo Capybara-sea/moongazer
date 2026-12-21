@@ -87,7 +87,11 @@ export function GearPage() {
             panelClassName="flex flex-col gap-4"
             render={of =>
               of === "team" ? (
-                <TeamView account={account} gear={gear} />
+                <TeamView
+                  account={account}
+                  gear={gear}
+                  owner={String(snapshot?.uid ?? `snapshot ${snapshot?.id}`)}
+                />
               ) : of === "priority" ? (
                 <PriorityView account={account} gear={gear} />
               ) : of === "levelling" ? (

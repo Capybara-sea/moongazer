@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hovering over a name that is cut short shows it in full.
 - After locking or unlocking artifacts or equipping them in the game, Moongazer comes back to the front.
 - The Optimizer now counts artifacts at their current level by default; counting the expected score at max level is still an option.
+- The Optimizer now meets a character's Energy Recharge first and then picks by the damage, healing or shield of its build instead of the score alone; CRIT Rate past the cap does not count.
+- Each build in the Optimizer can set what to optimize for, a maximum CRIT Rate and a minimum Energy Recharge.
 
 ### Fixed
 

@@ -17,18 +17,22 @@ const t = text.ingame.equip
 type Wanted = { characterKey: string; picks: Artifact[] }
 
 /** Asks to put the pieces suggested for the character on it in the game. */
-export function EquipButton({ characterKey, picks }: Wanted) {
-  return <Ask wanted={[{ characterKey, picks }]} label={t.button} inRow />
+export function EquipButton({ isDisabled, ...wanted }: Wanted & { isDisabled: boolean }) {
+  return <Ask wanted={[wanted]} label={t.button} isDisabled={isDisabled} inRow />
 }
 
 /** Asks to put the pieces suggested for each character on it in the game, in the given order. */
-export function EquipAllButton({ wanted }: { wanted: Wanted[] }) {
+export function EquipAllButton({ wanted, isDisabled }: { wanted: Wanted[]; isDisabled: boolean }) {
   if (wanted.length === 0) return null
-  return <Ask wanted={wanted} label={t.buttonAll(formatNumber(wanted.length))} />
+  return (
+    <Ask wanted={wanted} label={t.buttonAll(formatNumber(wanted.length))} isDisabled={isDisabled} />
+  )
 }
 
+type AskProps = { wanted: Wanted[]; label: string; isDisabled: boolean; inRow?: boolean }
+
 /** `inRow`: in a character's details, beside its small buttons; otherwise in the toolbar. */
-function Ask({ wanted, label, inRow }: { wanted: Wanted[]; label: string; inRow?: boolean }) {
+function Ask({ wanted, label, isDisabled, inRow }: AskProps) {
   const { account, snapshot } = useCurrentAccount()
   const [message, setMessage] = useState<string | null>(null)
   if (!WINDOWS || !account) return null
@@ -49,7 +53,12 @@ function Ask({ wanted, label, inRow }: { wanted: Wanted[]; label: string; inRow?
   return (
     <>
       {message && <span className="text-(--warn) text-[12px]">{message}</span>}
-      <Button variant={inRow ? "tertiary" : "outline"} size={inRow ? "sm" : "md"} onPress={ask}>
+      <Button
+        variant={inRow ? "tertiary" : "outline"}
+        size={inRow ? "sm" : "md"}
+        isDisabled={isDisabled}
+        onPress={ask}
+      >
         <Shirt aria-hidden className="size-4" />
         {label}
       </Button>

@@ -13,13 +13,14 @@ import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { wielderKey } from "@/domain/builds"
-import { buildsOf, type GearBuild, type GearData, weightsOf } from "@/domain/gear"
+import { buildsOf, type GearBuild, type GearData, goalOf, weightsOf } from "@/domain/gear"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useGearStore } from "@/stores/gearStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { BuildCard } from "./BuildCard"
 import { Face } from "./Face"
+import { useBuildGoals } from "./useBuildGoals"
 import { tableOf } from "./values"
 import { WeightsEditor } from "./WeightsEditor"
 
@@ -44,6 +45,7 @@ export function BuildsView({ account, gear }: Props) {
     for (const { setKey } of account.artifacts) counts.set(setKey, (counts.get(setKey) ?? 0) + 1)
     return counts
   }, [account])
+  const goals = useBuildGoals(account, gear, shown?.character.key)
   if (!shown) return <EmptyState>{text.gear.noWearers}</EmptyState>
   const { key } = shown.character
   const needle = query.trim().toLowerCase()
@@ -141,6 +143,8 @@ export function BuildsView({ account, gear }: Props) {
                       build={build}
                       owned={sets}
                       worn={worn}
+                      goals={goals}
+                      erFloor={goalOf(key, build).erFloor}
                       editing={editing === build.id}
                       onEdit={on => setEditing(on ? build.id : null)}
                       onChange={next =>

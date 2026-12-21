@@ -144,6 +144,26 @@ export function expectedScore(scorer: PieceScorer, artifact: Artifact) {
   return plan ? expected(scorer, plan) : scorer.score(artifact)
 }
 
+/**
+ * The piece as levelling leaves it on average: at its highest level, each substat with the rolls
+ * it can expect, those still to be drawn by how likely they are. The piece itself at that level.
+ */
+export function averagePiece(artifact: Artifact): Artifact {
+  const plan = planOf(artifact)
+  if (!plan) return artifact
+  const { piece, draws, shares, rolls: count } = plan
+  const length = piece.substats.length + (draws[0]?.keys.length ?? 0)
+  const raised = length > 0 ? count / length : 0
+  const mean = (key: string) => rollMean(piece.rarity, key)
+  return {
+    ...piece,
+    substats: [
+      ...piece.substats.map(({ key, value }) => ({ key, value: value + raised * mean(key) })),
+      ...shares.map(([key, share]) => ({ key, value: share * (1 + raised) * mean(key) })),
+    ],
+  }
+}
+
 /** The score each tier of a substat's roll adds. */
 type Tiers = readonly number[]
 

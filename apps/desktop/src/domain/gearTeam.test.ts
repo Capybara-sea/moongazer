@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest"
 import { ANY, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
-import { gain, swaps, teamGear } from "./gearTeam"
+import { gain, improves, lineUp, packTeam, swaps, unpackTeam } from "./gearTeam"
+import { teamGear } from "./gearTeamSearch"
 import { type Artifact, type Character, SLOTS, type Substat } from "./good"
 
 const hero = (key: string): Character => ({
@@ -137,6 +138,43 @@ describe("teamGear", () => {
     expect(first && swaps(first)).toEqual(["flower"])
     expect(second && swaps(second)).toEqual(["flower"])
     expect(second && gain(second)).toBeLessThan(0)
+  })
+
+  it("tells a gain worth a change from one that is not", () => {
+    const pieces = [...five("GladiatorsFinale", LOW, "HuTao"), ...five("NoblesseOblige", CRIT)]
+    const [member] = teamGear(account(pieces), gear(), OWN).members
+    if (!member?.next) throw new Error("no suggestion")
+    const { now, next } = member
+    const at = (value: number, short = 0) => ({ ...next, value: now.value * value, short })
+    expect(improves(member)).toBe(true)
+    expect(improves({ ...member, next: at(1.004) })).toBe(false)
+    expect(improves({ ...member, next: at(1.006) })).toBe(true)
+    // Reaching the Energy Recharge asked for is worth damage; only coming closer is not told as one.
+    expect(improves({ ...member, now: { ...now, short: 20 }, next: at(0.8) })).toBe(true)
+    expect(improves({ ...member, now: { ...now, short: 20 }, next: at(0.8, 5) })).toBe(false)
+    expect(improves({ ...member, next: at(1.2, 5) })).toBe(false)
+  })
+
+  it("lines the characters up as they will be geared, before they are", () => {
+    const pieces = [
+      ...five("GladiatorsFinale", LOW, "Arlecchino"),
+      ...five("NoblesseOblige", CRIT, "HuTao"),
+    ]
+    const data = gear({ tiers: [["Arlecchino"]], kept: ["HuTao"] })
+    const { members, bench } = lineUp(account(pieces), data, OWN)
+    const team = teamGear(account(pieces), data, OWN)
+    expect(bench).toEqual(team.bench)
+    expect(
+      members.map(({ character, kept, scored }) => ({ character, kept, worn: scored })),
+    ).toEqual(team.members.map(({ character, kept, worn }) => ({ character, kept, worn })))
+  })
+
+  it("comes back from the worker with the account's own pieces", () => {
+    const pieces = [...five("GladiatorsFinale", LOW, "Arlecchino"), ...five("NoblesseOblige", CRIT)]
+    const team = teamGear(account(pieces), gear(), OWN)
+    const back = unpackTeam(structuredClone(packTeam(team, pieces)), pieces)
+    expect(back).toEqual(team)
+    expect(back.members[0]?.picks?.every(({ artifact }) => pieces.includes(artifact))).toBe(true)
   })
 
   it("benches a character that wears nothing until it is ranked", () => {

@@ -5,17 +5,14 @@ import { Button } from "@heroui/react"
 import { ArrowRight, ChevronRight } from "lucide-react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { Fold } from "@/components/Fold"
-import { gradeTone } from "@/components/gradeTone"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { ScoreBullet } from "@/components/ScoreBullet"
 import { ScoreChange } from "@/components/ScoreChange"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
-import { gradeOf } from "@/domain/artifactMark"
 import { upgradesLeft } from "@/domain/artifactValue"
-import { ANY, AUTO, buildsOf, CURRENT, type GearData } from "@/domain/gear"
-import { type GearPick, total } from "@/domain/gearSearch"
-import { gain, type MemberGear, swaps } from "@/domain/gearTeam"
+import { ANY, AUTO, BY_WEIGHTS, buildsOf, CURRENT, type GearData } from "@/domain/gear"
+import { type GearPick, type MemberGear, swaps, total, type Waiting } from "@/domain/gearTeam"
 import { type Artifact, SLOTS } from "@/domain/good"
 import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
@@ -24,20 +21,22 @@ import { useGearStore } from "@/stores/gearStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { EquipButton } from "./EquipButton"
 import { Face, Piece, PieceIcon, PieceLine } from "./Face"
-import { buildName, byName } from "./names"
+import { buildName, byName, entryName } from "./names"
+import { Change, PanelLine, Scores } from "./Readings"
 import { TIER_TONES } from "./tiers"
 
 const t = text.gear.team
-/** A loss smaller than a score shows is none. */
-const SOME = 0.05
 /** The score at the end of a character's bar: about what five of the best pieces score. */
 const SCALE = 300
 
 type Props = {
-  member: MemberGear
+  /** Without a suggestion before the first is worked out. */
+  member: MemberGear | Waiting
   gear: GearData
   /** The character each piece picked goes to. */
-  givenTo: ReadonlyMap<Artifact, string>
+  givenTo?: ReadonlyMap<Artifact, string>
+  /** Whether new suggestions are being worked out. */
+  working: boolean
   expected: boolean
   open: boolean
   onToggle: () => void
@@ -47,21 +46,32 @@ type Props = {
 }
 
 /**
- * One character of the list: what its pieces score now and would with those suggested, as a
+ * One character of the list: how much more it does with the pieces suggested, what they score as a
  * bar, and the five slots with the ones to change marked. Opened, each slot's piece beside the
  * one suggested, and how the character is geared.
  */
 export function TeamRow(props: Props) {
   const { member, gear, open, onToggle, tier } = props
-  const { character, worn, picks, kept, by } = member
+  const { character, worn, kept } = member
+  const { picks, by, now: reading, next } = suggested(member)
   const { key } = character
   const { name } = characterData(key)
   const builds = buildsOf(gear, key)
   const picked = Object.hasOwn(gear.picked, key) ? gear.picked[key] : undefined
-  const auto = !kept && (picked === undefined || byName(picked, builds) !== byName(by, builds))
+  const build = builds.some(each => each.id === picked) || picked === CURRENT || picked === ANY
+  const auto = !kept && (!build || (by !== undefined && by !== picked))
+  const plan = kept
+    ? t.kept
+    : [
+        auto && text.gear.by.auto,
+        by !== undefined ? byName(by, builds) : build && picked && byName(picked, builds),
+        reading && entryName(reading.title ?? BY_WEIGHTS),
+      ]
+        .filter(Boolean)
+        .join(" \u00b7 ")
   const now = total(worn)
   const best = picks ? total(picks) : now
-  const changes = kept ? 0 : swaps(member).length
+  const changes = kept || !picks ? 0 : swaps({ worn, picks }).length
   const panel = `gear-row-${key}`
   return (
     <li className="glass flex flex-col rounded-[16px] border border-border bg-surface">
@@ -96,9 +106,9 @@ export function TeamRow(props: Props) {
               >
                 {name}
               </Tip>
-              <span className="truncate text-[12px] text-muted">
-                {kept ? t.kept : `${auto ? `${text.gear.by.auto} · ` : ""}${byName(by, builds)}`}
-              </span>
+              <Tip whenCut content={plan} className="truncate text-[12px] text-muted">
+                {plan}
+              </Tip>
             </span>
           </span>
           <span className="hidden items-center gap-1.5 min-[1180px]:flex">
@@ -123,23 +133,15 @@ export function TeamRow(props: Props) {
             })}
           </span>
           <span className="flex min-w-0 flex-col gap-1.5">
-            <span className="flex items-baseline gap-2">
-              <span className="tabular text-[13px] text-muted">{now.toFixed(1)}</span>
-              {changes > 0 && (
-                <>
-                  <ArrowRight aria-hidden className="size-3.5 flex-none self-center text-muted" />
-                  <span className="tabular font-semibold text-[16px]">{best.toFixed(1)}</span>
-                  <span className={cn("font-semibold text-[12px]", gradeTone(gradeOf(best / 5)))}>
-                    {gradeOf(best / 5)}
-                  </span>
-                  <ScoreChange by={gain(member)} className="text-[13px]" />
-                </>
+            <span className="flex min-h-6 flex-wrap items-baseline gap-x-3">
+              {changes > 0 && reading && next && next.kind !== BY_WEIGHTS && (
+                <Change now={reading} next={next} />
               )}
-              {changes === 0 && (
-                <span className={cn("font-semibold text-[12px]", gradeTone(gradeOf(now / 5)))}>
-                  {gradeOf(now / 5)}
-                </span>
-              )}
+              <Scores
+                now={now}
+                best={changes > 0 ? best : undefined}
+                main={next?.kind === BY_WEIGHTS}
+              />
             </span>
             <ScoreBullet score={best} mark={changes > 0 ? now : undefined} scale={SCALE} />
           </span>
@@ -147,9 +149,9 @@ export function TeamRow(props: Props) {
             {kept ? (
               <Tag>{t.kept}</Tag>
             ) : changes > 0 ? (
-              <Tag tone={gain(member) < -SOME ? "warn" : "ok"}>{t.change(changes)}</Tag>
+              <Tag tone="ok">{t.change(changes)}</Tag>
             ) : (
-              <span className="text-[12px] text-muted">{t.same}</span>
+              picks && <span className="text-[12px] text-muted">{t.same}</span>
             )}
             <ChevronRight
               aria-hidden
@@ -165,16 +167,23 @@ export function TeamRow(props: Props) {
   )
 }
 
+/** What the worker adds to a character; none of it before the first result. */
+function suggested(member: MemberGear | Waiting): Partial<MemberGear> {
+  return member
+}
+
 /** How the character is geared, and each slot's piece beside the one suggested. */
 function Details({
   member,
   gear,
   givenTo,
   expected,
+  working,
   picked,
   onRemove,
 }: Props & { picked: string | undefined }) {
-  const { character, worn, picks, kept, short } = member
+  const { character, worn, kept } = member
+  const { by, picks, short, now: reading, next, erFloor } = suggested(member)
   const { key } = character
   const builds = buildsOf(gear, key)
   const options = [
@@ -217,7 +226,11 @@ function Details({
             </Button>
           )}
           {!kept && picks?.some(pick => !worn.some(each => each.artifact === pick.artifact)) && (
-            <EquipButton characterKey={key} picks={picks.map(pick => pick.artifact)} />
+            <EquipButton
+              characterKey={key}
+              picks={picks.map(pick => pick.artifact)}
+              isDisabled={working}
+            />
           )}
           <Button
             variant="tertiary"
@@ -228,7 +241,10 @@ function Details({
           </Button>
         </div>
       </div>
-      {short && <p className="text-[12px] text-(--warn)">{t.short}</p>}
+      {short && (
+        <p className="text-[12px] text-(--warn)">{by === CURRENT ? t.shortKept : t.short}</p>
+      )}
+      {reading && next && <PanelLine now={reading} next={next} erFloor={erFloor} />}
       {!kept && picks && (
         <div className="flex flex-col">
           <div className={cn(COLUMNS, "pb-1 text-[12px] text-muted")}>
@@ -286,8 +302,8 @@ function Details({
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-4"
 
 /** The character a worn piece goes to, when it is another. */
-function goesTo(pick: GearPick, key: string, givenTo: ReadonlyMap<Artifact, string>) {
-  const to = givenTo.get(pick.artifact)
+function goesTo(pick: GearPick, key: string, givenTo?: ReadonlyMap<Artifact, string>) {
+  const to = givenTo?.get(pick.artifact)
   return to === undefined || to === key ? undefined : characterData(to).name
 }
 

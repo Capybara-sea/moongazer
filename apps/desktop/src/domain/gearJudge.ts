@@ -12,7 +12,7 @@ import { averagePiece, expectedScore } from "./artifactValue"
 import { elementOf, mainStatValue } from "./builds"
 import { type Battle, battleOf, type Entry, type EntryKind, entryNamed, type Panel } from "./damage"
 import { builds as data } from "./gameBuilds"
-import { BY_WEIGHTS, type GearGoal } from "./gear"
+import { BY_WEIGHTS, type GearGoal, LIMIT_STATS, type LimitStat } from "./gear"
 import type { Artifact, Character, Weapon } from "./good"
 import { exactSubstats } from "./rolls"
 import { characterStats, type Gains } from "./stats"
@@ -34,7 +34,6 @@ const PANEL_STATS = [
 ] as const
 type PanelStat = (typeof PANEL_STATS)[number]
 const AT = Object.fromEntries(PANEL_STATS.map((stat, i) => [stat, i])) as Record<PanelStat, number>
-export const RECHARGE = AT.enerRech_
 /** After the panel's: the artifact score, and for BY_WEIGHTS the points, those of CRIT Rate and of ER. */
 export const SCORE = PANEL_STATS.length
 const POINTS = SCORE + 1
@@ -46,6 +45,12 @@ export type Sum = Float64Array
 /** About one roll of each stat: how far a stat is moved to see what it is worth. */
 const ROLLS = [5, 254, 5, 16.5, 6.2, 20, 20, 3.3, 6.6, 5.5, 3.8, 5, 6.2]
 
+/** A part of a roll this small is rounding. */
+const SAME_ROLLS = 1e-6
+
+const roll = (at: number) => ROLLS[at] ?? 1
+const isBase = (stat: LimitStat) => stat === "hp" || stat === "atk" || stat === "def"
+
 const setBonuses: Record<string, Record<string, number>> = data.setBonuses
 
 /** The sets worn with how many pieces of each, those that count: 2 or 4. */
@@ -55,15 +60,19 @@ export type Sets = readonly (readonly [setKey: string, count: number])[]
 export type Reading = {
   /** The entry's number; the points for BY_WEIGHTS. */
   value: number
-  /** The Energy Recharge missing to the goal's floor. */
+  /** How far the panel is outside the ranges the player set, in rolls; 0 inside them all. */
+  outside: number
+  /** The Energy Recharge missing to the default's least, in rolls. */
   short: number
+  /** The stat furthest outside its range, or else short of the default's least. */
+  furthest?: LimitStat
   /** The artifact scores added up. */
   score: number
-  recharge: number
-  critDamage: number
+  /** The panel, of the stats that can have a range. */
+  stats: Record<LimitStat, number>
   /** The CRIT Rate in battle, uncapped; none for an entry that cannot crit. */
   critRate?: number
-  /** How much of it does not count: past 100, or past the goal's cap. */
+  /** How much of it does not count: past 100. */
   overflow: number
   /** The CRIT Rate on the panel that battle fills up to 100. */
   autoCap?: number
@@ -85,8 +94,21 @@ export type Judge = {
   read: (sum: Sum, sets: Sets) => Reading
   /** As `read`, but only the number, for the search. */
   value: (sum: Sum, sets: Sets) => number
-  /** The Energy Recharge missing with this sum. */
+  /** Whether the player set a range. */
+  ranged: boolean
+  /** The Energy Recharge missing to the default's least with this sum, in rolls. */
   short: (sum: Sum) => number
+  /** How far this sum is below the least the player asks for of each stat, in rolls. */
+  under: (sum: Sum) => number
+  /** How far it is above the most. */
+  over: (sum: Sum) => number
+  /**
+   * For each least amount missing without artifacts, the default's too, how many rolls towards it
+   * a unit of each place is.
+   */
+  floors: readonly Sum[]
+  /** The same for each most. */
+  caps: readonly Sum[]
 }
 
 export type Bearer = {
@@ -155,6 +177,8 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
   const percent = ({ base, total }: { base: number; total: number }) =>
     base > 0 ? (total / base - 1) * 100 : 0
   const [hp, atk, def] = [percent(bare.hp), percent(bare.atk), percent(bare.def)]
+  const barePlain = (stat: Exclude<LimitStat, "hp" | "atk" | "def">) =>
+    stat === "elemental" ? (element ? bare[`${element}_dmg_`] : 0) : bare[stat]
   const start = (sets: Sets) => {
     const sum = new Float64Array(LENGTH)
     const set = (stat: PanelStat, value: number) => {
@@ -163,13 +187,7 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
     set("hp_", hp)
     set("atk_", atk)
     set("def_", def)
-    set("eleMas", bare.eleMas)
-    set("critRate_", bare.critRate_)
-    set("critDMG_", bare.critDMG_)
-    set("enerRech_", bare.enerRech_)
-    set("heal_", bare.heal_)
-    set("elemental", element ? bare[`${element}_dmg_`] : 0)
-    set("physical_dmg_", bare.physical_dmg_)
+    for (const stat of LIMIT_STATS) if (!isBase(stat)) set(stat, barePlain(stat))
     for (const [setKey, count] of sets) {
       if (count < 2 || !Object.hasOwn(setBonuses, setKey)) continue
       for (const [key, value] of Object.entries(setBonuses[setKey] ?? {})) {
@@ -180,20 +198,24 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
     return sum
   }
   const get = (sum: Sum, at: number) => sum[at] ?? 0
-  const panelOf = (sum: Sum, critCap?: number): Panel => {
-    const base = (key: "hp" | "atk" | "def") => {
-      const { base } = bare[key]
-      const percent = get(sum, AT[`${key}_`])
-      return { base, percent, total: base * (1 + percent / 100) + get(sum, AT[key]) }
-    }
-    const critRate = get(sum, AT.critRate_)
+  /** A stat on the panel. */
+  const amount = (sum: Sum, stat: LimitStat) => {
+    if (!isBase(stat)) return get(sum, AT[stat])
+    return bare[stat].base * (1 + get(sum, AT[`${stat}_`]) / 100) + get(sum, AT[stat])
+  }
+  const panelOf = (sum: Sum): Panel => {
+    const base = (stat: "hp" | "atk" | "def") => ({
+      base: bare[stat].base,
+      percent: get(sum, AT[`${stat}_`]),
+      total: amount(sum, stat),
+    })
     return {
       hp: base("hp"),
       atk: base("atk"),
       def: base("def"),
       mastery: get(sum, AT.eleMas),
       recharge: get(sum, AT.enerRech_),
-      critRate: critCap === undefined ? critRate : Math.min(critRate, critCap),
+      critRate: get(sum, AT.critRate_),
       critDamage: get(sum, AT.critDMG_),
       heal: get(sum, AT.heal_),
       dmg: get(sum, AT.elemental),
@@ -211,15 +233,55 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
     battles.set(id, found)
     return found
   }
-  const { critCap, erFloor = 0 } = goal
-  const short = (sum: Sum) => Math.max(0, erFloor - get(sum, AT.enerRech_))
-  /** The panel's CRIT Rate that does not count, `extra` being what battle adds. */
-  const wasted = (rate: number, extra: number) =>
-    Math.max(0, critCap === undefined ? rate + extra - 100 : rate - critCap)
+  const rollOf = (stat: LimitStat) =>
+    isBase(stat) ? (bare[stat].base * roll(AT[`${stat}_`])) / 100 : roll(AT[stat])
+  type Bound = { stat: LimitStat; limit: number }
+  const { limits = {}, erFloor } = goal
+  const least = LIMIT_STATS.flatMap((stat): Bound[] => {
+    const min = limits[stat]?.min
+    return min ? [{ stat, limit: min }] : []
+  })
+  const most = LIMIT_STATS.flatMap((stat): Bound[] => {
+    const max = limits[stat]?.max
+    return max === undefined ? [] : [{ stat, limit: max }]
+  })
+  const usual: Bound[] = erFloor ? [{ stat: "enerRech_", limit: erFloor }] : []
+  /** How many rolls a stat is past a bound, in the direction of `sign`; rounding is not past it. */
+  const past = (sum: Sum, { stat, limit }: Bound, sign: 1 | -1) => {
+    const rolls = (sign * (amount(sum, stat) - limit)) / rollOf(stat)
+    return rolls > SAME_ROLLS ? rolls : 0
+  }
+  const under = (sum: Sum) => least.reduce((total, bound) => total + past(sum, bound, -1), 0)
+  const over = (sum: Sum) => most.reduce((total, bound) => total + past(sum, bound, 1), 0)
+  const short = (sum: Sum) => usual.reduce((total, bound) => total + past(sum, bound, -1), 0)
+  const furthest = (sum: Sum) => {
+    const outside = [
+      ...least.map(bound => ({ stat: bound.stat, by: past(sum, bound, -1) })),
+      ...most.map(bound => ({ stat: bound.stat, by: past(sum, bound, 1) })),
+    ].sort((a, b) => b.by - a.by)[0]
+    if (outside && outside.by > 0) return outside.stat
+    return usual.find(bound => past(sum, bound, -1) > 0)?.stat
+  }
+  /** How many rolls of a stat a unit of each place is. */
+  const rollsOf = (stat: LimitStat) => {
+    const rolls = new Float64Array(LENGTH)
+    if (isBase(stat)) rolls[AT[`${stat}_`]] = 1 / roll(AT[`${stat}_`])
+    rolls[AT[stat]] = 1 / rollOf(stat)
+    return rolls
+  }
+  const bareSum = start([])
+  const floors = [...least, ...usual]
+    .filter(bound => past(bareSum, bound, -1) > 0)
+    .map(bound => rollsOf(bound.stat))
+  const caps = most.map(bound => rollsOf(bound.stat))
+  /** The CRIT Rate past what counts in battle, `extra` being what that adds to the panel's. */
+  const wasted = (rate: number, extra: number) => Math.max(0, rate + extra - 100)
   /** The points, without the share of CRIT Rate and Energy Recharge past what counts. */
   const weigh = (sum: Sum, over: number) => {
     const given = get(sum, AT.critRate_) - bare.critRate_
-    const spare = erFloor > 0 ? get(sum, AT.enerRech_) - erFloor : 0
+    // Energy Recharge is wanted up to what is asked for, and no further.
+    const enough = limits.enerRech_?.min ?? erFloor
+    const spare = enough ? get(sum, AT.enerRech_) - enough : 0
     const recharge = get(sum, AT.enerRech_) - bare.enerRech_
     const lost = (part: number, of: number) => (of > 0 ? Math.min(Math.max(part, 0) / of, 1) : 0)
     return (
@@ -242,16 +304,19 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
     }
     const fight = battleWith(sets)
     if (!fight?.entry) return 0
-    const { value } = fight.battle.outcome(fight.entry, panelOf(sum, critCap))
+    const { value } = fight.battle.outcome(fight.entry, panelOf(sum))
     return Number.isNaN(value) ? 0 : value
   }
   const read = (sum: Sum, sets: Sets): Reading => {
     const rate = get(sum, AT.critRate_)
     const shared = {
+      outside: under(sum) + over(sum),
       short: short(sum),
+      furthest: furthest(sum),
       score: get(sum, SCORE),
-      recharge: get(sum, AT.enerRech_),
-      critDamage: get(sum, AT.critDMG_),
+      stats: Object.fromEntries(
+        LIMIT_STATS.map(stat => [stat, amount(sum, stat)]),
+      ) as Reading["stats"],
       entry: wanted,
     }
     if (plain) {
@@ -267,7 +332,7 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
       }
     }
     const fight = battleWith(sets)
-    const panel = panelOf(sum, critCap)
+    const panel = panelOf(sum)
     const outcome = fight?.entry && fight.battle.outcome(fight.entry, panel)
     if (!outcome) return { ...shared, value: 0, overflow: 0, kind: "other" }
     const { critRate, kind, title } = outcome
@@ -281,13 +346,11 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
       ...(extra !== undefined && { critRate: rate + extra, autoCap: Math.max(0, 100 - extra) }),
     }
   }
-  return { scorer, sumOf, start, read, value, short }
+  const ranged = least.length + most.length > 0
+  return { scorer, sumOf, start, read, value, ranged, short, under, over, floors, caps }
 }
 
-/**
- * What each stat adds to the number around a sum, for one unit of it; `best` is what a unit of
- * Energy Recharge would add if a roll of it were worth the best other roll.
- */
+/** What each stat adds to the number around a sum, for one unit of it; `best` is the most a roll adds. */
 export function slopes(judge: Pick<Judge, "value">, sum: Sum, sets: Sets) {
   const now = judge.value(sum, sets)
   const slope = new Float64Array(LENGTH)
@@ -302,7 +365,7 @@ export function slopes(judge: Pick<Judge, "value">, sum: Sum, sets: Sets) {
   slope[POINTS] = judge.value(more, sets) - now
   slope[SCORE] = Math.abs(now) * 1e-7 + 1e-9
   const best = Math.max(...ROLLS.map((roll, at) => (slope[at] ?? 0) * roll), slope[POINTS] ?? 0)
-  return { slope, best: best / (ROLLS[RECHARGE] ?? 1) }
+  return { slope, best }
 }
 
 export function plus(a: Sum, b: Sum): Sum {
@@ -338,12 +401,16 @@ export function readPieces(judge: Judge, pieces: readonly Artifact[]): Reading {
 /** A difference this small in numbers this large is rounding. */
 const SAME = 1e-9
 
-/** Whether the first does better: closer to the Energy Recharge asked for, else more, else a higher score. */
-export function better(
-  a: Pick<Reading, "short" | "value" | "score">,
-  b: Pick<Reading, "short" | "value" | "score">,
-) {
-  if (Math.abs(a.short - b.short) > 1e-6) return a.short < b.short
+/** What two sets of pieces are compared by. */
+export type Rate = Pick<Reading, "outside" | "short" | "value" | "score">
+
+/**
+ * Whether the first does better: closer to the ranges the player set, else to the default's least
+ * Energy Recharge, else more, else a higher score.
+ */
+export function better(a: Rate, b: Rate) {
+  if (Math.abs(a.outside - b.outside) > SAME_ROLLS) return a.outside < b.outside
+  if (Math.abs(a.short - b.short) > SAME_ROLLS) return a.short < b.short
   if (Math.abs(a.value - b.value) > SAME * Math.max(Math.abs(a.value), Math.abs(b.value))) {
     return a.value > b.value
   }

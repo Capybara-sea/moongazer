@@ -11,14 +11,14 @@ import { LabeledSelect } from "@/components/LabeledSelect"
 import { Segmented } from "@/components/Segmented"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
-import { type GearBuild, MAIN_OPTIONS, MAIN_SLOTS } from "@/domain/gear"
+import { type GearBuild, LIMIT_STATS, type Limits, MAIN_OPTIONS, MAIN_SLOTS } from "@/domain/gear"
 import type { BuildGoals } from "@/domain/gearTeamSearch"
 import { type Artifact, SLOT_ICONS } from "@/domain/good"
 import { lookup, statName, statShort } from "@/domain/names"
 import { lang, text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
 import { EditRow, GoalEditor } from "./GoalEditor"
-import { buildName, entryName, setName } from "./names"
+import { buildName, entryName, limitText, setName } from "./names"
 
 const t = text.gear.builds
 const MODES = ["any", "four", "two"] as const
@@ -37,8 +37,9 @@ type Props = {
   worn: readonly Artifact[]
   /** What it goes by, and the entries there are; none until known. */
   goals: BuildGoals | undefined
-  /** The least Energy Recharge it asks for, its default filled in. */
-  erFloor: number | undefined
+  characterKey: string
+  /** The ranges it asks for, the default's included. */
+  limits: Limits
   editing: boolean
   onEdit: (editing: boolean) => void
   onChange: (build: GearBuild) => void
@@ -50,8 +51,8 @@ type Props = {
  * compared by. Opened, each of them can be changed; every change is saved at once.
  */
 export function BuildCard(props: Props) {
-  const { build, isDefault, owned, worn, goals, erFloor, editing, onEdit, onChange, onDelete } =
-    props
+  const { build, isDefault, owned, worn, goals, characterKey, limits } = props
+  const { editing, onEdit, onChange, onDelete } = props
   const name = buildName(build)
   const goal = goals?.builds[build.id]
   const pieces = build.sets.reduce((sum, key) => sum + (owned.get(key) ?? 0), 0)
@@ -94,9 +95,16 @@ export function BuildCard(props: Props) {
               </span>
             ))}
             {goal && <span className="text-muted">{entryName(goal.entry)}</span>}
-            {erFloor !== undefined && (
-              <span className="text-muted">{text.gear.erAtLeast(erFloor)}</span>
-            )}
+            {LIMIT_STATS.map(stat => {
+              const range = limitText(stat, limits[stat] ?? {}, characterKey)
+              return (
+                range && (
+                  <span key={stat} className="text-muted">
+                    {range}
+                  </span>
+                )
+              )
+            })}
           </div>
         </div>
         {build.sets.length > 0 && (
@@ -135,7 +143,8 @@ export function BuildCard(props: Props) {
             build={build}
             goal={goal}
             entries={goals.entries}
-            erFloor={erFloor}
+            characterKey={characterKey}
+            limits={limits}
             onChange={onChange}
           />
         )}

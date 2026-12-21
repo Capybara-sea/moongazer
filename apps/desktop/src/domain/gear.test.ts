@@ -7,9 +7,11 @@ import {
   buildsOf,
   EMPTY_GEAR,
   goalOf,
+  type Limits,
   parseGear,
   presetBuilds,
   presetRole,
+  rangesOf,
   TIER_COUNT,
   weightsOf,
   wornNeed,
@@ -85,7 +87,7 @@ describe("goalOf", () => {
 
   it("follows the default build it was made from, or the first with the same set", () => {
     const own = goalOf("Citlali", melt)
-    expect(own).toMatchObject({ erFloor: 120, critCap: undefined, fallback: own.entry })
+    expect(own).toMatchObject({ erFloor: 120, fallback: own.entry })
     expect(own.entry).not.toBe("weights")
     expect(goalOf("Citlali", { ...melt, id: "mine" })).toMatchObject({
       entry: "weights",
@@ -97,12 +99,20 @@ describe("goalOf", () => {
   })
 
   it("lets the player's choices take the defaults' place", () => {
-    expect(goalOf("Citlali", { ...melt, entry: "x", critCap: 70, erFloor: 200 })).toMatchObject({
-      entry: "x",
-      critCap: 70,
-      erFloor: 200,
+    const goal = (limits: Limits) => goalOf("Citlali", { ...melt, limits })
+    expect(goalOf("Citlali", { ...melt, entry: "x" }).entry).toBe("x")
+    // A range of another stat, or the most Energy Recharge, leaves the default's least of it.
+    const limits = { critRate_: { max: 70 }, enerRech_: { max: 220 } }
+    expect(goal(limits)).toMatchObject({ limits, erFloor: 120 })
+    expect(rangesOf(goal(limits))).toEqual({
+      critRate_: { max: 70 },
+      enerRech_: { min: 120, max: 220 },
     })
-    expect(goalOf("Citlali", { ...melt, erFloor: null }).erFloor).toBeUndefined()
+    // One entered, none, or a most below it takes its place.
+    for (const enerRech_ of [{ min: 120 }, { min: null }, { max: 110 }]) {
+      expect(goal({ enerRech_ }).erFloor).toBeUndefined()
+      expect(rangesOf(goal({ enerRech_ }))).toEqual({ enerRech_ })
+    }
   })
 
   it("tells two default builds with one set apart", () => {
@@ -119,11 +129,23 @@ describe("parseGear", () => {
     const plain = { id: "a", name: "", sets: [], mains: { sands: [], goblet: [], circlet: [] } }
     // Builds saved before there was a choice follow the defaults.
     expect(read({})).toEqual(plain)
-    const chosen = { entry: "x", critCap: 80, erFloor: 180 }
+    const chosen = {
+      entry: "x",
+      limits: { critRate_: { max: 80 }, enerRech_: { min: null }, hp: { min: 20000, max: 30000 } },
+    }
     expect(read(chosen)).toEqual({ ...plain, ...chosen })
-    expect(read({ erFloor: null })).toEqual({ ...plain, erFloor: null })
-    expect(read({ entry: 5, critCap: 900, erFloor: "180" })).toEqual(plain)
-    expect(read({ entry: "", critCap: 0, erFloor: 50 })).toEqual(plain)
+    expect(read({ entry: 5, limits: "none" })).toEqual(plain)
+    const broken = {
+      critRate_: { min: 101, max: 70 },
+      eleMas: { min: "200" },
+      hp: 5,
+      luck: { min: 1 },
+      def: { min: 900, max: 800 },
+    }
+    expect(read({ entry: "", limits: broken })?.limits).toEqual({
+      critRate_: { max: 70 },
+      eleMas: {},
+    })
   })
 
   it("reads what was saved", () => {

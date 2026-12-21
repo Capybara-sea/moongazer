@@ -98,7 +98,7 @@ export function buildGoals(
   const builds = buildsOf(gear, characterKey).flatMap(build => {
     const goal = goalOf(characterKey, build)
     const found = suggestGear(wanted, buildNeed(build), goal, true)
-    const reading = found?.next ?? found?.now
+    const reading = found?.closest ?? found?.next ?? found?.now
     if (!reading) return []
     const { entry, autoCap } = reading
     return [[build.id, { entry, autoCap }] as const]

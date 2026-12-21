@@ -19,6 +19,7 @@ import {
   CURRENT,
   type GearBuild,
   type GearData,
+  rangesOf,
   wearsSets,
 } from "@/domain/gear"
 import { type GearPick, type MemberGear, swaps, total, type Waiting } from "@/domain/gearTeam"
@@ -26,13 +27,12 @@ import { type Artifact, SLOTS } from "@/domain/good"
 import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { WINDOWS } from "@/lib/platform"
 import { useGearStore } from "@/stores/gearStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { EquipButton } from "./EquipButton"
 import { Face, Piece, PieceIcon, PieceLine } from "./Face"
 import { buildName, byName, entryName } from "./names"
-import { Change, PanelLine, Scores } from "./Readings"
+import { Change, DrawbackLine, DrawbackTag, NoMatchLine, PanelLine, Scores } from "./Readings"
 import { TIER_TONES } from "./tiers"
 
 const t = text.gear.team
@@ -63,7 +63,7 @@ type Props = {
 export function TeamRow(props: Props) {
   const { member, gear, open, onToggle, tier } = props
   const { character, worn, kept } = member
-  const { picks, by, now: reading, next, unadvised } = suggested(member)
+  const { picks, by, now: reading, next, closest, unadvised, ...goal } = suggested(member)
   const { key } = character
   const { name } = characterData(key)
   const builds = buildsOf(gear, key)
@@ -142,7 +142,7 @@ export function TeamRow(props: Props) {
           <span className="flex min-w-0 flex-col gap-1.5">
             <span className="flex min-h-6 flex-wrap items-baseline gap-x-3">
               {changes > 0 && reading && next && next.kind !== BY_WEIGHTS && (
-                <Change now={reading} next={next} />
+                <Change now={reading} next={next} limits={rangesOf(goal)} characterKey={key} />
               )}
               <Scores
                 now={now}
@@ -155,10 +155,14 @@ export function TeamRow(props: Props) {
           <span className="flex items-center justify-end gap-2">
             {kept ? (
               <Tag>{t.kept}</Tag>
+            ) : closest ? (
+              <Tag tone="warn">{t.noMatch}</Tag>
             ) : changes > 0 ? (
-              <Tag tone={unadvised ? "warn" : "ok"}>
-                {unadvised ? t.unadvised : t.change(changes)}
-              </Tag>
+              unadvised && next ? (
+                <DrawbackTag next={next} characterKey={key} />
+              ) : (
+                <Tag tone="ok">{t.change(changes)}</Tag>
+              )
             ) : (
               picks && <span className="text-[12px] text-muted">{t.same}</span>
             )}
@@ -198,7 +202,17 @@ function Details({
   onRemove,
 }: Props & { picked: string | undefined }) {
   const { character, worn, kept } = member
-  const { by, picks, short, now: reading, next, erFloor, unadvised } = suggested(member)
+  const {
+    by,
+    picks,
+    short,
+    now: reading,
+    next,
+    closest,
+    unadvised,
+    limits,
+    erFloor,
+  } = suggested(member)
   const { key } = character
   const builds = buildsOf(gear, key)
   const options = [
@@ -270,13 +284,19 @@ function Details({
       {short && (
         <p className="text-[12px] text-(--warn)">{by === CURRENT ? t.shortKept : t.short}</p>
       )}
-      {unadvised && (
-        <p className="text-[12px] text-(--warn)">{WINDOWS ? t.unadvisedBatch : t.unadvisedLine}</p>
-      )}
-      {forSets && !unadvised && reading && next && next.value < reading.value && (
+      {closest && !kept && <NoMatchLine closest={closest} limits={limits} characterKey={key} />}
+      {unadvised && next && <DrawbackLine next={next} characterKey={key} />}
+      {forSets && !unadvised && reading?.outside === 0 && next && next.value < reading.value && (
         <p className="text-[12px] text-muted">{t.forSets}</p>
       )}
-      {reading && next && <PanelLine now={reading} next={next} erFloor={erFloor} />}
+      {reading && next && (
+        <PanelLine
+          now={reading}
+          next={next}
+          limits={rangesOf({ limits, erFloor })}
+          characterKey={key}
+        />
+      )}
       {!kept && picks && (
         <div className="flex flex-col">
           <div className={cn(COLUMNS, "pb-1 text-[12px] text-muted")}>

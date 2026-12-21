@@ -29,16 +29,42 @@ export type GearBuild = {
    * out to follow the default.
    */
   entry?: string
-  /** The most CRIT Rate on the panel that counts; left out for as much as counts in battle. */
-  critCap?: number
-  /** The least Energy Recharge on the panel; null for none, left out to follow the default. */
-  erFloor?: number | null
+  /** The range each stat on the panel has to be in; what it leaves out follows the default. */
+  limits?: Limits
 }
 
 /** Picks pieces by stat weights instead of an entry. */
 export const BY_WEIGHTS = "weights"
-export const CRIT_CAPS = [1, 100] as const
-export const ER_FLOORS = [100, 400] as const
+
+/** The panel's stats a build can set a range for; `elemental` is DMG of the character's element. */
+export const LIMIT_STATS = [
+  "hp",
+  "atk",
+  "def",
+  "eleMas",
+  "critRate_",
+  "critDMG_",
+  "enerRech_",
+  "heal_",
+  "elemental",
+  "physical_dmg_",
+] as const
+export type LimitStat = (typeof LIMIT_STATS)[number]
+export type Limit = {
+  /** Null for none where the default has one. */
+  min?: number | null
+  max?: number
+}
+export type Limits = Partial<Record<LimitStat, Limit>>
+/** The highest a range can be set to: well past what the game allows. */
+export const limitTop = (stat: LimitStat) =>
+  stat === "hp"
+    ? 99999
+    : stat === "critRate_"
+      ? 100
+      : stat.endsWith("_") || stat === "elemental"
+        ? 999
+        : 9999
 
 type Preset = {
   id: string
@@ -118,7 +144,9 @@ export type GearGoal = {
   entry?: string
   /** The default build's entry, for when the player's is not there any more. */
   fallback?: string
-  critCap?: number
+  /** The ranges the player set: pieces that leave one of them are not picked. */
+  limits?: Limits
+  /** The default build's least Energy Recharge: come as close to as the pieces allow. */
   erFloor?: number
   /** The default build's stat weights, for BY_WEIGHTS. */
   weights?: Weights
@@ -136,11 +164,27 @@ export function goalOf(characterKey: string, build: GearBuild | undefined): Gear
   return {
     entry: build.entry ?? preset?.entry,
     fallback: preset?.entry,
-    critCap: build.critCap,
-    erFloor: build.erFloor === undefined ? preset?.erFloor : (build.erFloor ?? undefined),
+    limits: build.limits,
+    erFloor: defaultFloor(build.limits?.enerRech_, preset?.erFloor),
     weights: preset?.weights,
   }
 }
+
+/** The default's least Energy Recharge, unless the player set one or allows no more than less. */
+function defaultFloor({ min, max }: Limit = {}, erFloor: number | undefined) {
+  if (min !== undefined || (max !== undefined && erFloor !== undefined && max < erFloor)) return
+  return erFloor
+}
+
+/** Every range of a goal to show, the default's least Energy Recharge among them. */
+export function rangesOf({ limits = {}, erFloor }: Pick<GearGoal, "limits" | "erFloor">): Limits {
+  return erFloor === undefined
+    ? limits
+    : { ...limits, enerRech_: { ...limits.enerRech_, min: erFloor } }
+}
+
+/** Whether a range has room for something. */
+export const isRange = ({ min, max }: Limit) => !min || max === undefined || min <= max
 
 /** The character's builds: the player's when saved, else GGArtifact's. */
 export function buildsOf(gear: GearData, characterKey: string): readonly GearBuild[] {
@@ -206,8 +250,19 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const strings = (value: unknown) =>
   Array.isArray(value) ? value.filter(item => typeof item === "string") : []
 
-const within = (value: unknown, [low, high]: readonly [number, number]): value is number =>
-  typeof value === "number" && value >= low && value <= high
+function parseLimits(saved: Record<string, unknown>): Limits {
+  const limits: Limits = {}
+  for (const stat of LIMIT_STATS) {
+    const limit = saved[stat]
+    if (!isRecord(limit)) continue
+    const fits = (value: unknown): value is number =>
+      typeof value === "number" && value > 0 && value <= limitTop(stat)
+    const { min, max } = limit
+    const own = { ...((min === null || fits(min)) && { min }), ...(fits(max) && { max }) }
+    if (isRange(own)) limits[stat] = own
+  }
+  return limits
+}
 
 /** The saved builds; anything malformed is dropped rather than failing the rest. */
 export function parseGear(saved: unknown): GearData {
@@ -229,10 +284,7 @@ export function parseGear(saved: unknown): GearData {
             circlet: strings(mains.circlet),
           },
           ...(typeof item.entry === "string" && item.entry !== "" && { entry: item.entry }),
-          ...(within(item.critCap, CRIT_CAPS) && { critCap: item.critCap }),
-          ...((item.erFloor === null || within(item.erFloor, ER_FLOORS)) && {
-            erFloor: item.erFloor,
-          }),
+          ...(isRecord(item.limits) && { limits: parseLimits(item.limits) }),
         },
       ]
     })

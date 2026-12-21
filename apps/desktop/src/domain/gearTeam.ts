@@ -11,7 +11,7 @@ import { pieceScorer } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { expectedScore } from "./artifactValue"
 import { wielderKey } from "./builds"
-import { BY_WEIGHTS, type GearData, weightsOf } from "./gear"
+import { BY_WEIGHTS, type GearData, type Limits, weightsOf } from "./gear"
 import type { Reading } from "./gearJudge"
 import { pickOrder } from "./gearTiers"
 import { type Artifact, type Character, SLOTS, type SlotKey, type Weapon } from "./good"
@@ -43,22 +43,26 @@ export type MemberGear = Waiting & {
    * Whether the pieces cannot make up the build, so they were picked by ANY, or CURRENT kept.
    */
   short: boolean
-  /** The least Energy Recharge the pieces were picked for. */
+  /** The ranges the player set, and the least Energy Recharge by default. */
+  limits?: Limits
   erFloor?: number
   /**
    * Whether the character would do worse with the pieces suggested for the sake of a default, not of
-   * anything the player chose: they are shown, but not put on along with everyone's.
+   * anything the player chose or a range they set: they are shown, but not put on along with
+   * everyone's.
    */
   unadvised: boolean
   /** How the character does with what it wears. */
   now: Reading
   /**
-   * The pieces suggested, in slot order, as the character would score them wearing these; none
-   * when there are none to suggest.
+   * The pieces suggested, in slot order, as the character would score them wearing these; those
+   * worn that are still there where none are inside the ranges the player set.
    */
   picks?: GearPick[]
   /** How it would do with those. */
   next?: Reading
+  /** How the pieces closest to the ranges the player set would do, where none are inside them. */
+  closest?: Reading
 }
 
 export type Team = {
@@ -158,14 +162,16 @@ const SOME_MORE = 1.005
 const SOME_SCORE = 0.05
 
 /**
- * Whether the pieces suggested are worth changing to: they reach the Energy Recharge the worn
- * ones do not, or do more.
+ * Whether the pieces suggested are worth changing to: they come inside the ranges the player set,
+ * or reach the default's least Energy Recharge, which the worn ones do not, or they do more.
  */
 export function improves(
-  member: Pick<MemberGear, "worn" | "picks" | "now" | "next" | "unadvised">,
+  member: Pick<MemberGear, "worn" | "picks" | "now" | "next" | "closest" | "unadvised">,
 ) {
-  const { now, next, unadvised } = member
-  if (!next || unadvised || next.short > now.short + 1e-6) return false
+  const { now, next, closest, unadvised } = member
+  if (!next || closest || unadvised) return false
+  if (now.outside > 0) return true
+  if (next.short > now.short + 1e-6) return false
   if (now.short > 1e-6 && next.short <= 1e-6) return true
   if (next.kind === BY_WEIGHTS) return gain(member) >= SOME_SCORE
   return next.value > 0 && next.value >= now.value * SOME_MORE

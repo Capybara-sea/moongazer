@@ -13,8 +13,18 @@ import {
   NO_NEED,
   presetBuilds,
 } from "./gear"
-import { better, type Judge, judgeOf, LENGTH, plus, type Sets, type Sum } from "./gearJudge"
-import { bestGear, type Geared, gearFor, suggestGear } from "./gearSearch"
+import {
+  better,
+  type Judge,
+  judgeOf,
+  LENGTH,
+  plus,
+  type Rate,
+  type Sets,
+  type Sum,
+  setsOf,
+} from "./gearJudge"
+import { bestGear, type Geared, gearFor, type Scale, suggestGear } from "./gearSearch"
 import { type Artifact, type Character, SLOTS, type SlotKey, type Substat } from "./good"
 
 /** A piece whose crit rate is its score. */
@@ -35,7 +45,7 @@ function piece(setKey: string, slotKey: SlotKey, score: number, mainStatKey = "a
 }
 
 /** Judges by the pieces' CRIT Rate alone. */
-const judge: Pick<Judge, "sumOf" | "start" | "value" | "short"> = {
+const judge: Scale = {
   sumOf: artifact => {
     const sum = new Float64Array(LENGTH)
     sum[0] = artifact.substats[0]?.value ?? 0
@@ -43,7 +53,12 @@ const judge: Pick<Judge, "sumOf" | "start" | "value" | "short"> = {
   },
   start: () => new Float64Array(LENGTH),
   value: sum => sum[0] ?? 0,
+  ranged: false,
   short: () => 0,
+  under: () => 0,
+  over: () => 0,
+  floors: [],
+  caps: [],
 }
 const full = (setKey: string, score: number) => SLOTS.map(slot => piece(setKey, slot, score))
 const total = (picks: readonly Artifact[] | undefined) =>
@@ -223,29 +238,83 @@ describe("suggestGear", () => {
     expect(weighed?.picks?.[4]?.mainStatKey).toBe("critDMG_")
   })
 
-  it("lets the player's cap on CRIT Rate count less of it", () => {
+  it("leaves out what goes past the player's most of a stat", () => {
     const pool = [
       ...withCirclet(five("GladiatorsFinale", LOW), "critRate_"),
       ...withCirclet(five("GladiatorsFinale", LOW), "critDMG_").slice(4),
     ]
-    const circlet = (goal: GearGoal) => ask([], pool, NO_NEED, goal)?.picks?.[4]?.mainStatKey
-    expect(circlet({})).toBe("critRate_")
-    expect(circlet({ critCap: 20 })).toBe("critDMG_")
+    const under = (max?: number) => ask([], pool, NO_NEED, { limits: { critRate_: { max } } })
+    expect(under()?.picks?.[4]?.mainStatKey).toBe("critRate_")
+    // 5 to start with and 5 from each piece: exactly as much is still inside.
+    expect(under(30)?.picks?.[4]?.mainStatKey).toBe("critDMG_")
+    expect(under(30)?.next?.stats.critRate_).toBeCloseTo(30)
+    expect(under(30)?.closest).toBeUndefined()
+    expect(under(29)?.closest?.stats.critRate_).toBeCloseTo(30)
   })
 
-  it("reaches the Energy Recharge asked for first, and else comes as close as it can", () => {
+  it("comes as close as it can to the default's Energy Recharge, but asks for the player's", () => {
     const strong = five("GladiatorsFinale", CRIT)
     const charged = five("GladiatorsFinale", [{ key: "enerRech_", value: 12 }])
-    const count = (erFloor?: number) =>
-      ask([], [...strong, ...charged], NO_NEED, { erFloor })?.picks?.filter(piece =>
-        charged.includes(piece),
-      ).length
-    expect(count()).toBe(0)
-    expect(count(100)).toBe(0)
-    expect(count(120)).toBe(2)
-    const never = ask([], [...strong, ...charged], NO_NEED, { erFloor: 200 })
+    const both = [...strong, ...charged]
+    const count = (goal: GearGoal) =>
+      ask([], both, NO_NEED, goal)?.picks?.filter(piece => charged.includes(piece)).length
+    expect(count({})).toBe(0)
+    for (const goal of [
+      (min: number): GearGoal => ({ erFloor: min }),
+      (min: number): GearGoal => ({ limits: { enerRech_: { min } } }),
+    ]) {
+      expect(count(goal(100))).toBe(0)
+      expect(count(goal(120))).toBe(2)
+    }
+    const never = ask([], both, NO_NEED, { erFloor: 200 })
     expect(never?.picks).toEqual(charged)
-    expect(never?.next?.short).toBeCloseTo(40)
+    // 40% missing, in rolls of 5.5%.
+    expect(never?.next?.short).toBeCloseTo(40 / 5.5)
+    expect(never?.next?.furthest).toBe("enerRech_")
+    expect(never?.closest).toBeUndefined()
+    // The same amount entered: what is worn stays, and the closest is told of.
+    const worn = five("NoblesseOblige", LOW, "Arlecchino")
+    const asked = ask(worn, both, NO_NEED, { limits: { enerRech_: { min: 200 } } })
+    expect(asked?.picks).toEqual(worn)
+    expect(asked?.next).toEqual(asked?.now)
+    expect(asked?.closest?.stats.enerRech_).toBeCloseTo(160)
+  })
+
+  it("counts flat and percent stats towards a range alike", () => {
+    const strong = five("GladiatorsFinale", CRIT)
+    const wanted = { ...want([], []), character: hero("HuTao") }
+    for (const stat of ["hp", "atk", "def"] as const) {
+      const bare = suggestGear({ ...wanted, pool: strong }, NO_NEED, {})?.next?.stats[stat] ?? 0
+      for (const substat of [
+        { key: stat, value: 100 },
+        { key: `${stat}_`, value: 20 },
+      ]) {
+        const more = five("GladiatorsFinale", [substat])
+        const pool = [...strong, ...more]
+        const found = suggestGear({ ...wanted, pool }, NO_NEED, {
+          limits: { [stat]: { min: Math.ceil(bare) + 50 } },
+        })
+        expect(found?.closest).toBeUndefined()
+        expect(found?.picks?.some(piece => more.includes(piece))).toBe(true)
+        expect(found?.next?.stats[stat]).toBeGreaterThanOrEqual(Math.ceil(bare) + 50)
+      }
+    }
+  })
+
+  it("counts the bonuses of sets that come together towards a range", () => {
+    // Two pieces of Gladiator's Finale give 18% ATK, which only the pieces themselves tell.
+    const names = ["GladiatorsFinale", "GladiatorsFinale", "Berserker", "Gambler", "Instructor"]
+    const pool = names.map((name, slot) => at(five(name, LOW), slot))
+    const atk = ask([], pool)?.next?.stats.atk ?? 0
+    const spare = at(five("Scholar", LOW), 0)
+    const under = ask([], [...pool, spare], NO_NEED, { limits: { atk: { max: atk - 1 } } })
+    expect(under?.closest).toBeUndefined()
+    expect(under?.picks).toContain(spare)
+    const reached = ask([], [...pool, { ...spare, substats: CRIT }], NO_NEED, {
+      limits: { atk: { min: Math.floor(atk) } },
+    })
+    expect(reached?.closest).toBeUndefined()
+    expect(reached?.picks).toEqual(pool)
   })
 
   it("goes by the artifact score where the entry's number has reached its limit", () => {
@@ -356,7 +425,7 @@ describe("gearFor", () => {
   describe("a loss for the Energy Recharge asked for", () => {
     const [preset] = presetBuilds("Xiangling")
     const set = preset?.sets[0] ?? ""
-    const erFloor = goalOf("Xiangling", preset).erFloor ?? 0
+    const { erFloor = 0 } = goalOf("Xiangling", preset)
     const charge = (value: number) => ({ key: "enerRech_", value })
     const worn = five(set, [...CRIT, charge(4)], "Xiangling")
     const charged = five(set, [charge(20)])
@@ -367,26 +436,65 @@ describe("gearFor", () => {
 
     it("is not advised where only the default asks for it", () => {
       const geared = gearFor(wanted, [first, second], undefined)
-      expect(geared?.next?.recharge).toBeGreaterThan(geared?.now.recharge ?? 0)
+      expect(geared?.next?.stats.enerRech_).toBeGreaterThan(geared?.now.stats.enerRech_ ?? 0)
       expect(geared?.next?.value).toBeLessThan(geared?.now.value ?? 0)
       expect(geared?.unadvised).toBe(true)
     })
 
-    it("is advised once the player picked something else, or entered it", () => {
+    it("is advised once the player picked something else", () => {
       for (const picked of ["second", CURRENT, ANY]) {
         const geared = gearFor(wanted, [first, second], picked)
         expect(geared?.next?.value).toBeLessThan(geared?.now.value ?? 0)
         expect(geared?.unadvised).toBe(false)
       }
-      expect(gearFor(wanted, [{ ...first, erFloor }], undefined)?.unadvised).toBe(false)
-      // Also where the default build asks for another set than the one worn.
-      const other = five("NoblesseOblige", [...CRIT, ...CRIT], "Xiangling")
-      const changing = { ...want(other, charged), character: hero("Xiangling") }
-      const byDefault = gearFor(changing, [first], undefined)
-      expect(byDefault?.next?.value).toBeLessThan(byDefault?.now.value ?? 0)
-      expect(byDefault?.unadvised).toBe(true)
-      expect(gearFor(changing, [{ ...first, erFloor }], undefined)?.unadvised).toBe(false)
     })
+
+    it("is advised where the player entered an amount it reaches, and left where it cannot", () => {
+      const asking = (min: number) =>
+        gearFor(wanted, [{ ...first, limits: { enerRech_: { min } } }], undefined)
+      const now = gearFor(wanted, [first], undefined)?.now.stats.enerRech_ ?? 0
+      const reached = asking(Math.floor(now) + 10)
+      expect(reached?.next?.value).toBeLessThan(reached?.now.value ?? 0)
+      expect(reached?.unadvised).toBe(false)
+      expect(reached?.closest).toBeUndefined()
+      const missed = asking(400)
+      expect(missed?.picks).toEqual(worn)
+      expect(missed?.unadvised).toBe(false)
+      expect(missed?.closest?.stats.enerRech_).toBeGreaterThan(now)
+      // The amount the default asks for, entered by the player, is no longer only come close to.
+      const far = { ...wanted, pool: worn }
+      expect(gearFor(far, [first], undefined)?.closest).toBeUndefined()
+      const own = { ...first, limits: { enerRech_: { min: erFloor } } }
+      expect(gearFor(far, [own], undefined)?.closest).toBeDefined()
+    })
+
+    it("is not advised for a range that the pieces worn are inside of", () => {
+      const own = { ...first, limits: { critRate_: { max: 100 } } }
+      const geared = gearFor(wanted, [own], undefined)
+      expect(geared?.next?.value).toBeLessThan(geared?.now.value ?? 0)
+      expect(geared?.unadvised).toBe(true)
+    })
+  })
+
+  it("keeps the build's sets where none of them are inside a range", () => {
+    // Any set would do, but the sets are asked for as well.
+    const worn = five("GladiatorsFinale", CRIT, "Arlecchino")
+    const mastery = five("NoblesseOblige", [{ key: "eleMas", value: 80 }])
+    const limits = { eleMas: { min: 200 } }
+    const own = [{ ...build("g", ["GladiatorsFinale"]), limits }]
+    const geared = gearFor(want(worn, mastery), own, undefined)
+    expect(geared).toMatchObject({ by: "g", short: false, picks: worn })
+    expect(geared?.closest?.stats.eleMas).toBeCloseTo(80)
+    expect(gearFor(want(worn, mastery), own, ANY)?.closest).toBeUndefined()
+    // Where the sets cannot be made up any will do, still inside the range.
+    const missing = [{ ...build("t", ["ThunderingFury"]), limits }]
+    const any = gearFor(want(worn, mastery), missing, undefined)
+    expect(any).toMatchObject({ by: ANY, short: true })
+    expect(any?.closest).toBeUndefined()
+    expect(any?.next?.stats.eleMas).toBeGreaterThanOrEqual(200)
+    // What someone before took is gone all the same.
+    const taken = { ...want(worn, []), pool: worn.slice(1) }
+    expect(gearFor(taken, own, undefined)?.picks).toEqual(worn.slice(1))
   })
 
   it("takes the first build saved as picked for none picked", () => {
@@ -433,10 +541,11 @@ describe("gearFor", () => {
 
   it("keeps to the goal of the build picked when its sets cannot be made up", () => {
     const own = [
-      { ...build("t", ["ThunderingFury"]), erFloor: 110 },
-      { ...build("f", ["ThunderingFury"]), erFloor: 130 },
+      { ...build("t", ["ThunderingFury"]), limits: { enerRech_: { min: 110 } } },
+      { ...build("f", ["ThunderingFury"]), limits: { enerRech_: { min: 130 } } },
     ]
-    const floor = (picked?: string) => gearFor(want([], others), own, picked)?.erFloor
+    const floor = (picked?: string) =>
+      gearFor(want([], others), own, picked)?.limits?.enerRech_?.min
     expect([floor(), floor("t"), floor("f"), floor(ANY)]).toEqual([110, 110, 130, 110])
   })
 
@@ -533,14 +642,26 @@ function drawn(seed: number, sets: readonly string[], each: number): Artifact[] 
 /** The best pick there is, by trying them all. */
 function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
   const sets: Sets = need.sets.map(({ key, count }) => [key, count])
+  const none = judge.start([])
+  /** The panel with the bonuses of the sets that come together besides those asked for. */
+  const panel = (sum: Sum, picks: readonly Artifact[]) => {
+    const others = setsOf(picks).filter(([key]) => !sets.some(([own]) => own === key))
+    return others.length === 0
+      ? sum
+      : judge.start(others).map((value, i) => value - (none[i] ?? 0) + (sum[i] ?? 0))
+  }
   const lists = SLOTS.map(slot => pieces.filter(each => each.slotKey === slot))
-  const rate = (sum: Sum) => ({
-    short: judge.short(sum),
-    value: judge.value(sum, sets),
-    score: 0,
-  })
-  let best: ReturnType<typeof rate> | undefined
-  const walk = (slot: number, sum: Sum, counts: readonly number[]) => {
+  const rate = (sum: Sum, picks: readonly Artifact[]): Rate => {
+    const all = panel(sum, picks)
+    return {
+      outside: judge.under(all) + judge.over(all),
+      short: judge.short(sum),
+      value: judge.value(sum, sets),
+      score: 0,
+    }
+  }
+  let best: Rate | undefined
+  const walk = (slot: number, sum: Sum, counts: readonly number[], picks: readonly Artifact[]) => {
     const missing = need.sets.reduce(
       (total, { count }, i) => total + Math.max(0, count - (counts[i] ?? 0)),
       0,
@@ -548,24 +669,25 @@ function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
     if (missing > SLOTS.length - slot) return
     const list = lists[slot]
     if (!list) {
-      const at = rate(sum)
+      const at = rate(sum, picks)
       if (!best || better(at, best)) best = at
       return
     }
     for (const each of list) {
       const of = need.sets.findIndex(({ key }) => key === each.setKey)
       const next = of < 0 ? counts : counts.with(of, (counts[of] ?? 0) + 1)
-      walk(slot + 1, plus(sum, judge.sumOf(each)), next)
+      walk(slot + 1, plus(sum, judge.sumOf(each)), next, [...picks, each])
     }
   }
   walk(
     0,
     judge.start(sets),
     need.sets.map(() => 0),
+    [],
   )
   const found = bestGear(judge, pieces, need)
   const sum = found?.reduce((total, each) => plus(total, judge.sumOf(each)), judge.start(sets))
-  return { best, found: sum && rate(sum) }
+  return { best, found: sum && found && rate(sum, found) }
 }
 
 describe("the search against trying every pick", () => {
@@ -581,10 +703,47 @@ describe("the search against trying every pick", () => {
     ["four of a set", "HuTao", four, {}, false],
     ["two and two", "HuTao", two, {}, false],
     ["any set", "Arlecchino", NO_NEED, {}, false],
-    ["stat weights", "HuTao", four, { entry: BY_WEIGHTS, critCap: 60 }, false],
+    ["stat weights", "HuTao", four, { entry: BY_WEIGHTS }, false],
     ["an Energy Recharge to reach", "Xiangling", four, { erFloor: 160 }, false],
     ["one out of reach", "Xiangling", two, { erFloor: 400 }, false],
     ["levels to come", "HuTao", four, {}, true],
+    ["one most", "HuTao", four, { limits: { eleMas: { max: 60 } } }, false],
+    ["two mosts", "HuTao", four, { limits: { critRate_: { max: 45 }, hp: { max: 26000 } } }, false],
+    [
+      "two leasts",
+      "Xiangling",
+      two,
+      { limits: { enerRech_: { min: 150 }, eleMas: { min: 80 } } },
+      false,
+    ],
+    [
+      "three leasts no pick can meet",
+      "Arlecchino",
+      NO_NEED,
+      { limits: { atk: { min: 1500 }, eleMas: { min: 300 }, enerRech_: { min: 170 } } },
+      false,
+    ],
+    [
+      "leasts and mosts",
+      "HuTao",
+      four,
+      { limits: { hp: { min: 24000 }, eleMas: { min: 60, max: 120 }, critRate_: { max: 55 } } },
+      false,
+    ],
+    [
+      "a least and a most with any set",
+      "Arlecchino",
+      NO_NEED,
+      { limits: { atk: { max: 1500 }, critRate_: { min: 50 } } },
+      false,
+    ],
+    [
+      "ranges by stat weights",
+      "HuTao",
+      two,
+      { entry: BY_WEIGHTS, limits: { atk: { max: 1100 }, enerRech_: { min: 120 } } },
+      false,
+    ],
   ])("finds the best for %s", (_, key, need, goal, expected) => {
     for (const seed of [1, 2, 3]) {
       const pieces = drawn(seed, ["CrimsonWitchOfFlames", "GladiatorsFinale"], 3).map((each, i) =>
@@ -593,6 +752,7 @@ describe("the search against trying every pick", () => {
       const judge = judgeOf({ ...want([], []), character: hero(key), expected }, goal)
       if (!judge) throw new Error("no judge")
       const { best, found } = enumerated(judge, pieces, need)
+      expect(found?.outside).toBeCloseTo(best?.outside ?? -1, 6)
       expect(found?.short).toBeCloseTo(best?.short ?? -1, 6)
       expect(found?.value).toBeCloseTo(best?.value ?? -1, 4)
     }

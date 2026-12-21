@@ -180,6 +180,33 @@ describe("teamGear", () => {
     expect(his.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "Arlecchino"))
   })
 
+  it("leaves a character what it wears when no pieces are inside its ranges", () => {
+    const his = five("GladiatorsFinale", LOW, "Arlecchino")
+    const hers = five("NoblesseOblige", LOW, "HuTao")
+    const build = {
+      id: "b",
+      name: "",
+      sets: [],
+      mains: { sands: [], goblet: [], circlet: [] },
+      limits: { eleMas: { min: 900 } },
+    }
+    const team = teamGear(
+      account([...his, ...hers, ...five("BloodstainedChivalry", CRIT)]),
+      gear({
+        tiers: [["Arlecchino", "HuTao"]],
+        picked: { HuTao: ANY },
+        builds: { Arlecchino: [build] },
+      }),
+      ALL,
+    )
+    const [first, second] = team.members
+    expect(first && swaps(first)).toEqual([])
+    expect(first && improves(first)).toBe(false)
+    expect(first?.closest?.stats.eleMas).toBeLessThan(900)
+    expect(his.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "Arlecchino"))
+    expect(second && swaps(second)).toHaveLength(5)
+  })
+
   it("counts a slot left empty as a change", () => {
     const flower = five("NoblesseOblige", CRIT, "HuTao").slice(0, 1)
     const rest = five("GladiatorsFinale", LOW, "Arlecchino").slice(1)
@@ -200,6 +227,10 @@ describe("teamGear", () => {
     if (!member?.next) throw new Error("no suggestion")
     const { now, next } = member
     const at = (value: number, short = 0) => ({ ...next, value: now.value * value, short })
+    // Coming inside a range the player set is worth anything; keeping out of it is no change.
+    const out = { ...now, outside: 3 }
+    expect(improves({ ...member, now: out, next: at(0.5, 5) })).toBe(true)
+    expect(improves({ ...member, now: out, next: out, closest: at(0.5) })).toBe(false)
     expect(improves(member)).toBe(true)
     expect(improves({ ...member, next: at(1.004) })).toBe(false)
     expect(improves({ ...member, next: at(1.006) })).toBe(true)

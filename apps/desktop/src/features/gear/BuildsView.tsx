@@ -13,7 +13,7 @@ import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { wielderKey } from "@/domain/builds"
-import { buildsOf, type GearBuild, type GearData, goalOf, weightsOf } from "@/domain/gear"
+import { buildsOf, type GearBuild, type GearData, goalOf, rangesOf, weightsOf } from "@/domain/gear"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useGearStore } from "@/stores/gearStore"
@@ -145,7 +145,8 @@ export function BuildsView({ account, gear }: Props) {
                       owned={sets}
                       worn={worn}
                       goals={goals}
-                      erFloor={goalOf(key, build).erFloor}
+                      characterKey={key}
+                      limits={rangesOf(goalOf(key, build))}
                       editing={editing === build.id}
                       onEdit={on => setEditing(on ? build.id : null)}
                       onChange={next =>

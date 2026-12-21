@@ -179,6 +179,28 @@ describe("suggestGear", () => {
     ])
   })
 
+  it("swaps a leveled piece for a better unleveled one only when levelling is counted", () => {
+    // Three rolls of crit in the leveled piece, two in the other with five still to come.
+    const worn = five("GladiatorsFinale", CRIT, "Arlecchino").map(each => ({ ...each, level: 20 }))
+    const start = [
+      { key: "critRate_", value: 3.9 },
+      { key: "critDMG_", value: 7.8 },
+      { key: "atk_", value: 5.8 },
+      { key: "eleMas", value: 23 },
+    ]
+    const fresh = { ...at(five("GladiatorsFinale", start), 0), level: 0 }
+    const flower = (expected: boolean) =>
+      suggestGear({ ...want(worn, [fresh]), expected }, NO_NEED)?.picks?.[0]?.artifact
+    expect(flower(false)).toBe(worn[0])
+    expect(flower(true)).toBe(fresh)
+  })
+
+  it("puts an unleveled piece in an empty slot", () => {
+    const worn = five("GladiatorsFinale", LOW, "Arlecchino").slice(1)
+    const fresh = { ...at(five("GladiatorsFinale", CRIT), 0), level: 0 }
+    expect(ask(worn, [fresh])?.picks?.[0]?.artifact).toBe(fresh)
+  })
+
   it("has no suggestion for a character without a score", () => {
     const pool = five("NoblesseOblige", CRIT)
     const wanted = { character: hero("Manekin"), weapon: undefined, worn: [], pool, expected: true }

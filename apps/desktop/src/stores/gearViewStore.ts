@@ -68,7 +68,7 @@ export const useGearViewStore = create<GearViewState>(update => ({
   view: "team",
   character: null,
   fromOthers: readStored(FROM_OTHERS_KEY) === "1",
-  expected: readStored(AS_LEVELLED_KEY) !== "0",
+  expected: readStored(AS_LEVELLED_KEY) === "1",
   slot: null,
   set: null,
   main: null,

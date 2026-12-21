@@ -43,7 +43,13 @@ export function ValueCard({ ranked, selected, onSelect }: Props) {
       <span className="flex w-full items-center gap-3">
         <PieceIcon artifact={artifact} className="size-11 text-[16px]" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold text-[14px] leading-[1.4]">{setName}</span>
+          <Tip
+            whenCut
+            content={setName}
+            className="truncate font-semibold text-[14px] leading-[1.4]"
+          >
+            {setName}
+          </Tip>
           <span className="truncate text-[12px] text-muted">
             {text.game.slots[slotKey]} · {statShort(mainStatKey)} · {text.artifacts.level(level)}
           </span>
@@ -67,7 +73,9 @@ export function ValueCard({ ranked, selected, onSelect }: Props) {
 export function WearerName({ wearer, setKey }: { wearer: ValuedWearer; setKey: string }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1.5">
-      <span className="min-w-0 truncate">{wearer.name}</span>
+      <Tip whenCut content={wearer.name} className="min-w-0 truncate">
+        {wearer.name}
+      </Tip>
       {wearer.sets.has(setKey) && (
         <Tip content={t.inSetTip} className={tagClass({ tone: "accent" })}>
           {t.inSet}

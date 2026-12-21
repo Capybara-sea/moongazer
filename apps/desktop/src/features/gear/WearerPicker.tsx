@@ -7,6 +7,7 @@ import { useState } from "react"
 import { TickBox } from "@/components/CheckboxField"
 import { EmptyLine } from "@/components/EmptyState"
 import { SearchBox } from "@/components/SearchBox"
+import { Tip } from "@/components/Tip"
 import { text } from "@/i18n"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { Face } from "./Face"
@@ -80,7 +81,9 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
                       />
                       <TickBox checked={checked} />
                       <Face characterKey={key} className="size-6 text-[10px]" />
-                      <span className="min-w-0 flex-1 truncate">{wearer.name}</span>
+                      <Tip whenCut content={wearer.name} className="min-w-0 flex-1 truncate">
+                        {wearer.name}
+                      </Tip>
                     </label>
                   </li>
                 )

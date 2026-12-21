@@ -10,6 +10,7 @@ import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
 import { SearchBox } from "@/components/SearchBox"
 import { Tag } from "@/components/Tag"
+import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { wielderKey } from "@/domain/builds"
 import { buildsOf, type GearBuild, type GearData, weightsOf } from "@/domain/gear"
@@ -99,7 +100,9 @@ export function BuildsView({ account, gear }: Props) {
                     >
                       <Face characterKey={each} className="size-8 text-[12px]" />
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-[13px]">{wearer.name}</span>
+                        <Tip whenCut content={wearer.name} className="truncate text-[13px]">
+                          {wearer.name}
+                        </Tip>
                         <span className="truncate text-[11px] text-muted">
                           {t.count(buildsOf(gear, each).length)}
                         </span>

@@ -58,7 +58,14 @@ export function ArtifactCard({ row, pick, faded }: Props) {
             </SetEffectTooltip>
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="truncate font-semibold text-[14px] leading-[1.4]">{setName}</h2>
+            <Tip
+              as="h2"
+              whenCut
+              content={setName}
+              className="truncate font-semibold text-[14px] leading-[1.4]"
+            >
+              {setName}
+            </Tip>
             <div className="text-[12px] text-muted">{text.game.slots[slotKey]}</div>
           </div>
           <div className="flex flex-none items-center gap-1.5">

@@ -7,6 +7,7 @@ import { gradeTone } from "@/components/gradeTone"
 import { CARD_CLICK } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
 import { SetEffectTooltip } from "@/components/SetEffectTooltip"
+import { Tip } from "@/components/Tip"
 import { WeaponTooltip } from "@/components/WeaponTooltip"
 import type { Character } from "@/domain/good"
 import { characterData } from "@/domain/names"
@@ -44,7 +45,13 @@ export function CharacterCard({ character, info, friendship }: Props) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-semibold text-[16px] leading-[1.3]">{data.name}</span>
+            <Tip
+              whenCut
+              content={data.name}
+              className="truncate font-semibold text-[16px] leading-[1.3]"
+            >
+              {data.name}
+            </Tip>
             {data.rarity !== undefined && <RarityChip rarity={data.rarity} />}
             {friendship && (
               <span className="ml-auto flex flex-none">
@@ -75,7 +82,9 @@ export function CharacterCard({ character, info, friendship }: Props) {
           <span className="flex items-center gap-3">
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <WeaponIcon weapon={info.weapon} className="size-6" />
-              <span className="min-w-0 truncate">{info.weapon.name}</span>
+              <Tip whenCut content={info.weapon.name} className="min-w-0 truncate">
+                {info.weapon.name}
+              </Tip>
               <span className="flex-none text-muted tabular">
                 {t.refinement(info.weapon.refinement)}
               </span>
@@ -96,7 +105,9 @@ export function CharacterCard({ character, info, friendship }: Props) {
               {info.sets.map(set => (
                 <span key={set.key} className="flex min-w-0 items-center gap-2">
                   <SetIcon set={set} className="size-6" />
-                  <span className="min-w-0 truncate text-muted">{set.name}</span>
+                  <Tip whenCut content={set.name} className="min-w-0 truncate text-muted">
+                    {set.name}
+                  </Tip>
                   <span className="flex-none text-muted tabular">{t.pieces(set.count)}</span>
                 </span>
               ))}

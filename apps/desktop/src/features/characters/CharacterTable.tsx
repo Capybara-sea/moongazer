@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react"
 import { ElementIcon } from "@/components/ElementIcon"
 import { GameIcon } from "@/components/GameIcon"
 import { RarityChip } from "@/components/RarityChip"
+import { Tip } from "@/components/Tip"
 import type { Character } from "@/domain/good"
 import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
@@ -100,7 +101,9 @@ function Row({ character, info, friendship }: RowProps) {
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate font-semibold">{data.name}</span>
+              <Tip whenCut content={data.name} className="truncate font-semibold">
+                {data.name}
+              </Tip>
               {data.rarity !== undefined && (
                 <RarityChip rarity={data.rarity} className="px-1 py-0" />
               )}
@@ -126,7 +129,9 @@ function Row({ character, info, friendship }: RowProps) {
         {info.weapon ? (
           <span className="flex min-w-0 items-center gap-2">
             <WeaponIcon weapon={info.weapon} className="size-[26px]" />
-            <span className="min-w-0 truncate">{info.weapon.name}</span>
+            <Tip whenCut content={info.weapon.name} className="min-w-0 truncate">
+              {info.weapon.name}
+            </Tip>
             <span className="flex-none text-[12px] text-muted tabular">
               {t.refinement(info.weapon.refinement)}
             </span>
@@ -141,7 +146,9 @@ function Row({ character, info, friendship }: RowProps) {
             {info.sets.map(set => (
               <span key={set.key} className="flex min-w-0 items-center gap-1.5">
                 <SetIcon set={set} className="size-[26px]" />
-                <span className="min-w-0 truncate">{set.name}</span>
+                <Tip whenCut content={set.name} className="min-w-0 truncate">
+                  {set.name}
+                </Tip>
                 <span className="flex-none text-[12px] text-muted tabular">
                   {t.pieces(set.count)}
                 </span>

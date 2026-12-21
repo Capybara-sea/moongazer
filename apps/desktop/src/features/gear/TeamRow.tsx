@@ -89,7 +89,13 @@ export function TeamRow(props: Props) {
           <span className="flex min-w-0 items-center gap-3">
             <Face characterKey={key} className="size-10 text-[14px]" />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate font-semibold text-[14px] leading-[1.4]">{name}</span>
+              <Tip
+                whenCut
+                content={name}
+                className="truncate font-semibold text-[14px] leading-[1.4]"
+              >
+                {name}
+              </Tip>
               <span className="truncate text-[12px] text-muted">
                 {kept ? t.kept : `${auto ? `${text.gear.by.auto} · ` : ""}${byName(by, builds)}`}
               </span>

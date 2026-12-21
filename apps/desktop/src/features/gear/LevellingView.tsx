@@ -142,7 +142,13 @@ function Candidate({
         <PieceIcon artifact={artifact} className="size-10 rounded-[8px]" />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate font-semibold text-[13px] leading-[1.4]">{setName}</span>
+            <Tip
+              whenCut
+              content={setName}
+              className="truncate font-semibold text-[13px] leading-[1.4]"
+            >
+              {setName}
+            </Tip>
             {locate && lockable(artifact) && (
               // Pulled into the name's line height, so the line stays as tall.
               <Tip content={text.ingame.locate.button} className="-my-1.5 flex flex-none">

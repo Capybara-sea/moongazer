@@ -6,6 +6,7 @@ import { useMemo, useState } from "react"
 import { ArtifactScore } from "@/components/ArtifactScore"
 import { TickBox } from "@/components/CheckboxField"
 import { LabeledSelect } from "@/components/LabeledSelect"
+import { Tip } from "@/components/Tip"
 import { GRADE_NAMES, gradeOf } from "@/domain/artifactMark"
 import { statName } from "@/domain/builds"
 import type { Artifact } from "@/domain/good"
@@ -167,7 +168,9 @@ function Group({ title, items, left, onToggle }: GroupProps) {
               <TickBox checked={ticked} />
               <PieceIcon artifact={artifact} className="size-8 text-[13px]" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate">{setName}</span>
+                <Tip whenCut content={setName} className="truncate">
+                  {setName}
+                </Tip>
                 <span className="truncate text-[12px] text-muted">
                   {text.game.slots[artifact.slotKey]} · {statName(artifact.mainStatKey)} ·{" "}
                   {text.artifacts.level(artifact.level)}

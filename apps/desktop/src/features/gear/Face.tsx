@@ -5,6 +5,7 @@ import { ArtifactScore } from "@/components/ArtifactScore"
 import { ArtifactSubstats } from "@/components/ArtifactSubstats"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { Tip } from "@/components/Tip"
 import { artifactIcon, formatStat, mainStatValue, statShort } from "@/domain/builds"
 import type { Artifact } from "@/domain/good"
 import { characterData, lookup } from "@/domain/names"
@@ -75,14 +76,19 @@ type PieceProps = {
 export function Piece({ artifact, score, expected, children, note }: PieceProps) {
   const { setKey, slotKey, mainStatKey, rarity, level } = artifact
   const main = mainStatValue(rarity, mainStatKey, level)
+  const setName = lookup("artifactSets", setKey).name
   return (
     <div className="flex min-w-0 items-start gap-3">
       <PieceIcon artifact={artifact} className="size-11" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate font-semibold text-[13px]">
-            {lookup("artifactSets", setKey).name}
-          </span>
+          <Tip
+            whenCut
+            content={setName}
+            className="min-w-0 flex-1 truncate font-semibold text-[13px]"
+          >
+            {setName}
+          </Tip>
           {expected && (
             <span className="flex-none text-[12px] text-muted">{text.gear.expected}</span>
           )}

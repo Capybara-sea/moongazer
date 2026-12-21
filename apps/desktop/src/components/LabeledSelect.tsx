@@ -191,9 +191,14 @@ export function SwapValue({ value }: { value: string }) {
   // Entering only while the old one leaves: a page shown again would replay it.
   return (
     <span className="mg-vals max-w-full">
-      <span key={shown.now.key} className={cn("truncate", shown.old && "is-entering")}>
+      <Tip
+        key={shown.now.key}
+        whenCut
+        content={shown.now.text}
+        className={cn("truncate", shown.old && "is-entering")}
+      >
         {shown.now.text}
-      </span>
+      </Tip>
       {shown.old && (
         <span key={shown.old.key} aria-hidden className="is-leaving truncate">
           {shown.old.text}

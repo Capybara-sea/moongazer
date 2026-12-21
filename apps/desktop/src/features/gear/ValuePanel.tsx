@@ -99,7 +99,9 @@ export function ValuePanel({ table, row }: { table: ValueTable; row: ValuedRow }
       <div className="flex items-center gap-3">
         <PieceIcon artifact={artifact} className="size-12 text-[16px]" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="truncate font-semibold text-[16px]">{setName}</h2>
+          <Tip as="h2" whenCut content={setName} className="truncate font-semibold text-[16px]">
+            {setName}
+          </Tip>
           <span className="truncate text-[12px] text-muted">
             {text.game.slots[slotKey]} · {statShort(mainStatKey, main !== undefined)}
             {main !== undefined && ` ${formatStat(mainStatKey, main)}`} ·{" "}

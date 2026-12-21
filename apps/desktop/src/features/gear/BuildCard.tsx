@@ -59,7 +59,9 @@ export function BuildCard({ build, owned, worn, editing, onEdit, onChange, onDel
           )}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate font-semibold text-[14px] leading-[1.4]">{name}</span>
+          <Tip whenCut content={name} className="truncate font-semibold text-[14px] leading-[1.4]">
+            {name}
+          </Tip>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
             {MAIN_SLOTS.map(slot => (
               <span key={slot} className="flex items-center gap-1">

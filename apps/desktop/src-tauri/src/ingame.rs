@@ -146,6 +146,10 @@ pub fn ingame_lock(
                     .map_or("", |failed| failure_kind(&failed.failure)),
                 "the in-game locking ended"
             );
+            // An artifact located is there to be seen in the game.
+            if result.is_err() || targets.iter().any(|target| target.lock.is_some()) {
+                crate::background::show_main(&app);
+            }
             // The run ends once its changes are in Moongazer's data, not
             // only in the game's.
             app.state::<AutoSync>().save_changes(SAVE_WAIT);
@@ -315,6 +319,7 @@ pub fn ingame_equip(
                     .map_or("", |failed| equip_failure_kind(&failed.failure)),
                 "putting artifacts on in the game ended"
             );
+            crate::background::show_main(&app);
             app.state::<AutoSync>().save_changes(SAVE_WAIT);
             let finished = match result {
                 Ok(()) => Finished {

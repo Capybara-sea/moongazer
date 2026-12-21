@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Hovering over a name that is cut short shows it in full.
+- After locking or unlocking artifacts or equipping them in the game, Moongazer comes back to the front.
 
 ### Fixed
 

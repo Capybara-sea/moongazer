@@ -86,6 +86,8 @@ pnpm --filter @moongazer/desktop tauri dev      # run the app
      clicks, the wheel and a few keys, only while the game's window is in front and only inside
      it. It stops as soon as the user moves the mouse, right-clicks or presses Esc, and every
      click waits for the server's reply that auto sync reads and stops when that does not match.
+     One key may go elsewhere: when an action ends, Moongazer comes back to the front, and where
+     Windows refuses that, the window library presses Alt once, whatever window is in front.
      Never change the game's traffic; never read or write its memory.
    - The capture mode and the elevated jobs of the same exe branch off on the first line of
      `main`, before logging, Tauri or the database start, and never decode, show UI, or read keys

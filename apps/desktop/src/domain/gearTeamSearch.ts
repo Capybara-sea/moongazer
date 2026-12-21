@@ -49,7 +49,8 @@ export function teamGear(account: Source, gear: GearData, options: TeamOptions):
     const picked = Object.hasOwn(gear.picked, key) ? gear.picked[key] : undefined
     const geared = gearFor(wanted, buildsOf(gear, key), kept ? CURRENT : picked)
     if (!geared) return []
-    if (!kept) give(geared.picks ?? [], key)
+    // Not to be put on with the rest, so what is worn stays with the character, for no one to take.
+    if (!kept) give(geared.unadvised ? worn : (geared.picks ?? []), key)
     const picks =
       geared.picks && scoredPieces(character, weapon, geared.picks, weights, options.expected)
     return [{ ...geared, character, kept, worn: scored, picks }]

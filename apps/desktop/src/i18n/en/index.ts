@@ -752,12 +752,10 @@ export const en: Text = {
       critRate: "CRIT Rate (in combat)",
       critDamage: "CRIT DMG",
       overflow: (percent: string) => `${percent} over the cap`,
-      shortOfFloor: (percent: number) =>
-        `Below the minimum of ${percent}% Energy Recharge; the closest artifacts are suggested.`,
-      easedSets:
-        "The default build's set would lower the number, so the equipped sets were kept. To change anyway, choose the build above.",
-      easedRecharge: (percent: number) =>
-        `Energy Recharge is below the reference of ${percent}%. Raising it would lower the number, so the reference was left aside. To make sure of it, enter a minimum in the build.`,
+      belowFloor: (percent: number) => `below the minimum of ${percent}%`,
+      unadvised: "Not recommended",
+      unadvisedLine:
+        "These would lower the number, so equipping all skips this character. To change anyway, equip it here.",
       forSets:
         'The number drops because the build asks for another set. To keep the equipped one, change the build to "Keep current sets".',
       working: "Optimizing artifacts",

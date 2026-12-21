@@ -102,6 +102,9 @@ export function PanelLine({
               {percent(part.now)}
               {Math.abs(part.next - part.now) >= SOME_PERCENT && ` → ${percent(part.next)}`}
             </span>
+            {part.name === t.recharge && erFloor !== undefined && next.short > 0 && (
+              <span className="tabular text-(--warn)">{t.belowFloor(erFloor)}</span>
+            )}
             {part.name === t.critRate && next.overflow >= 0.5 && (
               <span className="tabular text-(--warn)">
                 {t.overflow(`${Math.round(next.overflow)}%`)}
@@ -110,9 +113,6 @@ export function PanelLine({
           </span>
         ))}
       </div>
-      {erFloor !== undefined && next.short > 0 && (
-        <p className="text-[12px] text-(--warn)">{t.shortOfFloor(erFloor)}</p>
-      )}
     </div>
   )
 }

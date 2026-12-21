@@ -329,58 +329,53 @@ describe("gearFor", () => {
     for (const picked of [undefined, "deleted"]) {
       const geared = gearFor(wanted, builds, picked)
       expect(geared?.by).toBe("g")
-      expect(geared?.eased).toBeUndefined()
+      expect(geared?.unadvised).toBe(false)
       expect(sets(geared)).toEqual({ GladiatorsFinale: 5 })
     }
   })
 
-  it("asks for a build's sets at a loss only once the player picked it", () => {
+  it("shows a loss for the default build's sets, but advises it only where the player asked", () => {
     const worn = five("GladiatorsFinale", MID, "Arlecchino")
-    // One better piece of the worn set, and a full set of the default build that is worse.
-    const spare = at(five("GladiatorsFinale", CRIT), 0)
-    const wanted = want(worn, [spare, ...five("BloodstainedChivalry", LOW)])
-    const unasked = gearFor(wanted, [...builds].reverse(), undefined)
-    expect(unasked).toMatchObject({ by: CURRENT, short: false, eased: { sets: true } })
-    expect(unasked?.picks).toEqual([spare, ...worn.slice(1)])
-    const asked = gearFor(wanted, [...builds].reverse(), "b")
-    expect(asked?.by).toBe("b")
-    expect(asked?.eased).toBeUndefined()
-    expect(sets(asked)).toMatchObject({ BloodstainedChivalry: 4 })
-    expect(asked?.next?.value).toBeLessThan(asked?.now.value ?? 0)
-  })
-
-  it("meets the default Energy Recharge only where that costs nothing", () => {
-    const xiangling = (worn: Artifact[], others: Artifact[]) => ({
-      ...want(worn, others),
-      character: hero("Xiangling"),
-    })
-    const [preset] = presetBuilds("Xiangling")
-    if (!preset) throw new Error("no build")
-    const set = preset.sets[0] ?? ""
-    const floor = goalOf("Xiangling", preset).erFloor ?? 0
-    const charge = (value: number) => ({ key: "enerRech_", value })
-    const worn = five(set, [...CRIT, charge(4)], "Xiangling")
-    // More Energy Recharge for much less damage, and a piece better in both.
-    const charged = five(set, [charge(20)])
-    const better = at(five(set, [...CRIT, charge(4), { key: "atk_", value: 10 }]), 0)
-    const wanted = xiangling(worn, [...charged, better])
-    const eased = gearFor(wanted, [preset], undefined)
-    expect(eased?.eased).toEqual({ erFloor: floor })
-    expect(eased?.picks).toEqual([better, ...worn.slice(1)])
-    expect(eased?.next?.recharge).toBeGreaterThanOrEqual(eased?.now.recharge ?? 0)
-    expect(eased?.next?.recharge).toBeLessThan(floor)
-    // Entered by the player it comes first, on a build picked or not.
-    const own = { ...preset, erFloor: floor }
-    for (const picked of [undefined, preset.id]) {
-      const met = gearFor(wanted, [own], picked)
-      expect(met?.eased?.erFloor).toBeUndefined()
-      expect(met?.next?.recharge).toBeGreaterThan(eased?.next?.recharge ?? 0)
-      expect(met?.next?.value).toBeLessThan(met?.now.value ?? 0)
+    const wanted = want(worn, five("BloodstainedChivalry", LOW))
+    const [first, second] = builds
+    if (!first || !second) throw new Error("no builds")
+    // The same build as the default, and as another one the player picked.
+    for (const [list, picked, unadvised] of [
+      [[second, first], undefined, true],
+      [[second, first], "b", true],
+      [[first, second], "b", false],
+    ] as const) {
+      const geared = gearFor(wanted, list, picked)
+      expect(geared?.by).toBe("b")
+      expect(sets(geared)).toMatchObject({ BloodstainedChivalry: 4 })
+      expect(geared?.next?.value).toBeLessThan(geared?.now.value ?? 0)
+      expect(geared?.unadvised).toBe(unadvised)
     }
   })
 
-  it("never suggests a lower number for what the player did not ask for", () => {
+  it("does not advise what only the default Energy Recharge costs", () => {
+    const [preset] = presetBuilds("Xiangling")
+    if (!preset) throw new Error("no build")
+    const set = preset.sets[0] ?? ""
+    const erFloor = goalOf("Xiangling", preset).erFloor ?? 0
+    const charge = (value: number) => ({ key: "enerRech_", value })
+    const worn = five(set, [...CRIT, charge(4)], "Xiangling")
+    const wanted = { ...want(worn, five(set, [charge(20)])), character: hero("Xiangling") }
+    const byDefault = gearFor(wanted, [preset], undefined)
+    expect(byDefault?.next?.recharge).toBeGreaterThan(byDefault?.now.recharge ?? 0)
+    expect(byDefault?.next?.value).toBeLessThan(byDefault?.now.value ?? 0)
+    expect(byDefault?.unadvised).toBe(true)
+    // The same one entered by the player is asked for.
+    expect(gearFor(wanted, [{ ...preset, erFloor }], undefined)).toMatchObject({
+      unadvised: false,
+      next: byDefault?.next,
+    })
+  })
+
+  it("advises no lower number for what the player did not ask for", () => {
     const keys = ["HuTao", "Ganyu", "Bennett", "Thoma", "Citlali", "KaedeharaKazuha", "Furina"]
+    const number = (reading: Geared["next"]) =>
+      reading?.kind === BY_WEIGHTS ? reading.score : (reading?.value ?? -1)
     for (const [seed, key] of keys.entries()) {
       const own = presetBuilds(key)
       const names = [...new Set(own.flatMap(each => each.sets)), "Berserker"]
@@ -390,9 +385,8 @@ describe("gearFor", () => {
       )
       const wanted = { ...want(worn, []), pool: pieces, character: hero(key) }
       const geared = gearFor(wanted, own, undefined)
-      const number = (reading: Geared["next"]) =>
-        reading?.kind === BY_WEIGHTS ? reading.score : (reading?.value ?? -1)
-      expect(number(geared?.next)).toBeGreaterThanOrEqual(number(geared?.now) * (1 - 1e-9))
+      const lower = number(geared?.next) < number(geared?.now) * (1 - 1e-9)
+      expect(geared?.unadvised).toBe(lower)
     }
   })
 

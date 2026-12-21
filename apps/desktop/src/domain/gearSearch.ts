@@ -277,14 +277,11 @@ export type Geared = Suggestion & {
   short: boolean
   /** The least Energy Recharge the pieces were picked for. */
   erFloor?: number
-  /** What was let go of, as the character would do worse by it and the player had not asked for it. */
-  eased?: Eased
-}
-export type Eased = {
-  /** The default build's sets: the ones worn stay. */
-  sets?: boolean
-  /** The default's least Energy Recharge: what is worn has to be matched, no more. */
-  erFloor?: number
+  /**
+   * Whether the character would do worse with the pieces suggested for the sake of a default, not of
+   * anything the player chose: they are shown, but not put on along with everyone's.
+   */
+  unadvised: boolean
 }
 
 /** Whether the pieces suggested show a lower number than those worn. */
@@ -296,15 +293,12 @@ function lowers({ now, next }: Suggestion) {
 
 /**
  * The best pieces for a character by the build picked for it, its first when none is. A build is a
- * way to play and its sets are part of it: a build the player picked has them asked for even where
- * the entry loses by them, since what a set gives the party does not show in it. Pieces that cannot
- * make the build up are picked from any set, by the same goal, so a character whose pieces others
- * took is not left without; but where only stat weights judge them, which cannot see what the sets
- * worn give, what is worn stays, while no one has taken it, and only empty slots are filled. CURRENT
- * and ANY go by the first build's goal.
- *
- * What the player did not ask for never makes a character do worse: the default build's sets, or
- * the default Energy Recharge, are let go of where they would.
+ * way to play and its sets are part of it: they are asked for even where the entry loses by them,
+ * since what a set gives the party does not show in it. Pieces that cannot make the build up are
+ * picked from any set, by the same goal, so a character whose pieces others took is not left
+ * without; but where only stat weights judge them, which cannot see what the sets worn give, what
+ * is worn stays, while no one has taken it, and only empty slots are filled. CURRENT and ANY go by
+ * the first build's goal.
  */
 export function gearFor(
   wanted: Wanted,
@@ -316,53 +310,29 @@ export function gearFor(
   const build = own ?? builds[0]
   const goal = goalOf(wanted.character.key, build)
   const free = worn.length > 0 && worn.every(each => pool.includes(each))
-  const by = (id: string, need: GearNeed, erFloor = goal.erFloor, lenient = false) => {
-    const found = suggestGear(wanted, need, { ...goal, erFloor }, lenient)
-    return found && { ...found, by: id, short: false, erFloor }
+  const result = (found: Suggestion | undefined, id: string, short: boolean) => {
+    if (!found) return undefined
+    const chosen = picked === CURRENT || picked === ANY || build !== builds[0]
+    const forSets = build && id === build.id && !wearsSets(worn, buildNeed(build))
+    // Where the sets worn would do, only the Energy Recharge asked for can cost anything.
+    const asked = forSets ? chosen : build?.erFloor !== undefined
+    const unadvised = free && !asked && lowers(found)
+    return { ...found, by: id, short, erFloor: goal.erFloor, unadvised }
   }
-  const asked = (erFloor = goal.erFloor): Geared | undefined => {
-    if (picked === ANY || (!build && picked !== CURRENT)) return by(ANY, NO_NEED, erFloor)
-    const found =
-      picked === CURRENT || !build
-        ? by(CURRENT, wornNeed(worn), erFloor)
-        : by(build.id, buildNeed(build), erFloor, !own)
-    if (!found || found.picks) return found
-    if (found.now.kind === BY_WEIGHTS && free) {
-      const empty = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
-      const kept = suggestGear({ ...wanted, pool: [...worn, ...empty] }, NO_NEED, goal)
-      return kept && { ...kept, by: CURRENT, short: true, erFloor }
-    }
-    const any = by(ANY, NO_NEED, erFloor)
-    return any && { ...any, short: true }
+  const any = (short: boolean) => result(suggestGear(wanted, NO_NEED, goal), ANY, short)
+  if (picked === ANY || (!build && picked !== CURRENT)) return any(false)
+  const asked =
+    picked === CURRENT || !build
+      ? result(suggestGear(wanted, wornNeed(worn), goal), CURRENT, false)
+      : result(suggestGear(wanted, buildNeed(build), goal, !own), build.id, false)
+  if (!asked || asked.picks) return asked
+  if (asked.now.kind === BY_WEIGHTS && free) {
+    const empty = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
+    return result(
+      suggestGear({ ...wanted, pool: [...worn, ...empty] }, NO_NEED, goal),
+      CURRENT,
+      true,
+    )
   }
-  const first = asked()
-  // Without the pieces worn there is nothing to stay with.
-  if (!first || !free || !lowers(first)) return first
-  const setsPicked = own !== undefined || picked === CURRENT || picked === ANY
-  const current = (erFloor?: number) => by(CURRENT, wornNeed(worn), erFloor)
-  if (!setsPicked) {
-    const kept = current()
-    // With an Energy Recharge the player entered, what it costs is asked for.
-    if (kept && (build?.erFloor !== undefined || !lowers(kept))) {
-      return { ...kept, eased: { sets: true } }
-    }
-  }
-  if (build?.erFloor === undefined && first.now.short > 0) {
-    const floor = first.now.recharge
-    const eased = { erFloor: goal.erFloor }
-    const same = asked(floor)
-    // Sets the player picked may still cost something; the rest is not worth it.
-    if (same && (setsPicked || !lowers(same))) return { ...same, eased }
-    const kept = current(floor)
-    if (kept && !lowers(kept)) return { ...kept, eased: { ...eased, sets: true } }
-  }
-  if (setsPicked) return first
-  return {
-    ...first,
-    by: CURRENT,
-    short: false,
-    picks: inSlotOrder(worn),
-    next: first.now,
-    eased: { sets: true },
-  }
+  return any(true)
 }

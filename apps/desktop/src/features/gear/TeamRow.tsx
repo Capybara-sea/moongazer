@@ -62,7 +62,7 @@ type Props = {
 export function TeamRow(props: Props) {
   const { member, gear, open, onToggle, tier } = props
   const { character, worn, kept } = member
-  const { picks, by, now: reading, next } = suggested(member)
+  const { picks, by, now: reading, next, unadvised } = suggested(member)
   const { key } = character
   const { name } = characterData(key)
   const builds = buildsOf(gear, key)
@@ -155,7 +155,9 @@ export function TeamRow(props: Props) {
             {kept ? (
               <Tag>{t.kept}</Tag>
             ) : changes > 0 ? (
-              <Tag tone="ok">{t.change(changes)}</Tag>
+              <Tag tone={unadvised ? "warn" : "ok"}>
+                {unadvised ? t.unadvised : t.change(changes)}
+              </Tag>
             ) : (
               picks && <span className="text-[12px] text-muted">{t.same}</span>
             )}
@@ -195,7 +197,7 @@ function Details({
   onRemove,
 }: Props & { picked: string | undefined }) {
   const { character, worn, kept } = member
-  const { by, picks, short, now: reading, next, erFloor, eased } = suggested(member)
+  const { by, picks, short, now: reading, next, erFloor, unadvised } = suggested(member)
   const { key } = character
   const builds = buildsOf(gear, key)
   const options = [
@@ -207,8 +209,7 @@ function Details({
     { value: CURRENT, label: text.gear.by.current },
     { value: ANY, label: text.gear.by.any },
   ]
-  // What is worn stands in for a default build that would do worse; picking that asks for it.
-  const value = eased?.sets ? CURRENT : pickedBy(picked, builds)
+  const value = pickedBy(picked, builds)
   const build = builds.find(each => each.id === by)
   const forSets =
     build !== undefined &&
@@ -218,7 +219,11 @@ function Details({
     )
   const { change } = useGearStore.getState()
   const pick = (next: string) =>
-    change(data => ({ ...data, picked: { ...data.picked, [key]: next } }))
+    change(data => {
+      const { [key]: _, ...rest } = data.picked
+      // The first build needs no choice kept: it stands for none.
+      return { ...data, picked: next === builds[0]?.id ? rest : { ...rest, [key]: next } }
+    })
   const keep = (on: boolean) =>
     change(data => ({
       ...data,
@@ -264,11 +269,8 @@ function Details({
       {short && (
         <p className="text-[12px] text-(--warn)">{by === CURRENT ? t.shortKept : t.short}</p>
       )}
-      {eased?.sets && <p className="text-[12px] text-muted">{t.easedSets}</p>}
-      {eased?.erFloor !== undefined && next && next.recharge < eased.erFloor && (
-        <p className="text-[12px] text-muted">{t.easedRecharge(eased.erFloor)}</p>
-      )}
-      {forSets && reading && next && next.value < reading.value && (
+      {unadvised && <p className="text-[12px] text-(--warn)">{t.unadvisedLine}</p>}
+      {forSets && !unadvised && reading && next && next.value < reading.value && (
         <p className="text-[12px] text-muted">{t.forSets}</p>
       )}
       {reading && next && <PanelLine now={reading} next={next} erFloor={erFloor} />}
@@ -309,9 +311,12 @@ function Details({
                     score={best.score}
                     expected={expected && upgradesLeft(best.artifact) > 0}
                     note={
-                      best.artifact.location
-                        ? text.artifacts.wielder(characterData(best.artifact.location).name)
-                        : text.artifacts.unequipped
+                      // One not to be put on may go to a character after it.
+                      goesTo(best, key, givenTo)
+                        ? t.givenTo(goesTo(best, key, givenTo) ?? "")
+                        : best.artifact.location
+                          ? text.artifacts.wielder(characterData(best.artifact.location).name)
+                          : text.artifacts.unequipped
                     }
                   >
                     <ScoreChange by={best.score - (now?.score ?? 0)} className="text-[12px]" />

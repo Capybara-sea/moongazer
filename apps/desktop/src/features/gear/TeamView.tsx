@@ -79,9 +79,11 @@ function useTeam({ account, gear, owner }: Props) {
   return { team, waiting, stale: working || error !== null }
 }
 
-/** The characters a change improves, and how many pieces change. */
+/** The characters to change, those it improves, and how many pieces change; not those advised against. */
 function summary(team: Team) {
-  const changed = team.members.filter(member => !member.kept && swaps(member).length > 0)
+  const changed = team.members.filter(
+    member => !member.kept && !member.unadvised && swaps(member).length > 0,
+  )
   return {
     changed,
     up: changed.filter(improves),

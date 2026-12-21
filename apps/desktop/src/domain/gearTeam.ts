@@ -13,7 +13,6 @@ import { expectedScore } from "./artifactValue"
 import { wielderKey } from "./builds"
 import { BY_WEIGHTS, type GearData, weightsOf } from "./gear"
 import type { Reading } from "./gearJudge"
-import type { Eased } from "./gearSearch"
 import { pickOrder } from "./gearTiers"
 import { type Artifact, type Character, SLOTS, type SlotKey, type Weapon } from "./good"
 import type { Gains } from "./stats"
@@ -46,8 +45,11 @@ export type MemberGear = Waiting & {
   short: boolean
   /** The least Energy Recharge the pieces were picked for. */
   erFloor?: number
-  /** What was let go of, as the character would do worse by it and the player had not asked for it. */
-  eased?: Eased
+  /**
+   * Whether the character would do worse with the pieces suggested for the sake of a default, not of
+   * anything the player chose: they are shown, but not put on along with everyone's.
+   */
+  unadvised: boolean
   /** How the character does with what it wears. */
   now: Reading
   /**
@@ -159,9 +161,11 @@ const SOME_SCORE = 0.05
  * Whether the pieces suggested are worth changing to: they reach the Energy Recharge the worn
  * ones do not, or do more.
  */
-export function improves(member: Pick<MemberGear, "worn" | "picks" | "now" | "next">) {
-  const { now, next } = member
-  if (!next || next.short > now.short + 1e-6) return false
+export function improves(
+  member: Pick<MemberGear, "worn" | "picks" | "now" | "next" | "unadvised">,
+) {
+  const { now, next, unadvised } = member
+  if (!next || unadvised || next.short > now.short + 1e-6) return false
   if (now.short > 1e-6 && next.short <= 1e-6) return true
   if (next.kind === BY_WEIGHTS) return gain(member) >= SOME_SCORE
   return next.value > 0 && next.value >= now.value * SOME_MORE

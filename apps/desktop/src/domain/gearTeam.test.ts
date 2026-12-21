@@ -151,6 +151,35 @@ describe("teamGear", () => {
     expect(new Set(given).size).toBe(10)
   })
 
+  it("leaves a character what it wears when its pieces are not advised", () => {
+    // The first would lose by its default build's set, and is not to be changed with the rest.
+    const his = five("GladiatorsFinale", CRIT, "Arlecchino")
+    const spare = five("BloodstainedChivalry", LOW)
+    const hers = five("NoblesseOblige", LOW, "HuTao")
+    const build = {
+      id: "b",
+      name: "",
+      sets: ["BloodstainedChivalry"],
+      mains: { sands: [], goblet: [], circlet: [] },
+    }
+    const team = teamGear(
+      account([...his, ...spare, ...hers]),
+      gear({
+        tiers: [["Arlecchino", "HuTao"]],
+        picked: { HuTao: ANY },
+        builds: { Arlecchino: [build] },
+      }),
+      ALL,
+    )
+    const [first, second] = team.members
+    expect(first?.unadvised).toBe(true)
+    expect(first && swaps(first).length).toBeGreaterThan(0)
+    expect(first && improves(first)).toBe(false)
+    // The better pieces he keeps are not the next one's to take.
+    expect(second?.picks?.some(({ artifact }) => his.includes(artifact))).toBe(false)
+    expect(his.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "Arlecchino"))
+  })
+
   it("counts a slot left empty as a change", () => {
     const flower = five("NoblesseOblige", CRIT, "HuTao").slice(0, 1)
     const rest = five("GladiatorsFinale", LOW, "Arlecchino").slice(1)

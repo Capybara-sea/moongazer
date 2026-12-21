@@ -26,6 +26,7 @@ import { type Artifact, SLOTS } from "@/domain/good"
 import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { WINDOWS } from "@/lib/platform"
 import { useGearStore } from "@/stores/gearStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { EquipButton } from "./EquipButton"
@@ -269,7 +270,9 @@ function Details({
       {short && (
         <p className="text-[12px] text-(--warn)">{by === CURRENT ? t.shortKept : t.short}</p>
       )}
-      {unadvised && <p className="text-[12px] text-(--warn)">{t.unadvisedLine}</p>}
+      {unadvised && (
+        <p className="text-[12px] text-(--warn)">{WINDOWS ? t.unadvisedBatch : t.unadvisedLine}</p>
+      )}
       {forSets && !unadvised && reading && next && next.value < reading.value && (
         <p className="text-[12px] text-muted">{t.forSets}</p>
       )}

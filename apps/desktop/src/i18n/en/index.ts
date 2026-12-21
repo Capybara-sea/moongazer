@@ -754,8 +754,9 @@ export const en: Text = {
       overflow: (percent: string) => `${percent} over the cap`,
       belowFloor: (percent: number) => `below the minimum of ${percent}%`,
       unadvised: "Not recommended",
-      unadvisedLine:
-        "These would lower the number, so equipping all skips this character. To change anyway, equip it here.",
+      unadvisedLine: "These would lower the number.",
+      unadvisedBatch:
+        "These would lower the number, so equipping all skips this character. To change anyway, equip them here.",
       forSets:
         'The number drops because the build asks for another set. To keep the equipped one, change the build to "Keep current sets".',
       working: "Optimizing artifacts",

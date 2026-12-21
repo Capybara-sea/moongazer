@@ -353,23 +353,58 @@ describe("gearFor", () => {
     }
   })
 
-  it("does not advise what only the default Energy Recharge costs", () => {
+  describe("a loss for the Energy Recharge asked for", () => {
     const [preset] = presetBuilds("Xiangling")
-    if (!preset) throw new Error("no build")
-    const set = preset.sets[0] ?? ""
+    const set = preset?.sets[0] ?? ""
     const erFloor = goalOf("Xiangling", preset).erFloor ?? 0
     const charge = (value: number) => ({ key: "enerRech_", value })
     const worn = five(set, [...CRIT, charge(4)], "Xiangling")
-    const wanted = { ...want(worn, five(set, [charge(20)])), character: hero("Xiangling") }
-    const byDefault = gearFor(wanted, [preset], undefined)
-    expect(byDefault?.next?.recharge).toBeGreaterThan(byDefault?.now.recharge ?? 0)
-    expect(byDefault?.next?.value).toBeLessThan(byDefault?.now.value ?? 0)
-    expect(byDefault?.unadvised).toBe(true)
-    // The same one entered by the player is asked for.
-    expect(gearFor(wanted, [{ ...preset, erFloor }], undefined)).toMatchObject({
-      unadvised: false,
-      next: byDefault?.next,
+    const charged = five(set, [charge(20)])
+    const wanted = { ...want(worn, charged), character: hero("Xiangling") }
+    const first = preset ?? build("none", [])
+    // Made from the default build, so it has the same Energy Recharge by default.
+    const second = { ...first, id: "second" }
+
+    it("is not advised where only the default asks for it", () => {
+      const geared = gearFor(wanted, [first, second], undefined)
+      expect(geared?.next?.recharge).toBeGreaterThan(geared?.now.recharge ?? 0)
+      expect(geared?.next?.value).toBeLessThan(geared?.now.value ?? 0)
+      expect(geared?.unadvised).toBe(true)
     })
+
+    it("is advised once the player picked something else, or entered it", () => {
+      for (const picked of ["second", CURRENT, ANY]) {
+        const geared = gearFor(wanted, [first, second], picked)
+        expect(geared?.next?.value).toBeLessThan(geared?.now.value ?? 0)
+        expect(geared?.unadvised).toBe(false)
+      }
+      expect(gearFor(wanted, [{ ...first, erFloor }], undefined)?.unadvised).toBe(false)
+      // Also where the default build asks for another set than the one worn.
+      const other = five("NoblesseOblige", [...CRIT, ...CRIT], "Xiangling")
+      const changing = { ...want(other, charged), character: hero("Xiangling") }
+      const byDefault = gearFor(changing, [first], undefined)
+      expect(byDefault?.next?.value).toBeLessThan(byDefault?.now.value ?? 0)
+      expect(byDefault?.unadvised).toBe(true)
+      expect(gearFor(changing, [{ ...first, erFloor }], undefined)?.unadvised).toBe(false)
+    })
+  })
+
+  it("takes the first build saved as picked for none picked", () => {
+    const worn = five("GladiatorsFinale", CRIT, "Arlecchino")
+    const spare = { ...at(five("GladiatorsFinale", CRIT), 2), mainStatKey: "enerRech_" }
+    const own = [build("g", ["GladiatorsFinale"], ["enerRech_"]), build("b", ["ThunderingFury"])]
+    const wanted = want(worn, [spare, ...five("BloodstainedChivalry", LOW)])
+    expect(gearFor(wanted, own, "g")).toEqual(gearFor(wanted, own, undefined))
+  })
+
+  it("keeps the sets worn, and fills what is empty, when any set is allowed", () => {
+    // Four pieces and their effect; the rest of the bag, each of another set, is a little better.
+    const worn = five("CrimsonWitchOfFlames", MID, "HuTao").slice(1)
+    const names = ["Berserker", "Gambler", "Instructor", "Scholar", "TheExile"]
+    const others = names.map((name, slot) => at(five(name, [{ key: "critRate_", value: 9 }]), slot))
+    const geared = gearFor({ ...want(worn, others), character: hero("HuTao") }, [], ANY)
+    expect(geared?.picks).toEqual([others[0], ...worn])
+    expect(geared?.next?.value).toBeGreaterThan(geared?.now.value ?? 0)
   })
 
   it("advises no lower number for what the player did not ask for", () => {
@@ -452,7 +487,8 @@ describe("gearFor", () => {
     const own = [build("g", ["GladiatorsFinale"], ["enerRech_"])]
     const auto = gearFor(want(worn, [spare]), own, undefined)
     expect(auto?.picks).toEqual(worn)
-    expect(gearFor(want(worn, [spare]), own, "g")?.picks?.[2]).toBe(spare)
+    const second = [build("t", ["ThunderingFury"]), ...own]
+    expect(gearFor(want(worn, [spare]), second, "g")?.picks?.[2]).toBe(spare)
   })
 })
 

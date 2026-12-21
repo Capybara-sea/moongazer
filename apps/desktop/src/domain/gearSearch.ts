@@ -209,7 +209,7 @@ export type Suggestion = {
 
 /**
  * The best pieces for a character under a need; none for a character that has no score. What is worn
- * stays unless others do better, when it meets the need itself. With `lenient` it does so whatever
+ * stays, its empty slots filled, unless others do better, when it meets the need itself. With `lenient` it does so whatever
  * its main stats: the need was not the player's choice.
  */
 export function suggestGear(
@@ -239,14 +239,28 @@ export function suggestGear(
   }
   if (!picks) return { now: shown(now, worn) }
   const next = readPieces(judge, picks)
-  const free = worn.every(artifact => pool.includes(artifact))
-  if (free && meets(worn, asked, pool, held) && !better(next, now)) {
-    return { now: shown(now, worn), picks: inSlotOrder(worn), next: shown(now, worn) }
+  const kept = staying(judge, wanted, asked)
+  if (kept && meets(kept, asked, pool, held)) {
+    const stays = readPieces(judge, kept)
+    if (!better(next, stays)) {
+      return { now: shown(now, worn), picks: kept, next: shown(stays, kept) }
+    }
   }
   return { now: shown(now, worn), picks, next: shown(next, picks) }
 }
 
-/** Whether what is worn meets a need as bestGear reads it, among the pieces to pick from. */
+/**
+ * What is worn with its empty slots filled for the sets it makes, which a search for other sets, or
+ * for any, does not count; none when nothing is worn or some of it cannot be had.
+ */
+function staying(judge: Judge, { worn, pool }: Wanted, { mains }: GearNeed) {
+  if (worn.length === 0 || !worn.every(artifact => pool.includes(artifact))) return undefined
+  const fillers = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
+  if (fillers.length === 0) return inSlotOrder(worn)
+  return bestGear(judge, [...worn, ...fillers], { sets: wornNeed(worn).sets, mains }, worn)
+}
+
+/** Whether pieces to stay with meet a need as bestGear reads it, among the pieces to pick from. */
 function meets(
   worn: readonly Artifact[],
   need: GearNeed,
@@ -306,16 +320,15 @@ export function gearFor(
   picked: string | undefined,
 ): Geared | undefined {
   const { worn, pool } = wanted
-  const own = builds.find(each => each.id === picked)
+  // The first build stands for none picked, whether or not it was saved as picked.
+  const own = builds.slice(1).find(each => each.id === picked)
   const build = own ?? builds[0]
+  const chosen = own !== undefined || picked === CURRENT || picked === ANY
   const goal = goalOf(wanted.character.key, build)
   const free = worn.length > 0 && worn.every(each => pool.includes(each))
   const result = (found: Suggestion | undefined, id: string, short: boolean) => {
     if (!found) return undefined
-    const chosen = picked === CURRENT || picked === ANY || build !== builds[0]
-    const forSets = build && id === build.id && !wearsSets(worn, buildNeed(build))
-    // Where the sets worn would do, only the Energy Recharge asked for can cost anything.
-    const asked = forSets ? chosen : build?.erFloor !== undefined
+    const asked = chosen || build?.erFloor !== undefined
     const unadvised = free && !asked && lowers(found)
     return { ...found, by: id, short, erFloor: goal.erFloor, unadvised }
   }

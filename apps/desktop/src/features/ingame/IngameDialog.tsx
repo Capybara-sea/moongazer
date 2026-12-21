@@ -94,7 +94,9 @@ export function IngameDialog() {
               ) : outcome ? (
                 <>
                   <Notice tone={outcome.tone} title={outcome.title} detail={outcome.detail} />
-                  {changed && <Notice tone="warn" detail={t.changed(changed)} />}
+                  {finished?.unsure && (
+                    <Notice tone="warn" detail={changed ? t.changed(changed) : t.changedUnknown} />
+                  )}
                 </>
               ) : (
                 <div className="flex flex-col gap-2">

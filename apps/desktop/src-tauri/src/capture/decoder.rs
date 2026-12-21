@@ -106,6 +106,8 @@ pub struct Decoder {
     furnishings: Furnishings,
     /// How the game says a slot was left empty.
     takeoffs: TakeOffs,
+    /// Each weapon's and artifact's lock as last read, by guid.
+    locks: HashMap<u64, bool>,
     /// The artifacts read as taken off, for the replay test.
     #[cfg(test)]
     pub taken_off: usize,
@@ -154,8 +156,14 @@ pub struct Fed {
 /// A change to the account's gear the game's server just confirmed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameEvent {
-    /// A weapon's or an artifact's lock, now.
-    Locked { guid: u64, locked: bool },
+    /// A weapon's or an artifact's lock, now. `repeat`: it was last read so
+    /// already, so either something else about the item changed or a change
+    /// of the lock in between was not read.
+    Locked {
+        guid: u64,
+        locked: bool,
+        repeat: bool,
+    },
     /// Gear moved onto a character: the guids in the game's notify, the
     /// item's and the character's among them.
     Equipped { guids: Vec<u64> },
@@ -173,6 +181,7 @@ fn game_events(found: &CommandMatch) -> Vec<GameEvent> {
             .map(|item| GameEvent::Locked {
                 guid: item.guid,
                 locked: item.equip().is_locked,
+                repeat: false,
             })
             .collect(),
         CommandMatch::Flat(flat) => vec![GameEvent::Equipped {
@@ -238,6 +247,7 @@ impl Decoder {
             formulas: Formulas::new(pack.formula_items),
             furnishings: Furnishings::default(),
             takeoffs: TakeOffs::default(),
+            locks: HashMap::new(),
             #[cfg(test)]
             taken_off: 0,
             causes: Causes::default(),
@@ -491,6 +501,11 @@ impl Decoder {
                 }
                 let candidate = self.collections.candidate(&found);
                 let events = game_events(&found);
+                if let CommandMatch::Items(items) = &found {
+                    let gear = items.iter().filter(|item| item.has_equip());
+                    self.locks
+                        .extend(gear.map(|item| (item.guid, item.equip().is_locked)));
+                }
                 let lone = match &found {
                     CommandMatch::Records(records) if records.lists.len() == 1 => {
                         Some(records.clone())
@@ -503,11 +518,20 @@ impl Decoder {
                     // upstream took for gear sets `items`.
                     if result.items {
                         let uid = self.uid().map(u64::from);
-                        fed.game
-                            .extend(events.into_iter().filter(|event| match event {
-                                GameEvent::Locked { guid, .. } => uid == Some(guid >> 32),
-                                GameEvent::Equipped { .. } => true,
-                            }));
+                        for mut event in events {
+                            if let GameEvent::Locked {
+                                guid,
+                                locked,
+                                repeat,
+                            } = &mut event
+                            {
+                                if uid != Some(*guid >> 32) {
+                                    continue;
+                                }
+                                *repeat = self.locks.insert(*guid, *locked) == Some(*locked);
+                            }
+                            fed.game.push(event);
+                        }
                     }
                     fed.data = true;
                     applied.push((id, kind));

@@ -5,6 +5,8 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use super::*;
+use crate::ingame::fake_locks::{Faults, Locks, take};
+use crate::ingame::lock::Reply;
 use crate::ingame::screen::{self, Screen};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,16 +43,12 @@ struct FakeGame {
     left: [Vec<u64>; 5],
     sorted: [bool; 5],
     worn: HashMap<u64, usize>,
-    locked: HashMap<u64, bool>,
+    locks: Locks,
     slot: usize,
     scroll: f64,
     selected: Option<u64>,
-    /// What the game confirms, each with the time it is read.
-    locks: Vec<(Duration, (u64, bool))>,
+    /// The gear moves the game confirms, each with the time it is read.
     equips: Vec<(Duration, Vec<u64>)>,
-    now: Duration,
-    /// From a click to its reply being read.
-    delay: Duration,
     /// Whether a piece put on also has its lock sent, read as long again
     /// after.
     sends_lock: bool,
@@ -97,14 +95,11 @@ impl FakeGame {
             by_level,
             sorted: [false; 5],
             worn: HashMap::new(),
-            locked: HashMap::new(),
+            locks: Locks::default(),
             slot: 0,
             scroll: 0.0,
             selected: None,
-            locks: Vec::new(),
             equips: Vec::new(),
-            now: Duration::ZERO,
-            delay: Duration::ZERO,
             sends_lock: false,
             asked: None,
             keys: Vec::new(),
@@ -133,9 +128,7 @@ impl FakeGame {
         if !self.replies {
             return;
         }
-        let lock = self.locked.entry(guid).or_default();
-        *lock = !*lock;
-        self.locks.push((self.now + self.delay, (guid, *lock)));
+        self.locks.click(guid);
     }
 
     /// The party, then the others that match the filter.
@@ -173,11 +166,11 @@ impl FakeGame {
             .find(|(worn, by)| **by == character && self.slot_of(**worn) == slot)
             .map(|(worn, _)| *worn);
         self.worn.insert(guid, character);
-        let at = self.now + self.delay;
+        let at = self.locks.now + self.locks.delay;
         self.equips
             .push((at, vec![guid, AVATAR + character as u64]));
         if self.sends_lock {
-            self.locks.push((at + self.delay, (guid, false)));
+            self.locks.send(guid, false, at + self.locks.delay);
         }
         if let Some(old) = old {
             self.worn.remove(&old);
@@ -194,20 +187,8 @@ impl FakeGame {
     }
 
     fn all_unlocked(&self) -> bool {
-        self.locked.values().all(|locked| !locked)
+        self.locks.locked.values().all(|locked| !locked)
     }
-}
-
-/// The first of `queue` if it is read within `wait`, which moves `now` on.
-fn take<T>(queue: &mut Vec<(Duration, T)>, now: &mut Duration, wait: Duration) -> Option<T> {
-    let until = *now + wait;
-    if queue.first().is_none_or(|(at, _)| *at > until) {
-        *now = until;
-        return None;
-    }
-    let (at, reply) = queue.remove(0);
-    *now = (*now).max(at);
-    Some(reply)
 }
 
 fn toggle_in(choices: &mut Vec<usize>, choice: usize) {
@@ -220,6 +201,7 @@ fn toggle_in(choices: &mut Vec<usize>, choice: usize) {
 
 impl Game for FakeGame {
     fn click(&mut self, at: (f64, f64)) -> Result<(), Stop> {
+        self.locks.check()?;
         match self.shown {
             Shown::Characters if at == W.weapon_page => self.on_weapon_page = true,
             Shown::Characters if at == W.artifact_page => self.on_weapon_page = false,
@@ -301,13 +283,13 @@ impl Game for FakeGame {
         Ok(())
     }
 
-    fn next_lock(&mut self, wait: Duration) -> Result<Option<(u64, bool)>, Stop> {
-        Ok(take(&mut self.locks, &mut self.now, wait))
+    fn next_lock(&mut self, wait: Duration) -> Result<Option<Reply>, Stop> {
+        self.locks.next(wait)
     }
 
     fn pause(&mut self, wait: Duration) -> Result<(), Stop> {
-        self.now += wait;
-        Ok(())
+        self.locks.now += wait;
+        self.locks.check()
     }
 
     fn look(&mut self) -> Result<Screen, Stop> {
@@ -361,7 +343,7 @@ impl Game for FakeGame {
 
 impl Fitting for FakeGame {
     fn next_equip(&mut self, wait: Duration) -> Result<Option<Vec<u64>>, Stop> {
-        Ok(take(&mut self.equips, &mut self.now, wait))
+        Ok(take(&mut self.equips, &mut self.locks.now, wait))
     }
 
     fn panels(&mut self) -> Result<Panels, Stop> {
@@ -436,7 +418,7 @@ fn the_pieces_go_on_the_character_from_the_world() {
     assert!(game.all_unlocked());
     assert_eq!(game.replaced, 3);
     // Straight there: the card, then each piece's cell.
-    assert_eq!(game.locked.len(), 1 + 3);
+    assert_eq!(game.locks.locked.len(), 1 + 3);
 }
 
 #[test]
@@ -459,7 +441,7 @@ fn a_set_filter_left_on_is_turned_off_first() {
     assert_eq!(game.worn_by(piece_guid(0, 17)), Some(6));
     assert_eq!(game.worn_by(piece_guid(3, 7)), Some(6));
     // Straight there: the card, then each piece's cell.
-    assert_eq!(game.locked.len(), 1 + 2);
+    assert_eq!(game.locks.locked.len(), 1 + 2);
 }
 
 #[test]
@@ -644,7 +626,7 @@ fn a_failed_outfit_stops_those_after_it() {
 #[test]
 fn replies_read_seconds_late_still_count() {
     let mut game = FakeGame::new(40, 12);
-    game.delay = Duration::from_secs(3);
+    game.locks.delay = Duration::from_secs(3);
     // Swapped with character 3: two gear moves for one piece.
     game.worn.insert(piece_guid(0, 3), 3);
     game.worn.insert(piece_guid(0, 6), 17);
@@ -661,7 +643,7 @@ fn replies_read_seconds_late_still_count() {
 #[test]
 fn a_lock_sent_with_the_piece_before_is_not_taken_for_a_reply() {
     let mut game = FakeGame::new(10, 12);
-    game.delay = Duration::from_secs(3);
+    game.locks.delay = Duration::from_secs(3);
     game.sends_lock = true;
     let pieces = [piece(&game, 0, 3), piece(&game, 2, 7), piece(&game, 4, 1)];
     dress(&mut game, 6, &pieces).unwrap();
@@ -672,11 +654,11 @@ fn a_lock_sent_with_the_piece_before_is_not_taken_for_a_reply() {
     );
     assert!(game.all_unlocked());
     // Straight there: the card, then each piece's cell.
-    assert_eq!(game.locked.len(), 1 + 3);
+    assert_eq!(game.locks.locked.len(), 1 + 3);
 }
 
 #[test]
-fn no_reply_stops_with_nothing_changed() {
+fn no_reply_stops_with_the_weapon_picked_to_check() {
     let mut game = FakeGame::new(5, 4);
     game.replies = false;
     let pieces = [piece(&game, 0, 1)];
@@ -685,8 +667,50 @@ fn no_reply_stops_with_nothing_changed() {
         failed,
         Failed {
             failure: Failure::NoReply,
-            changed: None
+            changed: Changed::Unknown
         }
     );
     assert_eq!(game.replaced, 0);
+}
+
+/// The character's card, then a piece's cell, each with a lock clicked to
+/// tell what is picked.
+#[test]
+fn a_lock_clicked_to_tell_what_is_picked_ends_as_it_was_or_with_a_hint() {
+    let weapon = Changed::Known(WEAPON + 6);
+    let artifact = Changed::Known(piece_guid(0, 3));
+    let of = Faults::default;
+    let no_reply = Failure::NoReply;
+    let user = Failure::Stopped(Stop::User);
+    #[rustfmt::skip]
+    let cases = [
+        (Faults { missed: vec![0], ..of() }, None),
+        (Faults { missed: vec![3], ..of() }, None),
+        (Faults { unread: vec![1], ..of() }, None),
+        (Faults { late: vec![(2, Duration::from_secs(8))], ..of() }, None),
+        (Faults { unread: vec![0], ..of() }, Some((no_reply.clone(), weapon))),
+        (Faults { missed: vec![0, 1], ..of() }, Some((no_reply.clone(), Changed::Unknown))),
+        (Faults { unread: vec![2, 3], ..of() }, Some((no_reply, Changed::Unknown))),
+        (Faults { stop_after: Some(0), ..of() }, Some((user.clone(), Changed::Unknown))),
+        (Faults { stop_after: Some(1), ..of() }, Some((user.clone(), weapon))),
+        (Faults { stop_after: Some(3), ..of() }, Some((user, artifact))),
+    ];
+    for (case, (faults, ends)) in cases.into_iter().enumerate() {
+        let mut game = FakeGame::new(10, 12);
+        game.locks.locked.insert(WEAPON + 6, true);
+        game.locks.faults = faults;
+        let pieces = [piece(&game, 0, 3)];
+        let ended = dress(&mut game, 6, &pieces).err();
+        let goes_on = ends.is_none();
+        assert_eq!(
+            ended.map(|failed| (failed.failure, failed.changed)),
+            ends,
+            "case {case}"
+        );
+        if goes_on {
+            assert!(game.locks.locked[&(WEAPON + 6)], "case {case}");
+            assert!(!game.locks.locked[&piece_guid(0, 3)], "case {case}");
+            assert_eq!(game.worn_by(piece_guid(0, 3)), Some(6), "case {case}");
+        }
+    }
 }

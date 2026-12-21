@@ -124,7 +124,12 @@ export function EquipDialog() {
               ) : outcome ? (
                 <>
                   <Notice tone={outcome.tone} title={outcome.title} detail={outcome.detail} />
-                  {changed && <Notice tone="warn" detail={shared.changed(changed)} />}
+                  {finished?.unsure && (
+                    <Notice
+                      tone="warn"
+                      detail={changed ? shared.changed(changed) : t.changedUnknown}
+                    />
+                  )}
                 </>
               ) : (
                 <div className="flex flex-col gap-2">

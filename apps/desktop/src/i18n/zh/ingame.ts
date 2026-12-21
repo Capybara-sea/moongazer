@@ -62,6 +62,7 @@ export const ingame = {
       notFound: "未在预期位置找到圣遗物，已停止。请等自动同步更新后重试。",
     } as Record<string, string>,
     changed: (piece: string) => `“${piece}”的锁定状态可能被临时改动，请在游戏中检查。`,
+    changedUnknown: "当时选中的圣遗物的锁定状态可能已改变，请在游戏中检查。",
     startErrors: {
       notReading: "请先开启自动同步，并在游戏中进入世界。",
       busy: "已有操作正在进行。",
@@ -114,6 +115,7 @@ export const ingame = {
       notFound: "未在圣遗物列表中找到要换上的圣遗物，已停止。请等自动同步更新后重试。",
       notPutOn: "换上后未收到游戏的确认，已停止。",
     } as Record<string, string>,
+    changedUnknown: "当时选中的武器或圣遗物的锁定状态可能已改变，请在游戏中检查。",
     noData: "此快照不含自动同步写入的编号，无法在游戏中换上。请开启自动同步后重试。",
   },
   suggest: {

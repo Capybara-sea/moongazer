@@ -9,6 +9,8 @@
 //! elevated, so the app has to as well (see `elevation`).
 
 mod equip;
+#[cfg(test)]
+mod fake_locks;
 mod layout;
 mod lock;
 mod screen;
@@ -26,7 +28,7 @@ use crate::capture::service::{AutoSync, GAME_PROCESSES, GameEvent, Phase};
 use crate::win::input::{self, GameWindow};
 use equip::{Fitting, Listed, Outfit, Piece};
 use layout::{Bag, Wardrobe};
-use lock::{Failed, Failure, Game, Key, Stop, Target};
+use lock::{Changed, Failed, Failure, Game, Key, Reply, Stop, Target};
 use screen::{Panels, Screen, Shapes, Shown};
 
 /// Progress: a guid done, as text (guids pass 2^53).
@@ -95,8 +97,24 @@ pub enum IngameError {
 struct Finished {
     /// `null` when every target is done.
     failure: Option<&'static str>,
-    /// The weapon or artifact whose lock may be left changed, as text.
+    /// Whether a lock may be left changed.
+    unsure: bool,
+    /// The weapon or artifact it is of, as text; `null` when not known.
     changed: Option<String>,
+}
+
+impl Finished {
+    fn new(failed: Option<(&'static str, Changed)>) -> Self {
+        let changed = failed.map_or(Changed::Nothing, |(_, changed)| changed);
+        Self {
+            failure: failed.map(|(failure, _)| failure),
+            unsure: changed != Changed::Nothing,
+            changed: match changed {
+                Changed::Known(guid) => Some(guid.to_string()),
+                Changed::Nothing | Changed::Unknown => None,
+            },
+        }
+    }
 }
 
 fn parse_guid(text: &str) -> Result<u64, IngameError> {
@@ -153,16 +171,11 @@ pub fn ingame_lock(
             // The run ends once its changes are in Moongazer's data, not
             // only in the game's.
             app.state::<AutoSync>().save_changes(SAVE_WAIT);
-            let finished = match result {
-                Ok(()) => Finished {
-                    failure: None,
-                    changed: None,
-                },
-                Err(failed) => Finished {
-                    failure: Some(failure_kind(&failed.failure)),
-                    changed: failed.changed.map(|guid| guid.to_string()),
-                },
-            };
+            let finished = Finished::new(
+                result
+                    .err()
+                    .map(|failed| (failure_kind(&failed.failure), failed.changed)),
+            );
             release(&app);
             let _ = app.emit(FINISHED_EVENT, finished);
         })
@@ -321,16 +334,11 @@ pub fn ingame_equip(
             );
             crate::background::show_main(&app);
             app.state::<AutoSync>().save_changes(SAVE_WAIT);
-            let finished = match result {
-                Ok(()) => Finished {
-                    failure: None,
-                    changed: None,
-                },
-                Err(failed) => Finished {
-                    failure: Some(equip_failure_kind(&failed.failure)),
-                    changed: failed.changed.map(|guid| guid.to_string()),
-                },
-            };
+            let finished = Finished::new(
+                result
+                    .err()
+                    .map(|failed| (equip_failure_kind(&failed.failure), failed.changed)),
+            );
             release(&app);
             let _ = app.emit(EQUIP_FINISHED_EVENT, finished);
         })
@@ -582,9 +590,17 @@ impl Game for RealGame<'_> {
         Ok(())
     }
 
-    fn next_lock(&mut self, wait: Duration) -> Result<Option<(u64, bool)>, Stop> {
+    fn next_lock(&mut self, wait: Duration) -> Result<Option<Reply>, Stop> {
         self.next_event(wait, |event| match event {
-            GameEvent::Locked { guid, locked } => Some((guid, locked)),
+            GameEvent::Locked {
+                guid,
+                locked,
+                repeat,
+            } => Some(Reply {
+                guid,
+                locked,
+                repeat,
+            }),
             GameEvent::Equipped { .. } => None,
         })
     }

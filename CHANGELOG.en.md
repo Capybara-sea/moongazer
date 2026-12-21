@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Luckin Coffee collab dish now says how to get it.
 - Fixed equipping and locking artifacts in the game stopping on some PCs because the game's answer came too late.
+- A lock clicked in the game to tell which character or artifact is selected is now checked to be back as it was; when that cannot be told, you are asked to check it.
 
 ## [0.8.1] - 2026-12-21
 

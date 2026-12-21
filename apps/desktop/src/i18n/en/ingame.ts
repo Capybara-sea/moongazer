@@ -73,6 +73,8 @@ export const ingame: Text["ingame"] = {
     } as Record<string, string>,
     changed: (piece: string) =>
       `The lock of "${piece}" may have been changed along the way; check it in the game.`,
+    changedUnknown:
+      "The lock of the artifact selected at that moment may have changed; check it in the game.",
     startErrors: {
       notReading: "Turn on auto sync and enter the game world first.",
       busy: "Another action is running.",
@@ -131,6 +133,8 @@ export const ingame: Text["ingame"] = {
         "An artifact to equip was not found in the artifact list, so it stopped. Try again once auto sync has caught up.",
       notPutOn: "The game did not confirm the artifact equipped, so it stopped.",
     } as Record<string, string>,
+    changedUnknown:
+      "The lock of the weapon or artifact selected at that moment may have changed; check it in the game.",
     noData:
       "This snapshot lacks the IDs auto sync writes, so nothing can be equipped in the game. Turn on auto sync and try again.",
   },

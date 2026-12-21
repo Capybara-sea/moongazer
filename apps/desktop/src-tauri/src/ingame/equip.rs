@@ -17,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use super::layout::Wardrobe;
-use super::lock::{Game, Key, REPLY_WAIT, STALE_WAIT, Stop};
+use super::lock::{self, Changed, Game, Key, REPLY_WAIT, Stop};
 use super::screen::Panels;
 
 /// For a screen, a panel or the artifact list to open.
@@ -115,8 +115,7 @@ pub enum Failure {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Failed {
     pub failure: Failure,
-    /// A weapon or piece whose lock was clicked and not clicked back.
-    pub changed: Option<u64>,
+    pub changed: Changed,
 }
 
 impl From<Stop> for Failed {
@@ -125,10 +124,24 @@ impl From<Stop> for Failed {
     }
 }
 
+/// From clicking a lock, which fails in no other ways.
+impl From<lock::Failed> for Failed {
+    fn from(from: lock::Failed) -> Self {
+        Self {
+            failure: match from.failure {
+                lock::Failure::Stopped(stop) => Failure::Stopped(stop),
+                lock::Failure::NoReply => Failure::NoReply,
+                _ => Failure::Unexpected,
+            },
+            changed: from.changed,
+        }
+    }
+}
+
 fn failed(failure: Failure) -> Failed {
     Failed {
         failure,
-        changed: None,
+        changed: Changed::Nothing,
     }
 }
 
@@ -203,25 +216,9 @@ fn open_characters(game: &mut impl Fitting) -> Result<(), Failed> {
 
 /// Clicks the lock at `at` and back: the game names the weapon or piece.
 fn name_at(game: &mut impl Game, at: (f64, f64)) -> Result<u64, Failed> {
-    // A lock the game sent along with something else would pass for the
-    // reply.
-    while game.next_lock(STALE_WAIT)?.is_some() {}
-    game.click(at)?;
-    let (guid, locked) = game
-        .next_lock(REPLY_WAIT)?
-        .ok_or(failed(Failure::NoReply))?;
-    let changed = |failure| Failed {
-        failure,
-        changed: Some(guid),
-    };
-    game.click(at)
-        .map_err(|stop| changed(Failure::Stopped(stop)))?;
-    match game.next_lock(REPLY_WAIT) {
-        Ok(Some((again, back))) if again == guid && back != locked => Ok(guid),
-        Ok(Some(_)) => Err(changed(Failure::Unexpected)),
-        Ok(None) => Err(changed(Failure::NoReply)),
-        Err(stop) => Err(changed(Failure::Stopped(stop))),
-    }
+    let reply = lock::click_lock(game, at)?;
+    let (guid, _) = lock::restore(game, at, reply)?;
+    Ok(guid)
 }
 
 /// Switches the character screen to the character: in its grid, filtered

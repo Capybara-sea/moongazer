@@ -7,8 +7,17 @@ import { call, isNullableString, isRecord } from "./shared"
 
 /** `lock` null only selects the artifact in the bag, its lock left as the game has it. */
 export type LockTarget = { guid: string; lock: boolean | null }
-/** How a job ended: `failure` null when every target is done. */
-export type IngameFinished = { failure: string | null; changed: string | null }
+/**
+ * How a job ended: `failure` null when every target is done. `unsure` when a lock may be left
+ * changed, of the weapon or artifact `changed` (null when not known).
+ */
+export type IngameFinished = { failure: string | null; unsure: boolean; changed: string | null }
+
+function readFinished(value: unknown): IngameFinished | null {
+  if (!isRecord(value) || !isNullableString(value.failure) || !isNullableString(value.changed))
+    return null
+  return { failure: value.failure, unsure: value.unsure === true, changed: value.changed }
+}
 
 /**
  * Starts setting each target's lock in the game; the job reports through the listeners below.
@@ -36,9 +45,8 @@ export function onIngameDone(handler: (guid: string) => void) {
 
 export function onIngameFinished(handler: (finished: IngameFinished) => void) {
   return listen<unknown>("ingame://finished", event => {
-    const value = event.payload
-    if (isRecord(value) && isNullableString(value.failure) && isNullableString(value.changed))
-      handler({ failure: value.failure, changed: value.changed })
+    const finished = readFinished(event.payload)
+    if (finished) handler(finished)
   })
 }
 
@@ -67,8 +75,7 @@ export function onEquipDone(handler: (guid: string) => void) {
 
 export function onEquipFinished(handler: (finished: IngameFinished) => void) {
   return listen<unknown>("ingame://equip-finished", event => {
-    const value = event.payload
-    if (isRecord(value) && isNullableString(value.failure) && isNullableString(value.changed))
-      handler({ failure: value.failure, changed: value.changed })
+    const finished = readFinished(event.payload)
+    if (finished) handler(finished)
   })
 }

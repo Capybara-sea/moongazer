@@ -271,3 +271,10 @@ export function artifactIcon(setKey: string, slot: SlotKey) {
   )?.match(/^UI_RelicIcon_(\d+)_\d$/)?.[1]
   return id === undefined ? undefined : `UI_RelicIcon_${id}_${SLOT_ICONS[slot]}`
 }
+
+const entryTitles: Record<string, string> = names.damageEntries
+
+/** An entry of miao-plugin's by its Chinese title; the title itself when it has no other name. */
+export function entryTitle(title: string) {
+  return Object.hasOwn(entryTitles, title) ? (entryTitles[title] ?? title) : title
+}

@@ -31,6 +31,7 @@ import { buildArcana } from "./arcana.ts"
 import { type Builds, buildBuilds } from "./builds.ts"
 import { buildCollection } from "./collection.ts"
 import { buildCooking } from "./cooking.ts"
+import { damageEntries } from "./damageEntries.ts"
 import { buildDamageRules } from "./damageRules.ts"
 import { latestCommit } from "./download.ts"
 import { buildDrops } from "./drops.ts"
@@ -207,6 +208,8 @@ const damageRules = await buildDamageRules(sources.miaoPlugin, zhItems.ids.chara
   weapons: nameByKey(zhItems.tables.weapons),
   artifactSets: nameByKey(zhItems.tables.artifactSets),
 })
+const unnamed = damageRules.titles.filter(title => !(title in damageEntries))
+if (unnamed.length > 0) console.log(`warning: damage entries with no English name: ${unnamed}`)
 if (damageRules.characters.length < DAMAGE_RULES_MINIMUM) {
   throw new Error(`only ${damageRules.characters.length} characters with damage rules`)
 }
@@ -274,6 +277,7 @@ const localized = async (
         },
         ...tables,
         drops,
+        damageEntries: language === "EN" ? damageEntries : {},
       },
     ],
     [

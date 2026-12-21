@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ANY, BY_WEIGHTS, CURRENT, type GearBuild, presetRole } from "@/domain/gear"
-import { lookup } from "@/domain/names"
+import { entryTitle, lookup } from "@/domain/names"
 import { text } from "@/i18n"
 
 const t = text.gear
@@ -33,4 +33,4 @@ export function byName(by: string, builds: readonly GearBuild[]) {
 }
 
 /** What a build is worked out by: one of miao-plugin's entries by its title, or BY_WEIGHTS. */
-export const entryName = (entry: string) => (entry === BY_WEIGHTS ? t.byWeights : entry)
+export const entryName = (entry: string) => (entry === BY_WEIGHTS ? t.byWeights : entryTitle(entry))

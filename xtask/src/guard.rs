@@ -61,6 +61,7 @@ const CJK_ALLOWLIST: &[&str] = &[
     "apps/desktop/src/i18n/",
     "apps/desktop/src-tauri/src/text.rs",
     "apps/desktop/src-tauri/installer-hooks.nsh",
+    "tools/datagen/src/damageEntries.ts",
     "tools/datagen/src/manual.ts",
     "xtask/release-download.md",
 ];

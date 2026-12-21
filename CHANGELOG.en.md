@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-21
+
 ### Changed
 
 - Improved the Optimizer (beta): it now picks artifacts by the character's actual damage.
@@ -791,7 +793,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.0...HEAD
+[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.9...v0.7.0

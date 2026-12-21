@@ -208,10 +208,18 @@ const damageRules = await buildDamageRules(sources.miaoPlugin, zhItems.ids.chara
   weapons: nameByKey(zhItems.tables.weapons),
   artifactSets: nameByKey(zhItems.tables.artifactSets),
 })
-const unnamed = damageRules.titles.filter(title => !(title in damageEntries))
+const titles = new Set([...damageRules.titles.values()].flat())
+const unnamed = [...titles].filter(title => !(title in damageEntries))
 if (unnamed.length > 0) console.log(`warning: damage entries with no English name: ${unnamed}`)
-if (damageRules.characters.length < DAMAGE_RULES_MINIMUM) {
-  throw new Error(`only ${damageRules.characters.length} characters with damage rules`)
+if (damageRules.titles.size < DAMAGE_RULES_MINIMUM) {
+  throw new Error(`only ${damageRules.titles.size} characters with damage rules`)
+}
+for (const [key, list] of Object.entries(builds.gearPresets)) {
+  for (const { id, entry } of list) {
+    if (entry && entry !== "weights" && !damageRules.titles.get(key)?.includes(entry)) {
+      throw new Error(`${id} of ${key} goes by an entry miao-plugin does not have: ${entry}`)
+    }
+  }
 }
 const planner = await buildPlanner(zh, zhItems.ids, materialKeys)
 /** What raising characters, custom ones too, and weapons spends, whose drops the planner names. */
@@ -351,7 +359,7 @@ const files: [string, string, object][] = [
 for (const [file, counts, value] of files) await write(file, counts, value)
 await writeText(
   join(OUTPUT, "damageRules.ts"),
-  `${damageRules.characters.length} characters with damage rules`,
+  `${damageRules.titles.size} characters with damage rules`,
   damageRules.source,
 )
 

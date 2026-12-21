@@ -83,9 +83,19 @@ describe("gearTeamStore", () => {
     job(0).resolve(team("HuTao"))
     await settled()
     get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
-    expect(jobs).toHaveLength(1)
-    get().work("1", account("HuTao"), EMPTY_GEAR, { ...OPTIONS, expected: true })
+    // Neither does a new name for a build.
+    const named = (name: string) => ({
+      ...EMPTY_GEAR,
+      builds: {
+        HuTao: [{ id: "a", name, sets: [], mains: { sands: [], goblet: [], circlet: [] } }],
+      },
+    })
+    get().work("1", account("HuTao"), named("a"), OPTIONS)
     expect(jobs).toHaveLength(2)
+    get().work("1", account("HuTao"), named("b"), OPTIONS)
+    expect(jobs).toHaveLength(2)
+    get().work("1", account("HuTao"), named("b"), { ...OPTIONS, expected: true })
+    expect(jobs).toHaveLength(3)
   })
 
   it("keeps the last team when working it out fails, and says why", async () => {

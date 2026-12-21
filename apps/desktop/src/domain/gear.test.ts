@@ -85,7 +85,7 @@ describe("goalOf", () => {
 
   it("follows the default build it was made from, or the first with the same set", () => {
     const own = goalOf("Citlali", melt)
-    expect(own).toMatchObject({ erFloor: 120, critCap: undefined })
+    expect(own).toMatchObject({ erFloor: 120, critCap: undefined, fallback: own.entry })
     expect(own.entry).not.toBe("weights")
     expect(goalOf("Citlali", { ...melt, id: "mine" })).toMatchObject({
       entry: "weights",

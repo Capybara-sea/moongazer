@@ -2,7 +2,9 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import { type Battle, battleOf, type Panel } from "./damage"
+import { type Battle, battleOf, entryNamed, type Panel } from "./damage"
+import { builds as data } from "./gameBuilds"
+import { BY_WEIGHTS, goalOf, presetBuilds } from "./gear"
 import type { Character } from "./good"
 
 const hero = (key: string, constellation = 0): Character => ({
@@ -41,18 +43,30 @@ const nth = (battle: Battle | undefined, index: number, panel = PANEL) => {
 describe("battleOf", () => {
   // What miao-plugin's own code (e7fa3fe) gives for the same entry on the same panel.
   it.each([
-    ["Vaporize", "HuTao", 1, "StaffOfHoma", "CrimsonWitchOfFlames", 1, 34775.781, 65],
     [
-      "a plain hit",
-      "KamisatoAyaka",
+      "an entry that builds on the one before",
+      "Eula",
       0,
-      "MistsplitterReforged",
-      "BlizzardStrayer",
+      "SongOfBrokenPines",
+      "PaleFlame",
       2,
-      8207.405,
-      100,
+      34540.471,
+      65,
     ],
-    ["Aggravate", "Keqing", 0, "MistsplitterReforged", "ThunderingFury", 3, 53400.878, 80],
+    ["a weapon's bonus to all DMG", "Ganyu", 0, "HuntersPath", "WanderersTroupe", 0, 15464.64, 85],
+    [
+      "Shield Strength",
+      "Zhongli",
+      0,
+      "VortexVanquisher",
+      "RetracingBolide",
+      0,
+      19691.856,
+      undefined,
+    ],
+    ["Vaporize", "HuTao", 1, "StaffOfHoma", "CrimsonWitchOfFlames", 1, 34775.781, 65],
+    ["a plain hit", "KamisatoAyaka", 0, "MistsplitterReforged", "BlizzardStrayer", 2, 8718.77, 100],
+    ["Aggravate", "Keqing", 0, "MistsplitterReforged", "ThunderingFury", 3, 57071.042, 80],
     ["Spread", "Nahida", 0, "AThousandFloatingDreams", "DeepwoodMemories", 3, 17122.769, 68],
     ["Swirl", "KaedeharaKazuha", 0, "FreedomSworn", "ViridescentVenerer", 3, 3680.791, undefined],
     ["a Lunar reaction", "Ineffa", 0, "DragonsBane", "SilkenMoonsSerenade", 5, 11901.352, 65],
@@ -111,6 +125,38 @@ describe("battleOf", () => {
     expect(count("Alyosha", 4)).toBe(count("Alyosha", 0) + 1)
     const every = battleOf(hero("Alyosha", 6), undefined, [])
     expect(every?.entries.every((_, i) => Number.isFinite(nth(every, i)?.value))).toBe(true)
+  })
+
+  it("finds an entry under the name it had at another constellation", () => {
+    const at = (key: string, constellation: number) =>
+      battleOf(hero(key, constellation), undefined, [])?.entries ?? []
+    // Yae Miko's Sesshou Sakura gain a level, and Mualani's bite a word before its name.
+    for (const [key, later] of [
+      ["YaeMiko", 2],
+      ["Mualani", 6],
+      ["Chongyun", 6],
+      ["Eula", 6],
+    ] as const) {
+      const now = at(key, later)
+      const renamed = at(key, 0).filter(({ title }) => !now.some(entry => entry.title === title))
+      expect(renamed.length).toBeGreaterThan(0)
+      for (const { title } of renamed) expect(entryNamed(now, title)).toBeDefined()
+    }
+    expect(entryNamed(at("YaeMiko", 2), "gone")).toBeUndefined()
+  })
+
+  it("has every default build's entry at every constellation", () => {
+    const missing = Object.keys(data.gearPresets).flatMap(key =>
+      [0, 1, 2, 4, 6].flatMap(constellation => {
+        const entries = battleOf(hero(key, constellation), undefined, [])?.entries ?? []
+        return presetBuilds(key).flatMap(build => {
+          const { entry } = goalOf(key, build)
+          const there = !entry || entry === BY_WEIGHTS || entryNamed(entries, entry)
+          return there ? [] : [`${build.id} of ${key} at ${constellation}`]
+        })
+      }),
+    )
+    expect(missing).toEqual([])
   })
 
   it("has nothing for a character without entries", () => {

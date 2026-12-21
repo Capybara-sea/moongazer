@@ -10,7 +10,7 @@ import { type PieceScorer, pieceScorer } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { averagePiece, expectedScore } from "./artifactValue"
 import { elementOf, mainStatValue } from "./builds"
-import { type Battle, battleOf, type Entry, type EntryKind, type Panel } from "./damage"
+import { type Battle, battleOf, type Entry, type EntryKind, entryNamed, type Panel } from "./damage"
 import { builds as data } from "./gameBuilds"
 import { BY_WEIGHTS, type GearGoal } from "./gear"
 import type { Artifact, Character, Weapon } from "./good"
@@ -67,9 +67,12 @@ export type Reading = {
   overflow: number
   /** The CRIT Rate on the panel that battle fills up to 100. */
   autoCap?: number
-  /** What the number is: an entry's kind and title, or that it is points. */
+  /** What the number is: an entry's kind, or that it is points. */
   kind: EntryKind | typeof BY_WEIGHTS
+  /** What the entry is called with these pieces; none for points. */
   title?: string
+  /** The entry as the character's entries list it, or BY_WEIGHTS. */
+  entry: string
 }
 
 export type Judge = {
@@ -99,6 +102,19 @@ export type Bearer = {
   gains?: Gains
 }
 
+/**
+ * What a goal goes by for a character: the title of an entry it has, or BY_WEIGHTS. An entry that
+ * is not there gives way to the default build's, and that to miao-plugin's own.
+ */
+function entryFor(battle: Battle | undefined, goal: GearGoal) {
+  for (const title of [goal.entry, goal.fallback]) {
+    if (title === BY_WEIGHTS) return BY_WEIGHTS
+    const entry = battle && title !== undefined && entryNamed(battle.entries, title)
+    if (entry) return entry.title
+  }
+  return battle?.usual?.title ?? BY_WEIGHTS
+}
+
 /** Judges pieces for a character; none for one the bundled data has no numbers for. */
 export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
   const { character, weapon, worn, weights, expected, gains } = bearer
@@ -108,7 +124,8 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
   const element = elementOf(character.key)
   const placeOf = (key: string) =>
     element && key === `${element}_dmg_` ? AT.elemental : AT[key as PanelStat]
-  const plain = goal.entry === BY_WEIGHTS || !battleOf(character, weapon, [])?.usual
+  const wanted = entryFor(battleOf(character, weapon, []), goal)
+  const plain = wanted === BY_WEIGHTS
   const own = weights ?? goal.weights
   const points = (own ? pieceScorer(character, weapon, worn, own) : scorer) ?? scorer
 
@@ -189,7 +206,7 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
     const id = sets.map(([key, count]) => `${key}${count >= 4 ? 4 : 2}`).join()
     if (battles.has(id)) return battles.get(id)
     const battle = battleOf(character, weapon, sets)
-    const entry = battle?.entries.find(({ title }) => title === goal.entry) ?? battle?.usual
+    const entry = battle && (entryNamed(battle.entries, wanted) ?? battle.usual)
     const found = battle && { battle, entry }
     battles.set(id, found)
     return found
@@ -235,6 +252,7 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
       score: get(sum, SCORE),
       recharge: get(sum, AT.enerRech_),
       critDamage: get(sum, AT.critDMG_),
+      entry: wanted,
     }
     if (plain) {
       const extra = extraRate(sum, sets)

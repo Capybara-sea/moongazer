@@ -44,8 +44,8 @@ type Props = {
   gear: GearData
   /** The character each piece picked goes to. */
   givenTo?: ReadonlyMap<Artifact, string>
-  /** Whether new suggestions are being worked out. */
-  working: boolean
+  /** Whether the suggestions are not of what is asked for now. */
+  stale: boolean
   expected: boolean
   open: boolean
   onToggle: () => void
@@ -190,7 +190,7 @@ function Details({
   gear,
   givenTo,
   expected,
-  working,
+  stale,
   picked,
   onRemove,
 }: Props & { picked: string | undefined }) {
@@ -255,7 +255,7 @@ function Details({
             <EquipButton
               characterKey={key}
               picks={picks.map(pick => pick.artifact)}
-              isDisabled={working}
+              isDisabled={stale}
             />
           )}
           <Button

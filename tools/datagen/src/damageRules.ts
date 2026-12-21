@@ -27,13 +27,14 @@ const IMPORTS = /^import (?:lodash from 'lodash'|\{ Format \} from '#miao')\s*$/
  * character by GOOD key what its hits, heals and shields are worked out by with its talents'
  * numbers, and what weapons and artifact sets add in battle. The files are code, not tables, so
  * they are taken as they are, each in a function of its own. `ids` and the names say which GOOD
- * keys they are for. `titles` are the entries', apart from those put together at run time.
+ * keys they are for. `titles` are each
+ * character's entries', apart from those put together at run time.
  */
 export async function buildDamageRules(
   { repo, commit }: Pin,
   ids: Map<string, number>,
   names: { weapons: Map<string, string>; artifactSets: Map<string, string> },
-): Promise<{ source: string; characters: string[]; titles: string[] }> {
+): Promise<{ source: string; titles: Map<string, string[]> }> {
   const index = record(
     JSON.parse(await download(repo, commit, `${DIR}/character/data.json`)),
     "character/data.json",
@@ -71,7 +72,7 @@ export async function buildDamageRules(
       return {
         key,
         titles: titlesOf(code),
-        code: `  ${key}: { ...${JSON.stringify({ name, element, weaponType: data.weapon, talents })}, ...${wrapped(code, dir)} },`,
+        code: `  ${key}: { ...${JSON.stringify({ name, element, weaponType: data.weapon, talents, stateful: /^(?:let|var) /m.test(code) })}, ...${wrapped(code, dir)} },`,
       }
     }),
   )
@@ -104,8 +105,7 @@ export const artifactSets: unknown = ${wrapped(await download(repo, commit, sets
 export const weaponNames: Record<string, string> = ${JSON.stringify(Object.fromEntries(names.weapons))}
 export const setNames: Record<string, string> = ${JSON.stringify(Object.fromEntries(names.artifactSets))}
 `
-  const titles = [...new Set(found.flatMap(each => each.titles))]
-  return { source, characters: found.map(each => each.key), titles }
+  return { source, titles: new Map(found.map(({ key, titles }) => [key, titles])) }
 }
 
 function titlesOf(code: string) {

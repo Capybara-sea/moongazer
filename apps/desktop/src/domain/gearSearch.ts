@@ -276,7 +276,7 @@ export type Geared = Suggestion & {
  * since what a set gives the party does not show in it. Pieces that cannot make the build up are
  * picked from any set, by the same goal, so a character whose pieces others took is not left
  * without; but where only stat weights judge them, which cannot see what the sets worn give, what
- * is worn stays. CURRENT and ANY go by the first build's goal.
+ * is worn stays, while no one has taken it, and only empty slots are filled. CURRENT and ANY go by the first build's goal.
  */
 export function gearFor(
   wanted: Wanted,
@@ -296,8 +296,11 @@ export function gearFor(
       ? by(CURRENT, wornNeed(wanted.worn))
       : by(build.id, buildNeed(build), !own)
   if (!asked || asked.picks) return asked
-  if (asked.now.kind === BY_WEIGHTS && wanted.worn.length > 0) {
-    return { ...asked, by: CURRENT, short: true, picks: inSlotOrder(wanted.worn), next: asked.now }
+  const { worn, pool } = wanted
+  if (asked.now.kind === BY_WEIGHTS && worn.length > 0 && worn.every(each => pool.includes(each))) {
+    const empty = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
+    const kept = suggestGear({ ...wanted, pool: [...worn, ...empty] }, NO_NEED, goal)
+    return kept && { ...kept, by: CURRENT, short: true, erFloor: goal.erFloor }
   }
   const any = by(ANY, NO_NEED)
   return any && { ...any, short: true }

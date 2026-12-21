@@ -580,4 +580,6 @@ export const damageEntries: Record<string, string> = {
   场上角色攻击速度提升: "ATK SPD bonus for the active character",
   "「狩灾誓锤」提升队友伤害": "DMG bonus for the party",
   E提供元素充能加成: "Skill Energy Recharge bonus",
+  光降之剑13层伤害: "Lightfall Sword, 13 stacks",
+  光降之剑24层伤害: "Lightfall Sword, 24 stacks",
 }

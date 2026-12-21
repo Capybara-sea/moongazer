@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import { ANY, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
+import { ANY, BY_WEIGHTS, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
 import { gain, improves, lineUp, packTeam, swaps, unpackTeam } from "./gearTeam"
 import { teamGear } from "./gearTeamSearch"
 import { type Artifact, type Character, SLOTS, type Substat } from "./good"
@@ -124,6 +124,31 @@ describe("teamGear", () => {
       SLOTS.map(() => "GladiatorsFinale"),
     )
     expect(hers.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "Arlecchino"))
+  })
+
+  it("does not leave a character what another took when only stat weights judge it", () => {
+    // The first may take from those after it; the second cannot make up its build.
+    const hers = five("NoblesseOblige", CRIT, "HuTao")
+    const pieces = [...five("GladiatorsFinale", LOW, "Arlecchino"), ...hers]
+    const build = {
+      id: "w",
+      name: "",
+      sets: ["ThunderingFury"],
+      mains: { sands: [], goblet: [], circlet: [] },
+      entry: BY_WEIGHTS,
+    }
+    const team = teamGear(
+      account(pieces),
+      gear({
+        tiers: [["Arlecchino", "HuTao"]],
+        picked: { Arlecchino: ANY },
+        builds: { HuTao: [build] },
+      }),
+      ALL,
+    )
+    const given = team.members.flatMap(member => member.picks?.map(pick => pick.artifact) ?? [])
+    expect(given).toHaveLength(10)
+    expect(new Set(given).size).toBe(10)
   })
 
   it("counts a slot left empty as a change", () => {

@@ -263,6 +263,15 @@ describe("suggestGear", () => {
     expect(suggestGear(wanted, NO_NEED, { entry })?.picks).toEqual(better)
   })
 
+  it("falls back on the default build's entry where the player's is not there", () => {
+    const pool = five("GladiatorsFinale", CRIT)
+    const entry = (goal: GearGoal) => ask([], pool, NO_NEED, goal)?.next?.entry
+    const usual = entry({})
+    expect(entry({ entry: "gone", fallback: BY_WEIGHTS })).toBe(BY_WEIGHTS)
+    expect(entry({ entry: "gone", fallback: "gone too" })).toBe(usual)
+    expect(entry({ entry: "gone" })).toBe(usual)
+  })
+
   it("has no suggestion for a character without a score", () => {
     const pool = five("NoblesseOblige", CRIT)
     const wanted = { character: hero("Manekin"), weapon: undefined, worn: [], pool, expected: true }
@@ -338,6 +347,24 @@ describe("gearFor", () => {
     ]
     const floor = (picked?: string) => gearFor(want([], others), own, picked)?.erFloor
     expect([floor(), floor("t"), floor("f"), floor(ANY)]).toEqual([110, 110, 130, 110])
+  })
+
+  it("fills only empty slots by stat weights alone, and lets go of what others took", () => {
+    const worn = five("NoblesseOblige", LOW, "Arlecchino")
+    const others = five("BloodstainedChivalry", CRIT)
+    const own = [{ ...build("t", ["ThunderingFury"]), entry: BY_WEIGHTS }]
+    const partly = gearFor(want(worn.slice(1), others), own, undefined)
+    expect(partly?.by).toBe(CURRENT)
+    expect(partly?.picks).toEqual([others[0], ...worn.slice(1)])
+    // Someone before has the flower: what is left of the worn pieces is no reason to stay.
+    const taken = gearFor(
+      { ...want(worn, others), pool: [...worn.slice(1), ...others] },
+      own,
+      undefined,
+    )
+    expect(taken).toMatchObject({ by: ANY, short: true })
+    expect(taken?.picks).toHaveLength(5)
+    expect(taken?.picks).not.toContain(worn[0])
   })
 
   it("does not break up what is worn by stat weights alone", () => {

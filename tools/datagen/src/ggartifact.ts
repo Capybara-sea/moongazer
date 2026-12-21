@@ -127,6 +127,11 @@ export async function buildGearPresets(
     for (const [slot] of SLOTS)
       same.mains[slot] = [...new Set([...same.mains[slot], ...mains[slot]])]
   }
+  const known = new Set(ids)
+  const gone = [gearEntries, gearErFloors, gearRoles]
+    .flatMap(table => Object.keys(table))
+    .filter(id => !known.has(id) || builds[id] === undefined)
+  if (gone.length > 0) throw new Error(`manual.ts names builds GGArtifact does not have: ${gone}`)
   if (unmatched.size > 0) console.log(`GGArtifact keys not in the game data: ${[...unmatched]}`)
   return presets
 }

@@ -35,8 +35,11 @@ export const useGearTeamStore = create<GearTeamState>((set, get) => ({
   error: null,
   work(owner, { characters, weapons, artifacts, travelerGains }, gear, options) {
     const account = { characters, weapons, artifacts, travelerGains }
-    // By content: auto sync saves snapshots with the same characters, weapons and artifacts.
-    const key = JSON.stringify([account, gear, options])
+    // By content: auto sync saves snapshots with the same characters, weapons and artifacts. What a
+    // build is called changes nothing.
+    const key = JSON.stringify([account, gear, options], (name, value) =>
+      name === "name" ? undefined : value,
+    )
     if (under?.key === key) return
     get().stop()
     if (key === shownFor) return

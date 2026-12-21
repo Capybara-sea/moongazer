@@ -25,6 +25,7 @@ import {
   type ReactionKey,
   SHIELD_BASE,
 } from "./damageReactions"
+import { builds as data } from "./gameBuilds"
 import type { Character, Weapon } from "./good"
 
 const BASE = ["hp", "atk", "def"] as const
@@ -163,7 +164,22 @@ function applier(key: string): Apply | undefined {
 /** What a weapon's file is given: a value for each refinement, even steps from the first. */
 const steps = (start: number, step = start / 4) =>
   Array.from({ length: 5 }, (_, refine) => start + step * refine)
-const staticSteps = () => ({ isStatic: true })
+const staticSteps = (key: string, start: number, step?: number) => ({
+  isStatic: true,
+  refine: { [key]: steps(start, step) },
+})
+/** The panel's stats by what the rule files call them; it shows no Shield Strength, nor DMG of all kinds. */
+const ON_PANEL: Record<string, string> = {
+  hpPct: "hp_",
+  atkPct: "atk_",
+  defPct: "def_",
+  cpct: "critRate_",
+  cdmg: "critDMG_",
+  mastery: "eleMas",
+  recharge: "enerRech_",
+  heal: "heal_",
+}
+const panelBonuses: Record<string, Record<string, unknown>> = data.weaponBonuses
 
 const weaponRules: Raw = Object.assign(
   {},
@@ -178,22 +194,30 @@ function setBuffs(setKey: string, count: number): unknown[] {
   const entry = setRules[name]
   return [2, 4].flatMap(need => {
     const buffs = (isObject(entry) && entry[need]) || setRules[`${name}${need}`]
-    return count >= need ? [buffs].flat() : []
+    // What a set always gives is on the panel, but for Shield Strength.
+    return count >= need ? [buffs].flat().map(buff => always(buff, key => key === "shield")) : []
   })
 }
 
-function weaponBuffs(name: string, refine: number): unknown[] {
-  return [weaponRules[name]].flat().map(each => {
+/** A bonus that always applies, with only what `counts`: the rest is on the panel already. */
+function always(buff: unknown, counts: (key: string) => boolean): unknown {
+  if (!isObject(buff) || !buff.isStatic || !isObject(buff.data)) return buff
+  const added = Object.entries(buff.data).filter(([key]) => counts(key))
+  return { ...buff, isStatic: added.length === 0, data: Object.fromEntries(added) }
+}
+
+function weaponBuffs(weaponKey: string, refine: number): unknown[] {
+  const shown = Object.hasOwn(panelBonuses, weaponKey) ? panelBonuses[weaponKey] : undefined
+  const missing = (key: string) => shown?.[ON_PANEL[key] ?? ""] === undefined
+  return [weaponRules[rules.weaponNames[weaponKey] ?? ""]].flat().map(each => {
     const buff = settled(each, {})
-    if (!isObject(buff) || !isObject(buff.refine)) return buff
+    if (!isObject(buff) || !isObject(buff.refine)) return always(buff, missing)
     const values = Object.entries(buff.refine).map(([key, list]) => [
       key,
       num(Array.isArray(list) ? list[refine] : 0) * (num(buff.buffCount) || 1),
     ])
-    return {
-      ...buff,
-      data: { ...(isObject(buff.data) ? buff.data : {}), ...Object.fromEntries(values) },
-    }
+    const data = { ...(isObject(buff.data) ? buff.data : {}), ...Object.fromEntries(values) }
+    return always({ ...buff, data }, missing)
   })
 }
 
@@ -214,6 +238,22 @@ type Way = { title: unknown; run: (...args: unknown[]) => unknown; raw: Raw }
  * have a second, for another constellation or a panel with more Physical DMG.
  */
 export type Entry = { title: string; ways: readonly Way[] }
+
+/** A title without what changes with the constellation or the weapon: numbers, two in formal Chinese. */
+const loose = (title: string) => title.replace(/[\d\u53c4\u8086]+/g, "#")
+
+/**
+ * The entry of this title. Some are called otherwise from a constellation on or with another
+ * weapon, by a number in the title or by words before or after it: then the one it has become.
+ */
+export function entryNamed(entries: readonly Entry[], title: string): Entry | undefined {
+  const wanted = loose(title)
+  return (
+    entries.find(entry => entry.title === title) ??
+    entries.find(entry => loose(entry.title) === wanted) ??
+    entries.find(entry => loose(entry.title).includes(wanted))
+  )
+}
 
 export type Battle = {
   /** The entries the character can be geared by, by their titles. */
@@ -293,7 +333,7 @@ export function battleOf(
   }
   const raw = [
     ...[settled(rule.buffs, meta)].flat(),
-    ...weaponBuffs(rules.weaponNames[weapon?.key ?? ""] ?? "", refine),
+    ...weaponBuffs(weapon?.key ?? "", refine),
     ...[...sets].flatMap(([key, count]) => setBuffs(key, count)),
   ]
   // A name alone is the reaction the character is played with, which a set asks about.
@@ -332,17 +372,24 @@ export function battleOf(
     }
     return context
   }
+  const work = ({ title, run, raw }: Way, panel: Panel): Outcome | undefined => {
+    const extra = settled(raw.params, meta)
+    const own = isObject(extra) ? { ...params, ...extra } : params
+    const context = contextOf(panel, own, String(raw.talent ?? ""))
+    const check = asFunction(raw.check)
+    if (check && !check(context)) return undefined
+    const { hit, seen } = hitter(context.attr, panel, level, element)
+    const result = run(context, hit)
+    if (!isObject(result) || typeof result.avg !== "number") return undefined
+    return { value: result.avg, title: String(settled(title, context)), ...seen }
+  }
   const outcome = (entry: Entry, panel: Panel): Outcome => {
-    for (const { title, run, raw } of entry.ways) {
-      const extra = settled(raw.params, meta)
-      const own = isObject(extra) ? { ...params, ...extra } : params
-      const context = contextOf(panel, own, String(raw.talent ?? ""))
-      const check = asFunction(raw.check)
-      if (check && !check(context)) continue
-      const { hit, seen } = hitter(context.attr, panel, level, element)
-      const result = run(context, hit)
-      if (!isObject(result) || typeof result.avg !== "number") continue
-      return { value: result.avg, title: String(settled(title, context)), ...seen }
+    for (const way of entry.ways) {
+      // A file that keeps a number of one entry for a later one needs those before it worked out.
+      if (rule.stateful)
+        for (const before of ways.slice(0, ways.indexOf(way))) before && work(before, panel)
+      const found = work(way, panel)
+      if (found) return found
     }
     return { value: Number.NaN, title: entry.title, kind: "other" }
   }

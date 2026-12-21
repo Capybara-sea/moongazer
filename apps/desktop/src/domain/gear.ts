@@ -116,6 +116,8 @@ const byId = new Map(
 export type GearGoal = {
   /** An entry's title or BY_WEIGHTS; none for miao-plugin's own default. */
   entry?: string
+  /** The default build's entry, for when the player's is not there any more. */
+  fallback?: string
   critCap?: number
   erFloor?: number
   /** The default build's stat weights, for BY_WEIGHTS. */
@@ -133,6 +135,7 @@ export function goalOf(characterKey: string, build: GearBuild | undefined): Gear
   const preset = defaults.find(each => each.id === build.id && same(each)) ?? defaults.find(same)
   return {
     entry: build.entry ?? preset?.entry,
+    fallback: preset?.entry,
     critCap: build.critCap,
     erFloor: build.erFloor === undefined ? preset?.erFloor : (build.erFloor ?? undefined),
     weights: preset?.weights,

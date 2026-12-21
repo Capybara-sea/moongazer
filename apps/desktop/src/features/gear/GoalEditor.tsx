@@ -29,14 +29,14 @@ export function GoalEditor({ build, goal, entries, erFloor, onChange }: Props) {
   const auto = autoCap === undefined ? t.critCapPlain : t.critCapAuto(Math.round(autoCap))
   return (
     <>
-      <EditRow label={t.entry}>
+      <div className="flex">
         <LabeledSelect
           label={t.entry}
           value={entry}
           options={[...entries, BY_WEIGHTS].map(value => ({ value, label: entryName(value) }))}
           onChange={value => onChange({ ...build, entry: value })}
         />
-      </EditRow>
+      </div>
       {(autoCap !== undefined || build.critCap !== undefined) && (
         <EditRow label={t.critCap}>
           <PercentField

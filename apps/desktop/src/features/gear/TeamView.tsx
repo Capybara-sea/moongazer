@@ -75,7 +75,8 @@ function useTeam({ account, gear, owner }: Props) {
       bench,
     }
   }, [team, account, gear, expected])
-  return { team, waiting, working }
+  // After a failure the team is of what was asked before, as while the next is worked out.
+  return { team, waiting, stale: working || error !== null }
 }
 
 /** The characters a change improves, and how many pieces change. */
@@ -111,7 +112,7 @@ export function TeamView(props: Props) {
   const expected = useGearViewStore(s => s.expected)
   const [onlyUp, setOnlyUp] = useState(false)
   const [opened, setOpened] = useState<string | null>(null)
-  const { team, waiting, working } = useTeam(props)
+  const { team, waiting, stale } = useTeam(props)
   const { changed, up } = team ? summary(team) : { changed: [], up: [] }
   const members = team?.members ?? waiting?.members ?? []
   const bench = team?.bench ?? waiting?.bench ?? []
@@ -139,7 +140,7 @@ export function TeamView(props: Props) {
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <Options />
           <EquipAllButton
-            isDisabled={working}
+            isDisabled={stale}
             wanted={(onlyUp ? up : changed).filter(gains).map(member => ({
               characterKey: member.character.key,
               picks: (member.picks ?? []).map(pick => pick.artifact),
@@ -160,7 +161,7 @@ export function TeamView(props: Props) {
                 member={member}
                 gear={gear}
                 givenTo={team?.givenTo}
-                working={working}
+                stale={stale}
                 expected={expected}
                 open={opened === key}
                 onToggle={() => setOpened(opened === key ? null : key)}

@@ -8,7 +8,7 @@
  */
 
 import { battleOf } from "./damage"
-import { BY_WEIGHTS, buildNeed, buildsOf, CURRENT, type GearData, goalOf } from "./gear"
+import { buildNeed, buildsOf, CURRENT, type GearData, goalOf } from "./gear"
 import { gearFor, suggestGear } from "./gearSearch"
 import {
   gearable,
@@ -99,8 +99,8 @@ export function buildGoals(
     const found = suggestGear(wanted, buildNeed(build), goal, true)
     const reading = found?.next ?? found?.now
     if (!reading) return []
-    const { title, autoCap } = reading
-    return [[build.id, { entry: title ?? BY_WEIGHTS, autoCap }] as const]
+    const { entry, autoCap } = reading
+    return [[build.id, { entry, autoCap }] as const]
   })
   const entries = battleOf(character, weapon, [])?.entries ?? []
   return { entries: entries.map(({ title }) => title), builds: Object.fromEntries(builds) }

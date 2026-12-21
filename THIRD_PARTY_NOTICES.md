@@ -29,8 +29,10 @@ Capture's crates:
   Cheng
 - [pktmon](https://github.com/emmachase/pktmon): Copyright (c) 2025 emmachase
 - [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin): Copyright (c) 2023
-  Yoimiya; the artifact score is adapted from its code, with its stat weights and
-  base stats generated into the program's data
+  Yoimiya; the artifact score and the damage calculation are adapted from its
+  code, its stat weights and base stats are generated into the program's data, and
+  its rules for each character, weapon and artifact set (the `calc.js` files) are
+  built into the program
 
 ## Font
 

@@ -11,7 +11,7 @@ version = "0.8.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
-repository = "https://github.com/moongazer-project/moongazer"
+repository = "https://github.com/Moongazer-Project/Moongazer"
 publish = false
 
 [workspace.dependencies]

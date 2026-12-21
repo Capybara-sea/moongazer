@@ -10,20 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Improved the Optimizer (beta): it now picks artifacts by the character's actual damage.
+- Moongazer comes back to the front after in-game actions.
 - Hovering over a name that is cut short shows it in full.
-- After locking or unlocking artifacts or equipping them in the game, Moongazer comes back to the front.
-- The Optimizer now counts artifacts at their current level by default; counting the expected score at max level is still an option.
-- The Optimizer now meets a character's Energy Recharge first and then picks by the damage, healing or shield of its build instead of the score alone; CRIT Rate past the cap does not count.
-- Each build in the Optimizer can set what to optimize for, and a minimum and maximum for each stat; combinations outside them are not suggested.
-- The Optimizer no longer has an "Automatic" build: characters without a chosen build use the one marked "Default"; to keep the equipped sets, choose "Keep current sets".
 
 ### Fixed
 
-- Fixed wrapped and misaligned text in several places, progress written in two ways, and some English wording.
-- Fixed long names and constellations being covered when the Reruns table scrolls sideways.
-- Locking, unlocking or locating artifacts in the game no longer opens and closes the Inventory over and over; when the game's screen is not recognized, it stops and says why.
-- Artifacts can be equipped in the game again when its artifact list has a set filter.
-- Auto sync now follows artifacts taken off in the game without another put on.
+- Fixed the Inventory opening and closing over and over during artifact actions in the game.
+- Fixed auto sync not updating when artifacts are only taken off.
+- Fixed wrapped and covered text in many places, and some English wording.
 
 ## [0.8.0] - 2026-12-21
 

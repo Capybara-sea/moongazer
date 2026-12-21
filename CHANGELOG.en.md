@@ -10,9 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have locked or unlocked artifacts in the game through Moongazer, or used "Find in the Inventory", check their locks too. This version does not restore locks that were already changed.
+- Fixed a lock possibly being left changed when equipping or locating artifacts in the game was interrupted.
+- Fixed equipping and locking artifacts in the game stopping on some PCs because no answer from the game was read in time.
 - The Luckin Coffee collab dish now says how to get it.
-- Fixed equipping and locking artifacts in the game stopping on some PCs because the game's answer came too late.
-- A lock clicked in the game to tell which character or artifact is selected is now checked to be back as it was; when that cannot be told, you are asked to check it.
 
 ## [0.8.1] - 2026-12-21
 

@@ -10,7 +10,7 @@
 
 import { WEIGHTED } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
-import { builds as data } from "./gameData"
+import { builds as data } from "./gameBuilds"
 import type { Artifact, SlotKey } from "./good"
 
 export const MAIN_SLOTS = ["sands", "goblet", "circlet"] as const

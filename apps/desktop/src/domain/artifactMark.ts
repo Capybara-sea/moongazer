@@ -12,11 +12,10 @@
  * the rules for everyone (some weapons and Emblem of Severed Fate).
  */
 
-import { builds as data } from "@/domain/gameData"
+import { builds as data } from "@/domain/gameBuilds"
 import { type Cause, characterWeights, type Stat, type Weights } from "./artifactMarkCharacters"
-import { mainStatValue } from "./builds"
+import { elementOf, mainStatValue } from "./builds"
 import type { Artifact, Character, SlotKey, Weapon } from "./good"
-import { characterData } from "./names"
 import { characterStats, weaponStats } from "./stats"
 
 type Rule = {
@@ -237,7 +236,7 @@ export function pieceScorer(
   const rules = markRules(character, weapon, artifacts, custom)
   const base =
     (Object.hasOwn(table, characterKey) ? table[characterKey]?.base : undefined) ?? DEFAULT_BASE
-  const element = characterData(characterKey).element
+  const element = elementOf(characterKey)
   const valued = new Map<Stat, Valued>()
   for (const stat of WEIGHTED) {
     const weight = rules.weights[stat]
@@ -413,7 +412,7 @@ export function weightKey(stat: Stat, characterKey: string) {
 }
 
 function elementDmg(characterKey: string) {
-  const element = characterData(characterKey).element
+  const element = elementOf(characterKey)
   return element && `${element}_dmg_`
 }
 

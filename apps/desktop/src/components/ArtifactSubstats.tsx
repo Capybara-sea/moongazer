@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { formatStat, statName, statShort } from "@/domain/builds"
+import { formatStat } from "@/domain/builds"
 import type { Artifact } from "@/domain/good"
+import { statName, statShort } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 

@@ -13,7 +13,7 @@ import type { Account } from "./account"
 import { PIECE_CAP, type PieceScorer, pieceScorer } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { wielderKey } from "./builds"
-import { builds as data } from "./gameData"
+import { builds as data } from "./gameBuilds"
 import type { Artifact, Character, SlotKey, Weapon } from "./good"
 
 const rolls: Record<string, Record<string, readonly number[]>> = data.substatRolls

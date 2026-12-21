@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest"
 import { type PieceScorer, pieceScorer } from "./artifactMark"
 import { chanceAbove, expectedScore, pieceValue, upgradesLeft, wearers } from "./artifactValue"
-import { builds } from "./gameData"
+import { builds } from "./gameBuilds"
 import type { Artifact, Character, Substat } from "./good"
 
 const rolls: Record<string, Record<string, readonly number[]>> = builds.substatRolls

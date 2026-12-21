@@ -2,15 +2,14 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import { artifactIcon, statShort } from "@/domain/names"
 import builds from "@/generated/builds.json"
 import names from "@/generated/names.json"
 import { text } from "@/i18n"
 import {
-  artifactIcon,
   formatStat,
   levelCap,
   mainStatValue,
-  statShort,
   talentBoosts,
   talentLevels,
   wielderKey,

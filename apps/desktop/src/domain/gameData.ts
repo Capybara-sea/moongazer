@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import builds from "@/generated/builds.json"
 import planner from "@/generated/planner.json"
 import spincrystalMarkers from "@/generated/spincrystalMarkers.json"
 import { lang } from "@/i18n"
@@ -9,11 +8,11 @@ import { lang } from "@/i18n"
 /**
  * The generated game data in the UI's language. Each file with text has an
  * English twin under generated/en/ with the same entries, ids and numbers;
- * only the text differs, and only the language in use is loaded. Builds,
- * planner costs and map IDs have no text.
+ * only the text differs, and only the language in use is loaded. Planner
+ * costs and map IDs have no text.
  */
 
-export { builds, planner, spincrystalMarkers }
+export { planner, spincrystalMarkers }
 
 const en = lang === "en"
 

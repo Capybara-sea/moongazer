@@ -21,6 +21,10 @@ use super::screen::{Screen, Shown};
 /// but pktmon's ETW path, which stands in where Windows has no real-time
 /// stream, flushes only once a second, so a reply may be read seconds late.
 pub(super) const REPLY_WAIT: Duration = Duration::from_secs(6);
+/// The same before a click counts as not taken, which another click then
+/// makes up for. A reply read only after the second click can be this late,
+/// one wait for each of the two, and so can the second click's own.
+const LATE_WAIT: Duration = Duration::from_secs(13);
 /// Takes a reply already read, without waiting for one.
 pub(super) const STALE_WAIT: Duration = Duration::from_millis(1);
 /// For the details beside the grid to show the cell clicked.
@@ -349,13 +353,17 @@ fn sort_from_top(game: &mut impl Game, grid: &Grid, mut screen: Screen) -> Resul
     Ok(game.pause(SCROLL_WAIT)?)
 }
 
-/// Clicks the lock at `at` and reads the reply. The click may have changed
-/// the lock whether or not a reply comes.
-pub(super) fn click_lock(game: &mut impl Game, at: (f64, f64)) -> Result<Option<Reply>, Failed> {
+/// Clicks the lock at `at` and reads the reply within `wait`. The click may
+/// have changed the lock whether or not a reply comes.
+pub(super) fn click_lock(
+    game: &mut impl Game,
+    at: (f64, f64),
+    wait: Duration,
+) -> Result<Option<Reply>, Failed> {
     // A lock from before the click, read late, would pass for the reply.
     while game.next_lock(STALE_WAIT)?.is_some() {}
     game.click(at)?;
-    game.next_lock(REPLY_WAIT).map_err(|stop| Failed {
+    game.next_lock(wait).map_err(|stop| Failed {
         failure: Failure::Stopped(stop),
         changed: Changed::Unknown,
     })
@@ -387,7 +395,7 @@ pub(super) fn restore(
     let guid = one.guid;
     let failed = |failure| unsure(failure, Some(guid));
     let stopped = |stop| failed(Failure::Stopped(stop));
-    match game.next_lock(REPLY_WAIT).map_err(stopped)? {
+    match game.next_lock(LATE_WAIT).map_err(stopped)? {
         Some(two) if two.guid == guid && two.locked != one.locked => {
             return Ok((guid, two.locked));
         }
@@ -404,7 +412,7 @@ pub(super) fn restore(
         game.click(at).map_err(stopped)?;
         // Until no more come: one of the clicks before may be read only now.
         let mut now = None;
-        while let Some(reply) = game.next_lock(REPLY_WAIT).map_err(stopped)? {
+        while let Some(reply) = game.next_lock(LATE_WAIT).map_err(stopped)? {
             if reply.guid != guid {
                 return Err(failed(Failure::Unexpected));
             }
@@ -427,6 +435,7 @@ fn set_one(
     index: i64,
     target: Target,
 ) -> Result<(), Failed> {
+    let mut wait = REPLY_WAIT;
     for _ in 0..TRIES {
         let cell = index + grid.shift;
         if cell < 0 {
@@ -435,7 +444,7 @@ fn set_one(
         let at = grid.show(game, cell)?;
         game.click(at)?;
         game.pause(SELECT_WAIT)?;
-        let reply = click_lock(game, grid.bag.lock)?;
+        let reply = click_lock(game, grid.bag.lock, wait)?;
         if reply.is_some_and(|reply| reply.guid == target.guid && target.lock == Some(reply.locked))
         {
             return Ok(());
@@ -447,7 +456,15 @@ fn set_one(
             if target.lock.is_none_or(|lock| lock == locked) {
                 return Ok(());
             }
-            // It still has to be set.
+            // It still has to be set: its reply came late, or the click was
+            // not taken. Once more, with time for a late one.
+            if wait == LATE_WAIT {
+                return Err(Failed {
+                    failure: Failure::NoReply,
+                    changed: Changed::Nothing,
+                });
+            }
+            wait = LATE_WAIT;
             continue;
         }
         // Its place says where the cells are.
@@ -997,7 +1014,7 @@ mod tests {
             ("the first reply late", Faults { late: late(0), ..of() }, Ok(()), none, 2),
             // The third tells that the second was taken: a fourth.
             ("the second reply unread", Faults { unread: vec![1], ..of() }, Ok(()), none, 4),
-            ("the second reply late", Faults { late: late(1), ..of() }, Ok(()), none, 4),
+            ("the second reply late", Faults { late: late(1), ..of() }, Ok(()), none, 2),
             ("the first click missed", Faults { missed: vec![0], ..of() }, Ok(()), none, 3),
             ("the second click missed", Faults { missed: vec![1], ..of() }, Ok(()), none, 3),
             ("both replies unread", Faults { unread: vec![0, 1], ..of() }, no_reply.clone(), Changed::Unknown, 2),
@@ -1028,6 +1045,71 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_piece_is_selected_with_its_lock_as_it_was_though_every_reply_is_late() {
+        let order = guids(100);
+        for was in [false, true] {
+            let mut game = FakeBag::new(order.clone());
+            game.locks.locked.insert(order[5], was);
+            game.locks.delay = Duration::from_secs(8);
+            run_all(&mut game, &order, &[select(order[5])], |_| {}).unwrap();
+            assert_eq!(game.locks.locked[&order[5]], was);
+            assert!(game.locks.all_read());
+        }
+    }
+
+    #[test]
+    fn a_target_is_locked_though_every_reply_is_late() {
+        let order = guids(100);
+        for was in [false, true] {
+            let mut game = FakeBag::new(order.clone());
+            game.locks.locked.insert(order[5], was);
+            game.locks.delay = Duration::from_secs(8);
+            run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap();
+            assert!(game.locks.locked[&order[5]]);
+        }
+    }
+
+    #[test]
+    fn however_late_the_replies_a_lock_ends_right_or_with_a_hint() {
+        let order = guids(100);
+        for tenths in 0..200 {
+            for (target, was) in [
+                (select(order[5]), false),
+                (select(order[5]), true),
+                (lock(order[5]), false),
+                (lock(order[5]), true),
+            ] {
+                let mut game = FakeBag::new(order.clone());
+                game.locks.locked.insert(order[5], was);
+                game.locks.delay = Duration::from_millis(tenths * 100);
+                let ended = run_all(&mut game, &order, &[target], |_| {});
+                match ended {
+                    Ok(()) => assert_eq!(
+                        game.locks.locked[&order[5]],
+                        target.lock.unwrap_or(was),
+                        "{tenths}"
+                    ),
+                    Err(failed) => {
+                        assert_eq!(failed.failure, Failure::NoReply, "{tenths}");
+                        assert_ne!(failed.changed, Changed::Nothing, "{tenths}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_target_whose_clicks_are_missed_over_and_over_is_not_said_to_be_missing() {
+        let order = guids(100);
+        let mut game = FakeBag::new(order.clone());
+        // The first of every three, the click that should have locked it.
+        game.locks.faults.missed = vec![0, 3, 6, 9];
+        let failed = run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap_err();
+        assert_eq!(failed.failure, Failure::NoReply);
+        assert!(!game.locks.locked[&order[5]]);
     }
 
     #[test]

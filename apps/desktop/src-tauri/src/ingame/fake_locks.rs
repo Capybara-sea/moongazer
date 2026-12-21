@@ -22,6 +22,9 @@ pub struct Faults {
     pub stop_after: Option<usize>,
 }
 
+/// From pointing at a lock to the game taking the click.
+const CLICK: Duration = Duration::from_millis(80);
+
 #[derive(Default)]
 pub struct Locks {
     pub locked: HashMap<u64, bool>,
@@ -47,6 +50,7 @@ impl Locks {
     pub fn click(&mut self, guid: u64) {
         let click = self.clicks;
         self.clicks += 1;
+        self.now += CLICK;
         if self.faults.missed.contains(&click) {
             return;
         }

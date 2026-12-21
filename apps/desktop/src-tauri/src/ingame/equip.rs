@@ -216,7 +216,7 @@ fn open_characters(game: &mut impl Fitting) -> Result<(), Failed> {
 
 /// Clicks the lock at `at` and back: the game names the weapon or piece.
 fn name_at(game: &mut impl Game, at: (f64, f64)) -> Result<u64, Failed> {
-    let reply = lock::click_lock(game, at)?;
+    let reply = lock::click_lock(game, at, REPLY_WAIT)?;
     let (guid, _) = lock::restore(game, at, reply)?;
     Ok(guid)
 }

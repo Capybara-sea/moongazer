@@ -95,7 +95,7 @@ export function ValueView({ account, gear, uid }: Props) {
             </FilterChip>
           ))}
         </fieldset>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
           <LabeledSelect
             label={t.set}
             value={set ?? ""}
@@ -117,7 +117,7 @@ export function ValueView({ account, gear, uid }: Props) {
               })),
             ]}
             onChange={value => setSet(value || null)}
-            className={lang === "en" ? "w-72" : "w-50"}
+            className={lang === "en" ? "w-45" : "w-50"}
           />
           <LabeledSelect
             label={t.main}

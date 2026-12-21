@@ -122,12 +122,12 @@ export function BuildsView({ account, gear }: Props) {
               lead={<Face characterKey={key} className="order-first size-8 text-[12px]" />}
             >
               {own && (
-                <Button variant="tertiary" size="sm" onPress={restore}>
+                <Button variant="tertiary" onPress={restore} className="btn-s">
                   {t.restore}
                 </Button>
               )}
-              <Button variant="tertiary" size="sm" onPress={add}>
-                <Plus aria-hidden size={15} />
+              <Button variant="tertiary" onPress={add} className="btn-s">
+                <Plus aria-hidden size={14} />
                 {t.add}
               </Button>
             </CardHeader>

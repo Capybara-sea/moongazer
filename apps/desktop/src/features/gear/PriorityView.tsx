@@ -117,9 +117,9 @@ export function PriorityView({ account, gear }: Props) {
               <div
                 data-tier={row}
                 className={cn(
-                  "flex items-center justify-center border-(--separator) border-t px-1 text-center font-semibold",
+                  "flex items-center justify-center border-(--separator) border-t text-center font-semibold",
                   tier === null
-                    ? "bg-surface-secondary text-[12px] text-muted"
+                    ? "bg-surface-secondary text-[11px] text-muted"
                     : cn("text-[16px]", TIER_TONES[tier]),
                 )}
               >

@@ -37,7 +37,7 @@ export function InfoCard({ character, info, friendship }: Props) {
       aria-label={text.characterDetail.info}
       className="flex-row flex-wrap items-center gap-4 rounded-[16px]"
     >
-      <div className="flex min-w-0 flex-[1_1_400px] items-center gap-4">
+      <div className="flex min-w-0 flex-[999_1_400px] items-center gap-4">
         <CharacterAvatar characterKey={character.key} size="hero" />
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
@@ -76,7 +76,7 @@ export function InfoCard({ character, info, friendship }: Props) {
           )}
         </div>
       </div>
-      <div className="grid flex-[1_1_300px] grid-cols-3 gap-2">
+      <div className="grid flex-[1_1_312px] grid-cols-3 gap-2">
         <Stat label={text.characterDetail.level}>
           {character.level}
           <span className="font-normal text-[12px] text-muted">

@@ -7,6 +7,8 @@ type Props = {
   checked: boolean
   label: string
   onChange: (checked: boolean) => void
+  /** 36 high in a toolbar; "s" is 28, for a card's header. */
+  size?: "md" | "s"
 }
 
 /**
@@ -14,11 +16,12 @@ type Props = {
  * toolbars' "only unequipped": the field takes the accent when checked. The
  * native input is only visually hidden, so it still reads and works as one.
  */
-export function CheckboxField({ checked, label, onChange }: Props) {
+export function CheckboxField({ checked, label, onChange, size = "md" }: Props) {
   return (
     <label
       className={cn(
-        "group relative flex h-9 cursor-pointer select-none items-center gap-2 rounded-[8px] border pr-3 pl-2.5 text-[13px] transition-colors duration-150 ease-(--ease-out-soft) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none",
+        "group relative flex cursor-pointer select-none items-center gap-2 rounded-[8px] border pr-3 pl-2.5 text-[13px] transition-colors duration-150 ease-(--ease-out-soft) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none",
+        size === "s" ? "h-7" : "h-9",
         checked
           ? "border-accent bg-(--accent-soft)"
           : "border-(--field-border) bg-(--field-background)",

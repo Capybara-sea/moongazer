@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Hovering over a name that is cut short shows it in full.
 
+### Fixed
+
+- Fixed wrapped and misaligned text in several places, progress written in two ways, and some English wording.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added

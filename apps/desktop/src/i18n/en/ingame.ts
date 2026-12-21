@@ -105,7 +105,7 @@ export const ingame: Text["ingame"] = {
       "The game's window is 16:9, with HDR off.",
       "Auto sync is on and you are in the game world.",
       "In the game, stand in the open world with no menu open, and not in a dialogue, a fight or a cutscene.",
-      "Once started, Moongazer switches to the game, finds the character on the character screen by filtering for its element and weapon, resets the artifact list's sort to the default, then finds each artifact by its place and equips it. To tell which character or artifact it is looking at, it clicks the lock and clicks it back. Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.",
+      "Once started, Moongazer switches to the game, finds the character on the character screen by filtering for its element and weapon, turns off the artifact list's set filter and resets its sort to the default, then finds each artifact by its place and equips it. To tell which character or artifact it is looking at, it clicks the lock and clicks it back. Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.",
     ],
     running: (done: number, total: number) => `Equipped: ${done} / ${total}`,
     doneAll: (n: number) => `Equipped: ${n}.`,
@@ -119,6 +119,7 @@ export const ingame: Text["ingame"] = {
       notCharacters:
         "Could not open the character screen, so it stopped. Go back to the game world and try again.",
       notGrid: "Could not open the character screen's filter, so it stopped.",
+      filtered: "Could not turn off the artifact list's set filter, so it stopped.",
       notSorted: "Could not reset the artifact list's sort, so it stopped.",
       noReply: "The game did not answer a click on a lock, so it stopped.",
       unexpected: "The game's answer was not the one expected, so it stopped.",

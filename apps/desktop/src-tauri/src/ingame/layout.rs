@@ -138,6 +138,8 @@ pub struct Wardrobe {
     pub piece_lock: (f64, f64),
     /// How far one wheel notch scrolls the list.
     pub notch: f64,
+    /// The switch that turns the list's set filter on and off.
+    pub set_filter: (f64, f64),
     /// The list's sort button, and the sort panel's "Reset" and "Confirm".
     pub sort: (f64, f64),
     pub sort_reset: (f64, f64),
@@ -203,6 +205,7 @@ impl Wardrobe {
         step: at(141.7, 168.0),
         piece_lock: at(1805.0, 188.0),
         notch: 18.0 / 1080.0,
+        set_filter: at(77.0, 1009.0),
         sort: at(569.0, 1009.0),
         sort_reset: at(162.0, 1019.0),
         sort_confirm: at(477.0, 1019.0),
@@ -251,6 +254,7 @@ impl Wardrobe {
         step: (0.07, 0.15),
         piece_lock: (0.94, 0.17),
         notch: 0.03,
+        set_filter: (0.05, 0.94),
         sort: (0.3, 0.94),
         sort_reset: (0.08, 0.95),
         sort_confirm: (0.25, 0.95),

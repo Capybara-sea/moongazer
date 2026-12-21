@@ -347,6 +347,7 @@ fn equip_failure_kind(failure: &equip::Failure) -> &'static str {
         F::Stopped(stop) => failure_kind(&Failure::Stopped(*stop)),
         F::NotCharacters => "notCharacters",
         F::NotGrid => "notGrid",
+        F::Filtered => "filtered",
         F::NotSorted => "notSorted",
         F::NoReply => "noReply",
         F::Unexpected => "unexpected",

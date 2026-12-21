@@ -52,6 +52,10 @@ struct FakeGame {
     replaced: usize,
     /// Whether a lock click gets a reply.
     replies: bool,
+    /// Whether the list shows only every third piece, for its set filter.
+    set_filter: bool,
+    /// Whether the set filter's switch answers.
+    switches: bool,
 }
 
 const W: Wardrobe = Wardrobe::TEST;
@@ -95,15 +99,19 @@ impl FakeGame {
             keys: Vec::new(),
             replaced: 0,
             replies: true,
+            set_filter: false,
+            switches: true,
         }
     }
 
-    fn list(&self) -> &[u64] {
-        if self.sorted[self.slot] {
+    fn list(&self) -> Vec<u64> {
+        let list = if self.sorted[self.slot] {
             &self.by_level[self.slot]
         } else {
             &self.left[self.slot]
-        }
+        };
+        let step = if self.set_filter { 3 } else { 1 };
+        list.iter().step_by(step).copied().collect()
     }
 
     fn slot_of(&self, guid: u64) -> usize {
@@ -225,6 +233,11 @@ impl Game for FakeGame {
                 }
             }
             Shown::List if at == W.sort => self.shown = Shown::Sort,
+            Shown::List if at == W.set_filter => {
+                if self.switches {
+                    self.set_filter = !self.set_filter;
+                }
+            }
             Shown::List => {
                 if let Some(slot) = W.slots.iter().position(|tab| *tab == at) {
                     self.slot = slot;
@@ -335,6 +348,7 @@ impl Fitting for FakeGame {
             grid: self.shown == Shown::Grid,
             filter: self.shown == Shown::Filter,
             sort: self.shown == Shown::Sort,
+            set_filter: list && self.set_filter,
             slot: list.then_some(self.slot),
         })
     }
@@ -404,6 +418,31 @@ fn a_filter_left_on_is_cleared_first() {
     let pieces = [piece(&game, 0, 1)];
     dress(&mut game, 24, &pieces).unwrap();
     assert_eq!(game.worn_by(piece_guid(0, 1)), Some(24));
+}
+
+#[test]
+fn a_set_filter_left_on_is_turned_off_first() {
+    let mut game = FakeGame::new(10, 40);
+    game.set_filter = true;
+    let pieces = [piece(&game, 0, 17), piece(&game, 3, 7)];
+    dress(&mut game, 6, &pieces).unwrap();
+    assert!(!game.set_filter);
+    assert_eq!(game.worn_by(piece_guid(0, 17)), Some(6));
+    assert_eq!(game.worn_by(piece_guid(3, 7)), Some(6));
+    // Straight there: the card, then each piece's cell.
+    assert_eq!(game.locked.len(), 1 + 2);
+}
+
+#[test]
+fn a_set_filter_that_stays_on_stops_before_any_piece() {
+    let mut game = FakeGame::new(10, 40);
+    game.set_filter = true;
+    game.switches = false;
+    let pieces = [piece(&game, 0, 31)];
+    let failed = dress(&mut game, 6, &pieces).unwrap_err();
+    assert_eq!(failed.failure, Failure::Filtered);
+    assert!(game.all_unlocked());
+    assert_eq!(game.replaced, 0);
 }
 
 #[test]

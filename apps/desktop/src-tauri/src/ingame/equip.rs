@@ -7,8 +7,8 @@
 //! and the weapon names its wielder. The character screen's grid, filtered
 //! by the character's element and weapon type, holds the party and the few
 //! characters that match; the cards are tried from where the character
-//! should be. Each slot's list, its sort reset to by level, shows its pieces
-//! in an order that follows from the account's data: the piece is clicked
+//! should be. Each slot's list, its set filter off and its sort reset to by
+//! level, shows its pieces in an order that follows from the account's data: the piece is clicked
 //! where it should be and checked; a piece found elsewhere than predicted
 //! tells how far off the cells are, and among pieces the order cannot tell
 //! apart the others are tried.
@@ -108,6 +108,8 @@ pub enum Failure {
     CharacterNotFound,
     /// The artifact list did not open.
     NotList,
+    /// Its set filter stayed on.
+    Filtered,
     /// Its sort could not be reset.
     NotSorted,
     /// The piece was not found in its slot's list.
@@ -152,6 +154,7 @@ pub fn run(
     if !game.panels()?.list {
         return Err(failed(Failure::NotList));
     }
+    show_every_set(game, wardrobe)?;
     for piece in &outfit.pieces {
         put_on(game, wardrobe, piece)?;
         done(piece.guid);
@@ -330,6 +333,22 @@ impl Scroll<'_> {
             w.first.0 + column * w.step.0,
             w.first.1 + row * w.step.1 - self.scroll,
         ))
+    }
+}
+
+/// Turns the list's set filter off: it is one for all slots, and keeps the
+/// sets picked.
+fn show_every_set(game: &mut impl Fitting, wardrobe: &Wardrobe) -> Result<(), Failed> {
+    if !game.panels()?.set_filter {
+        return Ok(());
+    }
+    game.click(wardrobe.set_filter)?;
+    game.pause(PAGE_WAIT)?;
+    let panels = game.panels()?;
+    if panels.list && !panels.set_filter {
+        Ok(())
+    } else {
+        Err(failed(Failure::Filtered))
     }
 }
 

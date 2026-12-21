@@ -270,6 +270,8 @@ pub struct Panels {
     pub filter: bool,
     /// The artifact list's sort panel.
     pub sort: bool,
+    /// The list shows only the sets picked in its filter.
+    pub set_filter: bool,
     /// The list's tab picked, flower to circlet as 0 to 4.
     pub slot: Option<usize>,
 }
@@ -290,11 +292,12 @@ const CHARACTERS: [Mark; 4] = [
     mark(67.0, 186.0, 0xFF_FFFF),
 ];
 
-/// The list's key hints Q and E, and its set filter's light bar.
+/// The list's key hints Q and E, and its set filter's light bar, beside the
+/// words: at its left end it has a switch once sets are picked.
 const LIST: [Mark; 4] = [
     mark(22.0, 38.0, 0xFF_FFFF),
     mark(583.0, 38.0, 0xFF_FFFF),
-    mark(60.0, 1009.0, 0xED_E5D7),
+    mark(440.0, 1009.0, 0xED_E5D7),
     mark(480.0, 1009.0, 0xED_E5D7),
 ];
 
@@ -342,6 +345,18 @@ const TAKE_OFF: Word = Word {
     paper: [(1562.0, 1001.0), (1576.0, 1001.0)],
 };
 
+/// The gold of the set filter's switch, between its two funnels: without sets
+/// picked there is no switch.
+const SWITCH: [Mark; 2] = [mark(77.0, 994.0, 0xDC_BF8C), mark(77.0, 1023.0, 0xDC_BF8C)];
+
+/// The switch's left funnel, dark on a light knob while the filter is on and
+/// light on gold while it is off.
+const SET_FILTER: Shape = Shape {
+    at: (42.0, 994.0),
+    cell: 2.0,
+    rows: include_str!("templates/set_filter.txt"),
+};
+
 /// The list's tabs, by the middle of each: the one picked has a light disc
 /// behind its icon, read above and below the icon.
 const TABS: [f64; 5] = [91.0, 204.0, 312.0, 422.0, 532.0];
@@ -378,6 +393,7 @@ pub fn read_panels(frame: &Frame) -> Panels {
         grid: shows(&GRID) && !filter,
         filter,
         sort: shows(&SORT),
+        set_filter: list && shows(&SWITCH) && SET_FILTER.score(frame) >= MATCH,
         slot: TABS
             .iter()
             .position(|x| shows(&TAB_DISC.map(|y| mark(*x, y, DISC)))),
@@ -701,6 +717,55 @@ mod tests {
         paint_marks(&mut dialog, &DIALOG);
         let panels = read_panels(&dialog);
         assert!(panels.dialog && !panels.list && !panels.take_off);
+    }
+
+    /// The list with its set filter's bar, and the switch in it when there is
+    /// one.
+    fn filter_bar(size: (i32, i32), switch: bool) -> Frame {
+        const GOLD: u32 = 0xDC_BF8C;
+        let mut list = frame(size.0, size.1);
+        paint_marks(&mut list, &LIST);
+        let scale = f64::from(size.1) / 1080.0;
+        // Each a bar with round ends: from its left to its right end, and
+        // from its middle to its edge.
+        let bars = [(24.0, 525.0, 23.5, LIGHT), (34.0, 119.0, 21.0, GOLD)];
+        for (left, right, half, color) in bars.into_iter().take(1 + usize::from(switch)) {
+            for y in 0..size.1 {
+                for x in 0..size.0 {
+                    let (across, down) = (
+                        (f64::from(x) + 0.5) / scale,
+                        (f64::from(y) + 0.5) / scale - 1009.0,
+                    );
+                    let beside = (left + half - across).max(across - right + half).max(0.0);
+                    if beside.hypot(down) <= half {
+                        paint(&mut list, x, y, color);
+                    }
+                }
+            }
+        }
+        list
+    }
+
+    #[test]
+    fn the_lists_set_filter_is_on_only_with_its_switch_on() {
+        for size in SIZES {
+            let is_on = |frame: &Frame| {
+                let panels = read_panels(frame);
+                assert!(panels.list, "{size:?}");
+                panels.set_filter
+            };
+            let mut on = filter_bar(size, true);
+            draw(&mut on, &SET_FILTER, (0.0, 0.0), (DARK, LIGHT));
+            assert!(is_on(&on), "{size:?}");
+            let mut off = filter_bar(size, true);
+            draw(&mut off, &SET_FILTER, (0.0, 0.0), (LIGHT, 0xDC_BF8C));
+            assert!(!is_on(&off), "{size:?}");
+            // No sets picked: the bar alone, or with a funnel on it.
+            let mut bar = filter_bar(size, false);
+            assert!(!is_on(&bar), "{size:?}");
+            draw(&mut bar, &SET_FILTER, (0.0, 0.0), (DARK, LIGHT));
+            assert!(!is_on(&bar), "{size:?}");
+        }
     }
 
     #[test]

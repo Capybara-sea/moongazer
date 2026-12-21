@@ -170,8 +170,9 @@ type State = { items: Item[]; at: Rate }
  * The best pick of one item from each list: a first guess by what each stat is worth around it,
  * then one or two items changed at a time for as long as that helps, among those that look the
  * best from there. Against plain enumeration it misses the best about once in a thousand, by a
- * percent or two. The most asked for of a stat is only looked at when `capped`, and the other sets
- * the items make when `loose`.
+ * percent or two. Inside ranges the player set it does so a few times in a thousand with up to 15
+ * pieces a slot, but about once in 30 with 40 of them, by up to six percent. The most asked for of
+ * a stat is only looked at when `capped`, and the other sets the items make when `loose`.
  */
 function climb(
   judge: Scale,
@@ -428,8 +429,8 @@ function lowers({ now, next }: Suggestion) {
  * since what a set gives the party does not show in it. Pieces that cannot make the build up are
  * picked from any set, by the same goal, so a character whose pieces others took is not left
  * without; but where only stat weights judge them, which cannot see what the sets worn give, what
- * is worn stays, while no one has taken it, and only empty slots are filled. CURRENT and ANY go by
- * the first build's goal.
+ * is worn stays, while no one has taken it and it is inside the ranges set, and only empty slots
+ * are filled. CURRENT and ANY go by the first build's goal.
  */
 export function gearFor(
   wanted: Wanted,
@@ -460,11 +461,8 @@ export function gearFor(
   if (!asked || asked.picks) return asked
   if (asked.now.kind === BY_WEIGHTS && free) {
     const empty = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
-    return result(
-      suggestGear({ ...wanted, pool: [...worn, ...empty] }, NO_NEED, goal),
-      CURRENT,
-      true,
-    )
+    const filled = suggestGear({ ...wanted, pool: [...worn, ...empty] }, NO_NEED, goal)
+    if (!filled?.closest) return result(filled, CURRENT, true)
   }
   return any(true)
 }

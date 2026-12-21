@@ -332,6 +332,27 @@ describe("suggestGear", () => {
     expect(suggestGear(wanted, NO_NEED, { entry })?.picks).toEqual(better)
   })
 
+  it("comes inside a range where the entry's number has reached its limit", () => {
+    // The one circlet that heals is worth the least of all, and the number tells none of them apart.
+    const attack = five("ScrollOfTheHeroOfCinderCity", [{ key: "atk_", value: 40 }])
+    // Each has more of something than the others, so none stands for another.
+    const circlets = Array.from({ length: 12 }, (_, i) =>
+      at(
+        five("GladiatorsFinale", [
+          { key: "critRate_", value: 10 + i },
+          { key: "critDMG_", value: 40 - 2 * i },
+        ]),
+        4,
+      ),
+    )
+    const healing = { ...at(five("GladiatorsFinale", []), 4), mainStatKey: "heal_" }
+    const wanted = { ...want([], [...attack, ...circlets, healing]), character: hero("Iansan") }
+    const { entry } = goalOf("Iansan", presetBuilds("Iansan")[0])
+    const found = suggestGear(wanted, NO_NEED, { entry, limits: { heal_: { min: 17 } } })
+    expect(found?.closest).toBeUndefined()
+    expect(found?.picks?.[4]).toBe(healing)
+  })
+
   it("falls back on the default build's entry where the player's is not there", () => {
     const pool = five("GladiatorsFinale", CRIT)
     const entry = (goal: GearGoal) => ask([], pool, NO_NEED, goal)?.next?.entry
@@ -575,6 +596,22 @@ describe("gearFor", () => {
     expect(geared?.picks).toEqual(worn)
   })
 
+  it("breaks up what is worn by stat weights alone where it is outside a range", () => {
+    const worn = five("NoblesseOblige", LOW, "Arlecchino")
+    const mastery = five("BloodstainedChivalry", [{ key: "eleMas", value: 80 }])
+    const asking = (min: number) => [
+      { ...build("t", ["ThunderingFury"]), entry: BY_WEIGHTS, limits: { eleMas: { min } } },
+    ]
+    const geared = gearFor(want(worn, mastery), asking(200), undefined)
+    expect(geared).toMatchObject({ by: ANY, short: true, unadvised: false })
+    expect(geared?.closest).toBeUndefined()
+    expect(geared?.next?.stats.eleMas).toBeGreaterThanOrEqual(200)
+    // None at all are inside this one: the closest is of all the pieces, not of those worn.
+    const missed = gearFor(want(worn, mastery), asking(900), undefined)
+    expect(missed?.picks).toEqual(worn)
+    expect(missed?.closest?.stats.eleMas).toBeCloseTo(400)
+  })
+
   it("gears by any pieces when no build can be met, and says so", () => {
     const pool = five("NoblesseOblige", CRIT)
     const geared = gearFor(want([], pool), [build("t", ["ThunderingFury"])], undefined)
@@ -651,14 +688,17 @@ function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
       : judge.start(others).map((value, i) => value - (none[i] ?? 0) + (sum[i] ?? 0))
   }
   const lists = SLOTS.map(slot => pieces.filter(each => each.slotKey === slot))
-  const rate = (sum: Sum, picks: readonly Artifact[]): Rate => {
+  const rate = (sum: Sum, picks: readonly Artifact[], than?: Rate): Rate | undefined => {
     const all = panel(sum, picks)
-    return {
+    const at = {
       outside: judge.under(all) + judge.over(all),
       short: judge.short(sum),
-      value: judge.value(sum, sets),
+      value: Number.MAX_VALUE,
       score: 0,
     }
+    if (than && !better(at, than)) return undefined
+    at.value = judge.value(sum, sets)
+    return !than || better(at, than) ? at : undefined
   }
   let best: Rate | undefined
   const walk = (slot: number, sum: Sum, counts: readonly number[], picks: readonly Artifact[]) => {
@@ -669,8 +709,7 @@ function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
     if (missing > SLOTS.length - slot) return
     const list = lists[slot]
     if (!list) {
-      const at = rate(sum, picks)
-      if (!best || better(at, best)) best = at
+      best = rate(sum, picks, best) ?? best
       return
     }
     for (const each of list) {
@@ -756,5 +795,38 @@ describe("the search against trying every pick", () => {
       expect(found?.short).toBeCloseTo(best?.short ?? -1, 6)
       expect(found?.value).toBeCloseTo(best?.value ?? -1, 4)
     }
+  })
+
+  // With more pieces than the search looks at, what it looks for them by decides.
+  it.each<[string, string, GearGoal, number, number]>([
+    [
+      "mosts of two stats",
+      "HuTao",
+      { limits: { hp: { max: 24000 }, critRate_: { max: 45 } } },
+      10,
+      8,
+    ],
+    ["a least that percents reach", "HuTao", { limits: { hp: { min: 27000 } } }, 10, 2],
+    [
+      "two leasts, one harder to reach",
+      "Xiangling",
+      { limits: { enerRech_: { min: 180 }, hp: { min: 18000 } } },
+      8,
+      2,
+    ],
+    [
+      "a most by stat weights",
+      "Arlecchino",
+      { entry: BY_WEIGHTS, limits: { critRate_: { max: 30 } } },
+      8,
+      25,
+    ],
+  ])("finds the best among many pieces for %s", (_, key, goal, each, seed) => {
+    const pieces = drawn(seed, ["CrimsonWitchOfFlames", "GladiatorsFinale"], each)
+    const judge = judgeOf({ ...want([], []), character: hero(key) }, goal)
+    if (!judge) throw new Error("no judge")
+    const { best, found } = enumerated(judge, pieces, four)
+    expect(found?.outside).toBeCloseTo(best?.outside ?? -1, 6)
+    expect(found?.value).toBeCloseTo(best?.value ?? -1, 4)
   })
 })

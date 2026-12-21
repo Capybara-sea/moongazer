@@ -45,6 +45,8 @@ export type Sum = Float64Array
 /** About one roll of each stat: how far a stat is moved to see what it is worth. */
 const ROLLS = [5, 254, 5, 16.5, 6.2, 20, 20, 3.3, 6.6, 5.5, 3.8, 5, 6.2]
 
+/** The points of a roll of a stat with full weight. */
+const ROLL_POINTS = 100
 /** A part of a roll this small is rounding. */
 const SAME_ROLLS = 1e-6
 
@@ -350,7 +352,11 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
   return { scorer, sumOf, start, read, value, ranged, short, under, over, floors, caps }
 }
 
-/** What each stat adds to the number around a sum, for one unit of it; `best` is the most a roll adds. */
+/**
+ * What each stat adds to the number around a sum, for one unit of it. `best` is about the most a roll
+ * adds, for what a range asks for to be weighed against; never nothing, since a range counts just
+ * as much where the number has reached its limit.
+ */
 export function slopes(judge: Pick<Judge, "value">, sum: Sum, sets: Sets) {
   const now = judge.value(sum, sets)
   const slope = new Float64Array(LENGTH)
@@ -364,7 +370,12 @@ export function slopes(judge: Pick<Judge, "value">, sum: Sum, sets: Sets) {
   more[POINTS] = (more[POINTS] ?? 0) + 1
   slope[POINTS] = judge.value(more, sets) - now
   slope[SCORE] = Math.abs(now) * 1e-7 + 1e-9
-  const best = Math.max(...ROLLS.map((roll, at) => (slope[at] ?? 0) * roll), slope[POINTS] ?? 0)
+  const best = Math.max(
+    ...ROLLS.map((roll, at) => (slope[at] ?? 0) * roll),
+    (slope[POINTS] ?? 0) * ROLL_POINTS,
+    Math.abs(now) * 1e-3,
+    1e-3,
+  )
   return { slope, best }
 }
 

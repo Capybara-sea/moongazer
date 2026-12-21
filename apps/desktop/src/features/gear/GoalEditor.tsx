@@ -134,12 +134,15 @@ function AmountField({ label, stat, value, placeholder, onCommit }: FieldProps) 
     setShown(value)
     setTyped(value === undefined ? "" : String(value))
   }
-  const commit = () => {
+  const commit = (input: HTMLInputElement) => {
     const n = Number(typed)
+    // What is no number at all reads as empty, and stays in the field unless it is taken out.
+    const bad = input.validity.badInput
+    if (bad) input.value = ""
     setTyped(value === undefined ? "" : String(value))
     setEdited(false)
     // One typed anew counts even where it is the default's.
-    if (!edited) return
+    if (!edited || bad) return
     if (typed === "") onCommit(undefined)
     else if (Number.isInteger(n) && n > 0 && n <= limitTop(stat)) onCommit(n)
   }
@@ -159,7 +162,7 @@ function AmountField({ label, stat, value, placeholder, onCommit }: FieldProps) 
         onKeyDown={e => {
           if (e.key === "Enter") e.currentTarget.blur()
         }}
-        onBlur={commit}
+        onBlur={e => commit(e.currentTarget)}
         className="tabular w-full min-w-0 bg-transparent text-foreground outline-none placeholder:text-muted"
       />
       {typed !== "" && isPercent(stat) && <span className="text-muted">%</span>}

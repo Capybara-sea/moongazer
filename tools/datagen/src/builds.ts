@@ -33,6 +33,8 @@ export type Builds = {
   /** The stats weapon passives add to the panel, by GOOD key: one value per refinement. */
   weaponBonuses: Record<string, Record<string, number[]>>
   characterBonuses: Record<string, CharacterBonus[]>
+  /** The energy an Elemental Burst takes, by GOOD key; none for one that takes something else. */
+  burstCosts: Record<string, number>
 }
 
 /** The game's names for fight properties, to GOOD stat keys. */
@@ -115,6 +117,13 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
     setBonuses: setBonuses(ids.artifactSets, sets, effects),
     weaponBonuses: {},
     characterBonuses: {},
+    burstCosts: {},
+  }
+  const skillById = byId(skills, "id")
+  const depotById = byId(depots, "id")
+  const burstCost = (key: string, depotId: unknown) => {
+    const cost = skillById.get(depotById.get(depotId)?.energySkill)?.costElemVal
+    if (typeof cost === "number" && cost > 0) builds.burstCosts[key] = cost
   }
   for (const [key, id] of ids.characters) {
     const avatar = avatarById.get(id)
@@ -126,6 +135,7 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
     const bonus = bonuses(avatar.skillDepotId)
     if (typeof mastery === "number") bonus.push({ stats: { eleMas: mastery } })
     if (bonus.length > 0) builds.characterBonuses[key] = bonus
+    burstCost(key, avatar.skillDepotId)
   }
   if (
     !Object.values(builds.characterBonuses)
@@ -141,6 +151,9 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
     if (!avatar) throw new Error(`no avatar ${id} in AnimeGameData`)
     return avatar
   })
+  const [twin] = twins
+  for (const [key, depot] of twin ? travelerDepots(twin, depotById, skills) : [])
+    burstCost(key, depot)
   const [traveler, ...others] = twins.map(twin => JSON.stringify(characterStatsOf(twin, promotes)))
   if (!traveler || others.some(other => other !== traveler)) {
     throw new Error("the twins' stats differ")

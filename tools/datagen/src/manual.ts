@@ -11,6 +11,9 @@ export const spincrystalText = {
   reference: /（ID：(\d+)）/g,
 }
 
+// What miao-plugin calls a twin.
+export const twinName = "空"
+
 // The game calls each twin just Traveler, whatever the element.
 export const travelerNames: Record<string, string> = {
   TravelerAnemo: "旅行者（风元素）",
@@ -1169,3 +1172,103 @@ export const standardFiveStars = [
   "天空之翼",
   "阿莫斯之弓",
 ]
+
+/**
+ * What GGArtifact's builds pick pieces by where miao-plugin's default entry is not the build's way
+ * to play, by GGArtifact's build id: another entry of the character's, by its title, or "weights"
+ * for the build's own stat weights.
+ */
+export const gearEntries: Record<string, string> = {
+  // 茜特菈莉, 烬城勇者绘卷
+  EB7CPkm: "weights",
+  // 茜特菈莉, 千岩牢固
+  EB6ymmG: "weights",
+  // 茜特菈莉, 烬城勇者绘卷
+  EB7CPu8: "Q释放融化伤害",
+  // 恰斯卡, 翠绿之影
+  "DuU-PN8": "E追影弹伤害",
+  // 爱诺, 纺月的夜歌
+  Fwtnzqm: "满辉绽放伤害",
+  // 爱诺, 教官
+  FwtZU5m: "满辉绽放伤害",
+  // 闲云, 长夜之誓
+  B_QWXIm: "E三段跳冲击波伤害",
+  // 伊安珊, 烬城勇者绘卷
+  EvhRG0G: "动能标示攻击力最多提升",
+  // 莱欧斯利, 逐影猎人
+  B7YBeLO: "一轮普攻5A接重击",
+  // 绮良良, 深林的记忆
+  AOzwYGm: "护盾最大吸收量",
+  // 夜兰, 绝缘之旗印
+  "7UixGOu": "Q协同单段伤害",
+  // 纳西妲, 深林的记忆
+  "8xrSooG": "灭净三业·蔓激化",
+  // 迪希雅, 乐园遗落之花
+  "9z1oNNG": "weights",
+  // 迪希雅, 千岩牢固
+  "9z1cYXm": "weights",
+  // 卡维, 乐园遗落之花
+  A6LrIxO: "Q后绽放伤害",
+  // 伊法, 翠绿之影
+  FCJP9NW: "扩散反应伤害",
+  // 神里绫人, 来歆余响
+  "4R7vMUu": "E后瞬水剑三段伤害",
+  // 八重神子, 黄金剧团
+  "14w-xy8": "叄阶杀生樱伤害",
+  // 托马, 乐园遗落之花
+  "2OlNo7e": "weights",
+  // 珊瑚宫心海, 乐园遗落之花
+  "3ZFlYfu": "weights",
+  // 枫原万叶, 翠绿之影
+  "37JYT3m": "扩散反应伤害",
+  // 温迪, 翠绿之影
+  "3GdbRJm": "扩散反应伤害",
+  // 砂糖, 翠绿之影
+  "4HpwHW0": "扩散反应伤害",
+  // 安柏, 昔日宗室之仪
+  "2679SmG": "weights",
+  // 布伦妮, 翠绿之影
+  Jj0rLZm: "weights",
+  // 布伦妮, 天之美赐
+  Jj10PaG: "weights",
+}
+
+/** The Energy Recharge some of GGArtifact's builds want where the estimate is off, by build id. */
+export const gearErFloors: Record<string, number> = {
+  // 八重神子, 黄金剧团
+  "14w-xy8": 120,
+  // 八重神子, 影中沉凝的幻灭
+  "14x4IEO": 120,
+  // 八重神子, 炉火融炼之心
+  "14x533O": 120,
+  // 雷电将军, 绝缘之旗印
+  "72moNbu": 250,
+  // 香菱, 绝缘之旗印
+  "7C4rJPe": 180,
+  // 旅行者, 深林的记忆
+  "8MbGvoG": 180,
+  // 班尼特, 昔日宗室之仪
+  "3iZg9WG": 200,
+  // 莫娜, 昔日宗室之仪
+  "5J0AsGG": 180,
+  // 莫娜, 千岩牢固
+  "5J07QXm": 180,
+  // 行秋, 绝缘之旗印
+  "5beKcfe": 180,
+  // 诺艾尔, 华馆梦醒形骸记
+  "5kyGh0O": 120,
+  // 诺艾尔, 逐影猎人
+  "5kyTf5O": 120,
+  // 奥黛塔, 炉火融炼之心
+  J_f7VZO: 120,
+}
+
+/** What tells two of a character's builds with one set apart, by GGArtifact's build id. */
+export const gearRoles: Record<string, "damage" | "support" | "recharge"> = {
+  EB7CPkm: "support",
+  EB7CPu8: "damage",
+  FnZeWYG: "support",
+  FnZeWhe: "damage",
+  J_f7VZO: "damage",
+  J_f7Vfe: "recharge",
+}

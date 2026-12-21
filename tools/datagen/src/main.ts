@@ -5,6 +5,7 @@
 // material types, constellations and weapon passives of game items by GOOD key; overview.json, the
 // game data the overview page needs; builds.json, constellation talent boosts, artifact main stat
 // values, what character stats are computed from, and what artifacts are scored by;
+// damageRules.ts, what damage is worked out by, which is code;
 // collection.json, the achievements, anecdotes, furnishing sets, spincrystals, recipes, Lunar
 // Arcana, quests and what fish are exchanged for; planner.json, what raising characters and weapons
 // costs; activities.json, the names and types of the game's events; and
@@ -30,6 +31,7 @@ import { buildArcana } from "./arcana.ts"
 import { type Builds, buildBuilds } from "./builds.ts"
 import { buildCollection } from "./collection.ts"
 import { buildCooking } from "./cooking.ts"
+import { buildDamageRules } from "./damageRules.ts"
 import { latestCommit } from "./download.ts"
 import { buildDrops } from "./drops.ts"
 import { buildFishing } from "./fishing.ts"
@@ -75,7 +77,7 @@ const MINIMUM: Record<keyof Tables, number> = {
   materials: 1000,
   materialTypes: 20,
 }
-const BUILDS_MINIMUM: Record<keyof Builds | "markRules" | "gearPresets", number> = {
+const BUILDS_MINIMUM: Record<keyof Builds | "elements" | "markRules" | "gearPresets", number> = {
   talentBoosts: 100,
   mainStats: 5,
   substatRolls: 5,
@@ -86,6 +88,8 @@ const BUILDS_MINIMUM: Record<keyof Builds | "markRules" | "gearPresets", number>
   setBonuses: 30,
   weaponBonuses: 30,
   characterBonuses: 5,
+  burstCosts: 100,
+  elements: 100,
   markRules: 100,
   gearPresets: 100,
 }
@@ -99,6 +103,7 @@ const COLLECTION_MINIMUM: Record<string, number> = {
   arcana: 22,
   quests: 700,
 }
+const DAMAGE_RULES_MINIMUM = 120
 const ACTIVITIES_MINIMUM = 300
 const WISHES_MINIMUM: Record<string, number> = {
   items: 300,
@@ -179,14 +184,31 @@ const keys = characterKeys(zhItems.tables)
 const materialKeys = new Set(Object.keys(zhItems.tables.materials))
 // Neither has text, so one file serves every language.
 const gameBuilds = await buildBuilds(zh, zhItems.ids)
+const markRules = await buildMarkRules(sources.miaoPlugin, zhItems.ids.characters)
 const builds = {
   ...gameBuilds,
-  markRules: await buildMarkRules(sources.miaoPlugin, zhItems.ids.characters),
+  elements: Object.fromEntries(
+    Object.keys(gameBuilds.characterStats).flatMap(key => {
+      const element = zhItems.tables.characters[key]?.element ?? travelerElement(key)
+      return element ? [[key, element]] : []
+    }),
+  ),
+  markRules,
   gearPresets: await buildGearPresets(
     sources.ggArtifact,
     Object.keys(gameBuilds.characterStats),
     Object.keys(zhItems.tables.artifactSets),
+    { burstCosts: gameBuilds.burstCosts, markRules },
   ),
+}
+const nameByKey = (table: Record<string, { name: string }>) =>
+  new Map(Object.entries(table).map(([key, entry]) => [key, entry.name]))
+const damageRules = await buildDamageRules(sources.miaoPlugin, zhItems.ids.characters, {
+  weapons: nameByKey(zhItems.tables.weapons),
+  artifactSets: nameByKey(zhItems.tables.artifactSets),
+})
+if (damageRules.characters.length < DAMAGE_RULES_MINIMUM) {
+  throw new Error(`only ${damageRules.characters.length} characters with damage rules`)
 }
 const planner = await buildPlanner(zh, zhItems.ids, materialKeys)
 /** What raising characters, custom ones too, and weapons spends, whose drops the planner names. */
@@ -323,6 +345,16 @@ const files: [string, string, object][] = [
   ],
 ]
 for (const [file, counts, value] of files) await write(file, counts, value)
+await writeText(
+  join(OUTPUT, "damageRules.ts"),
+  `${damageRules.characters.length} characters with damage rules`,
+  damageRules.source,
+)
+
+/** "TravelerPyro" to "pyro": the game has one entry for them all. */
+function travelerElement(key: string) {
+  return /^Traveler(\w+)$/.exec(key)?.[1]?.toLowerCase()
+}
 
 /** GOOD keys by Chinese name, of the game's characters; a name two share is left out. */
 function characterKeys(tables: Tables): Map<string, string> {
@@ -348,13 +380,17 @@ function count(output: object, minimum: Record<string, number>): string {
 }
 
 async function write(file: string, counts: string, value: object): Promise<void> {
-  await mkdir(dirname(file), { recursive: true })
   const json = `${JSON.stringify(value, (_key, item: unknown) =>
     typeof item === "object" && item !== null && !Array.isArray(item)
       ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
       : item,
   )}\n`
-  await writeFile(file, json)
+  await writeText(file, counts, json)
+}
+
+async function writeText(file: string, counts: string, content: string): Promise<void> {
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, content)
   console.log(counts)
-  console.log(`wrote ${relative(ROOT, file)} (${Buffer.byteLength(json)} bytes)`)
+  console.log(`wrote ${relative(ROOT, file)} (${Buffer.byteLength(content)} bytes)`)
 }

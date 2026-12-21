@@ -16,8 +16,12 @@ use std::time::Duration;
 use super::layout::Bag;
 use super::screen::{Screen, Shown};
 
-/// How long the game gets to confirm a lock: it answers within some 60 ms.
-const REPLY_WAIT: Duration = Duration::from_millis(1500);
+/// How long the game gets to confirm a click. It answers within some 60 ms,
+/// but pktmon's ETW path, which stands in where Windows has no real-time
+/// stream, flushes only once a second, so a reply may be read seconds late.
+pub(super) const REPLY_WAIT: Duration = Duration::from_secs(6);
+/// Takes a reply already read, without waiting for one.
+pub(super) const STALE_WAIT: Duration = Duration::from_millis(1);
 /// For the details beside the grid to show the cell clicked.
 const SELECT_WAIT: Duration = Duration::from_millis(250);
 /// For the grid to come to rest after a scroll.
@@ -327,6 +331,8 @@ fn sort_from_top(game: &mut impl Game, grid: &Grid, mut screen: Screen) -> Resul
 
 /// Clicks the lock and waits for the game to say what it locked.
 fn toggle(game: &mut impl Game, bag: &Bag) -> Result<(u64, bool), Failed> {
+    // A lock from before the run, read late, would pass for the reply.
+    while game.next_lock(STALE_WAIT)?.is_some() {}
     game.click(bag.lock)?;
     game.next_lock(REPLY_WAIT)?.ok_or(Failed {
         failure: Failure::NoReply,
@@ -411,7 +417,11 @@ mod tests {
         /// How far the list is scrolled down.
         scroll: f64,
         selected: Option<u64>,
-        replies: Vec<(u64, bool)>,
+        /// Each with the time it is read.
+        replies: Vec<(Duration, (u64, bool))>,
+        now: Duration,
+        /// From a click to its reply being read.
+        delay: Duration,
         clicks: usize,
         shown_screen: Shown,
         in_order: bool,
@@ -452,6 +462,8 @@ mod tests {
                 scroll: 0.0,
                 selected: None,
                 replies: Vec::new(),
+                now: Duration::ZERO,
+                delay: Duration::ZERO,
                 clicks: 0,
                 shown_screen: Shown::Artifacts,
                 in_order: true,
@@ -523,7 +535,7 @@ mod tests {
                 if let Some(guid) = self.selected {
                     let lock = self.locked.entry(guid).or_default();
                     *lock = !*lock;
-                    self.replies.push((guid, *lock));
+                    self.replies.push((self.now + self.delay, (guid, *lock)));
                 }
             } else if let Some(index) = self.cell_at(at) {
                 self.selected = usize::try_from(index)
@@ -540,11 +552,19 @@ mod tests {
             Ok(())
         }
 
-        fn next_lock(&mut self, _: Duration) -> Result<Option<(u64, bool)>, Stop> {
-            Ok((!self.replies.is_empty()).then(|| self.replies.remove(0)))
+        fn next_lock(&mut self, wait: Duration) -> Result<Option<(u64, bool)>, Stop> {
+            let until = self.now + wait;
+            if self.replies.first().is_none_or(|(at, _)| *at > until) {
+                self.now = until;
+                return Ok(None);
+            }
+            let (at, reply) = self.replies.remove(0);
+            self.now = self.now.max(at);
+            Ok(Some(reply))
         }
 
-        fn pause(&mut self, _: Duration) -> Result<(), Stop> {
+        fn pause(&mut self, wait: Duration) -> Result<(), Stop> {
+            self.now += wait;
             Ok(())
         }
 
@@ -867,6 +887,40 @@ mod tests {
             assert_eq!(game.locked[&order[5]], was);
             assert_eq!(game.selected, Some(order[5]));
         }
+    }
+
+    #[test]
+    fn replies_read_seconds_late_still_count() {
+        let order = guids(100);
+        // One gone since the data: a wrong cell is clicked back as well.
+        let shown = order.iter().copied().filter(|guid| *guid != order[2]);
+        let mut game = FakeBag::new(shown.collect());
+        game.delay = Duration::from_secs(3);
+        run_all(
+            &mut game,
+            &order,
+            &[lock(order[5]), select(order[30])],
+            |_| {},
+        )
+        .unwrap();
+        let locked: Vec<u64> = order
+            .iter()
+            .copied()
+            .filter(|guid| game.locked.get(guid) == Some(&true))
+            .collect();
+        assert_eq!(locked, [order[5]]);
+    }
+
+    #[test]
+    fn a_lock_from_before_the_run_is_not_taken_for_a_reply() {
+        let order = guids(100);
+        let mut game = FakeBag::new(order.clone());
+        game.delay = Duration::from_secs(1);
+        game.replies = vec![(Duration::from_millis(200), (order[9], true))];
+        run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap();
+        assert!(game.locked[&order[5]]);
+        // Straight there: a cell and the lock.
+        assert_eq!(game.clicks, 2);
     }
 
     #[test]

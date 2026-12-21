@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 use std::collections::HashMap;
+use std::time::Duration;
 
 use super::*;
 use crate::ingame::screen::{self, Screen};
@@ -44,8 +45,15 @@ struct FakeGame {
     slot: usize,
     scroll: f64,
     selected: Option<u64>,
-    locks: Vec<(u64, bool)>,
-    equips: Vec<Vec<u64>>,
+    /// What the game confirms, each with the time it is read.
+    locks: Vec<(Duration, (u64, bool))>,
+    equips: Vec<(Duration, Vec<u64>)>,
+    now: Duration,
+    /// From a click to its reply being read.
+    delay: Duration,
+    /// Whether a piece put on also has its lock sent, read as long again
+    /// after.
+    sends_lock: bool,
     /// A piece the dialog asks about.
     asked: Option<u64>,
     keys: Vec<Key>,
@@ -95,6 +103,9 @@ impl FakeGame {
             selected: None,
             locks: Vec::new(),
             equips: Vec::new(),
+            now: Duration::ZERO,
+            delay: Duration::ZERO,
+            sends_lock: false,
             asked: None,
             keys: Vec::new(),
             replaced: 0,
@@ -124,7 +135,7 @@ impl FakeGame {
         }
         let lock = self.locked.entry(guid).or_default();
         *lock = !*lock;
-        self.locks.push((guid, *lock));
+        self.locks.push((self.now + self.delay, (guid, *lock)));
     }
 
     /// The party, then the others that match the filter.
@@ -162,12 +173,17 @@ impl FakeGame {
             .find(|(worn, by)| **by == character && self.slot_of(**worn) == slot)
             .map(|(worn, _)| *worn);
         self.worn.insert(guid, character);
-        self.equips.push(vec![guid, AVATAR + character as u64]);
+        let at = self.now + self.delay;
+        self.equips
+            .push((at, vec![guid, AVATAR + character as u64]));
+        if self.sends_lock {
+            self.locks.push((at + self.delay, (guid, false)));
+        }
         if let Some(old) = old {
             self.worn.remove(&old);
             if let Some(before) = before {
                 self.worn.insert(old, before);
-                self.equips.push(vec![old, AVATAR + before as u64]);
+                self.equips.push((at, vec![old, AVATAR + before as u64]));
             }
         }
         self.replaced += 1;
@@ -180,6 +196,18 @@ impl FakeGame {
     fn all_unlocked(&self) -> bool {
         self.locked.values().all(|locked| !locked)
     }
+}
+
+/// The first of `queue` if it is read within `wait`, which moves `now` on.
+fn take<T>(queue: &mut Vec<(Duration, T)>, now: &mut Duration, wait: Duration) -> Option<T> {
+    let until = *now + wait;
+    if queue.first().is_none_or(|(at, _)| *at > until) {
+        *now = until;
+        return None;
+    }
+    let (at, reply) = queue.remove(0);
+    *now = (*now).max(at);
+    Some(reply)
 }
 
 fn toggle_in(choices: &mut Vec<usize>, choice: usize) {
@@ -273,11 +301,12 @@ impl Game for FakeGame {
         Ok(())
     }
 
-    fn next_lock(&mut self, _: Duration) -> Result<Option<(u64, bool)>, Stop> {
-        Ok((!self.locks.is_empty()).then(|| self.locks.remove(0)))
+    fn next_lock(&mut self, wait: Duration) -> Result<Option<(u64, bool)>, Stop> {
+        Ok(take(&mut self.locks, &mut self.now, wait))
     }
 
-    fn pause(&mut self, _: Duration) -> Result<(), Stop> {
+    fn pause(&mut self, wait: Duration) -> Result<(), Stop> {
+        self.now += wait;
         Ok(())
     }
 
@@ -331,8 +360,8 @@ impl Game for FakeGame {
 }
 
 impl Fitting for FakeGame {
-    fn next_equip(&mut self, _: Duration) -> Result<Option<Vec<u64>>, Stop> {
-        Ok((!self.equips.is_empty()).then(|| self.equips.remove(0)))
+    fn next_equip(&mut self, wait: Duration) -> Result<Option<Vec<u64>>, Stop> {
+        Ok(take(&mut self.equips, &mut self.now, wait))
     }
 
     fn panels(&mut self) -> Result<Panels, Stop> {
@@ -610,6 +639,40 @@ fn a_failed_outfit_stops_those_after_it() {
     let failed = run_all(&mut game, &W, &outfits, |_| {}).unwrap_err();
     assert_eq!(failed.failure, Failure::CharacterNotFound);
     assert_eq!(game.worn_by(piece_guid(1, 3)), None);
+}
+
+#[test]
+fn replies_read_seconds_late_still_count() {
+    let mut game = FakeGame::new(40, 12);
+    game.delay = Duration::from_secs(3);
+    // Swapped with character 3: two gear moves for one piece.
+    game.worn.insert(piece_guid(0, 3), 3);
+    game.worn.insert(piece_guid(0, 6), 17);
+    let pieces = [piece(&game, 0, 3), piece(&game, 2, 7)];
+    dress(&mut game, 17, &pieces).unwrap();
+    assert!(
+        pieces
+            .iter()
+            .all(|piece| game.worn_by(piece.guid) == Some(17))
+    );
+    assert!(game.all_unlocked());
+}
+
+#[test]
+fn a_lock_sent_with_the_piece_before_is_not_taken_for_a_reply() {
+    let mut game = FakeGame::new(10, 12);
+    game.delay = Duration::from_secs(3);
+    game.sends_lock = true;
+    let pieces = [piece(&game, 0, 3), piece(&game, 2, 7), piece(&game, 4, 1)];
+    dress(&mut game, 6, &pieces).unwrap();
+    assert!(
+        pieces
+            .iter()
+            .all(|piece| game.worn_by(piece.guid) == Some(6))
+    );
+    assert!(game.all_unlocked());
+    // Straight there: the card, then each piece's cell.
+    assert_eq!(game.locked.len(), 1 + 3);
 }
 
 #[test]

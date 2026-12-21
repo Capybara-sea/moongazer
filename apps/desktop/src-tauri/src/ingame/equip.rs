@@ -17,11 +17,9 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use super::layout::Wardrobe;
-use super::lock::{Game, Key, Stop};
+use super::lock::{Game, Key, REPLY_WAIT, STALE_WAIT, Stop};
 use super::screen::Panels;
 
-/// How long the game gets to confirm a lock.
-const REPLY_WAIT: Duration = Duration::from_millis(1500);
 /// For a screen, a panel or the artifact list to open.
 const OPEN_WAIT: Duration = Duration::from_millis(1200);
 /// For Esc to close what it closes.
@@ -36,10 +34,6 @@ const SELECT_WAIT: Duration = Duration::from_millis(250);
 const SCROLL_WAIT: Duration = Duration::from_millis(400);
 /// For the dialog that asks whether to take the piece off another character.
 const DIALOG_WAIT: Duration = Duration::from_millis(600);
-/// How long the game gets to confirm a piece put on.
-const EQUIP_WAIT: Duration = Duration::from_millis(2500);
-/// How long a lock already sent may take to be read.
-const STALE_WAIT: Duration = Duration::from_millis(1);
 /// Rounds of getting to the character screen: from a menu in a menu, Esc,
 /// Esc, then its key.
 const ROUNDS: usize = 4;
@@ -468,7 +462,7 @@ fn replace(game: &mut impl Fitting, wardrobe: &Wardrobe, guid: u64) -> Result<()
         game.click(wardrobe.confirm)?;
     }
     for _ in 0..=OTHER_MOVES {
-        match game.next_equip(EQUIP_WAIT)? {
+        match game.next_equip(REPLY_WAIT)? {
             Some(guids) if guids.contains(&guid) => {
                 game.pause(EQUIP_SETTLE)?;
                 return Ok(());

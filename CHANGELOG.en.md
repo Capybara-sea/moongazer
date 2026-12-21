@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The Luckin Coffee collab dish now says how to get it.
+- Fixed equipping and locking artifacts in the game stopping on some PCs because the game's answer came too late.
 
 ## [0.8.1] - 2026-12-21
 

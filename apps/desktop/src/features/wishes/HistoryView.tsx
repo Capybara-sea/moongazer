@@ -152,7 +152,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                     "top-0 left-0 z-3 min-w-[164px] border-(--separator) border-b",
                   )}
                 >
-                  {t.head(t.kinds[kind], rows.length)}
+                  {t.kinds[kind]}
                 </th>
                 <th
                   scope="col"
@@ -217,7 +217,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                       <span>{row.name}</span>
                       {row.owned !== undefined && (
                         <Tip content={t.owned} className={tagClass({ tone: "accent" })}>
-                          C{row.owned}
+                          {text.characters.constellationValue(row.owned)}
                         </Tip>
                       )}
                     </span>
@@ -337,7 +337,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
         </span>
         {kind === "characters" && (
           <span className="flex items-center gap-1.5">
-            <Tag tone="accent">C2</Tag>
+            <Tag tone="accent">{text.characters.constellationValue(2)}</Tag>
             {t.legend.owned}
           </span>
         )}

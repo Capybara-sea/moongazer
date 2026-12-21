@@ -199,7 +199,7 @@ function SequenceRow({
           >
             {length}
             <small className="ml-0.5 font-normal text-[11px] text-muted">
-              {text.wishes.row.pulls}
+              {text.wishes.row.pulls(length)}
             </small>
           </span>
         </span>

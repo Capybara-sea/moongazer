@@ -74,7 +74,7 @@ export function PoolCard({ card, view, stat, onView, onStat, onFull }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <div className="flex items-baseline gap-1.5 font-semibold text-[44px] leading-none tabular">
             <RollingNumber value={card.total} />
-            <small className="font-normal text-[14px] text-muted">{t.row.pulls}</small>
+            <small className="font-normal text-[14px] text-muted">{t.row.pulls(card.total)}</small>
           </div>
           {(card.chips.length > 0 || card.radiance) && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -185,7 +185,7 @@ function Stats({ card }: { card: PoolCardModel }) {
           <span className="truncate text-[11px] text-muted">{item.label}</span>
           <b className={cn("whitespace-nowrap font-semibold text-[16px]", item.tone)}>
             {item.value}
-            <small className="font-normal text-[11px] text-muted"> {t.row.pulls}</small>
+            <small className="font-normal text-[11px] text-muted"> {t.row.pulls(item.value)}</small>
           </b>
         </div>
       ))}

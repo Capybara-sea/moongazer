@@ -149,7 +149,7 @@ function BarRow({
           <>
             {edge && "≥"}
             {formatNumber(count)}
-            <span className="sr-only"> {text.wishes.row.pulls}</span>
+            <span className="sr-only"> {text.wishes.row.pulls(count)}</span>
           </>
         )}
       </span>

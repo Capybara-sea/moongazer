@@ -111,7 +111,7 @@ function VersionBlock({ version, keep }: { version: Version; keep: (b: BannerPul
   // One grid for the version, its rows on it, so the columns line up through both halves.
   return (
     <section aria-label={t.version(version.version)} className="@container">
-      <div className="grid grid-cols-[11rem_max-content_max-content_minmax(0,1fr)] gap-x-4 gap-y-2">
+      <div className="grid grid-cols-[minmax(11rem,max-content)_max-content_max-content_minmax(0,1fr)] gap-x-4 gap-y-2">
         <div className="col-span-full flex flex-wrap items-baseline gap-x-3 gap-y-1 border-(--separator) border-b pb-1.5">
           <b className="font-semibold text-[24px] leading-[1.1] tabular">{version.version}</b>
           <span className="text-[13px] text-muted tabular">{t.sum(pulls, fives, ups)}</span>
@@ -235,7 +235,10 @@ function BannerRow({ pulls: b }: { pulls: BannerPulls }) {
           <span className="flex flex-col">
             <span className="font-semibold text-[20px] leading-[1.2] tabular">
               {formatNumber(b.pulls)}
-              <span className="font-normal text-[12px] text-muted"> {text.wishes.row.pulls}</span>
+              <span className="font-normal text-[12px] text-muted">
+                {" "}
+                {text.wishes.row.pulls(b.pulls)}
+              </span>
             </span>
             <span className="text-[11px] text-muted tabular">{t.fours(b.fours)}</span>
           </span>

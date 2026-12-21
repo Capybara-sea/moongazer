@@ -207,7 +207,7 @@ export const wishes = {
     note: "也可在“设置 › 祈愿”中更改",
   },
   row: {
-    pulls: "抽",
+    pulls: (_count: number | string) => "抽",
     made: "已抽",
     guaranteed: "大保底",
     guaranteedTip: "下一个五星必定是 UP",
@@ -475,7 +475,6 @@ export const wishes = {
     search: "搜索角色或武器",
     none: "无符合条件的角色或武器",
     sorts: { gap: "最久未 UP", recent: "最近 UP", count: "UP 次数" },
-    head: (kind: string, count: number) => `${kind} · ${count}`,
     count: "次数",
     gap: "已隔",
     standard: "已加入常驻",

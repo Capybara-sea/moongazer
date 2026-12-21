@@ -716,7 +716,7 @@ export const en: Text = {
     team: {
       line: "Picks the five artifacts with the highest scores for each character. Characters with a higher priority pick first.",
       toPriority: "Set priority",
-      up: "Characters to improve",
+      up: "To improve",
       swaps: "Artifacts to change",
       gain: "Total score gained",
       characterUnit: "",

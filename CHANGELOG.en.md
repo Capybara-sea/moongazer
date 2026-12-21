@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed wrapped and misaligned text in several places, progress written in two ways, and some English wording.
+- Fixed long names and constellations being covered when the Reruns table scrolls sideways.
 
 ## [0.8.0] - 2026-12-21
 

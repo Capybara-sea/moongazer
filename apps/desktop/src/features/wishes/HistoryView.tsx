@@ -14,7 +14,7 @@ import { Tag, tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { featuredHistory, itemOf, latestVersion, VERSIONS } from "@/domain/wishes"
-import { text } from "@/i18n"
+import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useDragScroll } from "@/lib/useDragScroll"
 import { type HistorySort, useWishViewsStore } from "@/stores/wishViewsStore"
@@ -24,6 +24,15 @@ const t = text.wishes.history
 const SORTS: readonly HistorySort[] = ["gap", "recent", "count"]
 /** Versions since the last time featured from which the gap shows in amber. */
 const LONG_GAP = 12
+
+/**
+ * The columns that stay as the versions scroll sideways: all three in Chinese; in English only
+ * the names with their constellations, which are too wide for the others to stop beside.
+ */
+const PINNED =
+  lang === "en"
+    ? { name: "border-r", count: "z-0", gap: "z-0", head: "z-2" }
+    : { name: "", count: "left-[164px]", gap: "left-[216px]", head: "" }
 
 /** Newest version first; a line before each major version. */
 const ORDER = VERSIONS.map((_, i) => i).toReversed()
@@ -150,6 +159,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                     HEADER_CELL,
                     sticky,
                     "top-0 left-0 z-3 min-w-[164px] border-(--separator) border-b",
+                    PINNED.name,
                   )}
                 >
                   {t.kinds[kind]}
@@ -159,7 +169,9 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   className={cn(
                     HEADER_CELL,
                     sticky,
-                    "top-0 left-[164px] z-3 min-w-[52px] border-(--separator) border-b px-1.5 text-right",
+                    "top-0 z-3 min-w-[52px] border-(--separator) border-b px-1.5 text-right",
+                    PINNED.count,
+                    PINNED.head,
                   )}
                 >
                   {t.count}
@@ -169,7 +181,9 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   className={cn(
                     HEADER_CELL,
                     sticky,
-                    "top-0 left-[216px] z-3 min-w-[72px] border-(--separator) border-r border-b pr-3 pl-1.5 text-right",
+                    "top-0 z-3 min-w-[72px] border-(--separator) border-r border-b pr-3 pl-1.5 text-right",
+                    PINNED.gap,
+                    PINNED.head,
                   )}
                 >
                   {t.gap}
@@ -206,6 +220,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                     className={cn(
                       sticky,
                       "left-0 border-(--separator) border-b px-3 py-1 text-left font-normal",
+                      PINNED.name,
                     )}
                   >
                     <span className="flex items-center gap-2 whitespace-nowrap">
@@ -225,7 +240,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   <td
                     className={cn(
                       sticky,
-                      "left-[164px] border-(--separator) border-b px-1.5 py-1 text-right",
+                      "border-(--separator) border-b px-1.5 py-1 text-right",
+                      PINNED.count,
                     )}
                   >
                     {row.count}
@@ -233,7 +249,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   <td
                     className={cn(
                       sticky,
-                      "left-[216px] whitespace-nowrap border-(--separator) border-r border-b py-1 pr-3 pl-1.5 text-right",
+                      "whitespace-nowrap border-(--separator) border-r border-b py-1 pr-3 pl-1.5 text-right",
+                      PINNED.gap,
                       row.gap < 0
                         ? "text-muted"
                         : row.gap === 0

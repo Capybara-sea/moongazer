@@ -59,6 +59,8 @@ export const ingame: Text["ingame"] = {
       cancelled: "Stopped.",
       notBag:
         "Could not open the Artifacts tab of the Inventory, so nothing was done. Go back to the game world and try again.",
+      unknownScreen:
+        "Could not tell what the game is showing, so it stopped. Go back to the game world or open the Inventory and try again.",
       covered: "A dialog is open in the game, so nothing was done. Close it and try again.",
       notInOrder:
         'Could not turn on "Show 5-star artifacts in order of acquisition", so nothing was done.',

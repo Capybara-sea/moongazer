@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use super::*;
-use crate::ingame::screen::Screen;
+use crate::ingame::screen::{self, Screen};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Shown {
@@ -270,9 +270,7 @@ impl Game for FakeGame {
 
     fn look(&mut self) -> Result<Screen, Stop> {
         Ok(Screen {
-            bag: false,
-            covered: false,
-            artifacts: false,
+            shown: screen::Shown::Unknown,
             in_order: false,
             thumb: None,
         })

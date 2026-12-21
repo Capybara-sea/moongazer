@@ -53,6 +53,7 @@ export const ingame = {
       input: "Windows 未接受模拟点击，已停止。",
       cancelled: "已停止。",
       notBag: "未能打开背包的圣遗物页，未进行操作。请回到游戏世界后重试。",
+      unknownScreen: "未能识别游戏当前的画面，已停止。请回到游戏世界或打开背包后重试。",
       covered: "游戏中有弹窗，未进行操作。请关闭弹窗后重试。",
       notInOrder: "未能开启“按获得时间顺序展示5星圣遗物”，未进行操作。",
       noReply: "点击后未收到游戏的回应，已停止。",

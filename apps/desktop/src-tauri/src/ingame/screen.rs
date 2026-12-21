@@ -1,33 +1,124 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! What the game shows, read off a few of its pixels: whether the bag is open,
-//! and covered by a dialog, whether on its artifacts with "show 5-star
-//! artifacts in order of acquisition" on (which allows no filter), and where
-//! the scrollbar's thumb is; and whether the character screen is open, its
-//! artifact list or a dialog over it. The colours and places are read off the
-//! game at 1920 × 1080.
+//! What the game shows. Around the bag that is told by the shapes of a few
+//! small pictures: a dialog, the bag's artifact tab picked or not, the world,
+//! the menu Esc opens over it, and the "show 5-star artifacts in order of
+//! acquisition" switch; and where the scrollbar's thumb is. Whether the
+//! character screen is open, its artifact list or a dialog over it, is read
+//! off a few pixels, whose colours and places are the game's at 1920 × 1080.
 
 use super::layout::Bar;
+use super::shape::{MATCH, Shape, at, luminance};
 use crate::win::screen::Frame;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shown {
+    /// A dialog, whatever is under it.
+    Dialog,
+    /// The bag's artifacts.
+    Artifacts,
+    /// The bag on another tab.
+    OtherTab,
+    World,
+    /// Paimon's menu, which Esc opens over the world.
+    Menu,
+    Unknown,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Screen {
-    /// The bag is open, on any tab.
-    pub bag: bool,
-    /// A dialog dims the bag.
-    pub covered: bool,
-    pub artifacts: bool,
+    pub shown: Shown,
+    /// "Show 5-star artifacts in order of acquisition" is on.
     pub in_order: bool,
     /// The thumb's top and bottom, as fractions of the height.
     pub thumb: Option<(f64, f64)>,
 }
 
-/// How far each channel may be from the colour read off the game. A dialog
-/// over the bag dims it by some 25.
+/// The pictures the screens around the bag are told by.
+pub struct Shapes {
+    /// The left end of the "Cancel" button.
+    pub dialog: Shape,
+    /// The bag's artifact tab, picked and not.
+    pub tab: Shape,
+    pub tab_off: Shape,
+    /// The bag's and the characters' icons at the top right. Not Paimon's at
+    /// the top left, which can wear an ornament.
+    pub world: Shape,
+    /// The icon that quits the game, at the bottom left.
+    pub menu: Shape,
+    /// The switch, on and off.
+    pub in_order: Shape,
+    pub in_order_off: Shape,
+}
+
+impl Shapes {
+    /// Cut from the game's window at 2560 × 1440.
+    pub const GAME: Self = Self {
+        dialog: Shape {
+            at: (564.0, 789.0),
+            cell: 2.0,
+            rows: include_str!("templates/dialog.txt"),
+        },
+        tab: Shape {
+            at: (640.0, 16.0),
+            cell: 2.0,
+            rows: include_str!("templates/tab.txt"),
+        },
+        tab_off: Shape {
+            at: (640.0, 16.0),
+            cell: 2.0,
+            rows: include_str!("templates/tab_off.txt"),
+        },
+        world: Shape {
+            at: (1736.0, 18.0),
+            cell: 2.0,
+            rows: include_str!("templates/world.txt"),
+        },
+        menu: Shape {
+            at: (16.0, 996.0),
+            cell: 2.0,
+            rows: include_str!("templates/menu.txt"),
+        },
+        in_order: Shape {
+            at: (1196.0, 116.0),
+            cell: 2.0,
+            rows: include_str!("templates/in_order.txt"),
+        },
+        in_order_off: Shape {
+            at: (1196.0, 116.0),
+            cell: 2.0,
+            rows: include_str!("templates/in_order_off.txt"),
+        },
+    };
+
+    fn scores(&self, frame: &Frame) -> Scores {
+        Scores {
+            dialog: self.dialog.score(frame),
+            tab: self.tab.score(frame),
+            tab_off: self.tab_off.score(frame),
+            world: self.world.score(frame),
+            menu: self.menu.score(frame),
+            in_order: self.in_order.score(frame),
+            in_order_off: self.in_order_off.score(frame),
+        }
+    }
+}
+
+/// How well each picture matches.
+#[derive(Clone, Copy, Debug)]
+pub struct Scores {
+    dialog: f64,
+    tab: f64,
+    tab_off: f64,
+    world: f64,
+    menu: f64,
+    in_order: f64,
+    in_order_off: f64,
+}
+
+/// How far each channel may be from the colour read off the game.
 const TOLERANCE: u32 = 16;
-/// Tighter for the bag's own marks: another page's icon is some 10 off.
-const BAG_TOLERANCE: u32 = 8;
 
 struct Mark {
     at: (f64, f64),
@@ -41,37 +132,20 @@ const fn mark(x: f64, y: f64, color: u32) -> Mark {
     }
 }
 
-/// The bag's icon at its top left and its close button at the top right.
-const BAG: [Mark; 4] = [
-    mark(76.0, 47.0, 0xCA_B388),
-    mark(60.0, 40.0, 0xC9_B388),
-    mark(1822.0, 47.0, 0xEC_E5D8),
-    mark(1864.0, 47.0, 0xEF_E7D7),
-];
-
-/// The same under a dialog.
-const COVERED: [Mark; 4] = [
-    mark(76.0, 47.0, 0xB3_9F79),
-    mark(60.0, 40.0, 0xB2_9F79),
-    mark(1822.0, 47.0, 0xD1_CBC0),
-    mark(1864.0, 47.0, 0xD4_CDBF),
-];
-
-/// The bag's icon, the artifact tab's light disc and the line under it.
-const ARTIFACT_TAB: [Mark; 4] = [
-    mark(76.0, 47.0, 0xCA_B388),
-    mark(645.0, 47.0, 0xEC_E5D8),
-    mark(700.0, 47.0, 0xEC_E5D8),
-    mark(672.0, 92.0, 0xD3_BC8E),
-];
-
-/// The switch's light knob at its right, and its track gold at the left.
-/// Off, the knob is at the left and the right is dark.
-const IN_ORDER: [Mark; 4] = [
-    mark(1256.0, 147.0, 0xFF_F7DD),
-    mark(1260.0, 137.0, 0xFF_F9DE),
-    mark(1260.0, 145.0, 0xFF_F6DD),
-    mark(1210.0, 137.0, 0xD3_BC8E),
+/// Where the log takes the bag's colours, at 1920 × 1080: its icon, its
+/// close button, the artifact tab and the switch.
+const LOGGED: [(f64, f64); 11] = [
+    (76.0, 47.0),
+    (60.0, 40.0),
+    (1822.0, 47.0),
+    (1864.0, 47.0),
+    (645.0, 47.0),
+    (700.0, 47.0),
+    (672.0, 92.0),
+    (1256.0, 147.0),
+    (1260.0, 137.0),
+    (1260.0, 145.0),
+    (1210.0, 137.0),
 ];
 
 /// How much brighter the thumb is than the bar beside it.
@@ -81,29 +155,40 @@ const BESIDE: f64 = 6.0;
 /// The lengths a thumb can have at 1080 high: it is some 30.
 const THUMB_LENGTH: (f64, f64) = (20.0, 60.0);
 
-pub fn read(frame: &Frame, bar: &Bar) -> Screen {
-    let shows = |marks: &[Mark], tolerance: u32| {
-        marks.iter().all(|mark| {
-            pixel(frame, mark.at).is_some_and(|color| near(color, mark.color, tolerance))
-        })
+pub fn read(frame: &Frame, bar: &Bar, shapes: &Shapes) -> (Screen, Scores) {
+    let scores = shapes.scores(frame);
+    // The dialog first: the bag it dims keeps its shapes.
+    let shown = if scores.dialog >= MATCH {
+        Shown::Dialog
+    } else if scores.tab.max(scores.tab_off) >= MATCH {
+        if scores.tab > scores.tab_off {
+            Shown::Artifacts
+        } else {
+            Shown::OtherTab
+        }
+    } else if scores.menu >= MATCH {
+        Shown::Menu
+    } else if scores.world >= MATCH {
+        Shown::World
+    } else {
+        Shown::Unknown
     };
-    let bag = shows(&BAG, BAG_TOLERANCE);
-    Screen {
-        bag,
-        covered: shows(&COVERED, BAG_TOLERANCE),
-        artifacts: bag && shows(&ARTIFACT_TAB, TOLERANCE),
-        in_order: shows(&IN_ORDER, TOLERANCE),
+    let screen = Screen {
+        shown,
+        in_order: scores.in_order >= MATCH && scores.in_order > scores.in_order_off,
         thumb: thumb(frame, bar),
-    }
+    };
+    (screen, scores)
 }
 
-/// The colours at the marks, for the log when the screen is not the one
-/// expected.
+/// The bag's colours, for the log when the screen is not the one expected.
 pub fn seen(frame: &Frame) -> String {
-    BAG.iter()
-        .chain(&ARTIFACT_TAB)
-        .chain(&IN_ORDER)
-        .map(|mark| pixel(frame, mark.at).map_or_else(|| "-".to_owned(), |c| format!("{c:06X}")))
+    colors(frame, LOGGED.iter().map(|(x, y)| (x / 1920.0, y / 1080.0)))
+}
+
+fn colors(frame: &Frame, places: impl Iterator<Item = (f64, f64)>) -> String {
+    places
+        .map(|at| pixel(frame, at).map_or_else(|| "-".to_owned(), |c| format!("{c:06X}")))
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -118,24 +203,11 @@ fn pixel(frame: &Frame, (x, y): (f64, f64)) -> Option<u32> {
     at(frame, x, y)
 }
 
-fn at(frame: &Frame, x: i32, y: i32) -> Option<u32> {
-    if !(0..frame.width).contains(&x) || !(0..frame.height).contains(&y) {
-        return None;
-    }
-    let index = usize::try_from(y * frame.width + x).ok()?;
-    frame.pixels.get(index).copied()
-}
-
 fn near(a: u32, b: u32, tolerance: u32) -> bool {
     [0, 8, 16].iter().all(|shift| {
         let (a, b) = ((a >> shift) & 0xFF, (b >> shift) & 0xFF);
         a.abs_diff(b) <= tolerance
     })
-}
-
-fn luminance(color: u32) -> f64 {
-    let channel = |shift: u32| f64::from((color >> shift) & 0xFF);
-    0.3 * channel(16) + 0.59 * channel(8) + 0.11 * channel(0)
 }
 
 /// The longest run down the bar that is brighter than either side of it,
@@ -314,16 +386,14 @@ pub fn read_panels(frame: &Frame) -> Panels {
 
 /// The colours at the marks, for the log.
 pub fn seen_panels(frame: &Frame) -> String {
-    CHARACTERS
+    let marks = CHARACTERS
         .iter()
         .chain(&LIST)
         .chain(&DIALOG)
         .chain(&GRID)
         .chain(&FILTER)
-        .chain(&SORT)
-        .map(|mark| pixel(frame, mark.at).map_or_else(|| "-".to_owned(), |c| format!("{c:06X}")))
-        .collect::<Vec<_>>()
-        .join(" ")
+        .chain(&SORT);
+    colors(frame, marks.map(|mark| mark.at))
 }
 
 #[cfg(test)]
@@ -362,6 +432,104 @@ mod tests {
         }
     }
 
+    const GAME: Shapes = Shapes::GAME;
+
+    /// 16:9 windows, give or take a pixel's rounding.
+    const SIZES: [(i32, i32); 6] = [
+        (1920, 1080),
+        (2560, 1440),
+        (1600, 900),
+        (3840, 2160),
+        (1366, 768),
+        (1280, 720),
+    ];
+    const LIGHT: u32 = 0xEC_E5D8;
+
+    fn mix(dark: u32, light: u32, part: f64) -> u32 {
+        [0, 8, 16].iter().fold(0, |color, shift| {
+            let channel = |c: u32| f64::from((c >> shift) & 0xFF);
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "between two channels"
+            )]
+            let mixed = (channel(dark) * (1.0 - part) + channel(light) * part).round() as u32;
+            color | mixed << shift
+        })
+    }
+
+    /// Draws the picture, moved by `by` pixels at 1080 high, with the blended
+    /// edges its cells get at the window's size.
+    fn draw(frame: &mut Frame, shape: &Shape, by: (f64, f64), (dark, light): (u32, u32)) {
+        const PARTS: i32 = 4;
+        let scale = f64::from(frame.height) / 1080.0;
+        let start = (shape.at.0 + by.0, shape.at.1 + by.1);
+        let cells = |count: usize| f64::from(u32::try_from(count).unwrap()) * shape.cell;
+        let rows: Vec<_> = shape.rows.lines().collect();
+        let size = (cells(rows[0].len()), cells(rows.len()));
+        #[expect(clippy::cast_possible_truncation, reason = "a test frame")]
+        let pixels = |from: f64, size: f64| {
+            (from * scale).floor() as i32..((from + size) * scale).ceil() as i32
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a cell of a test picture"
+        )]
+        let is_light = |x: f64, y: f64| {
+            let (column, row) = ((x - start.0) / shape.cell, (y - start.1) / shape.cell);
+            column >= 0.0
+                && row >= 0.0
+                && rows
+                    .get(row as usize)
+                    .and_then(|cells| cells.as_bytes().get(column as usize))
+                    == Some(&b'#')
+        };
+        for y in pixels(start.1, size.1) {
+            for x in pixels(start.0, size.0) {
+                let part = |at: i32, n: i32| {
+                    (f64::from(at) + (f64::from(n) + 0.5) / f64::from(PARTS)) / scale
+                };
+                let light_parts = (0..PARTS * PARTS)
+                    .filter(|n| is_light(part(x, n % PARTS), part(y, n / PARTS)))
+                    .count();
+                let share =
+                    f64::from(u32::try_from(light_parts).unwrap()) / f64::from(PARTS * PARTS);
+                paint(frame, x, y, mix(dark, light, share));
+            }
+        }
+    }
+
+    fn draw_all(size: (i32, i32), shapes: &[&Shape]) -> Frame {
+        let mut shown = frame(size.0, size.1);
+        for shape in shapes {
+            draw(&mut shown, shape, (0.0, 0.0), (DARK, LIGHT));
+        }
+        shown
+    }
+
+    /// Every channel times its factor.
+    fn tint(frame: &mut Frame, factors: [f64; 3]) {
+        for pixel in &mut frame.pixels {
+            *pixel = factors
+                .iter()
+                .zip([16, 8, 0])
+                .fold(0, |color, (factor, shift)| {
+                    #[expect(
+                        clippy::cast_possible_truncation,
+                        clippy::cast_sign_loss,
+                        reason = "a channel made darker"
+                    )]
+                    let channel = (f64::from((*pixel >> shift) & 0xFF) * factor) as u32;
+                    color | channel << shift
+                });
+        }
+    }
+
+    fn look(frame: &Frame) -> Screen {
+        read(frame, &Bag::SIXTEEN_NINE.bar, &GAME).0
+    }
+
     fn paint_thumb(frame: &mut Frame, x: i32, rows: std::ops::RangeInclusive<i32>) {
         for y in rows {
             for dx in -2..=2 {
@@ -371,55 +539,132 @@ mod tests {
     }
 
     #[test]
-    fn the_artifacts_in_order_and_the_thumb_are_read() {
-        let mut shown = frame(1920, 1080);
-        paint_marks(&mut shown, &BAG);
-        paint_marks(&mut shown, &ARTIFACT_TAB);
-        paint_marks(&mut shown, &IN_ORDER);
-        paint_thumb(&mut shown, 1288, 400..=429);
-        let screen = read(&shown, &Bag::SIXTEEN_NINE.bar);
-        assert!(screen.bag && !screen.covered && screen.artifacts && screen.in_order);
-        let (top, bottom) = screen.thumb.unwrap();
-        assert!((top * 1080.0 - 400.0).abs() < 0.5 && (bottom * 1080.0 - 429.0).abs() < 0.5);
-    }
-
-    #[test]
-    fn another_tab_or_the_order_off_is_told() {
-        let mut shown = frame(1920, 1080);
-        paint_marks(&mut shown, &BAG);
-        paint_marks(&mut shown, &ARTIFACT_TAB[1..3]);
-        let screen = read(&shown, &Bag::SIXTEEN_NINE.bar);
-        assert!(screen.bag && !screen.artifacts && !screen.in_order);
-        assert_eq!(screen.thumb, None);
-    }
-
-    #[test]
-    fn a_dimmed_bag_is_not_taken_for_the_bag() {
-        let mut shown = frame(1920, 1080);
-        paint_marks(&mut shown, &BAG);
-        paint_marks(&mut shown, &ARTIFACT_TAB);
-        for pixel in &mut shown.pixels {
-            *pixel -= 0x19_1919;
+    fn each_screen_is_told_at_any_size() {
+        for size in SIZES {
+            let artifacts = look(&draw_all(size, &[&GAME.tab, &GAME.in_order]));
+            assert_eq!(artifacts.shown, Shown::Artifacts, "{size:?}");
+            assert!(artifacts.in_order, "{size:?}");
+            let unordered = look(&draw_all(size, &[&GAME.tab, &GAME.in_order_off]));
+            assert_eq!(unordered.shown, Shown::Artifacts, "{size:?}");
+            assert!(!unordered.in_order, "{size:?}");
+            let other = look(&draw_all(size, &[&GAME.tab_off]));
+            assert_eq!(
+                (other.shown, other.in_order),
+                (Shown::OtherTab, false),
+                "{size:?}"
+            );
+            let world = look(&draw_all(size, &[&GAME.world]));
+            assert_eq!(world.shown, Shown::World, "{size:?}");
+            let menu = look(&draw_all(size, &[&GAME.menu]));
+            assert_eq!(menu.shown, Shown::Menu, "{size:?}");
         }
-        let screen = read(&shown, &Bag::SIXTEEN_NINE.bar);
-        assert!(!screen.bag && !screen.artifacts);
-        let mut covered = frame(1920, 1080);
-        paint_marks(&mut covered, &COVERED);
-        let screen = read(&covered, &Bag::SIXTEEN_NINE.bar);
-        assert!(screen.covered && !screen.bag);
     }
 
     #[test]
-    fn a_smaller_window_is_read_at_its_scale() {
-        let mut shown = frame(1280, 720);
-        paint_marks(&mut shown, &BAG);
-        paint_marks(&mut shown, &ARTIFACT_TAB);
-        paint_marks(&mut shown, &IN_ORDER);
+    fn a_dimmed_or_tinted_bag_is_told_by_its_shapes() {
+        for factors in [[0.78, 0.78, 0.78], [1.0, 0.8, 0.6], [0.6, 0.8, 1.0]] {
+            for size in SIZES {
+                let mut shown = draw_all(size, &[&GAME.tab, &GAME.in_order]);
+                tint(&mut shown, factors);
+                let screen = look(&shown);
+                assert_eq!(screen.shown, Shown::Artifacts, "{size:?}");
+                assert!(screen.in_order, "{size:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_dialog_over_the_bag_is_told_before_it() {
+        for size in SIZES {
+            let mut shown = draw_all(size, &[&GAME.tab, &GAME.in_order]);
+            tint(&mut shown, [0.89, 0.89, 0.89]);
+            draw(&mut shown, &GAME.dialog, (0.0, 0.0), (DARK, LIGHT));
+            assert_eq!(look(&shown).shown, Shown::Dialog, "{size:?}");
+        }
+    }
+
+    #[test]
+    fn other_pictures_and_flat_areas_are_none_of_the_screens() {
+        let stripes = Shape {
+            rows: concat!(
+                "############\n",
+                "............\n",
+                "############\n",
+                "............\n",
+            ),
+            ..GAME.tab
+        };
+        let ring = Shape {
+            rows: concat!(
+                "############\n",
+                "#..........#\n",
+                "#.########.#\n",
+                "#.#......#.#\n",
+                "#.#.####.#.#\n",
+                "#.#.#..#.#.#\n",
+                "#.#.#..#.#.#\n",
+                "#.#.####.#.#\n",
+                "#.#......#.#\n",
+                "#.########.#\n",
+                "#..........#\n",
+                "############\n",
+            ),
+            ..GAME.tab
+        };
+        for size in SIZES {
+            // The world's picture where the bag has its tab, too.
+            let moved = Shape {
+                rows: GAME.world.rows,
+                ..GAME.tab
+            };
+            for other in [&stripes, &ring, &moved] {
+                assert_eq!(
+                    look(&draw_all(size, &[other])).shown,
+                    Shown::Unknown,
+                    "{size:?}"
+                );
+            }
+            let mut flat = frame(size.0, size.1);
+            assert_eq!(look(&flat).shown, Shown::Unknown);
+            flat.pixels.fill(LIGHT);
+            let screen = look(&flat);
+            assert_eq!((screen.shown, screen.in_order), (Shown::Unknown, false));
+        }
+    }
+
+    #[test]
+    fn a_picture_so_faint_it_could_be_noise_is_not_told() {
+        let mut shown = frame(1920, 1080);
+        draw(&mut shown, &GAME.tab, (0.0, 0.0), (DARK, DARK + 0x08_0808));
+        assert_eq!(look(&shown).shown, Shown::Unknown);
+    }
+
+    #[test]
+    fn a_picture_a_little_beside_its_place_is_found_and_not_one_far_off() {
+        for size in SIZES {
+            for (by, found) in [
+                ((2.0, -2.0), Shown::Artifacts),
+                ((-1.4, 1.7), Shown::Artifacts),
+                ((14.0, 14.0), Shown::Unknown),
+            ] {
+                let mut shown = frame(size.0, size.1);
+                draw(&mut shown, &GAME.tab, by, (DARK, LIGHT));
+                assert_eq!(look(&shown).shown, found, "{size:?} {by:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_thumb_is_read_at_the_windows_scale() {
+        let mut shown = frame(1920, 1080);
+        assert_eq!(look(&shown).thumb, None);
+        paint_thumb(&mut shown, 1288, 400..=429);
+        let (top, bottom) = look(&shown).thumb.unwrap();
+        assert!((top * 1080.0 - 400.0).abs() < 0.5 && (bottom * 1080.0 - 429.0).abs() < 0.5);
+        let mut small = frame(1280, 720);
         // 179 to 208 at 1080 high.
-        paint_thumb(&mut shown, 859, 119..=138);
-        let screen = read(&shown, &Bag::SIXTEEN_NINE.bar);
-        assert!(screen.artifacts && screen.in_order);
-        assert!((screen.thumb.unwrap().0 - Bag::SIXTEEN_NINE.bar.top).abs() < 0.002);
+        paint_thumb(&mut small, 859, 119..=138);
+        assert!((look(&small).thumb.unwrap().0 - Bag::SIXTEEN_NINE.bar.top).abs() < 0.002);
     }
 
     fn paint_word(frame: &mut Frame, word: &Word) {

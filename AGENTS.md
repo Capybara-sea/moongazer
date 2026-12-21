@@ -60,6 +60,9 @@ pnpm --filter @moongazer/desktop tauri dev      # run the app
    (`ExcelBinOutput`, `TextMap`, `game_data.gz`, `protos.proto`), packet captures (`*.pcap*`,
    `*.etl`), account exports (`leyline-*.json`), game images or fonts. `cargo xtask guard`
    blocks these; the only images allowed are original artwork in the allowlisted asset folders.
+   The one exception: the small black and white text grids the in-game actions tell the game's
+   screens by, in `apps/desktop/src-tauri/src/ingame/templates/`. The screenshots they are cut
+   from stay out.
 2. **No account data anywhere** in logs, test output, commits, CI output or release notes: no
    UIDs, nicknames, birthdays, export contents, keys or wish history links. Look at structure,
    counts and sizes only.

@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use super::layout::Bag;
-use super::screen::Screen;
+use super::screen::{Screen, Shown};
 
 /// How long the game gets to confirm a lock: it answers within some 60 ms.
 const REPLY_WAIT: Duration = Duration::from_millis(1500);
@@ -32,9 +32,12 @@ const OPEN_WAIT: Duration = Duration::from_millis(1200);
 const TAB_WAIT: Duration = Duration::from_millis(700);
 /// For Esc to close what it closes.
 const BACK_WAIT: Duration = Duration::from_millis(900);
-/// Rounds of getting to the bag's artifacts: each page deep in the menus
-/// takes an Esc, the world the bag's key.
+/// Steps to the bag's artifacts at most: each page deep in the menus takes an
+/// Esc, then the bag's key and its tab.
 const ROUNDS: usize = 8;
+/// Looks at a screen that is not known, which may still be opening.
+const LOOKS: usize = 4;
+const LOOK_WAIT: Duration = Duration::from_millis(500);
 
 /// What ends the actions before they are done, besides the game's answers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,7 +99,9 @@ pub enum Failure {
     Stopped(Stop),
     /// The bag's artifacts could not be brought up.
     NotBag,
-    /// A dialog covers the bag.
+    /// The game shows neither the world, nor the bag, nor a known dialog.
+    UnknownScreen,
+    /// A dialog that does not close is open.
     Covered,
     /// "Show 5-star artifacts in order of acquisition" could not be turned on.
     NotInOrder,
@@ -172,50 +177,64 @@ pub fn run(
     Ok(())
 }
 
-/// Brings up the bag's artifacts with "show 5-star artifacts in order of
-/// acquisition" on, from wherever the game is: in the bag its artifact tab is
-/// picked; under a dialog, or on a page like the bag whose tab does not
-/// answer, Esc steps back; elsewhere the bag's key opens it from the world,
-/// and where it does not, Esc steps back towards the world for the next
-/// round.
+/// Brings up the bag's artifacts: Esc closes a dialog, the bag's key opens
+/// the bag from the world, and its artifact tab is picked. From a screen not
+/// known Esc steps back towards the world, but only until the bag's key was
+/// pressed: what is not known then is likely the bag, and the two keys would
+/// close and open it round after round. The world itself may not be known,
+/// its icons being white on whatever is behind them; Esc then shows Paimon's
+/// menu, and Esc again is sure to end in the world.
 fn prepare(game: &mut impl Game, bag: &Bag) -> Result<Screen, Failed> {
     let failed = |failure| Failed {
         failure,
         changed: None,
     };
-    let mut screen = game.look()?;
-    let mut tab_tried = false;
+    let mut screen = recognise(game)?;
+    let mut opened = false;
     for _ in 0..ROUNDS {
-        if screen.artifacts {
+        match screen.shown {
+            Shown::Artifacts => return Ok(screen),
+            Shown::OtherTab => {
+                game.click(bag.tab)?;
+                game.pause(TAB_WAIT)?;
+            }
+            Shown::World => {
+                game.press(Key::Bag)?;
+                game.pause(OPEN_WAIT)?;
+                opened = true;
+            }
+            Shown::Menu => {
+                game.press(Key::Back)?;
+                game.pause(BACK_WAIT)?;
+                game.press(Key::Bag)?;
+                game.pause(OPEN_WAIT)?;
+                opened = true;
+            }
+            Shown::Unknown if opened => return Err(failed(Failure::UnknownScreen)),
+            Shown::Dialog | Shown::Unknown => {
+                game.press(Key::Back)?;
+                game.pause(BACK_WAIT)?;
+            }
+        }
+        screen = recognise(game)?;
+    }
+    match screen.shown {
+        Shown::Artifacts => Ok(screen),
+        Shown::Dialog => Err(failed(Failure::Covered)),
+        Shown::Unknown => Err(failed(Failure::UnknownScreen)),
+        Shown::OtherTab | Shown::World | Shown::Menu => Err(failed(Failure::NotBag)),
+    }
+}
+
+/// What the game shows, looked at again while it is not known.
+fn recognise(game: &mut impl Game) -> Result<Screen, Stop> {
+    let mut screen = game.look()?;
+    for _ in 1..LOOKS {
+        if screen.shown != Shown::Unknown {
             break;
         }
-        if screen.bag && !tab_tried {
-            game.click(bag.tab)?;
-            game.pause(TAB_WAIT)?;
-            tab_tried = true;
-        } else if screen.bag || screen.covered {
-            game.press(Key::Back)?;
-            game.pause(BACK_WAIT)?;
-            tab_tried = false;
-        } else {
-            game.press(Key::Bag)?;
-            game.pause(OPEN_WAIT)?;
-            screen = game.look()?;
-            if screen.bag || screen.covered {
-                tab_tried = false;
-                continue;
-            }
-            game.press(Key::Back)?;
-            game.pause(BACK_WAIT)?;
-        }
+        game.pause(LOOK_WAIT)?;
         screen = game.look()?;
-    }
-    if !screen.artifacts {
-        return Err(failed(if screen.covered {
-            Failure::Covered
-        } else {
-            Failure::NotBag
-        }));
     }
     Ok(screen)
 }
@@ -394,7 +413,10 @@ mod tests {
         selected: Option<u64>,
         replies: Vec<(u64, bool)>,
         clicks: usize,
-        screen: Screen,
+        shown_screen: Shown,
+        in_order: bool,
+        /// What a dialog covers.
+        under: Shown,
         /// Whether a drag moves the thumb.
         drags: bool,
         /// Whether the switch takes the list to its top.
@@ -403,11 +425,18 @@ mod tests {
         up: i32,
         /// Whether the key opens the bag.
         opens: bool,
-        /// Menus over the world that Esc closes one at a time; the bag's key
-        /// does nothing in them.
-        menus: u32,
-        /// The page shown looks like the bag, but its tab does nothing.
-        lookalike: bool,
+        /// Whether Esc closes a dialog.
+        closes: bool,
+        /// Whether the tab answers.
+        tab_answers: bool,
+        /// Looks that do not know the screen.
+        blurred: usize,
+        /// Whether the bag is known when the key opened it.
+        known: bool,
+        /// Screens not known over the world that Esc closes one at a time.
+        menus: usize,
+        /// Whether the world is known.
+        world_known: bool,
         keys: Vec<Key>,
     }
 
@@ -424,16 +453,16 @@ mod tests {
                 selected: None,
                 replies: Vec::new(),
                 clicks: 0,
-                screen: Screen {
-                    bag: true,
-                    covered: false,
-                    artifacts: true,
-                    in_order: true,
-                    thumb: None,
-                },
+                shown_screen: Shown::Artifacts,
+                in_order: true,
+                under: Shown::Artifacts,
                 opens: true,
+                closes: true,
+                tab_answers: true,
+                blurred: 0,
+                known: true,
                 menus: 0,
-                lookalike: false,
+                world_known: true,
                 keys: Vec::new(),
                 drags: true,
                 resets: true,
@@ -480,10 +509,12 @@ mod tests {
         fn click(&mut self, at: (f64, f64)) -> Result<(), Stop> {
             self.clicks += 1;
             if at == self.bag.tab {
-                self.screen.artifacts |= self.screen.bag && !self.lookalike;
+                if self.shown_screen == Shown::OtherTab && self.tab_answers {
+                    self.shown_screen = Shown::Artifacts;
+                }
             } else if at == self.bag.in_order {
-                if self.screen.artifacts {
-                    self.screen.in_order = !self.screen.in_order;
+                if self.shown_screen == Shown::Artifacts {
+                    self.in_order = !self.in_order;
                     if self.resets {
                         self.scroll = 0.0;
                     }
@@ -518,30 +549,43 @@ mod tests {
         }
 
         fn look(&mut self) -> Result<Screen, Stop> {
+            let known =
+                self.blurred == 0 && (self.world_known || self.shown_screen != Shown::World);
+            self.blurred = self.blurred.saturating_sub(1);
             Ok(Screen {
+                shown: if known {
+                    self.shown_screen
+                } else {
+                    Shown::Unknown
+                },
+                in_order: self.in_order,
                 thumb: self.thumb(),
-                ..self.screen
             })
         }
 
         fn press(&mut self, key: Key) -> Result<(), Stop> {
             self.keys.push(key);
-            match key {
-                Key::Bag => {
-                    self.screen.bag |= self.opens && self.menus == 0 && !self.screen.covered;
+            match (key, self.shown_screen) {
+                (Key::Bag, Shown::World) if self.opens => {
+                    self.shown_screen = if self.known {
+                        Shown::OtherTab
+                    } else {
+                        self.menus = 1;
+                        Shown::Unknown
+                    };
                 }
-                Key::Back if self.screen.covered => {
-                    self.screen.covered = false;
-                    self.screen.bag = true;
+                (Key::Back, Shown::Unknown) => {
+                    self.menus -= 1;
+                    if self.menus == 0 {
+                        self.shown_screen = Shown::World;
+                    }
                 }
-                Key::Back if self.screen.bag => {
-                    self.screen.bag = false;
-                    self.lookalike = false;
-                }
-                // Esc in the world opens its menu.
-                Key::Back if self.menus == 0 => self.menus = 1,
-                Key::Back => self.menus -= 1,
-                _ => {}
+                (Key::Back, Shown::Dialog) if self.closes => self.shown_screen = self.under,
+                (Key::Back, Shown::World) => self.shown_screen = Shown::Menu,
+                (Key::Back, Shown::Menu) => self.shown_screen = Shown::World,
+                (Key::Back, Shown::Dialog) | (Key::Bag, Shown::World) => {}
+                // Either closes the bag, or does who knows what.
+                _ => panic!("{key:?} on {:?}", self.shown_screen),
             }
             Ok(())
         }
@@ -632,7 +676,7 @@ mod tests {
         let mut game = FakeBag::new(order.clone());
         game.scroll = 1.37;
         run_all(&mut game, &order, &[lock(order[2])], |_| {}).unwrap();
-        assert!(game.locked[&order[2]] && game.screen.in_order);
+        assert!(game.locked[&order[2]] && game.in_order);
         // Off and on, then a cell and the lock.
         assert_eq!((game.clicks, game.up), (4, 0));
     }
@@ -673,61 +717,112 @@ mod tests {
     fn the_bag_its_artifacts_and_the_order_are_brought_up_first() {
         let order = guids(20);
         let mut game = FakeBag::new(order.clone());
-        game.screen = Screen {
-            bag: false,
-            covered: false,
-            artifacts: false,
-            in_order: false,
-            thumb: None,
-        };
+        game.shown_screen = Shown::World;
+        game.in_order = false;
         run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap();
         assert!(game.locked[&order[5]]);
+        assert_eq!(game.keys, [Key::Bag]);
         // The tab, the switch, then a cell and the lock.
         assert_eq!(game.clicks, 4);
     }
 
     #[test]
-    fn esc_steps_back_from_a_dialog_or_menus_the_game_has_open() {
+    fn esc_closes_a_dialog_before_anything_else() {
         let order = guids(20);
-        let mut covered = FakeBag::new(order.clone());
-        covered.screen.bag = false;
-        covered.screen.artifacts = false;
-        covered.screen.covered = true;
-        run_all(&mut covered, &order, &[lock(order[5])], |_| {}).unwrap();
-        assert_eq!(covered.keys, [Key::Back]);
-        let mut menus = FakeBag::new(order.clone());
-        menus.screen.bag = false;
-        menus.screen.artifacts = false;
-        menus.menus = 2;
-        run_all(&mut menus, &order, &[lock(order[5])], |_| {}).unwrap();
-        assert!(menus.locked[&order[5]]);
-        assert_eq!(
-            menus.keys,
-            [Key::Bag, Key::Back, Key::Bag, Key::Back, Key::Bag]
-        );
+        for (under, keys) in [
+            (Shown::Artifacts, vec![Key::Back]),
+            (Shown::World, vec![Key::Back, Key::Bag]),
+        ] {
+            let mut game = FakeBag::new(order.clone());
+            game.shown_screen = Shown::Dialog;
+            game.under = under;
+            run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap();
+            assert!(game.locked[&order[5]]);
+            assert_eq!(game.keys, keys);
+        }
     }
 
     #[test]
-    fn esc_leaves_a_page_like_the_bag_whose_tab_does_not_answer() {
+    fn esc_steps_back_from_screens_not_known_to_the_world() {
         let order = guids(20);
         let mut game = FakeBag::new(order.clone());
-        game.screen.artifacts = false;
-        game.lookalike = true;
+        game.shown_screen = Shown::Unknown;
+        game.menus = 3;
         run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap();
         assert!(game.locked[&order[5]]);
-        assert_eq!(game.keys, [Key::Back, Key::Bag]);
+        assert_eq!(game.keys, [Key::Back, Key::Back, Key::Back, Key::Bag]);
     }
 
     #[test]
-    fn nothing_is_clicked_when_the_bag_does_not_open() {
+    fn a_world_not_known_is_told_by_the_menu_over_it() {
         let order = guids(20);
-        let mut shut = FakeBag::new(order.clone());
-        shut.screen.bag = false;
-        shut.screen.artifacts = false;
-        shut.opens = false;
-        let failed = run_all(&mut shut, &order, &[lock(order[5])], |_| {}).unwrap_err();
-        assert_eq!(failed.failure, Failure::NotBag);
-        assert_eq!((shut.clicks, shut.up), (0, 0));
+        // From the world, and with the menu open already.
+        for (shown, keys) in [
+            (Shown::World, vec![Key::Back, Key::Back, Key::Bag]),
+            (Shown::Menu, vec![Key::Back, Key::Bag]),
+        ] {
+            let mut game = FakeBag::new(order.clone());
+            game.shown_screen = shown;
+            game.world_known = false;
+            run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap();
+            assert!(game.locked[&order[5]]);
+            assert_eq!(game.keys, keys);
+        }
+    }
+
+    #[test]
+    fn a_bag_not_known_is_not_closed_and_opened_over_and_over() {
+        let order = guids(20);
+        // From the world, and with the bag open already.
+        for (shown, menus, keys) in [
+            (Shown::World, 0, vec![Key::Bag]),
+            (Shown::Unknown, 1, vec![Key::Back, Key::Bag]),
+        ] {
+            let mut game = FakeBag::new(order.clone());
+            game.shown_screen = shown;
+            game.menus = menus;
+            game.known = false;
+            let failed = run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap_err();
+            assert_eq!(failed.failure, Failure::UnknownScreen);
+            assert_eq!((game.clicks, game.up), (0, 0));
+            assert_eq!(game.keys, keys);
+        }
+    }
+
+    #[test]
+    fn screens_never_known_end_it_after_so_many_esc() {
+        let order = guids(20);
+        let mut game = FakeBag::new(order.clone());
+        game.shown_screen = Shown::Unknown;
+        game.menus = usize::MAX;
+        let failed = run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap_err();
+        assert_eq!(failed.failure, Failure::UnknownScreen);
+        assert_eq!((game.clicks, game.keys), (0, vec![Key::Back; ROUNDS]));
+    }
+
+    #[test]
+    fn a_screen_still_opening_is_looked_at_again() {
+        let order = guids(20);
+        let mut game = FakeBag::new(order.clone());
+        game.blurred = LOOKS - 1;
+        run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap();
+        assert!(game.locked[&order[5]] && game.keys.is_empty());
+    }
+
+    #[test]
+    fn what_does_not_answer_ends_it() {
+        let order = guids(20);
+        let stuck = |shown| {
+            let mut game = FakeBag::new(order.clone());
+            game.shown_screen = shown;
+            (game.opens, game.closes, game.tab_answers) = (false, false, false);
+            let failed = run_all(&mut game, &order, &[lock(order[5])], |_| {}).unwrap_err();
+            assert!(game.locked.values().all(|locked| !locked));
+            (failed.failure, game.clicks, game.keys.len())
+        };
+        assert_eq!(stuck(Shown::World), (Failure::NotBag, 0, ROUNDS));
+        assert_eq!(stuck(Shown::OtherTab), (Failure::NotBag, ROUNDS, 0));
+        assert_eq!(stuck(Shown::Dialog), (Failure::Covered, 0, ROUNDS));
     }
 
     #[test]

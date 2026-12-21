@@ -12,6 +12,7 @@ mod equip;
 mod layout;
 mod lock;
 mod screen;
+mod shape;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -26,7 +27,7 @@ use crate::win::input::{self, GameWindow};
 use equip::{Fitting, Listed, Outfit, Piece};
 use layout::{Bag, Wardrobe};
 use lock::{Failed, Failure, Game, Key, Stop, Target};
-use screen::{Panels, Screen};
+use screen::{Panels, Screen, Shapes, Shown};
 
 /// Progress: a guid done, as text (guids pass 2^53).
 const DONE_EVENT: &str = "ingame://done";
@@ -389,6 +390,7 @@ fn failure_kind(failure: &Failure) -> &'static str {
         Failure::Stopped(Stop::Input) => "input",
         Failure::Stopped(Stop::Cancelled) => "cancelled",
         Failure::NotBag => "notBag",
+        Failure::UnknownScreen => "unknownScreen",
         Failure::Covered => "covered",
         Failure::NotInOrder => "notInOrder",
         Failure::NoReply => "noReply",
@@ -577,13 +579,14 @@ impl Game for RealGame<'_> {
         let frame =
             crate::win::screen::capture(window.left, window.top, window.width, window.height)
                 .ok_or(Stop::Input)?;
-        let screen = screen::read(&frame, &Bag::SIXTEEN_NINE.bar);
-        if !screen.artifacts || !screen.in_order {
+        let (screen, scores) = screen::read(&frame, &Bag::SIXTEEN_NINE.bar, &Shapes::GAME);
+        if screen.shown != Shown::Artifacts || !screen.in_order {
             tracing::info!(
-                bag = screen.bag,
-                covered = screen.covered,
-                artifacts = screen.artifacts,
+                width = window.width,
+                height = window.height,
+                shown = ?screen.shown,
                 in_order = screen.in_order,
+                scores = ?scores,
                 seen = screen::seen(&frame),
                 "the game does not show the artifacts in order"
             );

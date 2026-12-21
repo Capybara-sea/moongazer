@@ -33,6 +33,7 @@ use super::formulas::Formulas;
 use super::furnishings::Furnishings;
 use super::pack::Pack;
 use super::stall::{self, Held, Stall};
+use super::takeoff::{self, TakeOffs};
 use super::{commissions, events, expeditions};
 
 /// What the export names as its source, in place of upstream's own name.
@@ -103,6 +104,11 @@ pub struct Decoder {
     /// The login's crafting formulas, likewise.
     formulas: Formulas,
     furnishings: Furnishings,
+    /// How the game says a slot was left empty.
+    takeoffs: TakeOffs,
+    /// The artifacts read as taken off, for the replay test.
+    #[cfg(test)]
+    pub taken_off: usize,
     causes: Causes,
     /// When a client's handshake last went by (unix milliseconds).
     handshake_ms: Option<u64>,
@@ -231,6 +237,9 @@ impl Decoder {
             collections,
             formulas: Formulas::new(pack.formula_items),
             furnishings: Furnishings::default(),
+            takeoffs: TakeOffs::default(),
+            #[cfg(test)]
+            taken_off: 0,
             causes: Causes::default(),
             handshake_ms: None,
         }
@@ -466,6 +475,20 @@ impl Decoder {
             let mut applied = Vec::new();
             for (id, found) in classified {
                 let kind = found.kind();
+                if let CommandMatch::Flat(flat) = &found {
+                    self.takeoffs.learn(id, flat);
+                    if let Some((character, slot)) = self.takeoffs.read(id, flat)
+                        && takeoff::apply(&mut self.player_data, character, slot)
+                    {
+                        #[cfg(test)]
+                        {
+                            self.taken_off += 1;
+                        }
+                        fed.data = true;
+                        applied.push((id, kind));
+                        continue;
+                    }
+                }
                 let candidate = self.collections.candidate(&found);
                 let events = game_events(&found);
                 let lone = match &found {
@@ -789,6 +812,34 @@ mod tests {
             ..wish
         };
         assert_eq!(live_wish(&player_data, &unknown_banner), None);
+    }
+
+    #[test]
+    fn an_artifact_taken_off_is_read_in_its_place_among_the_messages() {
+        use takeoff::tests::{FLOWER, LUMINE, SWORD, emptied, message, player, put_on, wearer};
+        let mut decoder = decoder();
+        decoder.player_data = player();
+        let mut feed = |messages: &[teyvatme_protocol::FlatMessage]| {
+            let report = KeyReport {
+                state: KeyState::Session,
+                recovery_failed: false,
+                login_uid: None,
+            };
+            let commands = messages.iter().map(message).collect();
+            let mut fed = Fed::default();
+            let packet = SnifferEvent::Packet(GamePacket::Commands(commands), report);
+            decoder.handle(packet, LOGIN_MS, &mut fed);
+            (fed.data, wearer(&decoder.player_data, FLOWER))
+        };
+        let sword = put_on(LUMINE, 6, SWORD, 11_101);
+        let flower = put_on(LUMINE, 1, FLOWER, 81_544);
+        // Not before a whole notify told how it is laid out.
+        assert_eq!(feed(&[emptied(LUMINE, 1)]), (false, "Lumine".into()));
+        assert_eq!(feed(&[sword, emptied(LUMINE, 1)]), (true, String::new()));
+        assert_eq!(feed(&[emptied(LUMINE, 1)]), (false, String::new()));
+        // Off and on again in one packet.
+        assert_eq!(feed(std::slice::from_ref(&flower)), (true, "Lumine".into()));
+        assert_eq!(feed(&[emptied(LUMINE, 1), flower]), (true, "Lumine".into()));
     }
 
     #[test]

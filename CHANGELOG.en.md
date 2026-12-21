@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed long names and constellations being covered when the Reruns table scrolls sideways.
 - Locking, unlocking or locating artifacts in the game no longer opens and closes the Inventory over and over; when the game's screen is not recognized, it stops and says why.
 - Artifacts can be equipped in the game again when its artifact list has a set filter.
+- Auto sync now follows artifacts taken off in the game without another put on.
 
 ## [0.8.0] - 2026-12-21
 

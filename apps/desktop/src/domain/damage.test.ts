@@ -41,6 +41,19 @@ const nth = (battle: Battle | undefined, index: number, panel = PANEL) => {
 }
 
 describe("battleOf", () => {
+  it("tells the stats a number is worked out with", () => {
+    const battle = battleOf(hero("HuTao", 1), weapon("StaffOfHoma"), [["CrimsonWitchOfFlames", 4]])
+    const outcome = nth(battle, 1)
+    const fought = outcome?.fought?.()
+    // Her skill turns HP into ATK, and the set adds Pyro DMG for it.
+    expect(fought?.hp).toBe(PANEL.hp.total)
+    expect(fought?.atk).toBeGreaterThan(PANEL.atk.total)
+    expect(fought?.elemental).toBeGreaterThan(PANEL.dmg)
+    expect(fought?.critRate_).toBe(outcome?.critRate)
+    expect(fought?.critDMG_).toBeGreaterThanOrEqual(PANEL.critDamage)
+    expect(fought?.enerRech_).toBe(PANEL.recharge)
+  })
+
   // What miao-plugin's own code (e7fa3fe) gives for the same entry on the same panel.
   it.each([
     [

@@ -11,5 +11,11 @@ const make = () => new Worker(new URL("./gearWorker.ts", import.meta.url), { typ
 export const askTeam = (ask: GearJobs["team"]["ask"]) =>
   askWorker<GearJobs["team"]["answer"]>(make, { job: "team", ...ask } satisfies GearAsk)
 
+export const askSolo = (ask: GearJobs["solo"]["ask"]) =>
+  askWorker<GearJobs["solo"]["answer"]>(make, { job: "solo", ...ask } satisfies GearAsk)
+
+export const askMarks = (ask: GearJobs["marks"]["ask"]) =>
+  askWorker<GearJobs["marks"]["answer"]>(make, { job: "marks", ...ask } satisfies GearAsk)
+
 export const askGoals = (ask: GearJobs["goals"]["ask"]) =>
   askWorker<GearJobs["goals"]["answer"]>(make, { job: "goals", ...ask } satisfies GearAsk)

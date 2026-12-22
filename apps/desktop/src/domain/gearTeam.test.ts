@@ -3,7 +3,17 @@
 
 import { describe, expect, it } from "vitest"
 import { ANY, BY_WEIGHTS, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
-import { gain, improves, lineUp, packTeam, swaps, unpackTeam } from "./gearTeam"
+import {
+  changeBy,
+  gain,
+  groupOf,
+  improves,
+  lineUp,
+  losesPieces,
+  packTeam,
+  swaps,
+  unpackTeam,
+} from "./gearTeam"
 import { teamGear } from "./gearTeamSearch"
 import { type Artifact, type Character, SLOTS, type Substat } from "./good"
 
@@ -238,6 +248,33 @@ describe("teamGear", () => {
     expect(improves({ ...member, now: { ...now, short: 20 }, next: at(0.8) })).toBe(true)
     expect(improves({ ...member, now: { ...now, short: 20 }, next: at(0.8, 5) })).toBe(false)
     expect(improves({ ...member, next: at(1.2, 5) })).toBe(false)
+  })
+
+  it("sorts characters by what is to be done about them", () => {
+    const pieces = [...five("GladiatorsFinale", LOW, "HuTao"), ...five("NoblesseOblige", CRIT)]
+    const [member] = teamGear(account(pieces), gear(), OWN).members
+    if (!member?.next) throw new Error("no suggestion")
+    const { now, next } = member
+    const at = (value: number, short = 0) => ({ ...next, value: now.value * value, short })
+    const low = { ...now, short: 5 }
+    expect(groupOf(member)).toBe("change")
+    expect(groupOf({ ...member, picks: member.worn })).toBe("stay")
+    // Less than half a percent more is nothing to change for, unless a piece goes to another.
+    expect(groupOf({ ...member, next: at(1.004) })).toBe("stay")
+    expect(groupOf({ ...member, next: at(1.004) }, true)).toBe("change")
+    expect(groupOf({ ...member, next: at(0.8), unadvised: true })).toBe("choose")
+    expect(groupOf({ ...member, next: at(1), closest: at(1.2) })).toBe("choose")
+    // The Energy Recharge missing is bought with a lower number, or comes with a higher one.
+    expect(groupOf({ ...member, now: low, next: at(0.8) })).toBe("choose")
+    expect(groupOf({ ...member, now: low, next: at(1.2) })).toBe("change")
+    // What the player asked for is changed to, whatever it costs.
+    expect(groupOf({ ...member, next: at(0.8) })).toBe("change")
+    expect(groupOf({ ...member, now: { ...low, outside: 3 }, next: at(0.8) })).toBe("change")
+    expect(changeBy(now, at(1.2))).toBeCloseTo(20)
+    const [piece] = member.worn
+    if (!piece) throw new Error("no piece")
+    expect(losesPieces(member, new Map([[piece.artifact, "Furina"]]))).toBe(true)
+    expect(losesPieces(member, new Map([[piece.artifact, "HuTao"]]))).toBe(false)
   })
 
   it("lines the characters up as they will be geared, before they are", () => {

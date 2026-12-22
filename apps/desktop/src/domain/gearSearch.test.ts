@@ -232,7 +232,7 @@ describe("suggestGear", () => {
     const need = { sets: [{ key: "ObsidianCodex", count: 4 }], mains: {} }
     const full = suggestGear(wanted, need, {})
     expect(full?.picks?.[4]?.mainStatKey).toBe("critDMG_")
-    expect(full?.next?.overflow).toBeGreaterThan(0)
+    expect(full?.next?.critRate).toBeGreaterThan(100)
     // By stat weights, what CRIT Rate goes past the cap counts for nothing either.
     const weighed = suggestGear(wanted, need, { entry: BY_WEIGHTS })
     expect(weighed?.picks?.[4]?.mainStatKey).toBe("critDMG_")
@@ -270,7 +270,6 @@ describe("suggestGear", () => {
     expect(never?.picks).toEqual(charged)
     // 40% missing, in rolls of 5.5%.
     expect(never?.next?.short).toBeCloseTo(40 / 5.5)
-    expect(never?.next?.furthest).toBe("enerRech_")
     expect(never?.closest).toBeUndefined()
     // The same amount entered: what is worn stays, and the closest is told of.
     const worn = five("NoblesseOblige", LOW, "Arlecchino")

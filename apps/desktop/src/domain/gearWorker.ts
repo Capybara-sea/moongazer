@@ -4,6 +4,8 @@
 /** The gear worker: works out the gear page's suggestions off the page's thread. */
 
 import type { GearData } from "./gear"
+import { type PackedSolo, packSolo, type SoloMark, type SoloOptions } from "./gearSolo"
+import { soloGear, soloMarks } from "./gearSoloSearch"
 import { type PackedTeam, packTeam, type Source, type TeamOptions } from "./gearTeam"
 import { type BuildGoals, buildGoals, teamGear } from "./gearTeamSearch"
 
@@ -13,20 +15,47 @@ export type GearJobs = {
     ask: { account: Source; gear: GearData; character: string; options: TeamOptions }
     answer: BuildGoals
   }
+  solo: {
+    /** `tries` are pieces by their place among the account's artifacts. */
+    ask: {
+      account: Source
+      gear: GearData
+      character: string
+      options: SoloOptions
+      tries: number[]
+    }
+    /** None for a character without a score. */
+    answer: PackedSolo | null
+  }
+  marks: {
+    ask: { account: Source; gear: GearData; characters: string[]; options: SoloOptions }
+    answer: Record<string, SoloMark>
+  }
 }
 export type GearAsk = { [K in keyof GearJobs]: { job: K } & GearJobs[K]["ask"] }[keyof GearJobs]
-export type GearAnswer = { answer: PackedTeam | BuildGoals } | { error: string }
+export type GearAnswer = { answer: GearJobs[keyof GearJobs]["answer"] } | { error: string }
+
+function answerTo(ask: GearAsk): GearJobs[keyof GearJobs]["answer"] {
+  const { account, gear } = ask
+  switch (ask.job) {
+    case "team":
+      return packTeam(teamGear(account, gear, ask.options), account.artifacts)
+    case "goals":
+      return buildGoals(account, gear, ask.character, ask.options)
+    case "solo": {
+      const tries = ask.tries.flatMap(place => account.artifacts[place] ?? [])
+      const solo = soloGear(account, gear, ask.character, ask.options, tries)
+      return solo ? packSolo(solo, account.artifacts) : null
+    }
+    case "marks":
+      return soloMarks(account, gear, ask.characters, ask.options)
+  }
+}
 
 self.onmessage = ({ data }: MessageEvent<GearAsk>) => {
   const reply = (message: GearAnswer) => self.postMessage(message)
   try {
-    const { account, gear, options } = data
-    reply({
-      answer:
-        data.job === "team"
-          ? packTeam(teamGear(account, gear, options), account.artifacts)
-          : buildGoals(account, gear, data.character, options),
-    })
+    reply({ answer: answerTo(data) })
   } catch (error) {
     reply({ error: error instanceof Error ? error.message : String(error) })
   }

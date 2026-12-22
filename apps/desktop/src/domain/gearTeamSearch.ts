@@ -8,8 +8,17 @@
  */
 
 import { battleOf } from "./damage"
-import { buildNeed, buildsOf, CURRENT, type GearData, goalOf } from "./gear"
-import { gearFor, suggestGear } from "./gearSearch"
+import {
+  BY_WEIGHTS,
+  buildNeed,
+  buildsOf,
+  CURRENT,
+  type GearData,
+  goalOf,
+  LIMIT_STATS,
+} from "./gear"
+import { judgeOf, usefulStats } from "./gearJudge"
+import { buildFor, gearFor, suggestGear } from "./gearSearch"
 import {
   gearable,
   lineUp,
@@ -34,7 +43,7 @@ export function teamGear(account: Source, gear: GearData, options: TeamOptions):
   }
   for (const { character, worn, kept } of listed) if (kept) give(worn, character.key)
   const members = listed.flatMap((each): MemberGear[] => {
-    const { character, wielder, weapon, worn, weights, kept, scored } = each
+    const { character, wielder, worn, kept } = each
     const { key } = character
     const others = kept
       ? []
@@ -45,22 +54,52 @@ export function teamGear(account: Source, gear: GearData, options: TeamOptions):
             (options.fromOthers || artifact.location === ""),
         )
     const pool = [...worn.filter(artifact => kept || !taken.has(artifact)), ...others]
-    const wanted = { ...bearerOf(account, each, options.expected), pool }
-    const picked = Object.hasOwn(gear.picked, key) ? gear.picked[key] : undefined
-    const geared = gearFor(wanted, buildsOf(gear, key), kept ? CURRENT : picked)
-    if (!geared) return []
+    const by = kept ? CURRENT : pickedOf(gear, key)
+    const member = gearOne(account, gear, each, pool, by, options)
+    if (!member) return []
     // Not to be put on with the rest, so what is worn stays with the character, for no one to take.
-    if (!kept) give(geared.unadvised ? worn : (geared.picks ?? []), key)
-    const picks =
-      geared.picks && scoredPieces(character, weapon, geared.picks, weights, options.expected)
-    return [{ ...geared, character, kept, worn: scored, picks }]
+    if (!kept) give(member.unadvised ? worn : (member.picks ?? []).map(pick => pick.artifact), key)
+    return [member]
   })
   return { members, bench, givenTo }
 }
 
-type Each = ReturnType<typeof gearable>[number]
+export type Each = ReturnType<typeof gearable>[number]
 
-function bearerOf(
+/** The way the player picked to gear a character by, if any. */
+export const pickedOf = (gear: GearData, key: string) =>
+  Object.hasOwn(gear.picked, key) ? gear.picked[key] : undefined
+
+/** One character with its best pieces of a pool, geared by `by`. */
+export function gearOne(
+  account: Source,
+  gear: GearData,
+  each: Each,
+  pool: readonly Artifact[],
+  by: string | undefined,
+  { expected }: Pick<TeamOptions, "expected">,
+): MemberGear | undefined {
+  const { character, weapon, worn, weights } = each
+  const { key } = character
+  const bearer = bearerOf(account, each, expected)
+  const builds = buildsOf(gear, key)
+  const geared = gearFor({ ...bearer, pool }, builds, by)
+  if (!geared) return undefined
+  const goal = goalOf(key, buildFor(builds, by).build)
+  const judge = geared.now.kind === BY_WEIGHTS ? undefined : judgeOf(bearer, goal)
+  const scored = (pieces: readonly Artifact[]) =>
+    scoredPieces(character, weapon, pieces, weights, expected)
+  return {
+    ...geared,
+    character,
+    kept: gear.kept.includes(key),
+    worn: scored(worn),
+    picks: geared.picks && scored(geared.picks),
+    useful: judge ? usefulStats(judge, geared.picks ?? worn, goal) : [...LIMIT_STATS],
+  }
+}
+
+export function bearerOf(
   account: Source,
   { character, weapon, weights, worn, wielder }: Each,
   expected: boolean,

@@ -11,7 +11,7 @@ import { pieceScorer } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { expectedScore } from "./artifactValue"
 import { wielderKey } from "./builds"
-import { BY_WEIGHTS, type GearData, type Limits, weightsOf } from "./gear"
+import { BY_WEIGHTS, type GearData, type LimitStat, type Limits, weightsOf } from "./gear"
 import type { Reading } from "./gearJudge"
 import { pickOrder } from "./gearTiers"
 import { type Artifact, type Character, SLOTS, type SlotKey, type Weapon } from "./good"
@@ -63,6 +63,8 @@ export type MemberGear = Waiting & {
   next?: Reading
   /** How the pieces closest to the ranges the player set would do, where none are inside them. */
   closest?: Reading
+  /** The stats that count for the number of these pieces; every one for BY_WEIGHTS. */
+  useful: LimitStat[]
 }
 
 export type Team = {
@@ -177,6 +179,51 @@ export function improves(
   return next.value > 0 && next.value >= now.value * SOME_MORE
 }
 
+/** Whether the pieces suggested show a lower number than those worn. */
+export function lowers({ now, next }: { now: Reading; next?: Reading }) {
+  if (!next) return false
+  if (next.kind === BY_WEIGHTS) return next.score < now.score - 1e-6
+  return next.value < now.value * (1 - 1e-9)
+}
+
+/** Whether pieces reach the default's least Energy Recharge where those worn do not. */
+export const mendsRecharge = (now: Reading, next: Reading) => now.short > 1e-6 && next.short <= 1e-6
+
+/**
+ * How much more other pieces do: in percent, or in points of score for BY_WEIGHTS; none where
+ * those worn come to nothing.
+ */
+export function changeBy(now: Reading, next: Reading) {
+  if (next.kind === BY_WEIGHTS) return next.score - now.score
+  return now.value > 0 ? (next.value / now.value - 1) * 100 : undefined
+}
+
+/**
+ * What to do about a character: change its pieces, choose between two things that each cost
+ * something, or leave it as it is.
+ */
+export type Group = "change" | "choose" | "stay"
+
+/**
+ * The group a character is in. `loses` says a piece it wears goes to another, so it cannot stay as
+ * it is. A lower number is only left to choose when nothing the player asked for costs it, or it
+ * buys the Energy Recharge missing.
+ */
+export function groupOf(member: Omit<MemberGear, "useful">, loses = false): Group {
+  const { now, next, closest, unadvised } = member
+  if (closest || unadvised) return "choose"
+  if (!next || swaps(member).length === 0) return "stay"
+  const lower = lowers(member)
+  if (lower && now.outside <= 0 && mendsRecharge(now, next)) return "choose"
+  return lower || loses || improves(member) ? "change" : "stay"
+}
+
+/** Whether a piece the character wears goes to another. */
+export const losesPieces = (
+  { character, worn }: Pick<MemberGear, "character" | "worn">,
+  givenTo: ReadonlyMap<Artifact, string>,
+) => worn.some(({ artifact }) => (givenTo.get(artifact) ?? character.key) !== character.key)
+
 export const total = (picks: readonly GearPick[]) =>
   picks.reduce((sum, pick) => sum + pick.score, 0)
 
@@ -202,17 +249,30 @@ export type PackedTeam = {
   bench: Character[]
   givenTo: [artifact: number, characterKey: string][]
 }
-type PackedPick = [artifact: number, score: number]
+export type PackedPick = [artifact: number, score: number]
+
+/** Turns pieces into their places among the account's, and back. */
+export function placesOf(artifacts: readonly Artifact[]) {
+  const places = new Map(artifacts.map((artifact, place) => [artifact, place]))
+  const place = (artifact: Artifact) => places.get(artifact) ?? -1
+  return {
+    place,
+    pack: (picks: readonly GearPick[]) =>
+      picks.map(({ artifact, score }): PackedPick => [place(artifact), score]),
+  }
+}
+export const unpackPicks = (picks: readonly PackedPick[], artifacts: readonly Artifact[]) =>
+  picks.flatMap(([place, score]): GearPick[] => {
+    const artifact = artifacts[place]
+    return artifact ? [{ artifact, score }] : []
+  })
 
 /** Copies of the pieces would not be the account's own, which the page compares by identity. */
 export function packTeam(
   { members, bench, givenTo }: Team,
   artifacts: readonly Artifact[],
 ): PackedTeam {
-  const places = new Map(artifacts.map((artifact, place) => [artifact, place]))
-  const place = (artifact: Artifact) => places.get(artifact) ?? -1
-  const pack = (picks: readonly GearPick[]) =>
-    picks.map(({ artifact, score }): PackedPick => [place(artifact), score])
+  const { place, pack } = placesOf(artifacts)
   return {
     members: members.map(member => ({
       ...member,
@@ -225,11 +285,7 @@ export function packTeam(
 }
 
 export function unpackTeam(packed: PackedTeam, artifacts: readonly Artifact[]): Team {
-  const unpack = (picks: readonly PackedPick[]) =>
-    picks.flatMap(([place, score]) => {
-      const artifact = artifacts[place]
-      return artifact ? [{ artifact, score }] : []
-    })
+  const unpack = (picks: readonly PackedPick[]) => unpackPicks(picks, artifacts)
   return {
     members: packed.members.map(member => ({
       ...member,

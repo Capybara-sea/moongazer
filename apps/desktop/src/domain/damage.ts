@@ -26,6 +26,7 @@ import {
   SHIELD_BASE,
 } from "./damageReactions"
 import { builds as data } from "./gameBuilds"
+import type { LimitStat } from "./gear"
 import type { Character, Weapon } from "./good"
 
 const BASE = ["hp", "atk", "def"] as const
@@ -230,6 +231,11 @@ export type Outcome = {
   title: string
   /** The CRIT Rate of its hits in battle, before the cap at 100; none for what cannot crit. */
   critRate?: number
+  /**
+   * The stats its number is worked out with, once the character, its weapon and its sets have
+   * added theirs. CRIT and DMG Bonus are those of its hits, with what counts for these alone.
+   */
+  fought?: () => Record<LimitStat, number>
 }
 /** One way an entry can be worked out. */
 type Way = { title: unknown; run: (...args: unknown[]) => unknown; raw: Raw }
@@ -378,10 +384,10 @@ export function battleOf(
     const context = contextOf(panel, own, String(raw.talent ?? ""))
     const check = asFunction(raw.check)
     if (check && !check(context)) return undefined
-    const { hit, seen } = hitter(context.attr, panel, level, element)
+    const { hit, seen, fought } = hitter(context.attr, panel, level, element)
     const result = run(context, hit)
     if (!isObject(result) || typeof result.avg !== "number") return undefined
-    return { value: result.avg, title: String(settled(title, context)), ...seen }
+    return { value: result.avg, title: String(settled(title, context)), ...seen, fought }
   }
   const outcome = (entry: Entry, panel: Panel): Outcome => {
     for (const way of entry.ways) {
@@ -514,6 +520,8 @@ type Dynamic = {
  */
 function hitter(attr: Attr, panel: Panel, level: number, element: string) {
   const seen: { kind: EntryKind; critRate?: number } = { kind: "other" }
+  const used: { critDamage?: number; dmg?: number; physical?: number } = {}
+  const most = (known: number | undefined, value: number) => Math.max(known ?? value, value)
   const both = (avg: number) => ({ avg, dmg: avg })
   const strike = (
     percent: number,
@@ -553,6 +561,9 @@ function hitter(attr: Attr, panel: Panel, level: number, element: string) {
       multi += stats.multi
       plus += stats.plus
     }
+    const share = (bonus - 1) * 100
+    if (ele === "phy") used.physical = most(used.physical, share)
+    else used.dmg = most(used.dmg, share)
     const resisted = resistance(
       10 - (ele === "swirl" ? attr.fykx : ele === "coloringDmg" ? attr.kx + attr.fykx : attr.kx),
     )
@@ -571,6 +582,7 @@ function hitter(attr: Attr, panel: Panel, level: number, element: string) {
     const dealt = scaled * (1 + multi / 100) + plus
     const crit = () => {
       seen.critRate = Math.max(seen.critRate ?? 0, critRate)
+      used.critDamage = most(used.critDamage, critDamage)
       return 1 + (Math.max(0, Math.min(critRate, 100)) / 100) * (critDamage / 100)
     }
     if (ele !== "crystallize") seen.kind = "damage"
@@ -648,7 +660,19 @@ function hitter(attr: Attr, panel: Panel, level: number, element: string) {
     heal,
     shield,
   })
-  return { hit, seen }
+  const fought = (): Record<LimitStat, number> => ({
+    hp: attr.hp.valueOf(),
+    atk: attr.atk.valueOf(),
+    def: attr.def.valueOf(),
+    eleMas: attr.mastery.valueOf(),
+    critRate_: seen.critRate ?? attr.cpct.valueOf(),
+    critDMG_: used.critDamage ?? attr.cdmg.valueOf(),
+    enerRech_: attr.recharge.valueOf(),
+    heal_: attr.heal.valueOf(),
+    elemental: used.dmg ?? attr.dmg.valueOf(),
+    physical_dmg_: used.physical ?? attr.phy.valueOf(),
+  })
+  return { hit, seen, fought }
 }
 
 /** What is left of a hit against this RES in percent. */

@@ -34,6 +34,7 @@ import {
   type Sum,
   slopes,
 } from "./gearJudge"
+import { lowers } from "./gearTeam"
 import { type Artifact, SLOTS } from "./good"
 
 /** What the search asks of a judge. */
@@ -338,13 +339,7 @@ export function suggestGear(
     asked = { sets: need.sets, mains: {} }
     picks = bestGear(judge, pool, asked, held)
   }
-  /** As the page shows the scores: those of pieces as the character wears them. */
-  const shown = (reading: Reading, pieces: readonly Artifact[]): Reading => {
-    const scorer = pieceScorer(wanted.character, wanted.weapon, pieces, wanted.weights)
-    const score = (piece: Artifact) =>
-      wanted.expected && scorer ? expectedScore(scorer, piece) : (scorer?.score(piece) ?? 0)
-    return { ...reading, score: pieces.reduce((sum, piece) => sum + score(piece), 0) }
-  }
+  const shown = (reading: Reading, pieces: readonly Artifact[]) => asShown(wanted, reading, pieces)
   if (!picks) return { now: shown(now, worn) }
   let next = readPieces(judge, picks)
   const kept = staying(judge, wanted, asked)
@@ -365,6 +360,15 @@ export function suggestGear(
     }
   }
   return { now: shown(now, worn), picks, next: shown(next, picks) }
+}
+
+/** A reading with the score the page shows: that of the pieces as the character wears them. */
+export function asShown(bearer: Bearer, reading: Reading, pieces: readonly Artifact[]): Reading {
+  const { character, weapon, weights, expected } = bearer
+  const scorer = pieceScorer(character, weapon, pieces, weights)
+  const score = (piece: Artifact) =>
+    expected && scorer ? expectedScore(scorer, piece) : (scorer?.score(piece) ?? 0)
+  return { ...reading, score: pieces.reduce((sum, piece) => sum + score(piece), 0) }
 }
 
 /**
@@ -416,11 +420,11 @@ export type Geared = Suggestion &
     unadvised: boolean
   }
 
-/** Whether the pieces suggested show a lower number than those worn. */
-function lowers({ now, next }: Suggestion) {
-  if (!next) return false
-  if (next.kind === BY_WEIGHTS) return next.score < now.score - 1e-6
-  return next.value < now.value * (1 - 1e-9)
+/** The player's pick among the builds after the first, and the build whose goal pieces are picked by. */
+export function buildFor(builds: readonly GearBuild[], picked: string | undefined) {
+  // The first build stands for none picked, whether or not it was saved as picked.
+  const own = builds.slice(1).find(each => each.id === picked)
+  return { own, build: own ?? builds[0] }
 }
 
 /**
@@ -438,9 +442,7 @@ export function gearFor(
   picked: string | undefined,
 ): Geared | undefined {
   const { worn, pool } = wanted
-  // The first build stands for none picked, whether or not it was saved as picked.
-  const own = builds.slice(1).find(each => each.id === picked)
-  const build = own ?? builds[0]
+  const { own, build } = buildFor(builds, picked)
   const chosen = own !== undefined || picked === CURRENT || picked === ANY
   const goal = goalOf(wanted.character.key, build)
   const free = worn.length > 0 && worn.every(each => pool.includes(each))

@@ -66,16 +66,14 @@ export type Reading = {
   outside: number
   /** The Energy Recharge missing to the default's least, in rolls. */
   short: number
-  /** The stat furthest outside its range, or else short of the default's least. */
-  furthest?: LimitStat
   /** The artifact scores added up. */
   score: number
   /** The panel, of the stats that can have a range. */
   stats: Record<LimitStat, number>
+  /** The same in battle, as the entry works with them; none for points. */
+  fought?: Record<LimitStat, number>
   /** The CRIT Rate in battle, uncapped; none for an entry that cannot crit. */
   critRate?: number
-  /** How much of it does not count: past 100. */
-  overflow: number
   /** The CRIT Rate on the panel that battle fills up to 100. */
   autoCap?: number
   /** What the number is: an entry's kind, or that it is points. */
@@ -256,14 +254,6 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
   const under = (sum: Sum) => least.reduce((total, bound) => total + past(sum, bound, -1), 0)
   const over = (sum: Sum) => most.reduce((total, bound) => total + past(sum, bound, 1), 0)
   const short = (sum: Sum) => usual.reduce((total, bound) => total + past(sum, bound, -1), 0)
-  const furthest = (sum: Sum) => {
-    const outside = [
-      ...least.map(bound => ({ stat: bound.stat, by: past(sum, bound, -1) })),
-      ...most.map(bound => ({ stat: bound.stat, by: past(sum, bound, 1) })),
-    ].sort((a, b) => b.by - a.by)[0]
-    if (outside && outside.by > 0) return outside.stat
-    return usual.find(bound => past(sum, bound, -1) > 0)?.stat
-  }
   /** How many rolls of a stat a unit of each place is. */
   const rollsOf = (stat: LimitStat) => {
     const rolls = new Float64Array(LENGTH)
@@ -314,7 +304,6 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
     const shared = {
       outside: under(sum) + over(sum),
       short: short(sum),
-      furthest: furthest(sum),
       score: get(sum, SCORE),
       stats: Object.fromEntries(
         LIMIT_STATS.map(stat => [stat, amount(sum, stat)]),
@@ -323,12 +312,10 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
     }
     if (plain) {
       const extra = extraRate(sum, sets)
-      const overflow = wasted(rate, extra)
       return {
         ...shared,
-        value: weigh(sum, overflow),
+        value: weigh(sum, wasted(rate, extra)),
         critRate: rate + extra,
-        overflow,
         autoCap: Math.max(0, 100 - extra),
         kind: BY_WEIGHTS,
       }
@@ -336,15 +323,15 @@ export function judgeOf(bearer: Bearer, goal: GearGoal): Judge | undefined {
     const fight = battleWith(sets)
     const panel = panelOf(sum)
     const outcome = fight?.entry && fight.battle.outcome(fight.entry, panel)
-    if (!outcome) return { ...shared, value: 0, overflow: 0, kind: "other" }
-    const { critRate, kind, title } = outcome
+    if (!outcome) return { ...shared, value: 0, kind: "other" }
+    const { critRate, kind, title, fought } = outcome
     const extra = critRate === undefined ? undefined : critRate - panel.critRate
     return {
       ...shared,
       value: value(sum, sets),
       kind,
       title,
-      overflow: extra === undefined ? 0 : wasted(rate, extra),
+      fought: fought?.(),
       ...(extra !== undefined && { critRate: rate + extra, autoCap: Math.max(0, 100 - extra) }),
     }
   }
@@ -403,9 +390,31 @@ export function setsOf(pieces: readonly Artifact[]): Sets {
 /** How pieces do with the sets they make. */
 export function readPieces(judge: Judge, pieces: readonly Artifact[]): Reading {
   const sets = setsOf(pieces)
-  return judge.read(
-    pieces.reduce((sum, piece) => plus(sum, judge.sumOf(piece)), judge.start(sets)),
-    sets,
+  return judge.read(sumWith(judge, pieces, sets), sets)
+}
+
+const sumWith = (judge: Judge, pieces: readonly Artifact[], sets: Sets) =>
+  pieces.reduce((sum, piece) => plus(sum, judge.sumOf(piece)), judge.start(sets))
+
+/** The stats that move the number of these pieces, those a build has a range for among them. */
+export function usefulStats(
+  judge: Judge,
+  pieces: readonly Artifact[],
+  { limits = {}, erFloor }: Pick<GearGoal, "limits" | "erFloor">,
+): LimitStat[] {
+  const sets = setsOf(pieces)
+  const sum = sumWith(judge, pieces, sets)
+  const { slope } = slopes(judge, sum, sets)
+  const least = Math.abs(judge.value(sum, sets)) * 1e-7
+  const moves = (stat: PanelStat) => Math.abs(slope[AT[stat]] ?? 0) > least
+  // CRIT Rate past its cap moves nothing, and is still what CRIT DMG counts by.
+  return LIMIT_STATS.filter(
+    stat =>
+      moves(stat) ||
+      (isBase(stat) && moves(`${stat}_`)) ||
+      (stat === "critRate_" && moves("critDMG_")) ||
+      (stat === "enerRech_" && !!erFloor) ||
+      limits[stat] !== undefined,
   )
 }
 

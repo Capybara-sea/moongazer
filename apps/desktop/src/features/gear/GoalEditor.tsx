@@ -21,7 +21,7 @@ import { entryName, isPercent, limitName } from "./names"
 
 const t = text.gear.builds
 const FIELD =
-  "mg-field flex h-8 w-[100px] flex-none items-center gap-1 rounded-[8px] border bg-(--field-background) px-2 text-[13px]"
+  "mg-field flex h-7 w-[92px] flex-none items-center gap-1 rounded-[8px] border bg-(--field-background) px-2 text-[13px]"
 
 type Props = {
   build: GearBuild
@@ -65,6 +65,7 @@ export function GoalEditor(props: Props) {
         <LabeledSelect
           label={t.entry}
           mark={false}
+          size="s"
           value={entry}
           options={[...entries, BY_WEIGHTS].map(value => ({ value, label: entryName(value) }))}
           onChange={value => onChange({ ...build, entry: value })}
@@ -72,7 +73,7 @@ export function GoalEditor(props: Props) {
         />
       </EditRow>
       <EditRow label={t.limits}>
-        <ul className="flex w-full flex-col gap-2 empty:hidden">
+        <ul className="flex w-full flex-col gap-1.5 empty:hidden">
           {named
             .filter(({ stat }) => isShown(stat))
             .map(({ stat, name }) => {
@@ -114,6 +115,7 @@ export function GoalEditor(props: Props) {
         {rest.length > 0 && (
           <LabeledSelect
             label={t.addLimit}
+            size="s"
             mark={
               <span className="flex items-center gap-1 text-muted">
                 <Plus aria-hidden size={14} />
@@ -140,9 +142,9 @@ export function GoalEditor(props: Props) {
 /** One thing of a build that can be changed, under its name. */
 export function EditRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-3 border-(--separator) border-t py-2 first:border-t-0">
-      <span className="pt-2 text-[12px] text-muted leading-4">{label}</span>
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">{children}</div>
+    <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-2 border-(--separator) border-t py-1.5 first:border-t-0">
+      <span className="pt-1.5 text-[12px] text-muted leading-4">{label}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-1">{children}</div>
     </div>
   )
 }

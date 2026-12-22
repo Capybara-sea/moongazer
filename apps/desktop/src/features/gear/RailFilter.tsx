@@ -86,17 +86,19 @@ export function RailFilter({ tab, statuses, shown, total }: Props) {
         <ElementFilter
           value={element}
           onPick={next => setRail({ element: next })}
-          className="flex-nowrap justify-between gap-0"
-          chipClassName="h-7 w-6"
+          size="s"
+          className="min-w-0 flex-nowrap gap-0"
+          chipClassName="w-auto min-w-0 flex-1"
         />
-        <fieldset aria-label={t.byWeapon} className="flex justify-between gap-0.5">
+        <fieldset aria-label={t.byWeapon} className="flex min-w-0 gap-0.5">
           {WEAPON_TYPES.map(type => (
             <FilterChip
               key={type}
               pressed={weaponType === type}
               onPress={() => setRail({ weaponType: weaponType === type ? null : type })}
               label={text.game.weaponTypes[type]}
-              className="h-7 w-8 justify-center px-0"
+              size="s"
+              className="min-w-0 flex-1 justify-center px-0"
             >
               <GlyphIcon icon={WEAPON_TYPE_ICONS[type]} className="size-[18px]" />
             </FilterChip>
@@ -112,7 +114,8 @@ export function RailFilter({ tab, statuses, shown, total }: Props) {
               pressed={rarity === option}
               onPress={() => setRail({ rarity: rarity === option ? null : option })}
               label={t.star(option)}
-              className="h-7 px-2"
+              size="s"
+              className="px-2"
             >
               <Stars rarity={option} pressed={rarity === option} />
             </FilterChip>
@@ -126,7 +129,8 @@ export function RailFilter({ tab, statuses, shown, total }: Props) {
               pressed={status === id}
               onPress={() => setStatus(tab, status === id ? null : id)}
               label={label}
-              className="h-7 gap-1 px-2 text-[12px]"
+              size="s"
+              className="gap-1 px-2"
             >
               {icon}
               {count !== undefined && <span className="tabular">{formatNumber(count)}</span>}

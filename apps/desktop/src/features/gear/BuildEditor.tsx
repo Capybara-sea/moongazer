@@ -66,12 +66,12 @@ export function BuildEditor(props: Props) {
   const actions = (
     <div className="ml-auto flex gap-1.5">
       {onRestore && (
-        <Button variant="tertiary" size="sm" onPress={onRestore}>
+        <Button variant="tertiary" className="btn-s" onPress={onRestore}>
           {t.restore}
         </Button>
       )}
       {build && (
-        <Button variant="tertiary" size="sm" onPress={onDelete}>
+        <Button variant="tertiary" className="btn-s" onPress={onDelete}>
           {t.delete}
         </Button>
       )}
@@ -91,7 +91,7 @@ export function BuildEditor(props: Props) {
               placeholder={t.namePlaceholder}
               maxLength={40}
               onChange={e => onChange({ ...build, name: e.currentTarget.value })}
-              className="mg-field h-8 min-w-[120px] max-w-[260px] flex-1 rounded-[8px] border bg-(--field-background) px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted"
+              className="mg-field h-7 min-w-[120px] max-w-[260px] flex-1 rounded-[8px] border bg-(--field-background) px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted"
             />
             {actions}
           </EditRow>
@@ -121,7 +121,7 @@ export function BuildEditor(props: Props) {
         aria-expanded={advanced}
         aria-controls="gear-advanced"
         onClick={() => setAdvanced(!advanced)}
-        className="-mx-2 my-1 flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] px-2 text-left text-[13px] text-muted transition-colors duration-150 hover:bg-default hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none"
+        className="-mx-2 my-0.5 flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] px-2 text-left text-[13px] text-muted transition-colors duration-150 hover:bg-default hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none"
       >
         <ChevronRight
           aria-hidden
@@ -182,7 +182,7 @@ function SetsRow({
     if (next === "four") return onChange({ ...build, sets: [one] })
     onChange({ ...build, sets: [one, second ?? keys.find(key => key !== one) ?? one] })
   }
-  const width = lang === "en" ? "w-72 max-w-full" : "w-56 max-w-full"
+  const width = lang === "en" ? "w-72 max-w-full" : "w-44 max-w-full"
   const pieces = build.sets.reduce((sum, key) => sum + (owned.get(key) ?? 0), 0)
   return (
     <EditRow label={t.sets}>
@@ -191,12 +191,14 @@ function SetsRow({
         value={mode}
         options={MODES.map(value => ({ value, label: t.modes[value] }))}
         onPick={setMode}
+        size="s"
         className="bg-surface"
       />
       {first && (
         <LabeledSelect
           label={t.first}
           mark={false}
+          size="s"
           value={first}
           options={options}
           onChange={value => onChange({ ...build, sets: second ? [value, second] : [value] })}
@@ -207,6 +209,7 @@ function SetsRow({
         <LabeledSelect
           label={t.second}
           mark={false}
+          size="s"
           value={second}
           options={options}
           onChange={value => onChange({ ...build, sets: [first, value] })}
@@ -237,7 +240,7 @@ function MainsRow({
   const set = (stats: string[]) => onChange({ ...build, mains: { ...build.mains, [slot]: stats } })
   return (
     <EditRow label={text.game.slots[slot]}>
-      <FilterChip size="sm" pressed={picked.length === 0} onPress={() => set([])}>
+      <FilterChip size="s" pressed={picked.length === 0} onPress={() => set([])}>
         {t.anyMain}
       </FilterChip>
       {shown.map(stat => {
@@ -245,7 +248,7 @@ function MainsRow({
         return (
           <FilterChip
             key={stat}
-            size="sm"
+            size="s"
             pressed={pressed}
             onPress={() => set(pressed ? picked.filter(each => each !== stat) : [...picked, stat])}
           >
@@ -256,8 +259,7 @@ function MainsRow({
       {shown.length < MAIN_OPTIONS[slot].length && (
         <Button
           variant="ghost"
-          size="sm"
-          className="text-muted hover:text-foreground"
+          className="btn-s text-muted hover:text-foreground"
           onPress={() => setEveryOne(true)}
         >
           {t.otherElements}

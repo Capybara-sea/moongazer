@@ -23,26 +23,29 @@ type Props = {
   onPick: (element: Element | null) => void
   /** The label of a first chip for every element; without one, pressing the chosen one clears it. */
   all?: string
+  /** As a FilterChip's. */
+  size?: "md" | "s"
   className?: string
   /** For each element's chip. */
   chipClassName?: string
 }
 
 /** The seven elements as icons, one to be chosen; the names are read out and shown on hover. */
-export function ElementFilter({ value, onPick, all, className, chipClassName }: Props) {
+export function ElementFilter({ value, onPick, all, size, className, chipClassName }: Props) {
   return (
     <fieldset
       aria-label={text.characters.byElement}
       className={cn("flex flex-wrap gap-1.5", className)}
     >
       {all !== undefined && (
-        <FilterChip pressed={value === null} onPress={() => onPick(null)}>
+        <FilterChip size={size} pressed={value === null} onPress={() => onPick(null)}>
           {all}
         </FilterChip>
       )}
       {ELEMENTS.map(option => (
         <FilterChip
           key={option}
+          size={size}
           pressed={value === option}
           onPress={() => onPick(all === undefined && value === option ? null : option)}
           selected={ELEMENT_CHIP[option]}

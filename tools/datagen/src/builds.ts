@@ -33,8 +33,26 @@ export type Builds = {
   /** The stats weapon passives add to the panel, by GOOD key: one value per refinement. */
   weaponBonuses: Record<string, Record<string, number[]>>
   characterBonuses: Record<string, CharacterBonus[]>
-  /** The energy an Elemental Burst takes, by GOOD key; none for one that takes something else. */
-  burstCosts: Record<string, number>
+}
+
+/** A default build of a character's, from gearPresets.json; the first one is geared by. */
+export type GearPreset = {
+  /** What a player's choice of build is saved by: never changed once released. */
+  id: string
+  /** Worn as four pieces. */
+  set: string
+  mains: Record<"sands" | "goblet" | "circlet", string[]>
+  /**
+   * What its pieces are picked by: the title of one of the character's miao-plugin entries, or
+   * "weights" for its stat weights. Left out for miao-plugin's own default.
+   */
+  entry?: string
+  /** The least Energy Recharge on the panel; none when left out. A reference value. */
+  erFloor?: number
+  /** Its stat weights, 0 to 100 by miao-plugin's stat name; zero weights left out. */
+  weights: Record<string, number>
+  /** What sets it apart from another build of the same set. */
+  role?: string
 }
 
 /** The game's names for fight properties, to GOOD stat keys. */
@@ -117,13 +135,6 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
     setBonuses: setBonuses(ids.artifactSets, sets, effects),
     weaponBonuses: {},
     characterBonuses: {},
-    burstCosts: {},
-  }
-  const skillById = byId(skills, "id")
-  const depotById = byId(depots, "id")
-  const burstCost = (key: string, depotId: unknown) => {
-    const cost = skillById.get(depotById.get(depotId)?.energySkill)?.costElemVal
-    if (typeof cost === "number" && cost > 0) builds.burstCosts[key] = cost
   }
   for (const [key, id] of ids.characters) {
     const avatar = avatarById.get(id)
@@ -135,7 +146,6 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
     const bonus = bonuses(avatar.skillDepotId)
     if (typeof mastery === "number") bonus.push({ stats: { eleMas: mastery } })
     if (bonus.length > 0) builds.characterBonuses[key] = bonus
-    burstCost(key, avatar.skillDepotId)
   }
   if (
     !Object.values(builds.characterBonuses)
@@ -151,9 +161,6 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
     if (!avatar) throw new Error(`no avatar ${id} in AnimeGameData`)
     return avatar
   })
-  const [twin] = twins
-  for (const [key, depot] of twin ? travelerDepots(twin, depotById, skills) : [])
-    burstCost(key, depot)
   const [traveler, ...others] = twins.map(twin => JSON.stringify(characterStatsOf(twin, promotes)))
   if (!traveler || others.some(other => other !== traveler)) {
     throw new Error("the twins' stats differ")

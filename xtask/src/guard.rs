@@ -50,9 +50,9 @@ const ASSET_DIRS: &[&str] = &[
 ];
 /// Where CJK text may appear: the Chinese README (and the English one, for the
 /// link to it) and the Chinese changelog, both the default `.md` files, the
-/// Chinese UI strings, the installer hooks' message and the game names the
-/// data generator adds by hand, and the bilingual issue forms. Entries ending in
-/// `/` cover a whole directory.
+/// Chinese UI strings, the installer hooks' message, the game names the data
+/// generator adds by hand, the default artifact builds' damage entry titles, and
+/// the bilingual issue forms. Entries ending in `/` cover a whole directory.
 const CJK_ALLOWLIST: &[&str] = &[
     ".github/ISSUE_TEMPLATE/",
     "README.md",
@@ -61,6 +61,7 @@ const CJK_ALLOWLIST: &[&str] = &[
     "apps/desktop/src/i18n/",
     "apps/desktop/src-tauri/src/text.rs",
     "apps/desktop/src-tauri/installer-hooks.nsh",
+    "tools/datagen/gearPresets.json",
     "tools/datagen/src/damageEntries.ts",
     "tools/datagen/src/manual.ts",
     "xtask/release-download.md",

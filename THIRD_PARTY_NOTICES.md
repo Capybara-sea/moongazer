@@ -45,13 +45,15 @@ and the license text are in `xtask/licenses/Sarasa-Gothic.txt`.
 
 ## Data
 
-No licence here covers the following; none of it is in this repository:
+No licence here covers the following; only the default artifact builds are in
+this repository:
 
 - the game data compiled into every build, and `game_data.gz`, are generated
   from the tables of
   [DimbreathBot/AnimeGameData](https://github.com/DimbreathBot/AnimeGameData),
   which has no licence and asks for credit;
-- the default artifact builds are generated from the build presets of
+- the default artifact builds (`tools/datagen/gearPresets.json`) are based on
+  the build presets of
   [GGArtifact](https://github.com/Anyrainel/GenshinTools), which has no licence;
 - every build ships the game client's keys (`gi.json`,
   and two RSA keys in `teyvatme-protocol`), which Teyvat.me Capture took from

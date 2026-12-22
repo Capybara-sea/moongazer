@@ -90,8 +90,7 @@ impl State {
         // A page may have already fetched fresher data on a cache miss.
         if let Some(old) = cached
             && old.checked_at > current.checked_at
-            && old.data.version().is_some()
-            && old.data.version() != Some(version)
+            && old.data.version() != version
         {
             return None;
         }

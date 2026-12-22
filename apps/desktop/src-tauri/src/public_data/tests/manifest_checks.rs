@@ -6,16 +6,13 @@ use std::sync::Arc;
 
 use super::*;
 
-// Produced by the API from the fixture with marker 15 and its revision with marker 16.
+// Produced by the API from the fixture with marker 15 (`MAP`) and its revision with marker 16.
 const A: &str = "d57d20ecc7b4bb24b6101005c8f9d4c8eeb6f6dca485109c65870bd9675bf3f3";
 const B: &str = "9063b006ef91ac82f89f3c22d101d8c20d6f13148536e86d7229a02cb2ca5cc8";
 const KIND: Dataset = Dataset::Spincrystals;
 
 fn with_version(version: &str) -> String {
-    let body = MAP.replace(
-        r#""markers":"#,
-        &format!(r#""version":"{version}","markers":"#),
-    );
+    let body = MAP.replace(A, version);
     if version == B {
         body.replace("[15]", "[16]")
     } else {
@@ -28,7 +25,6 @@ fn cached(version: &str) -> Cached {
         .unwrap()
         .data;
     Cached {
-        root: None,
         checked_at: DAY,
         etag: Some("\"fixture\"".into()),
         data,
@@ -47,21 +43,6 @@ fn listing(version: &str) -> String {
 }
 
 #[test]
-fn a_cached_validator_is_scoped_to_the_service_and_route_that_issued_it() {
-    let cn = Url::parse("https://one.invalid/cn/v1/").unwrap();
-    let mut local = cached(A);
-    assert!(local.applies_to(&cn));
-    local.root = Some(cn.to_string());
-    assert!(local.applies_to(&cn));
-    for other in [
-        "https://two.invalid/cn/v1/",
-        "https://one.invalid/restricted/v1/",
-    ] {
-        assert!(!local.applies_to(&Url::parse(other).unwrap()));
-    }
-}
-
-#[test]
 fn version_must_describe_the_actual_fields_on_disk_and_on_the_wire() {
     let good = with_version(A);
     let map = |raw: &str| {
@@ -72,17 +53,14 @@ fn version_must_describe_the_actual_fields_on_disk_and_on_the_wire() {
     };
     assert!(map(&good));
     assert!(!map(&good.replace("[15]", "[16]")));
-    let topics = GUIDES.replace(
-        r#""guides":"#,
-        r#""version":"c5cdda1e02ce8ec2272c39229b3a30e4a65d0eaa8306ece58c3cf859806dd948","guides":"#,
-    );
+    let topics = GUIDES;
     let valid = |raw: &str| {
         serde_json::from_str::<Envelope>(raw)
             .unwrap()
             .data
             .valid(Dataset::Characters)
     };
-    assert!(valid(&topics));
+    assert!(valid(topics));
     assert!(!valid(&topics.replace("102", "103")));
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join(KIND.file());
@@ -229,7 +207,7 @@ fn a_reverted_manifest_reuses_the_original_body_only_if_still_installed() {
         )
         .await
         .unwrap();
-        assert_eq!(current.unwrap().data.version(), Some(A));
+        assert_eq!(current.unwrap().data.version(), A);
         assert!(sent.join().unwrap().contains(&format!("?version={A} ")));
     });
 }
@@ -244,7 +222,7 @@ fn changed_manifest_bypasses_the_day_limit_without_marking_a_stale_body_current(
             .await
             .unwrap()
             .unwrap();
-        assert_eq!(next.data.version(), Some(B));
+        assert_eq!(next.data.version(), B);
         assert!(
             sent.join()
                 .unwrap()
@@ -255,11 +233,7 @@ fn changed_manifest_bypasses_the_day_limit_without_marking_a_stale_body_current(
             .await
             .unwrap();
         assert!(same.is_none());
-        for (status, body) in [
-            ("304 Not Modified", ""),
-            ("200 OK", &with_version(A)),
-            ("200 OK", MAP),
-        ] {
+        for (status, body) in [("304 Not Modified", ""), ("200 OK", &with_version(A))] {
             let (url, sent) = serve(status, body);
             assert!(
                 download(&client, url, KIND, Some(cached(A)), Some(B), DAY + 2)
@@ -308,7 +282,7 @@ fn a_download_retained_in_memory_takes_precedence_over_the_disk_copy() {
             .ok()
             .flatten()
             .unwrap();
-        assert_eq!(first.version(), Some(A));
+        assert_eq!(first.version(), A);
         // Use a directory as the target so saving the response must fail.
         let blocked = dir.path().join("blocked");
         fs::create_dir(&blocked).unwrap();
@@ -317,15 +291,15 @@ fn a_download_retained_in_memory_takes_precedence_over_the_disk_copy() {
             .ok()
             .flatten()
             .unwrap();
-        assert_eq!(latest.version(), Some(B));
+        assert_eq!(latest.version(), B);
         sent.join().unwrap();
-        assert_eq!(read(&path, KIND).unwrap().data.version(), Some(A));
+        assert_eq!(read(&path, KIND).unwrap().data.version(), A);
         let installed = load_index(&service, Some(&path), KIND, false, || {})
             .await
             .ok()
             .flatten()
             .unwrap();
-        assert_eq!(installed.version(), Some(B));
+        assert_eq!(installed.version(), B);
         assert!(
             load_index(&service, Some(&path), KIND, true, || {})
                 .await
@@ -336,7 +310,7 @@ fn a_download_retained_in_memory_takes_precedence_over_the_disk_copy() {
 }
 
 #[test]
-fn unavailable_or_invalid_manifest_falls_back_to_legacy_validation() {
+fn unavailable_or_invalid_manifest_leaves_pages_without_a_target() {
     tauri::async_runtime::block_on(async {
         for (status, body) in [
             ("404 Not Found", ""),
@@ -357,17 +331,5 @@ fn unavailable_or_invalid_manifest_falls_back_to_legacy_validation() {
             );
             assert!(!dir.path().join("manifest.json").exists());
         }
-        let old = Cached {
-            root: None,
-            checked_at: DAY,
-            etag: None,
-            data: serde_json::from_str::<Envelope>(MAP).unwrap().data,
-        };
-        let (url, sent) = serve("200 OK", &with_version(A));
-        let migrated = download(&client(), url, KIND, Some(old), Some(A), DAY + 1)
-            .await
-            .unwrap();
-        assert_eq!(migrated.unwrap().data.version(), Some(A));
-        sent.join().unwrap();
     });
 }

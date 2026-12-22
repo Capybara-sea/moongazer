@@ -61,12 +61,12 @@ pub struct Guide {
 #[serde(untagged)]
 pub enum Index {
     Map {
-        version: Option<String>,
+        version: String,
         updated_at: String,
         markers: BTreeMap<String, Vec<NonZeroU32>>,
     },
     Characters {
-        version: Option<String>,
+        version: String,
         updated_at: String,
         guides: BTreeMap<String, Guide>,
     },
@@ -87,10 +87,9 @@ fn valid_topic(id: &str) -> bool {
 }
 
 impl Index {
-    fn version(&self) -> Option<&str> {
-        match self {
-            Self::Map { version, .. } | Self::Characters { version, .. } => version.as_deref(),
-        }
+    fn version(&self) -> &str {
+        let (Self::Map { version, .. } | Self::Characters { version, .. }) = self;
+        version
     }
 
     fn updated_at(&self) -> Option<chrono::DateTime<chrono::FixedOffset>> {
@@ -130,16 +129,15 @@ impl Index {
 }
 
 // Index keys and guide IDs are ASCII. BTreeMap order and compact JSON therefore
-// match the server's canonical representation. Legacy indexes have no digest.
-fn matches_version(version: Option<&str>, content: &impl Serialize) -> bool {
-    version.is_none_or(|expected| {
-        valid_version(expected)
-            && serde_json::to_vec(content).is_ok_and(|bytes| {
-                Sha256::digest(bytes).iter().enumerate().all(|(i, &byte)| {
-                    u8::from_str_radix(&expected[2 * i..2 * i + 2], 16) == Ok(byte)
-                })
-            })
-    })
+// match the server's canonical representation.
+fn matches_version(expected: &str, content: &impl Serialize) -> bool {
+    valid_version(expected)
+        && serde_json::to_vec(content).is_ok_and(|bytes| {
+            Sha256::digest(bytes)
+                .iter()
+                .enumerate()
+                .all(|(i, &byte)| u8::from_str_radix(&expected[2 * i..2 * i + 2], 16) == Ok(byte))
+        })
 }
 
 fn valid_version(value: &str) -> bool {
@@ -163,19 +161,9 @@ struct Envelope<T = Index> {
 
 #[derive(Clone, Deserialize, Serialize)]
 struct Cached {
-    root: Option<String>,
     checked_at: u64,
     etag: Option<String>,
     data: Index,
-}
-
-impl Cached {
-    fn applies_to(&self, root: &Url) -> bool {
-        // Old builds wrote unscoped indexes. Never send another route's validator.
-        self.root
-            .as_deref()
-            .is_none_or(|stored| stored == root.as_str())
-    }
 }
 
 fn read(path: &Path, kind: Dataset) -> Option<Cached> {
@@ -235,7 +223,7 @@ async fn download(
 ) -> Result<Option<Cached>> {
     if let Some(old) = &cached {
         let fresh = match expected {
-            Some(version) => old.data.version() == Some(version),
+            Some(version) => old.data.version() == version,
             None => now.checked_sub(old.checked_at).is_some_and(|age| age < DAY),
         };
         if fresh {
@@ -256,16 +244,12 @@ async fn download(
     };
     ensure!(data.valid(kind), "invalid index");
     if let Some(version) = expected {
-        ensure!(
-            data.version() == Some(version),
-            "index differs from manifest"
-        );
+        ensure!(data.version() == version, "index differs from manifest");
     } else if let Some(old) = cached {
         // Without a manifest target, a stale edge may return an older body.
         ensure!(data.updated_at() >= old.data.updated_at(), "stale index");
     }
     Ok(Some(Cached {
-        root: None,
         checked_at: now,
         etag,
         data,
@@ -313,9 +297,7 @@ async fn load_index(
     // Keep the accepted copy even if saving it fails. Later requests must revalidate that copy.
     let mut installed = service.installed(kind).lock().await;
     if installed.is_none() {
-        *installed = path
-            .and_then(|p| read(p, kind))
-            .filter(|c| c.applies_to(&service.root));
+        *installed = path.and_then(|p| read(p, kind));
     }
     if !refresh {
         return Ok(installed.as_ref().map(|c| c.data.clone()));
@@ -325,7 +307,7 @@ async fn load_index(
         .root
         .join(kind.suffix())
         .map_err(|_| PublicDataError::Unavailable)?;
-    let Some(mut latest) = download(
+    let Some(latest) = download(
         &service.client,
         url,
         kind,
@@ -338,7 +320,6 @@ async fn load_index(
     else {
         return Ok(None);
     };
-    latest.root = Some(service.root.to_string());
     if let Some(path) = path
         && store(path, &latest).is_err()
     {

@@ -9,7 +9,7 @@ pub use manifest::start;
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
-use std::io::Write;
+use std::io::{self, Write};
 use std::num::NonZeroU32;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -17,6 +17,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result, ensure};
 use reqwest::header::{ETAG, IF_NONE_MATCH};
 use reqwest::{Client, StatusCode, Url};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager};
@@ -39,6 +40,13 @@ impl Dataset {
         match self {
             Self::Spincrystals => "maps/spincrystals",
             Self::Characters => "guides/characters",
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Spincrystals => "spincrystals",
+            Self::Characters => "characters",
         }
     }
 
@@ -166,12 +174,29 @@ struct Cached {
     data: Index,
 }
 
+/// None for a missing file. Anything else is an error, so a broken cache leaves a log line.
+fn read_json<T: DeserializeOwned>(path: &Path, limit: usize) -> Result<Option<T>> {
+    let len = match fs::metadata(path) {
+        Ok(meta) => meta.len(),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err.into()),
+    };
+    ensure!(len <= limit as u64, "cache too large");
+    Ok(Some(serde_json::from_slice(&fs::read(path)?)?))
+}
+
 fn read(path: &Path, kind: Dataset) -> Option<Cached> {
-    if fs::metadata(path).ok()?.len() > (MAX_BYTES * 2) as u64 {
-        return None;
-    }
-    let cached: Cached = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
-    cached.data.valid(kind).then_some(cached)
+    let cached = read_json::<Cached>(path, MAX_BYTES * 2).and_then(|cached| {
+        ensure!(
+            cached.as_ref().is_none_or(|c| c.data.valid(kind)),
+            "invalid index"
+        );
+        Ok(cached)
+    });
+    cached.unwrap_or_else(|err| {
+        tracing::warn!(dataset = kind.name(), error = %format!("{err:#}"), "public index cache unreadable");
+        None
+    })
 }
 
 fn store(path: &Path, cached: &impl Serialize) -> Result<()> {
@@ -197,7 +222,12 @@ async fn request<T: serde::de::DeserializeOwned>(
     if response.status() == StatusCode::NOT_MODIFIED && etag.is_some() {
         return Ok(None);
     }
-    ensure!(response.status() == StatusCode::OK, "index unavailable");
+    let status = response.status();
+    ensure!(
+        status == StatusCode::OK,
+        "unexpected status {}",
+        status.as_u16()
+    );
     let etag = response
         .headers()
         .get(ETAG)
@@ -271,13 +301,15 @@ struct Slot {
 }
 
 impl Slot {
-    fn save(&mut self, path: Option<&Path>) {
+    fn save(&mut self, path: Option<&Path>, kind: Dataset) {
         let (true, Some(path), Some(cached)) = (self.unsaved, path, &self.cached) else {
             return;
         };
         match store(path, cached) {
             Ok(()) => self.unsaved = false,
-            Err(_) => tracing::warn!("public index not cached"),
+            Err(err) => {
+                tracing::warn!(dataset = kind.name(), error = %format!("{err:#}"), "public index not cached");
+            }
         }
     }
 }
@@ -327,7 +359,7 @@ async fn load_index(
     if !refresh {
         return Ok(slot.cached.as_ref().map(|c| c.data.clone()));
     }
-    slot.save(path);
+    slot.save(path, kind);
     let expected = service.target(kind, slot.cached.as_ref(), notify).await;
     let url = service
         .root
@@ -342,14 +374,17 @@ async fn load_index(
         now(),
     )
     .await
-    .map_err(|_| PublicDataError::Unavailable)?;
+    .map_err(|err| {
+        tracing::warn!(dataset = kind.name(), error = %format!("{err:#}"), "public index unavailable");
+        PublicDataError::Unavailable
+    })?;
     let Some(latest) = latest else {
         return Ok(None);
     };
     let data = latest.data.clone();
     slot.cached = Some(latest);
     slot.unsaved = true;
-    slot.save(path);
+    slot.save(path, kind);
     Ok(Some(data))
 }
 

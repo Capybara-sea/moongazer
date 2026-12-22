@@ -4,7 +4,6 @@
 //! One check per process and route, independent of the webview's visibility and the
 //! software updater. Only the manifest is read by the background task.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -14,7 +13,9 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::Mutex;
 
-use super::{API_ROOT, Cached, Dataset, MAX_BYTES, Slot, now, request, store, valid_version};
+use super::{
+    API_ROOT, Cached, Dataset, MAX_BYTES, Slot, now, read_json, request, store, valid_version,
+};
 
 const HOUR: u64 = 3600;
 
@@ -58,11 +59,17 @@ impl Manifest {
     }
 
     fn read(path: &Path, root: &Url) -> Option<Self> {
-        if fs::metadata(path).ok()?.len() > MAX_BYTES as u64 {
-            return None;
-        }
-        let stored: Self = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
-        stored.valid(root).then_some(stored)
+        let stored = read_json::<Self>(path, MAX_BYTES).and_then(|stored| {
+            ensure!(
+                stored.as_ref().is_none_or(|m| m.valid(root)),
+                "invalid manifest"
+            );
+            Ok(stored)
+        });
+        stored.unwrap_or_else(|err| {
+            tracing::warn!(error = %format!("{err:#}"), "public manifest cache unreadable");
+            None
+        })
     }
 }
 
@@ -151,9 +158,9 @@ impl Service {
             old.checked_at = stamp;
         }
         if let Some(current) = &state.current
-            && store(&self.file, current).is_err()
+            && let Err(err) = store(&self.file, current)
         {
-            tracing::warn!("manifest not cached");
+            tracing::warn!(error = %format!("{err:#}"), "public manifest not cached");
         }
         Ok(())
     }
@@ -164,9 +171,9 @@ impl Service {
         if state.remaining(clock()) > 0 {
             return false;
         }
-        if self.fetch(&mut state, clock).await.is_err() {
+        if let Err(err) = self.fetch(&mut state, clock).await {
             // Keep the old ETag for the next poll. Pages use individual validation meanwhile.
-            tracing::warn!("public manifest unavailable");
+            tracing::warn!(error = %format!("{err:#}"), "public manifest unavailable");
         }
         true
     }

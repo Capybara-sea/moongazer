@@ -790,7 +790,7 @@ export const en: Text = {
       face: (name: string, place: string) => `${name}, ${place}`,
     },
     builds: {
-      line: "A build sets the sets, main stats and calculation a character is optimized for. The default builds come from GGArtifact; damage is calculated by miao-plugin's method.",
+      line: "A build sets the sets, main stats and calculation a character is optimized for. Damage is calculated by miao-plugin's method.",
       characters: "Characters",
       search: "Search characters",
       noCharacter: "No characters match",
@@ -1427,7 +1427,6 @@ export const en: Text = {
         name: "miao-plugin",
         what: "The artifact score's method and weights, and the damage calculation of the optimizer.",
       },
-      { name: "GGArtifact", what: "Each character's default builds." },
       { name: "Snap Hutao, Enka.Network, Project Amber", what: "Game icons." },
       { name: "Sarasa Gothic", what: "UI font." },
     ],

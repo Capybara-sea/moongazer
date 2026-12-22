@@ -54,7 +54,7 @@ export function BuildsView({ account, gear }: Props) {
   const own = Object.hasOwn(gear.builds, key)
   const worn = account.artifacts.filter(artifact => artifact.location === wielderKey(key))
   const { change } = useGearStore.getState()
-  /** Changes the character's builds; its first change makes GGArtifact's the player's own. */
+  /** Changes the character's builds; its first change makes the default ones the player's own. */
   const edit = (next: (list: GearBuild[]) => GearBuild[]) =>
     change(data => ({ ...data, builds: { ...data.builds, [key]: next([...buildsOf(data, key)]) } }))
   const add = () => {

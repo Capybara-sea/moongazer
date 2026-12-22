@@ -103,7 +103,7 @@ export const TIER_COUNT = 5
 
 export type GearData = {
   /**
-   * By character key. A character with no list here has GGArtifact's builds for it; a list,
+   * By character key. A character with no list here has the default builds for it; a list,
    * even an empty one, takes their place.
    */
   builds: Record<string, GearBuild[]>
@@ -121,7 +121,7 @@ export type GearData = {
 }
 export const EMPTY_GEAR: GearData = { builds: {}, picked: {}, weights: {}, tiers: [], kept: [] }
 
-/** GGArtifact's builds for the character, in its order; none for one it has no build for. */
+/** The default builds for the character, in their order; none for one it has no build for. */
 export function presetBuilds(characterKey: string): GearBuild[] {
   return presetsOf(characterKey).map(({ id, set, mains }) => ({ id, name: "", sets: [set], mains }))
 }
@@ -186,7 +186,7 @@ export function rangesOf({ limits = {}, erFloor }: Pick<GearGoal, "limits" | "er
 /** Whether a range has room for something. */
 export const isRange = ({ min, max }: Limit) => !min || max === undefined || min <= max
 
-/** The character's builds: the player's when saved, else GGArtifact's. */
+/** The character's builds: the player's when saved, else the default ones. */
 export function buildsOf(gear: GearData, characterKey: string): readonly GearBuild[] {
   return Object.hasOwn(gear.builds, characterKey)
     ? (gear.builds[characterKey] ?? [])

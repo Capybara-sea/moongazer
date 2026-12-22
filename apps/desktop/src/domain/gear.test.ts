@@ -52,7 +52,7 @@ describe("wornNeed", () => {
 describe("builds", () => {
   const mains = { sands: ["atk_"], goblet: [], circlet: [] }
 
-  it("has GGArtifact's builds of four pieces for a character, and none for an unknown key", () => {
+  it("has default builds of four pieces for a character, and none for an unknown key", () => {
     const presets = presetBuilds("HuTao")
     expect(presets.length).toBeGreaterThan(0)
     expect(new Set(presets.map(preset => preset.id)).size).toBe(presets.length)

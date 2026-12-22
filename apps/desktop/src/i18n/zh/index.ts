@@ -743,7 +743,7 @@ export const zh = {
       face: (name: string, place: string) => `${name}，${place}`,
     },
     builds: {
-      line: "方案决定配装时使用的套装、主词条和计算方式。默认方案来自 GGArtifact，伤害按喵喵（miao-plugin）的算法计算。",
+      line: "方案决定配装时使用的套装、主词条和计算方式。伤害按喵喵（miao-plugin）的算法计算。",
       characters: "角色列表",
       search: "搜索角色",
       noCharacter: "无符合条件的角色",
@@ -1344,7 +1344,6 @@ export const zh = {
       { name: "Snap.Metadata", what: "游戏数据。" },
       { name: "Genshin Optimizer", what: "GOOD 格式。" },
       { name: "喵喵 miao-plugin", what: "圣遗物评分的算法和权重，配装的伤害算法。" },
-      { name: "GGArtifact", what: "各角色的默认配装方案。" },
       { name: "Snap Hutao、Enka.Network、Project Amber", what: "游戏图标。" },
       { name: "更纱黑体 Sarasa Gothic", what: "界面字体。" },
     ],

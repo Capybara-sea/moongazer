@@ -221,7 +221,6 @@ pnpm --filter @moongazer/desktop tauri dev
 - [Snap.Metadata](https://github.com/SnapHutaoRemasteringProject/Snap.Metadata): game data.
 - [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer): the GOOD format, which Leyline builds on. Data generation checks item keys against it; the program includes none of its data.
 - [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin): the artifact score's method and weights, and the damage calculation of the optimizer.
-- [GGArtifact](https://github.com/Anyrainel/GenshinTools): each character's default builds.
 - [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao), [Enka.Network](https://enka.network) and [Project Amber](https://gi.yatta.moe): game icons.
 - [Sarasa Gothic](https://github.com/be5invis/Sarasa-Gothic): the UI font, under the SIL Open Font License 1.1.
 - [原神游逸旅闻](https://www.bilibili.com/toy/genshin-travelers-tales) by Bilibili creator 栖霆杨: where each anecdote is met, what brings the hidden ones on and what comes first; drawn on with the author's permission.

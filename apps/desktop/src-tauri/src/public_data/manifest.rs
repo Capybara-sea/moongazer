@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::Mutex;
 
-use super::{API_ROOT, Cached, Dataset, MAX_BYTES, now, request, store, valid_version};
+use super::{API_ROOT, Cached, Dataset, MAX_BYTES, Slot, now, request, store, valid_version};
 
 const HOUR: u64 = 3600;
 
@@ -103,8 +103,8 @@ pub(super) struct Service {
     pub(super) root: Url,
     file: PathBuf,
     state: Mutex<State>,
-    markers: Mutex<Option<Cached>>,
-    guides: Mutex<Option<Cached>>,
+    markers: Mutex<Slot>,
+    guides: Mutex<Slot>,
 }
 
 impl Service {
@@ -120,12 +120,12 @@ impl Service {
                 current,
                 attempted_at,
             }),
-            markers: Mutex::new(None),
-            guides: Mutex::new(None),
+            markers: Mutex::default(),
+            guides: Mutex::default(),
         }
     }
 
-    pub(super) fn installed(&self, kind: Dataset) -> &Mutex<Option<Cached>> {
+    pub(super) fn installed(&self, kind: Dataset) -> &Mutex<Slot> {
         match kind {
             Dataset::Spincrystals => &self.markers,
             Dataset::Characters => &self.guides,
@@ -198,6 +198,8 @@ pub(super) fn notify(app: &AppHandle) {
 
 pub fn start(app: &AppHandle, dir: PathBuf) {
     let root = Url::parse(API_ROOT).expect("the built-in public API root is a valid URL");
+    // reqwest is built without a crypto provider, and the first install wins.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let Ok(client) = Client::builder()
         .user_agent(crate::user_agent::moongazer())
         .redirect(reqwest::redirect::Policy::none())

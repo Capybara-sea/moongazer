@@ -243,11 +243,17 @@ async fn download(
         return Ok(Some(old));
     };
     ensure!(data.valid(kind), "invalid index");
-    if let Some(version) = expected {
-        ensure!(data.version() == version, "index differs from manifest");
-    } else if let Some(old) = cached {
+    match (expected, cached) {
+        (Some(version), Some(_)) => {
+            ensure!(data.version() == version, "index differs from manifest");
+        }
         // Without a manifest target, a stale edge may return an older body.
-        ensure!(data.updated_at() >= old.data.updated_at(), "stale index");
+        (None, Some(old)) => {
+            ensure!(data.updated_at() >= old.data.updated_at(), "stale index");
+        }
+        // With nothing to keep, any self-consistent body beats none, even one newer than the
+        // manifest.
+        (_, None) => {}
     }
     Ok(Some(Cached {
         checked_at: now,
@@ -256,11 +262,31 @@ async fn download(
     }))
 }
 
+/// The copy a page was last given, kept in memory even if saving it failed.
+#[derive(Default)]
+struct Slot {
+    cached: Option<Cached>,
+    /// Saving failed; every refresh tries again, so a restart offline still finds this copy.
+    unsaved: bool,
+}
+
+impl Slot {
+    fn save(&mut self, path: Option<&Path>) {
+        let (true, Some(path), Some(cached)) = (self.unsaved, path, &self.cached) else {
+            return;
+        };
+        match store(path, cached) {
+            Ok(()) => self.unsaved = false,
+            Err(_) => tracing::warn!("public index not cached"),
+        }
+    }
+}
+
 #[derive(Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(tag = "kind", content = "message", rename_all = "camelCase")]
 pub enum PublicDataError {
     Unavailable,
-    OpenLink,
+    OpenLink(String),
 }
 
 #[tauri::command]
@@ -294,39 +320,36 @@ async fn load_index(
     refresh: bool,
     notify: impl FnOnce(),
 ) -> Result<Option<Index>, PublicDataError> {
-    // Keep the accepted copy even if saving it fails. Later requests must revalidate that copy.
-    let mut installed = service.installed(kind).lock().await;
-    if installed.is_none() {
-        *installed = path.and_then(|p| read(p, kind));
+    let mut slot = service.installed(kind).lock().await;
+    if slot.cached.is_none() {
+        slot.cached = path.and_then(|p| read(p, kind));
     }
     if !refresh {
-        return Ok(installed.as_ref().map(|c| c.data.clone()));
+        return Ok(slot.cached.as_ref().map(|c| c.data.clone()));
     }
-    let expected = service.target(kind, installed.as_ref(), notify).await;
+    slot.save(path);
+    let expected = service.target(kind, slot.cached.as_ref(), notify).await;
     let url = service
         .root
         .join(kind.suffix())
         .map_err(|_| PublicDataError::Unavailable)?;
-    let Some(latest) = download(
+    let latest = download(
         &service.client,
         url,
         kind,
-        installed.clone(),
+        slot.cached.clone(),
         expected.as_deref(),
         now(),
     )
     .await
-    .map_err(|_| PublicDataError::Unavailable)?
-    else {
+    .map_err(|_| PublicDataError::Unavailable)?;
+    let Some(latest) = latest else {
         return Ok(None);
     };
-    if let Some(path) = path
-        && store(path, &latest).is_err()
-    {
-        tracing::warn!("public index not cached");
-    }
     let data = latest.data.clone();
-    *installed = Some(latest);
+    slot.cached = Some(latest);
+    slot.unsaved = true;
+    slot.save(path);
     Ok(Some(data))
 }
 
@@ -346,8 +369,9 @@ fn topic_url(site: GuideSite, id: &str) -> Option<String> {
 
 #[tauri::command]
 pub fn open_character_guide(site: GuideSite, id: String) -> Result<(), PublicDataError> {
-    let url = topic_url(site, &id).ok_or(PublicDataError::OpenLink)?;
-    crate::shell::open_url(url).map_err(|_| PublicDataError::OpenLink)
+    let url =
+        topic_url(site, &id).ok_or_else(|| PublicDataError::OpenLink("not a guide ID".into()))?;
+    crate::shell::open_url(url).map_err(|err| PublicDataError::OpenLink(err.to_string()))
 }
 
 #[cfg(test)]

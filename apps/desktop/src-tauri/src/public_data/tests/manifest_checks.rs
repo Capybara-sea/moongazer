@@ -306,6 +306,8 @@ fn a_download_retained_in_memory_takes_precedence_over_the_disk_copy() {
                 .ok()
                 .is_some_and(|index| index.is_none())
         );
+        // The refresh saved the copy the failed write left only in memory.
+        assert_eq!(read(&path, KIND).unwrap().data.version(), B);
     });
 }
 
@@ -331,5 +333,18 @@ fn unavailable_or_invalid_manifest_leaves_pages_without_a_target() {
             );
             assert!(!dir.path().join("manifest.json").exists());
         }
+    });
+}
+
+#[test]
+fn without_a_local_copy_a_body_newer_than_the_manifest_is_kept() {
+    tauri::async_runtime::block_on(async {
+        let (url, sent) = serve("200 OK", &with_version(B));
+        let first = download(&client(), url, KIND, None, Some(A), DAY)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(first.data.version(), B);
+        assert!(sent.join().unwrap().contains(&format!("?version={A} ")));
     });
 }

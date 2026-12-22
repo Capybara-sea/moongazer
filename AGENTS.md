@@ -184,7 +184,8 @@ editing a table.
   "Not in Moongazer yet (key)".
 - Icons: Lucide only, no emoji. Game icons (elements, weapon types, items) are downloaded and
   cached at run time, never from an icon library. The one exception is the guide sites' marks in
-  `components/GuideLogos.tsx`, which name where a guide search goes.
+  `components/GuideLogos.tsx`, which name where a guide search or a character details guide button
+  goes.
 
 ### Time
 

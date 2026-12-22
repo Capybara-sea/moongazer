@@ -328,7 +328,8 @@ errors and toasts with buttons stay until closed.
 
 - Lucide (`lucide-react`) only; no emoji. Ask before adding any other icon set. The one
   exception is the guide sites' marks (`components/GuideLogos.tsx`), in gray on the guide search
-  buttons, in their right-click menu and in the settings rows.
+  buttons, in their right-click menu, in the settings rows and on the guide buttons in character
+  details.
 - Game icons are downloaded and cached at run time, never taken from an icon library.
 - Element icons are always `components/ElementIcon.tsx`: the game's white glyph in the element's
   color, on a round glow, with a thin dark edge whose color differs per theme. Until the glyph

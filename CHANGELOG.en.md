@@ -14,12 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Radiant Spincrystal map locations now update as needed when you open the list.
-
-### Fixed
-
-- Guide links in character details now follow the guide source settings.
-- Map locations and character guide links stay available when a refresh fails.
+- Radiant Spincrystal map locations are now fetched online and update when you open the list.
 
 ## [0.8.2] - 2026-12-22
 

@@ -34,7 +34,7 @@ export type SelectOption = {
 
 type Props = {
   label: string
-  /** Shown in the frame instead of the label, which still names the select. */
+  /** Shown in the frame instead of the label, which still names the select; false for nothing. */
   mark?: ReactNode
   value: string
   options: readonly SelectOption[]

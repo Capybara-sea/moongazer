@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Plus } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Tip } from "@/components/Tip"
@@ -38,62 +39,95 @@ type Props = {
 export function GoalEditor(props: Props) {
   const { build, goal, entries, characterKey, limits, onChange } = props
   const { entry, autoCap } = goal
+  // Those the player added or emptied stay to be filled in.
+  const [added, setAdded] = useState<readonly LimitStat[]>([])
+  const isShown = (stat: LimitStat) =>
+    limits[stat] !== undefined ||
+    added.includes(stat) ||
+    (stat === "critRate_" && autoCap !== undefined)
+  const named = LIMIT_STATS.flatMap(stat => {
+    const name = limitName(stat, characterKey)
+    return name ? [{ stat, name }] : []
+  })
+  const rest = named.filter(({ stat }) => !isShown(stat))
+  const add = (stat: LimitStat) =>
+    setAdded(before => (before.includes(stat) ? before : [...before, stat]))
   const set = (stat: LimitStat, limit: Limit) => {
     if (!isRange(limit)) return
+    add(stat)
     const { [stat]: _, ...rest } = build.limits ?? {}
     const empty = limit.min === undefined && limit.max === undefined
     onChange({ ...build, limits: empty ? rest : { ...rest, [stat]: limit } })
   }
   return (
     <>
-      <div className="flex">
+      <EditRow label={t.entry}>
         <LabeledSelect
           label={t.entry}
+          mark={false}
           value={entry}
           options={[...entries, BY_WEIGHTS].map(value => ({ value, label: entryName(value) }))}
           onChange={value => onChange({ ...build, entry: value })}
+          className="max-w-full"
         />
-      </div>
+      </EditRow>
       <EditRow label={t.limits}>
-        <ul className="grid w-full grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-x-8 gap-y-2">
-          {LIMIT_STATS.map(stat => {
-            const name = limitName(stat, characterKey)
-            if (!name) return null
-            const own = build.limits?.[stat] ?? {}
-            // Emptied where the default has a least amount, it is none, not the default again.
-            const none = stat === "enerRech_" ? null : undefined
-            const auto =
-              stat !== "critRate_"
-                ? t.noLimit
-                : autoCap === undefined
-                  ? t.auto
-                  : t.autoCap(Math.round(autoCap))
-            return (
-              <li key={stat} className="flex items-center gap-2 text-[13px]">
-                <Tip whenCut content={name} className="min-w-0 flex-1 truncate">
-                  {name}
-                </Tip>
-                <AmountField
-                  label={t.minOf(name)}
-                  stat={stat}
-                  value={limits[stat]?.min ?? undefined}
-                  placeholder={t.noLimit}
-                  onCommit={min => set(stat, { ...own, min: min ?? none })}
-                />
-                <span aria-hidden className="text-muted">
-                  –
-                </span>
-                <AmountField
-                  label={t.maxOf(name)}
-                  stat={stat}
-                  value={own.max}
-                  placeholder={auto}
-                  onCommit={max => set(stat, { ...own, max })}
-                />
-              </li>
-            )
-          })}
+        <ul className="flex w-full flex-col gap-2 empty:hidden">
+          {named
+            .filter(({ stat }) => isShown(stat))
+            .map(({ stat, name }) => {
+              const own = build.limits?.[stat] ?? {}
+              // Emptied where the default has a least amount, it is none, not the default again.
+              const none = stat === "enerRech_" ? null : undefined
+              const auto =
+                stat !== "critRate_"
+                  ? t.noLimit
+                  : autoCap === undefined
+                    ? t.auto
+                    : t.autoCap(Math.round(autoCap))
+              return (
+                <li key={stat} className="flex items-center gap-2 text-[13px]">
+                  <Tip whenCut content={name} className="w-28 min-w-0 truncate">
+                    {name}
+                  </Tip>
+                  <AmountField
+                    label={t.minOf(name)}
+                    stat={stat}
+                    value={limits[stat]?.min ?? undefined}
+                    placeholder={t.noLimit}
+                    onCommit={min => set(stat, { ...own, min: min ?? none })}
+                  />
+                  <span aria-hidden className="text-muted">
+                    –
+                  </span>
+                  <AmountField
+                    label={t.maxOf(name)}
+                    stat={stat}
+                    value={own.max}
+                    placeholder={auto}
+                    onCommit={max => set(stat, { ...own, max })}
+                  />
+                </li>
+              )
+            })}
         </ul>
+        {rest.length > 0 && (
+          <LabeledSelect
+            label={t.addLimit}
+            mark={
+              <span className="flex items-center gap-1 text-muted">
+                <Plus aria-hidden size={14} />
+                {t.addLimit}
+              </span>
+            }
+            value=""
+            options={rest.map(({ stat, name }) => ({ value: stat, label: name }))}
+            onChange={value => {
+              const picked = rest.find(({ stat }) => stat === value)
+              if (picked) add(picked.stat)
+            }}
+          />
+        )}
         <span className="text-[12px] text-muted">{t.limitsLine}</span>
         {build.limits?.enerRech_?.min === undefined && limits.enerRech_?.min && (
           <span className="text-[12px] text-muted">{t.erFloorHint}</span>
@@ -106,9 +140,9 @@ export function GoalEditor(props: Props) {
 /** One thing of a build that can be changed, under its name. */
 export function EditRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
+    <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-3 border-(--separator) border-t py-2 first:border-t-0">
+      <span className="pt-2 text-[12px] text-muted leading-4">{label}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">{children}</div>
     </div>
   )
 }

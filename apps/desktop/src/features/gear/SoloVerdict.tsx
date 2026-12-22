@@ -19,15 +19,15 @@ type Props = {
   solo: SoloGear
   /** The slots whose piece would change, and those whose piece the player tries. */
   swaps: number
-  own: number
-  onRestore: () => void
+  own?: number
+  onRestore?: () => void
 }
 
 const toneOf = (by: number) =>
   by >= SOME ? "text-(--ok)" : by <= -SOME ? "text-(--warn)" : undefined
 
 /** What the pieces suggested, or those tried, come to, in one line. */
-export function SoloVerdict({ solo, swaps, own, onRestore }: Props) {
+export function SoloVerdict({ solo, swaps, own = 0, onRestore }: Props) {
   const { member, tried, lent } = solo
   const { now, kept, erFloor } = member
   const group = groupOf(member)

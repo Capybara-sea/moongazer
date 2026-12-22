@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { LIMIT_STATS, type Limit, type LimitStat, type Limits } from "@/domain/gear"
+import { CURRENT, LIMIT_STATS, type Limit, type LimitStat, type Limits } from "@/domain/gear"
 import type { Reading } from "@/domain/gearJudge"
+import type { MemberGear } from "@/domain/gearTeam"
 import { text } from "@/i18n"
 import { amountText, isPercent, limitShort } from "./names"
 
@@ -17,8 +18,23 @@ export function whole(stat: LimitStat, value: number, { min, max }: Limit = {}) 
   return amountText(stat, near)
 }
 
+/** What keeps a character from the build asked for: its set out of reach, or its ranges. */
+export function MatchNotes({ member }: { member: MemberGear }) {
+  const { character, by, short, closest, kept, limits } = member
+  return (
+    <>
+      {short && (
+        <p className="text-[12px] text-(--warn)">{by === CURRENT ? t.shortKept : t.short}</p>
+      )}
+      {closest && !kept && (
+        <NoMatchLine closest={closest} limits={limits} characterKey={character.key} />
+      )}
+    </>
+  )
+}
+
 /** That no pieces are inside the ranges the player set, and where the closest ones are outside. */
-export function NoMatchLine({
+function NoMatchLine({
   closest,
   limits = {},
   characterKey,

@@ -2,9 +2,9 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Button } from "@heroui/react"
-import { buildsOf, CURRENT } from "@/domain/gear"
+import { buildsOf } from "@/domain/gear"
 import { aheadAlone } from "@/domain/gearSolo"
-import { type Group, suggestedFive } from "@/domain/gearTeam"
+import type { Group } from "@/domain/gearTeam"
 import { placeInTier } from "@/domain/gearTiers"
 import { type Artifact, SLOTS, type SlotKey } from "@/domain/good"
 import { characterData } from "@/domain/names"
@@ -15,7 +15,7 @@ import { ChoiceBox, KeepChoice } from "./ChoiceBox"
 import { kindName, sizeText } from "./changes"
 import { EquipButton } from "./EquipButton"
 import { entryName } from "./names"
-import { NoMatchLine } from "./Readings"
+import { MatchNotes } from "./Readings"
 import { SlotRow } from "./SlotRow"
 import { StatsCompare } from "./StatsCompare"
 import type { Listed } from "./teamGroups"
@@ -36,14 +36,15 @@ type Props = GearProps & {
 export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) {
   const { gear } = props
   const { member, by, ceded } = listed
-  const { character, now, next, kept, closest } = member
+  const { character, now, next, kept } = member
   const { key } = character
   const builds = buildsOf(gear, key)
+  const stays = group === "stay"
   const worn = member.worn.map(({ artifact }) => artifact)
-  const five = group === "stay" ? worn : suggestedFive(member)
+  const five = stays ? worn : (member.picks ?? member.worn).map(({ artifact }) => artifact)
   const changes = SLOTS.some(slot => at(worn, slot) !== at(five, slot))
   const alone = useAlone(props, kept ? undefined : key)
-  const ahead = alone && aheadAlone(member, alone)
+  const ahead = alone && aheadAlone(member, alone, stays)
   const reason =
     ceded && next && by !== undefined
       ? t.cededLine(kindName(next.kind), sizeText(next.kind, by))
@@ -55,7 +56,7 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
         <strong className="mr-1 font-semibold text-[14px]">
           {entryName((next ?? now).title ?? (next ?? now).entry)}
         </strong>
-        {!boxed && !closest && group !== "stay" && <KeepChoice member={member} builds={builds} />}
+        {!boxed && <KeepChoice member={member} builds={builds} isBest={stays} />}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {worn.length === 0 && (
             <Button variant="tertiary" size="sm" onPress={() => leave(key)}>
@@ -74,12 +75,7 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
           )}
         </div>
       </div>
-      {member.short && (
-        <p className="text-[12px] text-(--warn)">{member.by === CURRENT ? t.shortKept : t.short}</p>
-      )}
-      {closest && !kept && (
-        <NoMatchLine closest={closest} limits={member.limits} characterKey={key} />
-      )}
+      <MatchNotes member={member} />
       {boxed && <ChoiceBox member={member} builds={builds} keptLine={t.keptLine} reason={reason} />}
       {ahead !== undefined && (
         <p className="tabular text-[12px] text-muted">{t.alone(sizeText(now.kind, ahead))}</p>
@@ -92,7 +88,7 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
           {SLOTS.map(slot => {
             const old = at(worn, slot)
             const best = at(five, slot)
-            const stays = old === best
+            const isSame = old === best
             return (
               <div key={slot} className="border-(--separator) border-t first:border-t-0">
                 <SlotRow
@@ -100,12 +96,12 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
                   characterKey={key}
                   old={old}
                   next={best}
-                  note={!stays && <GoesTo piece={old} from={key} givenTo={givenTo} />}
+                  note={!isSame && <GoesTo piece={old} from={key} givenTo={givenTo} />}
                   // One not advised may go to a character after it.
                   nextNote={<GoesTo piece={best} from={key} givenTo={givenTo} />}
                 >
-                  <span className={stays ? "text-muted" : "font-semibold"}>
-                    {stays ? text.gear.pieces.stays : text.gear.pieces.swap}
+                  <span className={isSame ? "text-muted" : "font-semibold"}>
+                    {isSame ? text.gear.pieces.stays : text.gear.pieces.swap}
                   </span>
                 </SlotRow>
               </div>

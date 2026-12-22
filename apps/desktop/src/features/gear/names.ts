@@ -2,15 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { elementOf, formatStat } from "@/domain/builds"
-import {
-  ANY,
-  BY_WEIGHTS,
-  CURRENT,
-  type GearBuild,
-  type Limit,
-  type LimitStat,
-  presetRole,
-} from "@/domain/gear"
+import { ANY, BY_WEIGHTS, CURRENT, type GearBuild, type LimitStat, presetRole } from "@/domain/gear"
 import { entryTitle, lookup, statName, statShort } from "@/domain/names"
 import { text } from "@/i18n"
 
@@ -70,12 +62,4 @@ export const limitShort = (stat: LimitStat, characterKey: string) =>
 export function amountText(stat: LimitStat, value: number) {
   if (Number.isInteger(value) && isPercent(stat)) return `${value}%`
   return formatStat(isPercent(stat) ? "x_" : "x", value)
-}
-
-/** A range as a build's card has it: "ER \u2265 180%", "EM 200\u2013800". */
-export function limitText(stat: LimitStat, { min, max }: Limit, characterKey: string) {
-  const name = limitShort(stat, characterKey)
-  if (min && max) return `${name} ${amountText(stat, min)}\u2013${amountText(stat, max)}`
-  if (min) return `${name} \u2265 ${amountText(stat, min)}`
-  return max ? `${name} \u2264 ${amountText(stat, max)}` : undefined
 }

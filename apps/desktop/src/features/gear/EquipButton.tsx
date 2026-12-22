@@ -33,16 +33,15 @@ export function EquipAllButton({ wanted, isDisabled }: { wanted: Wanted[]; isDis
       wanted={wanted}
       label={t.buttonAll(formatNumber(wanted.length))}
       isDisabled={isDisabled}
-      look="toolbar"
+      look="main"
     />
   )
 }
 
-/** In a character's details beside small buttons, in a toolbar, or a page's one main button. */
-type Look = "row" | "toolbar" | "main"
+/** In a character's details beside small buttons, or a page's one main button. */
+type Look = "row" | "main"
 const LOOKS = {
   row: { variant: "tertiary", size: "sm" },
-  toolbar: { variant: "outline", size: "md" },
   main: { variant: "primary", size: "md" },
 } as const
 

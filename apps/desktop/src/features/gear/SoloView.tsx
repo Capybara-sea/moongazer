@@ -54,7 +54,8 @@ export function SoloView(props: GearProps) {
       .wearers.map(({ character }) => character.key)
       .filter(key => able.has(key))
   }, [account, gear])
-  const found = useMarks(props, keys)
+  const lend = useGearViewStore(s => s.lend)
+  const found = useMarks(props, keys, lend)
   const marks = useMemo(() => (found ? marksOf(found, gear) : undefined), [found, gear])
   const shown = shownOf(keys, picked)
   const character = account.characters.find(({ key }) => key === shown)
@@ -174,7 +175,9 @@ function Solo(props: GearProps & { character: Character }) {
           {member.closest && !kept && (
             <NoMatchLine closest={member.closest} limits={member.limits} characterKey={key} />
           )}
-          {tries.length === 0 && <ChoiceBox member={member} builds={builds} />}
+          {tries.length === 0 && (
+            <ChoiceBox member={member} builds={builds} keptLine={t.keptLine} />
+          )}
         </>
       )}
       <div className="grid items-start gap-3 min-[1180px]:grid-cols-[minmax(0,1fr)_264px]">

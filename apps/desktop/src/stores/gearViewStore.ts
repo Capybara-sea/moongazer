@@ -6,10 +6,10 @@ import type { Element, WeaponType } from "@/domain/elements"
 import type { EquipFilter, SlotKey } from "@/domain/good"
 import { readStored, writeStored } from "@/lib/storage"
 
-export const GEAR_VIEWS = ["solo", "team", "priority", "levelling", "value", "builds"] as const
+export const GEAR_VIEWS = ["solo", "team", "builds", "value", "levelling"] as const
 /**
- * The gear page's tabs: one character's best pieces, every character's, the tiers they pick them by, the pieces
- * worth levelling, each piece by its value, and the builds characters are geared by.
+ * The gear page's tabs: one character's best pieces, every character's, the builds they are geared
+ * by, each piece by its value, and the pieces worth levelling.
  */
 export type GearView = (typeof GEAR_VIEWS)[number]
 export const LEVEL_FILTERS = ["all", "unlevelled", "levelled"] as const
@@ -30,6 +30,9 @@ export type RailFilters = {
   rarity: number | null
 }
 const NO_FILTERS: RailFilters = { query: "", element: null, weaponType: null, rarity: null }
+/** What everyone's tab shows; null shows any element. */
+export type TeamFilters = Pick<RailFilters, "query" | "element">
+const NO_TEAM_FILTERS: TeamFilters = { query: "", element: null }
 /** The tabs with that list, each with a filter of its own by what it says of a character. */
 export type RailTab = "solo" | "builds"
 const NO_STATUS: Record<RailTab, string | null> = { solo: null, builds: null }
@@ -42,6 +45,7 @@ type GearViewState = {
   /** The filters of the list beside those tabs, shared by them, and each tab's own. */
   rail: RailFilters
   status: Record<RailTab, string | null>
+  teamFilters: TeamFilters
   /** Whether a character geared alone may take pieces others wear. Kept between runs. */
   lend: boolean
   /** Whether stats are shown as in battle, not as on the panel. Kept between runs. */
@@ -70,6 +74,8 @@ type GearViewState = {
   setStatus: (tab: RailTab, status: string | null) => void
   /** Puts the filters of a tab's list of characters back. */
   resetRail: (tab: RailTab) => void
+  setTeamFilters: (filters: Partial<TeamFilters>) => void
+  resetTeamFilters: () => void
   setLend: (lend: boolean) => void
   setFought: (fought: boolean) => void
   setFromOthers: (fromOthers: boolean) => void
@@ -100,6 +106,7 @@ export const useGearViewStore = create<GearViewState>(update => ({
   character: null,
   rail: NO_FILTERS,
   status: NO_STATUS,
+  teamFilters: NO_TEAM_FILTERS,
   lend: readStored(LEND_KEY) === "1",
   fought: readStored(FOUGHT_KEY) === "1",
   fromOthers: readStored(FROM_OTHERS_KEY) === "1",
@@ -119,6 +126,9 @@ export const useGearViewStore = create<GearViewState>(update => ({
   setStatus: (tab, picked) => update(({ status }) => ({ status: { ...status, [tab]: picked } })),
   resetRail: tab =>
     update(({ status }) => ({ rail: NO_FILTERS, status: { ...status, [tab]: null } })),
+  setTeamFilters: filters =>
+    update(({ teamFilters }) => ({ teamFilters: { ...teamFilters, ...filters } })),
+  resetTeamFilters: () => update({ teamFilters: NO_TEAM_FILTERS }),
   setLend: lend => {
     writeStored(LEND_KEY, lend ? "1" : "0")
     update({ lend })

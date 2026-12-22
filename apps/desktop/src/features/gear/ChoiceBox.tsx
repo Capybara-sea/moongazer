@@ -14,9 +14,18 @@ import { whole } from "./Readings"
 const t = text.gear.choice
 
 type Props = { member: MemberGear; builds: readonly GearBuild[] }
+type BoxProps = Props & {
+  /** What keeping the pieces means here. */
+  keptLine: string
+  /** Why the number drops, where that is not for the build. */
+  reason?: string
+}
 
-/** Changing the pieces, by what it is for, or keeping them as they are. */
-export function KeepChoice({ member, builds }: Props) {
+/**
+ * Changing the pieces, by what it is for, or keeping them as they are; those already the best can
+ * be kept from the characters before it.
+ */
+export function KeepChoice({ member, builds, isBest }: Props & { isBest?: boolean }) {
   const { character, kept } = member
   const price = priceOf(member, builds)
   const change = price === "recharge" ? t.recharge : price === "sets" ? t.sets : t.other
@@ -25,7 +34,7 @@ export function KeepChoice({ member, builds }: Props) {
       label={t.label}
       value={kept ? "keep" : "change"}
       options={[
-        { value: "change", label: change },
+        { value: "change", label: isBest ? t.free : change },
         { value: "keep", label: t.keep },
       ]}
       onPick={value => setKept(character.key, value === "keep")}
@@ -34,9 +43,10 @@ export function KeepChoice({ member, builds }: Props) {
 }
 
 /** Why the pieces suggested lower the number and by how much, with the choice; none when they do not. */
-export function ChoiceBox(props: Props) {
-  const reason = reasonOf(props)
-  if (!reason && !props.member.kept) return null
+export function ChoiceBox({ keptLine, reason: given, ...props }: BoxProps) {
+  const { kept } = props.member
+  const reason = kept ? undefined : (given ?? reasonOf(props))
+  if (!reason && !kept) return null
   return (
     <div
       className={cn(
@@ -44,7 +54,7 @@ export function ChoiceBox(props: Props) {
         reason ? "bg-[color-mix(in_srgb,var(--warn)_14%,transparent)]" : "bg-surface-secondary",
       )}
     >
-      <span className="tabular">{reason ?? text.gear.solo.keptLine}</span>
+      <span className="tabular">{reason ?? keptLine}</span>
       <KeepChoice {...props} />
     </div>
   )

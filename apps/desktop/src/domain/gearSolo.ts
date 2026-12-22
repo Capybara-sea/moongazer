@@ -6,6 +6,7 @@
  * each slot. gearSoloSearch.ts works it out, in the gear worker.
  */
 
+import { BY_WEIGHTS } from "./gear"
 import type { Reading } from "./gearJudge"
 import {
   type GearPick,
@@ -63,6 +64,25 @@ export type SoloMark = {
   /** How much more the pieces suggested do, as changeBy has it. */
   by?: number
   next: Pick<Reading, "value" | "short" | "kind">
+  /** Whether the pieces suggested are worth changing to, as improves has it. */
+  improves: boolean
+}
+
+/** How much more a character has to do alone to be told of, in percent. */
+const NOTABLE = 0.5
+
+/**
+ * How much more a character geared among the others would do alone, in percent; none when it is too
+ * little to tell, or the two cannot be compared: by stat weights, or further from the Energy
+ * Recharge it needs. `stays` says it keeps the pieces worn.
+ */
+export function aheadAlone(member: MemberGear, alone: SoloMark, stays: boolean) {
+  const { now, next = now, kept, closest } = member
+  const among = stays ? now : next
+  if (kept || closest || among.kind === BY_WEIGHTS || alone.next.kind !== among.kind) return
+  if (among.short > alone.next.short + 1e-6 || among.value <= 0) return
+  const by = (alone.next.value / among.value - 1) * 100
+  return by >= NOTABLE ? by : undefined
 }
 
 type PackedSlot = Omit<SoloSlot, "candidates"> & {

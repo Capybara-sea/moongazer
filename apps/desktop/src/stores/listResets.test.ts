@@ -250,6 +250,13 @@ describe("clearing a list's filters", () => {
     })
   })
 
+  it("puts back the filters of everyone's tab", () => {
+    const gear = useGearViewStore
+    gear.getState().setTeamFilters({ query: "a", element: "pyro" })
+    gear.getState().resetTeamFilters()
+    expect(gear.getState().teamFilters).toEqual({ query: "", element: null })
+  })
+
   it("leaves the gear page's tab, order and characters valued for", () => {
     const gear = useGearViewStore
     gear.setState({

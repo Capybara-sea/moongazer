@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import type { Account } from "@/domain/account"
 import type { GearData } from "@/domain/gear"
 import type { Artifact } from "@/domain/good"
@@ -47,9 +47,18 @@ export function useSolo(
   }
 }
 
+/**
+ * What a character comes to geared alone, of the pieces no one wears and its own, as told beside
+ * everyone's; what the list of characters worked out serves, and no key asks for nothing.
+ */
+export function useAlone(props: GearProps, characterKey: string | undefined) {
+  const keys = useMemo(() => (characterKey === undefined ? [] : [characterKey]), [characterKey])
+  const marks = useMarks(props, keys, false)
+  return characterKey === undefined ? undefined : marks?.[characterKey]
+}
+
 /** What the list says of these characters; none while they are worked out. */
-export function useMarks({ account, gear }: GearProps, characterKeys: string[]) {
-  const lend = useGearViewStore(s => s.lend)
+export function useMarks({ account, gear }: GearProps, characterKeys: string[], lend: boolean) {
   const expected = useGearViewStore(s => s.expected)
   useEffect(() => {
     const source = { ...account, travelerGains: travelerGains(account) }

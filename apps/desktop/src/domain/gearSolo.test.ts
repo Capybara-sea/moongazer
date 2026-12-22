@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest"
 import { ANY, EMPTY_GEAR, type GearBuild, type GearData, goalOf } from "./gear"
 import { judgeOf, readPieces } from "./gearJudge"
-import { packSolo, type SoloGear, unpackSolo } from "./gearSolo"
+import { aheadAlone, packSolo, type SoloGear, type SoloMark, unpackSolo } from "./gearSolo"
 import { soloGear, soloMarks } from "./gearSoloSearch"
 import { changeBy, groupOf, swaps } from "./gearTeam"
 import { teamGear } from "./gearTeamSearch"
@@ -223,5 +223,41 @@ describe("useful", () => {
     expect(member?.useful).toEqual(expect.arrayContaining(["atk", "critRate_", "critDMG_"]))
     expect(member?.useful).not.toContain("def")
     expect(member?.useful).not.toContain("heal_")
+  })
+})
+
+describe("aheadAlone", () => {
+  const team = () => {
+    const spare = five("BloodstainedChivalry", HIGH)
+    const pieces = [...five("GladiatorsFinale", LOW, "Arlecchino"), ...spare]
+    const [member] = teamGear(account(pieces), gear(), {
+      fromOthers: false,
+      expected: false,
+    }).members
+    if (!member?.next) throw new Error("no suggestion")
+    return { member, next: member.next }
+  }
+  const alone = ({ value, short, kind }: SoloMark["next"], times: number): SoloMark => ({
+    group: "change",
+    next: { value: value * times, short, kind },
+    improves: true,
+  })
+
+  it("tells how much more a character does alone once it shows", () => {
+    const { member, next } = team()
+    expect(aheadAlone(member, alone(next, 1.1), false)).toBeCloseTo(10)
+    expect(aheadAlone(member, alone(next, 1.004), false)).toBeUndefined()
+    // Against the pieces worn where they stay.
+    const than = (next.value * 1.004) / member.now.value
+    expect(aheadAlone(member, alone(next, 1.004), true)).toBeCloseTo((than - 1) * 100)
+    expect(aheadAlone({ ...member, kept: true }, alone(next, 1.1), true)).toBeUndefined()
+  })
+
+  it("does not compare numbers that stand for different things", () => {
+    const { member, next } = team()
+    const lacking = { ...member, now: { ...member.now, short: 5 }, next: { ...next, short: 5 } }
+    expect(aheadAlone(lacking, alone(next, 1.1), false)).toBeUndefined()
+    const weighed = { ...member, next: { ...next, kind: "weights" as const } }
+    expect(aheadAlone(weighed, alone(weighed.next, 1.1), false)).toBeUndefined()
   })
 })

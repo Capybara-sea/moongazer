@@ -58,12 +58,13 @@ type Props = {
   next?: Artifact
   /** At the end of the row: what the change does. */
   children: ReactNode
-  /** Under the old piece: where it goes. */
+  /** Under each piece: whom it goes to. */
   note?: ReactNode
+  nextNote?: ReactNode
 }
 
 /** A slot's piece and the one to take its place; one that stays is there only once. */
-export function SlotRow({ slot, characterKey, old, next, children, note }: Props) {
+export function SlotRow({ slot, characterKey, old, next, children, note, nextNote }: Props) {
   const stays = old === next
   return (
     <span className="grid w-full grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)_auto] items-center gap-2 py-2">
@@ -82,6 +83,7 @@ export function SlotRow({ slot, characterKey, old, next, children, note }: Props
               <span className="flex">
                 <WornBy artifact={next} characterKey={characterKey} />
               </span>
+              {nextNote}
             </PieceBrief>
           ) : (
             <span className="text-[13px] text-muted">{text.gear.team.slotEmpty}</span>

@@ -22,7 +22,6 @@ import { useGear } from "@/stores/useGear"
 import { BuildsView } from "./BuildsView"
 import { ExperimentalDialog } from "./ExperimentalDialog"
 import { LevellingView } from "./LevellingView"
-import { PriorityView } from "./PriorityView"
 import { SoloView } from "./SoloView"
 import { TeamView } from "./TeamView"
 import { ValueView } from "./ValueView"
@@ -31,9 +30,9 @@ const t = text.gear
 const ID_BASE = "gear"
 
 /**
- * The gear page: the header, its tabs on the right. One character's best artifacts, every character's best
- * artifacts, the tiers characters pick them by, the artifacts worth levelling, each artifact by
- * its value, and the builds characters are geared by.
+ * The gear page: the header, its tabs on the right. One character's best
+ * artifacts, every character's, the builds they are geared by, each artifact by its value, and the
+ * artifacts worth levelling.
  */
 export function GearPage() {
   const snapshots = useSnapshotStore(s => s.snapshots)
@@ -48,7 +47,7 @@ export function GearPage() {
   const ready = account !== undefined && account.artifacts.length > 0
   const owner = String(snapshot?.uid ?? `snapshot ${snapshot?.id}`)
   // Here, not in the tabs that show it: one tab leaves after the next has asked.
-  const solo = view === "solo" || view === "builds"
+  const solo = view === "solo" || view === "team" || view === "builds"
   useEffect(() => {
     if (!solo) return
     return () => useGearSoloStore.getState().stop()
@@ -100,8 +99,6 @@ export function GearPage() {
                 <SoloView account={account} gear={gear} owner={owner} />
               ) : of === "team" ? (
                 <TeamView account={account} gear={gear} owner={owner} />
-              ) : of === "priority" ? (
-                <PriorityView account={account} gear={gear} />
               ) : of === "levelling" ? (
                 <LevellingView account={account} gear={gear} uid={snapshot?.uid ?? null} />
               ) : of === "value" ? (

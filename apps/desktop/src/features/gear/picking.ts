@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ANY, buildsOf, CURRENT, type GearData } from "@/domain/gear"
+import { ANY, buildsOf, CURRENT, type GearData, weightsOf } from "@/domain/gear"
 import { text } from "@/i18n"
 import { useGearStore } from "@/stores/gearStore"
 import { buildName } from "./names"
@@ -13,6 +13,12 @@ export function pickedBy(gear: GearData, key: string) {
   const builds = buildsOf(gear, key)
   return builds.find(({ id }) => id === picked)?.id ?? builds[0]?.id ?? ANY
 }
+
+/** Whether the player changed how a character is geared: its builds, the one picked or its weights. */
+export const isCustom = (gear: GearData, key: string) =>
+  Object.hasOwn(gear.builds, key) ||
+  pickedBy(gear, key) !== (buildsOf(gear, key)[0]?.id ?? ANY) ||
+  weightsOf(gear, key) !== undefined
 
 /** What a character can be geared by, for a select. */
 export const buildOptions = (gear: GearData, key: string) => [

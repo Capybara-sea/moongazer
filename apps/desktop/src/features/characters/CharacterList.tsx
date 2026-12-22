@@ -3,7 +3,7 @@
 
 import { LayoutGrid, List, type LucideIcon } from "lucide-react"
 import { useMemo } from "react"
-import { ElementIcon } from "@/components/ElementIcon"
+import { ElementFilter } from "@/components/ElementFilter"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
@@ -15,7 +15,6 @@ import { ShownCount } from "@/components/ShownCount"
 import { SnapshotLine } from "@/components/SnapshotLine"
 import { ViewToggle } from "@/components/ViewToggle"
 import type { Account } from "@/domain/account"
-import { ELEMENTS } from "@/domain/elements"
 import { lookup } from "@/domain/names"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { lang, text } from "@/i18n"
@@ -31,7 +30,6 @@ import { useGear } from "@/stores/useGear"
 import { CharacterCard } from "./CharacterCard"
 import { CharacterTable } from "./CharacterTable"
 import { cardInfos } from "./cardInfo"
-import { ELEMENT_CHIP } from "./elementStyles"
 import { useFriendships } from "./friendship"
 import { setOptions, shownSet, visibleCharacters } from "./order"
 
@@ -107,7 +105,7 @@ function Characters({ account }: { account: Account }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <ElementFilter />
+          <ByElement />
           <RarityFilter />
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
@@ -228,32 +226,13 @@ function RarityFilter() {
   )
 }
 
-function ElementFilter() {
+function ByElement() {
   const element = useCharacterListStore(s => s.element)
-  const { setElement } = useCharacterListStore.getState()
   return (
-    <fieldset aria-label={t.byElement} className="flex flex-wrap gap-1.5">
-      <FilterChip pressed={element === null} onPress={() => setElement(null)}>
-        {t.all}
-      </FilterChip>
-      {ELEMENTS.map(option => {
-        const name = text.game.elementLong(text.game.elements[option])
-        return (
-          // Icons only; the name is the label read out and shown on hover.
-          <FilterChip
-            key={option}
-            pressed={element === option}
-            onPress={() => setElement(option)}
-            selected={ELEMENT_CHIP[option]}
-            label={name}
-            className="w-9 justify-center px-0"
-          >
-            <span aria-hidden>
-              <ElementIcon element={option} className="size-[18px] text-[10px]" />
-            </span>
-          </FilterChip>
-        )
-      })}
-    </fieldset>
+    <ElementFilter
+      value={element}
+      onPick={useCharacterListStore.getState().setElement}
+      all={t.all}
+    />
   )
 }

@@ -236,6 +236,20 @@ describe("clearing a list's filters", () => {
     expect(wishes.getState().query).toBe("")
   })
 
+  it("puts back the filters of one list of characters, and only its own status", () => {
+    const gear = useGearViewStore
+    gear.setState({ character: "HuTao" })
+    gear.getState().setRail({ query: "a", element: "pyro", weaponType: "bow", rarity: 5 })
+    gear.getState().setStatus("solo", "change")
+    gear.getState().setStatus("builds", "own")
+    gear.getState().resetRail("solo")
+    expect(gear.getState()).toMatchObject({
+      character: "HuTao",
+      rail: { query: "", element: null, weaponType: null, rarity: null },
+      status: { solo: null, builds: "own" },
+    })
+  })
+
   it("leaves the gear page's tab, order and characters valued for", () => {
     const gear = useGearViewStore
     gear.setState({

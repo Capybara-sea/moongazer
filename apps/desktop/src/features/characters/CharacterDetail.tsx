@@ -145,12 +145,12 @@ function Detail({ account, uid, character, previous }: Props) {
               onPick={useCharacterListStore.getState().setDetailView}
             />
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              {artifacts.length > 0 && (
+              {marks && artifacts.length > 0 && (
                 <Button
                   variant="tertiary"
                   size="sm"
                   onPress={() => {
-                    useGearViewStore.getState().setView("team")
+                    useGearViewStore.getState().showSolo(key)
                     navigate("gear")
                   }}
                 >

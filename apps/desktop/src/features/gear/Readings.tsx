@@ -20,7 +20,7 @@ const percent = (value: number) => `${value.toFixed(1)}%`
 const isBelow = (value: number, min: Limit["min"]) => !!min && value < min - 1e-6
 const isAbove = (value: number, max: Limit["max"]) => max !== undefined && value > max + 1e-6
 /** Without decimals, and never as if it were inside a range it is outside of. */
-function whole(stat: LimitStat, value: number, { min, max }: Limit = {}) {
+export function whole(stat: LimitStat, value: number, { min, max }: Limit = {}) {
   const near = isPercent(stat) ? Math.floor(value + 1e-6) : Math.round(value)
   if (min && isBelow(value, min)) return amountText(stat, Math.min(near, min - 1))
   if (max && isAbove(value, max)) return amountText(stat, Math.max(near, max + 1))

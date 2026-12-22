@@ -24,3 +24,32 @@ export function askWorker<T>(make: () => Worker, question: unknown): Asked<T> {
   })
   return { answer, stop: () => worker.terminate() }
 }
+
+/**
+ * A worker that stays for the next question, so only the first waits for it to load. One question
+ * at a time: stopping one that is not answered yet ends the worker, and the next gets a new one.
+ */
+export function lastingWorker(make: () => Worker) {
+  let worker: Worker | undefined
+  const end = () => {
+    worker?.terminate()
+    worker = undefined
+  }
+  function ask<T>(question: unknown): Asked<T> {
+    worker ??= make()
+    const own = worker
+    const answer = new Promise<T>((resolve, reject) => {
+      own.onmessage = ({ data }: MessageEvent<{ answer: T } | { error: string }>) => {
+        if ("error" in data) reject(new Error(data.error))
+        else resolve(data.answer)
+      }
+      own.onerror = event => {
+        end()
+        reject(new Error(event.message || "the worker did not start"))
+      }
+      own.postMessage(question)
+    })
+    return { answer, stop: end }
+  }
+  return { ask, end }
+}

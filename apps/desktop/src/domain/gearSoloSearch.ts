@@ -20,7 +20,17 @@ import {
 import { better, type Judge, judgeOf, type Reading, readPieces } from "./gearJudge"
 import { asShown, buildFor } from "./gearSearch"
 import type { Candidate, SoloGear, SoloMark, SoloOptions, SoloSlot } from "./gearSolo"
-import { changeBy, gearable, groupOf, type MemberGear, type Source, scoredPieces } from "./gearTeam"
+import {
+  changeBy,
+  gearable,
+  groupOf,
+  improves,
+  type MemberGear,
+  type Source,
+  scoredPieces,
+  suggestedFive,
+  withPiece,
+} from "./gearTeam"
 import { bearerOf, type Each, gearOne, pickedOf } from "./gearTeamSearch"
 import { type Artifact, SLOTS, type SlotKey } from "./good"
 
@@ -69,8 +79,8 @@ export function soloGear(
   if (!judge) return undefined
   const read = (pieces: readonly Artifact[]) => asShown(bearer, readPieces(judge, pieces), pieces)
   const stays = groupOf(member) === "stay"
-  const suggested = stays ? worn : (member.picks ?? member.worn).map(pick => pick.artifact)
-  const five = tries.reduce(swapped, suggested)
+  const suggested = suggestedFive(member)
+  const five = tries.reduce(withPiece, suggested)
   const need =
     member.by === CURRENT
       ? wornNeed(worn)
@@ -90,12 +100,6 @@ export function soloGear(
     ...(stays && !options.lend && { lent: lentTo(account, gear, each, options) }),
   }
 }
-
-/** The pieces with this one in its slot. */
-const swapped = (pieces: readonly Artifact[], piece: Artifact) => [
-  ...pieces.filter(({ slotKey }) => slotKey !== piece.slotKey),
-  piece,
-]
 
 type Search = {
   judge: Judge
@@ -117,12 +121,12 @@ function slotOf(slot: SlotKey, search: Search): SoloSlot {
   const mains = need.mains[slot] ?? []
   // A slot with no piece of the main stats asked for takes any, as the search has it.
   const asked = all.some(({ mainStatKey }) => mains.includes(mainStatKey))
-  const base = best ? swapped(five, best) : five.filter(({ slotKey }) => slotKey !== slot)
+  const base = best ? withPiece(five, best) : five.filter(({ slotKey }) => slotKey !== slot)
   const makesSets = wearsSets(base, need)
   const from = readPieces(judge, base)
   const rated = all
     .map((artifact): Candidate => {
-      const pieces = swapped(base, artifact)
+      const pieces = withPiece(base, artifact)
       const reading = readPieces(judge, pieces)
       const offSet = makesSets && !wearsSets(pieces, need)
       const offMain = asked && !mains.includes(artifact.mainStatKey)
@@ -143,11 +147,14 @@ function slotOf(slot: SlotKey, search: Search): SoloSlot {
       each.artifact === own,
   )
   const candidates = [...listed.filter(({ fits }) => fits), ...listed.filter(({ fits }) => !fits)]
-  const back = own && at(five) !== own && read(swapped(five, own))
+  const back = own && at(five) !== own && read(withPiece(five, own))
   return {
     slot,
     ...(back && { back }),
-    candidates: candidates.map(each => ({ ...each, reading: read(swapped(base, each.artifact)) })),
+    candidates: candidates.map(each => ({
+      ...each,
+      reading: read(withPiece(base, each.artifact)),
+    })),
   }
 }
 
@@ -163,7 +170,12 @@ function lentTo(account: Source, gear: GearData, each: Each, options: SoloOption
 const markOf = (member: MemberGear): SoloMark => {
   const { now, next = now } = member
   const { value, short, kind } = next
-  return { group: groupOf(member), by: changeBy(now, next), next: { value, short, kind } }
+  return {
+    group: groupOf(member),
+    by: changeBy(now, next),
+    next: { value, short, kind },
+    improves: improves(member),
+  }
 }
 
 /** What the list says of each of these characters, geared alone; those without a score left out. */

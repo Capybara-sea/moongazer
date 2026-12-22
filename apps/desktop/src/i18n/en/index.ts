@@ -689,7 +689,8 @@ export const en: Text = {
     title: "Artifact optimizer",
     viewLabel: "Optimizer view",
     views: {
-      team: "Characters",
+      solo: "One character",
+      team: "Everyone",
       priority: "Priority",
       levelling: "Worth leveling",
       value: "Value",
@@ -716,6 +717,87 @@ export const en: Text = {
     four: (set: string) => `${set}, 4-piece`,
     twoTwo: (first: string, second: string) => `${first} + ${second}`,
     wearing: "Equipped",
+    rail: {
+      list: "Characters",
+      search: "Search characters",
+      filter: "Filter",
+      byWeapon: "Filter by weapon type",
+      byStatus: "Filter by status",
+      star: (stars: number) => `${stars}-star`,
+      clear: "Clear",
+      none: "No characters match",
+      statuses: { change: "Can improve", choose: "Needs a choice", own: "Customized" },
+    },
+    stats: {
+      title: "Stats compared",
+      modes: { panel: "Panel", fought: "In combat" },
+      modeTips: {
+        panel: "The stats shown on the character screen",
+        fought:
+          "The stats actually used, with the effects of talents, the weapon and sets triggered",
+      },
+      idle: "No effect on this number",
+      foughtBy: (entry: string) =>
+        `For "${entry}", with the effects of talents, the weapon and sets`,
+      floor: (amount: string) => `At least ${amount} Energy Recharge is recommended`,
+      overflow: "CRIT Rate past 100% has no effect",
+      overflowIn: (rates: string) =>
+        `CRIT Rate ${rates} in combat; what is past 100% has no effect`,
+    },
+    pieces: {
+      list: "Artifacts compared",
+      empty: (slot: string) => `${slot}: none`,
+      stays: "No change",
+      swap: "Change",
+      own: "Picked",
+      worn: (name: string) => `On ${name}`,
+      backTip: "Compared with putting only this one back to the equipped one",
+      open: "Options",
+      close: "Close",
+      candidates: (number: string) =>
+        `Options that match the build, with their ${number} against the suggested one`,
+      noCandidates: "No other artifact matches the build",
+      others: "Higher or equipped, but not matching the build",
+      best: "Suggested",
+      current: "Current",
+      recharge: (amount: string) => `ER ${amount}`,
+      offSet: "Breaks the set",
+      offMain: "Main stat not in the build",
+      offRange: "Outside the stat ranges",
+    },
+    choice: {
+      label: "Choice",
+      recharge: "Reach the ER",
+      sets: "Change to this set",
+      other: "Use suggested",
+      keep: "Keep current",
+      belowFloor: (now: string, least: string) =>
+        `Energy Recharge is ${now}, below the recommended ${least}.`,
+      mends: (next: string, amount: string, number: string) =>
+        ` Raising it to ${next} lowers ${number} by ${amount}.`,
+      forSets: (sets: string, number: string, amount: string) =>
+        `Making up ${sets} lowers ${number} by ${amount}.`,
+      forLimits: (number: string, amount: string) =>
+        `Meeting the stat ranges lowers ${number} by ${amount}.`,
+      forMains: (number: string, amount: string) =>
+        `Using the build's main stats lowers ${number} by ${amount}.`,
+    },
+    solo: {
+      line: "Picks for this character only, without regard to the others.",
+      level: (level: number) => `Level ${level}`,
+      lend: "Include those others have equipped",
+      lendHint:
+        "When off, picks only from unequipped artifacts and this character's own. Those of characters kept as they are never take part.",
+      comparedBy: (entry: string) => `Compared by "${entry}"`,
+      lent: (amount: string) => `Including those others have equipped: ${amount}`,
+      lentTip: "The gain when artifacts others have equipped may be picked",
+      kept: "Kept as is",
+      keptLine: "This character's artifacts stay, on the Everyone tab too.",
+      same: "Same as current",
+      swaps: (n: number) => `Change ${n}`,
+      own: (n: number, own: number) => (n === 0 ? `${own} picked` : `Change ${n}, ${own} picked`),
+      restore: "Back to suggested",
+    },
     team: {
       line: "Picks artifacts for each character by its build. Characters with a higher priority pick first.",
       toPriority: "Set priority",

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { toast } from "@heroui/react"
 import { useEffect, useMemo, useState } from "react"
 import { EmptyState } from "@/components/EmptyState"
 import { FilterChip } from "@/components/FilterChip"
@@ -9,8 +8,6 @@ import { LinkButton } from "@/components/LinkButton"
 import { ShownCount } from "@/components/ShownCount"
 import { ShowOption, ShowSettings } from "@/components/ShowSettings"
 import { StatTile } from "@/components/StatTile"
-import type { Account } from "@/domain/account"
-import type { GearData } from "@/domain/gear"
 import { improves, lineUp, type MemberGear, swaps, type Team } from "@/domain/gearTeam"
 import { placeInTier, tierOf } from "@/domain/gearTiers"
 import { travelerGains } from "@/domain/travelerGains"
@@ -21,17 +18,10 @@ import { useGearTeamStore } from "@/stores/gearTeamStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { EquipAllButton } from "./EquipButton"
 import { TeamRow } from "./TeamRow"
+import type { GearProps } from "./useSolo"
+import { useWorking } from "./useWorking"
 
 const t = text.gear.team
-/** Work done sooner than this is not told of. */
-const QUIET_MS = 300
-
-type Props = {
-  account: Account
-  gear: GearData
-  /** Whose the account is; a snapshot's own when it does not say. */
-  owner: string
-}
 
 /** Whether a piece is picked for the member that it does not wear yet. */
 function gains({ worn, picks }: Pick<MemberGear, "worn" | "picks">) {
@@ -42,7 +32,7 @@ function gains({ worn, picks }: Pick<MemberGear, "worn" | "picks">) {
  * Every character's best pieces, as the tab's options say to pick them: the last ones worked out,
  * while new ones are; none before the first.
  */
-function useTeam({ account, gear, owner }: Props) {
+function useTeam({ account, gear, owner }: GearProps) {
   const fromOthers = useGearViewStore(s => s.fromOthers)
   const expected = useGearViewStore(s => s.expected)
   const team = useGearTeamStore(s => s.team)
@@ -53,20 +43,7 @@ function useTeam({ account, gear, owner }: Props) {
     useGearTeamStore.getState().work(owner, source, gear, { fromOthers, expected })
   }, [account, gear, owner, fromOthers, expected])
   useEffect(() => () => useGearTeamStore.getState().stop(), [])
-  useEffect(() => {
-    if (!working) return
-    let shown: string | undefined
-    const timer = setTimeout(() => {
-      shown = toast(t.working, { isLoading: true, timeout: 0 })
-    }, QUIET_MS)
-    return () => {
-      clearTimeout(timer)
-      if (shown !== undefined) toast.close(shown)
-    }
-  }, [working])
-  useEffect(() => {
-    if (error !== null) toast(t.failed, { description: error, variant: "danger", timeout: 0 })
-  }, [error])
+  useWorking(working, error)
   const waiting = useMemo(() => {
     if (team) return undefined
     const { members, bench } = lineUp(account, gear, { expected })
@@ -109,7 +86,7 @@ function TeamStats({ team }: { team: Team | null }) {
  * Every character that wears artifacts with the five it does best with under its build, in the
  * order they pick: what would change, and how many characters with none are left out.
  */
-export function TeamView(props: Props) {
+export function TeamView(props: GearProps) {
   const { gear } = props
   const expected = useGearViewStore(s => s.expected)
   const [onlyUp, setOnlyUp] = useState(false)

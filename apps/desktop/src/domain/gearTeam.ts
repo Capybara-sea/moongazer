@@ -218,6 +218,18 @@ export function groupOf(member: Omit<MemberGear, "useful">, loses = false): Grou
   return lower || loses || improves(member) ? "change" : "stay"
 }
 
+/** The five a character is to wear: those worn where changing them is not worth it. */
+export const suggestedFive = (member: MemberGear) =>
+  (groupOf(member) === "stay" ? member.worn : (member.picks ?? member.worn)).map(
+    ({ artifact }) => artifact,
+  )
+
+/** The pieces with this one in its slot. */
+export const withPiece = (pieces: readonly Artifact[], piece: Artifact) => [
+  ...pieces.filter(({ slotKey }) => slotKey !== piece.slotKey),
+  piece,
+]
+
 /** Whether a piece the character wears goes to another. */
 export const losesPieces = (
   { character, worn }: Pick<MemberGear, "character" | "worn">,

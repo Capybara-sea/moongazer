@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { useEffect } from "react"
 import { EmptyState } from "@/components/EmptyState"
 import { Notice } from "@/components/Notice"
 import { PageHeader } from "@/components/PageHeader"
@@ -13,6 +14,7 @@ import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
+import { useGearSoloStore } from "@/stores/gearSoloStore"
 import { useGearStore } from "@/stores/gearStore"
 import { GEAR_VIEWS, useGearViewStore } from "@/stores/gearViewStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
@@ -21,6 +23,7 @@ import { BuildsView } from "./BuildsView"
 import { ExperimentalDialog } from "./ExperimentalDialog"
 import { LevellingView } from "./LevellingView"
 import { PriorityView } from "./PriorityView"
+import { SoloView } from "./SoloView"
 import { TeamView } from "./TeamView"
 import { ValueView } from "./ValueView"
 
@@ -28,7 +31,7 @@ const t = text.gear
 const ID_BASE = "gear"
 
 /**
- * The gear page: the header, its tabs on the right. Every character's best
+ * The gear page: the header, its tabs on the right. One character's best artifacts, every character's best
  * artifacts, the tiers characters pick them by, the artifacts worth levelling, each artifact by
  * its value, and the builds characters are geared by.
  */
@@ -43,6 +46,13 @@ export function GearPage() {
   const view = useGearViewStore(s => s.view)
   // The tabs only once there are artifacts to work with.
   const ready = account !== undefined && account.artifacts.length > 0
+  const owner = String(snapshot?.uid ?? `snapshot ${snapshot?.id}`)
+  // Here, not in the tabs that show it: one tab leaves after the next has asked.
+  const solo = view === "solo" || view === "builds"
+  useEffect(() => {
+    if (!solo) return
+    return () => useGearSoloStore.getState().stop()
+  }, [solo])
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
@@ -86,12 +96,10 @@ export function GearPage() {
             idBase={ID_BASE}
             panelClassName="flex flex-col gap-4"
             render={of =>
-              of === "team" ? (
-                <TeamView
-                  account={account}
-                  gear={gear}
-                  owner={String(snapshot?.uid ?? `snapshot ${snapshot?.id}`)}
-                />
+              of === "solo" ? (
+                <SoloView account={account} gear={gear} owner={owner} />
+              ) : of === "team" ? (
+                <TeamView account={account} gear={gear} owner={owner} />
               ) : of === "priority" ? (
                 <PriorityView account={account} gear={gear} />
               ) : of === "levelling" ? (

@@ -26,7 +26,11 @@ export function buildName(build: GearBuild) {
   if (name) return name
   const role = roles[presetRole(build) ?? ""]
   if (role) return role
-  const [first, second] = sets
+  return setsName(sets)
+}
+
+/** What a build's sets are called together. */
+export function setsName([first, second]: readonly string[]) {
   if (!first) return t.by.any
   return second && second !== first
     ? t.twoTwo(setName(first), setName(second))

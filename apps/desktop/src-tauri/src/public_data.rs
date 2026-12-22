@@ -281,8 +281,8 @@ async fn download(
         (None, Some(old)) => {
             ensure!(data.updated_at() >= old.data.updated_at(), "stale index");
         }
-        // With nothing to keep, any self-consistent body beats none, even one newer than the
-        // manifest.
+        // With nothing to keep, any self-consistent body beats none, even one newer or older
+        // than the manifest. The next manifest check replaces it if it differs.
         (_, None) => {}
     }
     Ok(Some(Cached {

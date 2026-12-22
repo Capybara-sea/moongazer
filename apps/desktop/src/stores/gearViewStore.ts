@@ -6,10 +6,10 @@ import type { Element, WeaponType } from "@/domain/elements"
 import type { EquipFilter, SlotKey } from "@/domain/good"
 import { readStored, writeStored } from "@/lib/storage"
 
-export const GEAR_VIEWS = ["solo", "team", "builds", "value", "levelling"] as const
+export const GEAR_VIEWS = ["solo", "team", "builds", "value"] as const
 /**
  * The gear page's tabs: one character's best pieces, every character's, the builds they are geared
- * by, each piece by its value, and the pieces worth levelling.
+ * by, and each piece by its value.
  */
 export type GearView = (typeof GEAR_VIEWS)[number]
 export const LEVEL_FILTERS = ["all", "unlevelled", "levelled"] as const

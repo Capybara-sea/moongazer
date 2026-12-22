@@ -173,7 +173,7 @@ export function ValueView({ account, gear, uid }: Props) {
           </section>
           {opened && (
             <aside className="order-first min-[900px]:sticky min-[900px]:top-4 min-[900px]:order-none">
-              <ValuePanel table={table} row={opened} />
+              <ValuePanel table={table} row={opened} uid={uid} />
             </aside>
           )}
         </div>

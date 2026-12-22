@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Button } from "@heroui/react"
-import { Filter } from "lucide-react"
+import { Filter, LocateFixed } from "lucide-react"
 import { useMemo } from "react"
 import { ArtifactScore } from "@/components/ArtifactScore"
 import { ArtifactSubstats } from "@/components/ArtifactSubstats"
@@ -15,10 +15,13 @@ import { Tip } from "@/components/Tip"
 import { GRADE_NAMES, gradeOf } from "@/domain/artifactMark"
 import { chanceAbove, type PieceValue, pieceValue } from "@/domain/artifactValue"
 import { formatStat, mainStatValue } from "@/domain/builds"
+import { bagOrder, lockable } from "@/domain/ingame"
 import { lookup, statShort } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { WINDOWS } from "@/lib/platform"
 import { useGearViewStore } from "@/stores/gearViewStore"
+import { useIngameStore } from "@/stores/ingameStore"
 import { Face, PieceIcon } from "./Face"
 import { WearerName } from "./ValueCard"
 import {
@@ -47,12 +50,19 @@ type Line = {
   chance: number | undefined
 }
 
+type Props = {
+  table: ValueTable
+  row: ValuedRow
+  /** The account's, for finding the artifact in the game; none when the snapshot does not say. */
+  uid: number | null
+}
+
 /**
  * One artifact's value to every character counted: the characters by the grade it would have
  * on them, as their icons, those it would improve ringed, then the ones it suits best with
  * their figures against the piece each wears.
  */
-export function ValuePanel({ table, row }: { table: ValueTable; row: ValuedRow }) {
+export function ValuePanel({ table, row, uid }: Props) {
   const valuedFor = useGearViewStore(s => s.valuedFor)
   const { artifact, setName, upgrades } = row
   const { slotKey, mainStatKey, setKey, rarity, level, location } = artifact
@@ -153,12 +163,35 @@ export function ValuePanel({ table, row }: { table: ValueTable; row: ValuedRow }
         </ul>
         <span className="text-[12px] text-muted">{t.mark}</span>
       </div>
-      <Tip content={t.similarTip} className="flex self-start">
-        <Button variant="tertiary" size="sm" onPress={similar}>
-          <Filter aria-hidden size={14} />
-          {t.similar}
-        </Button>
-      </Tip>
+      <div className="flex flex-wrap gap-2">
+        <Tip content={t.similarTip} className="flex">
+          <Button variant="tertiary" size="sm" onPress={similar}>
+            <Filter aria-hidden size={14} />
+            {t.similar}
+          </Button>
+        </Tip>
+        {WINDOWS && uid !== null && lockable(artifact) && (
+          <Button
+            variant="tertiary"
+            size="sm"
+            onPress={() => {
+              const { guid, lock } = artifact
+              const all = table.rows.map(row => row.artifact)
+              useIngameStore.getState().ask({
+                uid,
+                lock,
+                order: bagOrder(all),
+                total: all.length,
+                targets: [{ guid, lock: null }],
+                locate: true,
+              })
+            }}
+          >
+            <LocateFixed aria-hidden size={14} />
+            {text.ingame.locate.button}
+          </Button>
+        )}
+      </div>
     </Panel>
   )
 }

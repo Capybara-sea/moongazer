@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Radiant Spincrystal map locations are now fetched online and update when you open the list.
+- The Optimizer (beta) has a new tab, One character: it picks artifacts for a single character and lists the other options for each slot.
+- In the Optimizer, Everyone is grouped by what to change, what to choose and what to leave, Builds shows the result as you edit, and Value and Worth leveling are now one tab, Potential.
 
 ## [0.8.2] - 2026-12-22
 

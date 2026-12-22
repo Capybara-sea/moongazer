@@ -653,9 +653,8 @@ export const zh = {
     views: {
       solo: "单人",
       team: "多人",
-      levelling: "胚子",
-      value: "评估",
       builds: "方案",
+      value: "潜力",
     },
     loadFailed: "方案读取失败",
     saveFailed: "方案保存失败",
@@ -727,6 +726,7 @@ export const zh = {
       recharge: "优先充能",
       sets: "更换为此套",
       other: "采用推荐",
+      free: "允许更换",
       keep: "保持当前",
       belowFloor: (now: string, least: string) => `充能 ${now}，低于建议值 ${least}。`,
       mends: (next: string, amount: string, number: string) =>
@@ -868,7 +868,7 @@ export const zh = {
       valuedForLine: "仅按所选角色评估；未选择时计入全部角色。",
       searchCharacter: "搜索角色",
       noCharacter: "无符合条件的角色",
-      list: "圣遗物评估列表",
+      list: "圣遗物潜力列表",
       inSet: "方案",
       inSetTip: "该角色的方案使用此套装",
       detail: "对各角色的价值",
@@ -883,12 +883,6 @@ export const zh = {
       similar: "筛选同类",
       similarTip: "仅显示同套装、同部位、同主词条的圣遗物",
       none: "无符合条件的圣遗物",
-    },
-    levelling: {
-      line: "各部位未满级的圣遗物中，满级后期望评分最高的几件。浅色条为强化后可能的评分范围，竖线为该角色现有圣遗物的评分。",
-      none: "暂无未满级的圣遗物",
-      more: "展开",
-      less: "收起",
     },
   },
   characterDetail: {

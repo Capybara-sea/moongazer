@@ -21,9 +21,9 @@ import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useGear } from "@/stores/useGear"
 import { BuildsView } from "./BuildsView"
 import { ExperimentalDialog } from "./ExperimentalDialog"
-import { LevellingView } from "./LevellingView"
 import { SoloView } from "./SoloView"
 import { TeamView } from "./TeamView"
+import { useSteadyAccount } from "./useSteadyAccount"
 import { ValueView } from "./ValueView"
 
 const t = text.gear
@@ -31,14 +31,14 @@ const ID_BASE = "gear"
 
 /**
  * The gear page: the header, its tabs on the right. One character's best
- * artifacts, every character's, the builds they are geared by, each artifact by its value, and the
- * artifacts worth levelling.
+ * artifacts, every character's, the builds they are geared by, and each artifact by its value.
  */
 export function GearPage() {
   const snapshots = useSnapshotStore(s => s.snapshots)
   const loadError = useSnapshotStore(s => s.loadError)
   const emptyBody = useEmptyBody()
-  const { snapshot, entry, account } = useCurrentAccount()
+  const { snapshot, entry, account: current } = useCurrentAccount()
+  const account = useSteadyAccount(current)
   const gear = useGear()
   const error = useGearStore(s => s.error)
   const saveError = useGearStore(s => s.saveError)
@@ -99,8 +99,6 @@ export function GearPage() {
                 <SoloView account={account} gear={gear} owner={owner} />
               ) : of === "team" ? (
                 <TeamView account={account} gear={gear} owner={owner} />
-              ) : of === "levelling" ? (
-                <LevellingView account={account} gear={gear} uid={snapshot?.uid ?? null} />
               ) : of === "value" ? (
                 <ValueView account={account} gear={gear} uid={snapshot?.uid ?? null} />
               ) : (

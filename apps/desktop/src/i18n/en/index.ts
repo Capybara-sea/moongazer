@@ -691,9 +691,8 @@ export const en: Text = {
     views: {
       solo: "One character",
       team: "Everyone",
-      levelling: "Worth leveling",
-      value: "Value",
       builds: "Builds",
+      value: "Potential",
     },
     loadFailed: "Could not read the builds",
     saveFailed: "Could not save the builds",
@@ -769,6 +768,7 @@ export const en: Text = {
       recharge: "Reach the ER",
       sets: "Change to this set",
       other: "Use suggested",
+      free: "Allow changes",
       keep: "Keep current",
       belowFloor: (now: string, least: string) =>
         `Energy Recharge is ${now}, below the recommended ${least}.`,
@@ -921,7 +921,7 @@ export const en: Text = {
         "Values artifacts for the selected characters only; for all when none is selected.",
       searchCharacter: "Search characters",
       noCharacter: "No characters match",
-      list: "Artifacts by value",
+      list: "Artifacts by potential",
       inSet: "Build",
       inSetTip: "One of this character's builds uses this set",
       detail: "Value for each character",
@@ -936,12 +936,6 @@ export const en: Text = {
       similar: "Show similar",
       similarTip: "Show only artifacts of the same set, slot and main stat",
       none: "No artifacts match",
-    },
-    levelling: {
-      line: "For each slot, the unleveled artifacts expected to score the highest at max level. The light bar is the range leveling can end in; the line marks the score of the artifact the character has equipped.",
-      none: "No artifacts below max level",
-      more: "Show more",
-      less: "Show less",
     },
   },
   characterDetail: {

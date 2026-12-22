@@ -21,7 +21,9 @@ import { judgeOf, usefulStats } from "./gearJudge"
 import { buildFor, gearFor, suggestGear } from "./gearSearch"
 import {
   gearable,
+  groupOf,
   lineUp,
+  losesPieces,
   type MemberGear,
   type Source,
   scoredPieces,
@@ -30,8 +32,30 @@ import {
 } from "./gearTeam"
 import type { Artifact } from "./good"
 
-/** The characters of `lineUp`, each with its best pieces of those still there. */
+/**
+ * The characters of `lineUp`, each with its best pieces of those still there. One left to choose is
+ * not changed along with everyone, so no one is to take what it wears. That it has to choose only
+ * shows at its turn: where someone before it took a piece of it, all pick again without its pieces.
+ */
 export function teamGear(account: Source, gear: GearData, options: TeamOptions): Team {
+  const held = new Set<string>()
+  while (true) {
+    const team = pickInTurn(account, gear, options, held)
+    const robbed = team.members.filter(
+      member => !member.kept && groupOf(member) === "choose" && losesPieces(member, team.givenTo),
+    )
+    if (robbed.length === 0) return team
+    for (const { character } of robbed) held.add(character.key)
+  }
+}
+
+/** Everyone picking once, no one the pieces of a character held before it has picked itself. */
+function pickInTurn(
+  account: Source,
+  gear: GearData,
+  options: TeamOptions,
+  held: ReadonlySet<string>,
+): Team {
   const { members: listed, bench } = lineUp(account, gear, options)
   const taken = new Set<Artifact>()
   const givenTo = new Map<Artifact, string>()
@@ -42,6 +66,9 @@ export function teamGear(account: Source, gear: GearData, options: TeamOptions):
     }
   }
   for (const { character, worn, kept } of listed) if (kept) give(worn, character.key)
+  const holding = new Set(
+    listed.flatMap(({ character, worn }) => (held.has(character.key) ? worn : [])),
+  )
   const members = listed.flatMap((each): MemberGear[] => {
     const { character, wielder, worn, kept } = each
     const { key } = character
@@ -51,14 +78,19 @@ export function teamGear(account: Source, gear: GearData, options: TeamOptions):
           artifact =>
             artifact.location !== wielder &&
             !taken.has(artifact) &&
+            !holding.has(artifact) &&
             (options.fromOthers || artifact.location === ""),
         )
     const pool = [...worn.filter(artifact => kept || !taken.has(artifact)), ...others]
     const by = kept ? CURRENT : pickedOf(gear, key)
     const member = gearOne(account, gear, each, pool, by, options)
     if (!member) return []
+    if (kept) return [member]
+    for (const artifact of worn) holding.delete(artifact)
     // Not to be put on with the rest, so what is worn stays with the character, for no one to take.
-    if (!kept) give(member.unadvised ? worn : (member.picks ?? []).map(pick => pick.artifact), key)
+    const stays = member.unadvised || (options.fromOthers && groupOf(member) === "choose")
+    const picks = (member.picks ?? []).map(pick => pick.artifact)
+    give(stays ? worn.filter(artifact => !taken.has(artifact)) : picks, key)
     return [member]
   })
   return { members, bench, givenTo }

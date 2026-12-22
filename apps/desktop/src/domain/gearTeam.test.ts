@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import { ANY, BY_WEIGHTS, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
+import { ANY, BY_WEIGHTS, buildsOf, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
 import {
   changeBy,
   gain,
@@ -215,6 +215,57 @@ describe("teamGear", () => {
     expect(first?.closest?.stats.eleMas).toBeLessThan(900)
     expect(his.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "Arlecchino"))
     expect(second && swaps(second)).toHaveLength(5)
+  })
+
+  describe("with a character that has to choose", () => {
+    // Her second build asks for more Energy Recharge, which only the weaker spare pieces give.
+    const [preset] = buildsOf(EMPTY_GEAR, "Furina")
+    if (!preset) throw new Error("no default build")
+    const [set = ""] = preset.sets
+    const hers = five(set, [...CRIT, { key: "hp_", value: 10 }], "Furina")
+    const spare = five(set, [{ key: "enerRech_", value: 30 }])
+    const his = five("GladiatorsFinale", LOW, "HuTao")
+    const mains = { sands: [], goblet: [], circlet: [] }
+    const data = (order: string[]) =>
+      gear({
+        tiers: [order],
+        picked: { HuTao: ANY, Furina: "b" },
+        builds: { Furina: [preset, { id: "b", name: "", sets: [set], mains }] },
+      })
+    const work = (order: string[], options: typeof ALL) => {
+      const team = teamGear(account([...his, ...hers, ...spare]), data(order), options)
+      const member = (key: string) => {
+        const found = team.members.find(({ character }) => character.key === key)
+        if (!found) throw new Error(`no ${key}`)
+        return found
+      }
+      return { team, furina: member("Furina"), hutao: member("HuTao") }
+    }
+    const isHers = ({ artifact }: { artifact: Artifact }) => hers.includes(artifact)
+
+    it("keeps what she wears from those after her", () => {
+      const { team, furina, hutao } = work(["Furina", "HuTao"], ALL)
+      expect(furina.unadvised).toBe(false)
+      expect(groupOf(furina)).toBe("choose")
+      expect(hutao.picks?.some(isHers)).toBe(false)
+      expect(losesPieces(furina, team.givenTo)).toBe(false)
+    })
+
+    it("keeps what she wears from those before her", () => {
+      const { team, furina, hutao } = work(["HuTao", "Furina"], ALL)
+      expect(groupOf(furina)).toBe("choose")
+      expect(hutao.picks?.some(isHers)).toBe(false)
+      expect(losesPieces(furina, team.givenTo)).toBe(false)
+    })
+
+    it("holds the pieces suggested to her while no one takes from others", () => {
+      const { team, furina, hutao } = work(["Furina", "HuTao"], OWN)
+      expect(groupOf(furina)).toBe("choose")
+      const picks = furina.picks?.map(({ artifact }) => artifact) ?? []
+      expect(picks.some(piece => spare.includes(piece))).toBe(true)
+      expect(picks.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "Furina"))
+      expect(swaps(hutao)).toEqual([])
+    })
   })
 
   it("counts a slot left empty as a change", () => {

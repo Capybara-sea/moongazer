@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Optimizer (beta) has a new tab, One character: it picks artifacts for a single character and lists the other options for each slot.
 - In the Optimizer, Everyone is grouped by what to change, what to choose and what to leave, Builds shows the result as you edit, and Value and Worth leveling are now one tab, Potential.
 
+### Fixed
+
+- With "May take artifacts from characters lower in the list" on, artifacts worn by a character that is not changed along with everyone could go to someone else.
+
 ## [0.8.2] - 2026-12-22
 
 ### Fixed

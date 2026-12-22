@@ -97,7 +97,7 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
                   old={old}
                   next={best}
                   note={!isSame && <GoesTo piece={old} from={key} givenTo={givenTo} />}
-                  // One not advised may go to a character after it.
+                  // One left to choose may go to a character after it.
                   nextNote={<GoesTo piece={best} from={key} givenTo={givenTo} />}
                 >
                   <span className={isSame ? "text-muted" : "font-semibold"}>

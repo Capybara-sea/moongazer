@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Button, toast } from "@heroui/react"
+import { toast } from "@heroui/react"
 import { guideLogos } from "@/components/GuideLogos"
 import { Tip } from "@/components/Tip"
 import { itemIdOf } from "@/domain/wishes"
@@ -30,13 +30,12 @@ export function GuideLinks({ characterKey }: { characterKey: string }) {
       {links.map(({ site, topic }) => {
         const label = text.characterDetail.openGuide(text.settings.guideNames[site])
         return (
-          <Tip key={site} content={label} className="flex">
-            <Button
-              isIconOnly
-              variant="ghost"
+          <Tip key={site} content={label} className="contents">
+            <button
+              type="button"
               aria-label={label}
-              className="btn-s min-w-0 text-muted hover:text-foreground"
-              onPress={() => {
+              className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none"
+              onClick={() => {
                 openCharacterGuide(site, topic).catch((error: unknown) => {
                   toast(text.collection.searchFailed, {
                     description: toBackendError(error).message,
@@ -47,7 +46,7 @@ export function GuideLinks({ characterKey }: { characterKey: string }) {
               }}
             >
               {guideLogos[site]}
-            </Button>
+            </button>
           </Tip>
         )
       })}

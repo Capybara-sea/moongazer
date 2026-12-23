@@ -5,11 +5,11 @@ import { describe, expect, it } from "vitest"
 import { ANY, BY_WEIGHTS, buildsOf, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
 import {
   changeBy,
-  gain,
   groupOf,
   improves,
   lineUp,
   losesPieces,
+  lowers,
   packTeam,
   swaps,
   unpackTeam,
@@ -76,7 +76,8 @@ describe("teamGear", () => {
     const team = teamGear(account(pieces), gear({ tiers: [["HuTao"]] }), OWN)
     expect(team.members.map(member => member.character.key)).toEqual(["HuTao", "Arlecchino"])
     expect(team.members.map(member => swaps(member).length)).toEqual([5, 0])
-    expect(gain(team.members[0] ?? { worn: [], picks: [] })).toBeGreaterThan(0)
+    const [first] = team.members
+    expect(first && lowers(first)).toBe(false)
     expect(spare.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "HuTao"))
     const other = teamGear(account(pieces), gear({ tiers: [["Arlecchino"]] }), OWN)
     expect(other.members.map(member => swaps(member).length)).toEqual([5, 0])
@@ -279,7 +280,7 @@ describe("teamGear", () => {
     const [first, second] = team.members
     expect(first && swaps(first)).toEqual(["flower"])
     expect(second && swaps(second)).toEqual(["flower"])
-    expect(second && gain(second)).toBeLessThan(0)
+    expect(second && lowers(second)).toBe(true)
   })
 
   it("tells a gain worth a change from one that is not", () => {
@@ -299,6 +300,27 @@ describe("teamGear", () => {
     expect(improves({ ...member, now: { ...now, short: 20 }, next: at(0.8) })).toBe(true)
     expect(improves({ ...member, now: { ...now, short: 20 }, next: at(0.8, 5) })).toBe(false)
     expect(improves({ ...member, next: at(1.2, 5) })).toBe(false)
+  })
+
+  it("tells a gain by stat weights by the build's own points", () => {
+    const pieces = [...five("GladiatorsFinale", LOW, "HuTao"), ...five("NoblesseOblige", CRIT)]
+    const [member] = teamGear(account(pieces), gear(), OWN).members
+    if (!member?.next) throw new Error("no suggestion")
+    const now = { ...member.now, kind: BY_WEIGHTS as typeof BY_WEIGHTS, value: 1000, score: 100 }
+    const to = (value: number, score: number) => ({
+      ...member,
+      now,
+      next: { ...now, value, score },
+    })
+    // The artifact score weighs the stats otherwise, and may go the other way.
+    expect(improves(to(1230, 90))).toBe(true)
+    expect(lowers(to(1230, 90))).toBe(false)
+    expect(improves(to(900, 110))).toBe(false)
+    expect(lowers(to(900, 110))).toBe(true)
+    // In rolls of a stat of full weight: too little to show is no change.
+    expect(changeBy(now, to(1230, 90).next)).toBeCloseTo(2.3)
+    expect(improves(to(1004, 100))).toBe(false)
+    expect(improves(to(1006, 100))).toBe(true)
   })
 
   it("sorts characters by what is to be done about them", () => {

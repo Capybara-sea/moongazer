@@ -836,7 +836,7 @@ export const en: Text = {
         heal: "Healing",
         shield: "Shield",
         other: "Effect",
-        weights: "Score",
+        weights: "Effective rolls",
       },
       noMatch: "No match",
       noMatchLine: (closest: readonly string[]) =>

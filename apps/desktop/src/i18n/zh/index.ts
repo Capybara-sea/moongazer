@@ -787,7 +787,7 @@ export const zh = {
       editBuilds: "编辑方案",
       short: "背包中的圣遗物凑不齐方案的套装，已按不限套装挑选。",
       shortKept: "背包中的圣遗物凑不齐方案的套装，已保留当前的圣遗物。",
-      kinds: { damage: "伤害", heal: "治疗", shield: "护盾", other: "效果", weights: "评分" },
+      kinds: { damage: "伤害", heal: "治疗", shield: "护盾", other: "效果", weights: "有效词条" },
       noMatch: "无符合组合",
       noMatchLine: (closest: readonly string[]) =>
         `没有符合属性范围的组合，保持现有圣遗物。最接近的一套：${closest.join("；")}。`,

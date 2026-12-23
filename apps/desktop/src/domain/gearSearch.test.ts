@@ -537,8 +537,6 @@ describe("gearFor", () => {
 
   it("advises no lower number for what the player did not ask for", () => {
     const keys = ["HuTao", "Ganyu", "Bennett", "Thoma", "Citlali", "KaedeharaKazuha", "Furina"]
-    const number = (reading: Geared["next"]) =>
-      reading?.kind === BY_WEIGHTS ? reading.score : (reading?.value ?? -1)
     for (const [seed, key] of keys.entries()) {
       const own = presetBuilds(key)
       const names = [...new Set(own.flatMap(each => each.sets)), "Berserker"]
@@ -548,7 +546,7 @@ describe("gearFor", () => {
       )
       const wanted = { ...want(worn, []), pool: pieces, character: hero(key) }
       const geared = gearFor(wanted, own, undefined)
-      const lower = number(geared?.next) < number(geared?.now) * (1 - 1e-9)
+      const lower = (geared?.next?.value ?? -1) < (geared?.now.value ?? -1) * (1 - 1e-9)
       expect(geared?.unadvised).toBe(lower)
     }
   })

@@ -11,7 +11,14 @@ import { pieceScorer } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { expectedScore } from "./artifactValue"
 import { wielderKey } from "./builds"
-import { BY_WEIGHTS, type GearData, type LimitStat, type Limits, weightsOf } from "./gear"
+import {
+  BY_WEIGHTS,
+  type GearData,
+  type LimitStat,
+  type Limits,
+  ROLL_POINTS,
+  weightsOf,
+} from "./gear"
 import type { Reading } from "./gearJudge"
 import { pickOrder } from "./gearTiers"
 import { type Artifact, type Character, SLOTS, type SlotKey, type Weapon } from "./good"
@@ -160,41 +167,40 @@ export function lineUp(
 
 /** How much more an entry's number has to be to count: less than a player would notice. */
 const SOME_MORE = 1.005
-/** A score gained that shows. */
-const SOME_SCORE = 0.05
+/** Rolls gained that show, for BY_WEIGHTS. */
+const SOME_ROLLS = 0.05
 
 /**
  * Whether the pieces suggested are worth changing to: they come inside the ranges the player set,
  * or reach the default's least Energy Recharge, which the worn ones do not, or they do more.
  */
-export function improves(
-  member: Pick<MemberGear, "worn" | "picks" | "now" | "next" | "closest" | "unadvised">,
-) {
+export function improves(member: Pick<MemberGear, "now" | "next" | "closest" | "unadvised">) {
   const { now, next, closest, unadvised } = member
   if (!next || closest || unadvised) return false
   if (now.outside > 0) return true
   if (next.short > now.short + 1e-6) return false
   if (now.short > 1e-6 && next.short <= 1e-6) return true
-  if (next.kind === BY_WEIGHTS) return gain(member) >= SOME_SCORE
+  if (next.kind === BY_WEIGHTS) return rollsBy(now, next) >= SOME_ROLLS
   return next.value > 0 && next.value >= now.value * SOME_MORE
 }
 
 /** Whether the pieces suggested show a lower number than those worn. */
 export function lowers({ now, next }: { now: Reading; next?: Reading }) {
-  if (!next) return false
-  if (next.kind === BY_WEIGHTS) return next.score < now.score - 1e-6
-  return next.value < now.value * (1 - 1e-9)
+  return !!next && next.value < now.value * (1 - 1e-9)
 }
+
+/** How many more rolls of a stat of full weight the points are, for BY_WEIGHTS. */
+const rollsBy = (now: Reading, next: Reading) => (next.value - now.value) / ROLL_POINTS
 
 /** Whether pieces reach the default's least Energy Recharge where those worn do not. */
 export const mendsRecharge = (now: Reading, next: Reading) => now.short > 1e-6 && next.short <= 1e-6
 
 /**
- * How much more other pieces do: in percent, or in points of score for BY_WEIGHTS; none where
- * those worn come to nothing.
+ * How much more other pieces do: in percent, or in rolls for BY_WEIGHTS; none where those worn come
+ * to nothing.
  */
 export function changeBy(now: Reading, next: Reading) {
-  if (next.kind === BY_WEIGHTS) return next.score - now.score
+  if (next.kind === BY_WEIGHTS) return rollsBy(now, next)
   return now.value > 0 ? (next.value / now.value - 1) * 100 : undefined
 }
 
@@ -238,11 +244,6 @@ export const losesPieces = (
 
 export const total = (picks: readonly GearPick[]) =>
   picks.reduce((sum, pick) => sum + pick.score, 0)
-
-/** What the pieces suggested for a character add to the score of those it wears. */
-export function gain({ worn, picks }: Pick<MemberGear, "worn" | "picks">) {
-  return picks ? total(picks) - total(worn) : 0
-}
 
 /**
  * The slots whose piece would change: another to put on, or one that goes to a character

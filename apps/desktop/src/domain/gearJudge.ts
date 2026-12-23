@@ -12,7 +12,7 @@ import { averagePiece, expectedScore } from "./artifactValue"
 import { elementOf, mainStatValue } from "./builds"
 import { type Battle, battleOf, type Entry, type EntryKind, entryNamed, type Panel } from "./damage"
 import { builds as data } from "./gameBuilds"
-import { BY_WEIGHTS, type GearGoal, LIMIT_STATS, type LimitStat } from "./gear"
+import { BY_WEIGHTS, type GearGoal, LIMIT_STATS, type LimitStat, ROLL_POINTS } from "./gear"
 import type { Artifact, Character, Weapon } from "./good"
 import { exactSubstats } from "./rolls"
 import { characterStats, type Gains } from "./stats"
@@ -45,8 +45,6 @@ export type Sum = Float64Array
 /** About one roll of each stat: how far a stat is moved to see what it is worth. */
 const ROLLS = [5, 254, 5, 16.5, 6.2, 20, 20, 3.3, 6.6, 5.5, 3.8, 5, 6.2]
 
-/** The points of a roll of a stat with full weight. */
-const ROLL_POINTS = 100
 /** A part of a roll this small is rounding. */
 const SAME_ROLLS = 1e-6
 

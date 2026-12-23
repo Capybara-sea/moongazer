@@ -3,8 +3,6 @@
 
 /** The pieces of an account a character does best with under a build. */
 
-import { pieceScorer } from "./artifactMark"
-import { expectedScore } from "./artifactValue"
 import {
   ANY,
   BY_WEIGHTS,
@@ -339,8 +337,7 @@ export function suggestGear(
     asked = { sets: need.sets, mains: {} }
     picks = bestGear(judge, pool, asked, held)
   }
-  const shown = (reading: Reading, pieces: readonly Artifact[]) => asShown(wanted, reading, pieces)
-  if (!picks) return { now: shown(now, worn) }
+  if (!picks) return { now }
   let next = readPieces(judge, picks)
   const kept = staying(judge, wanted, asked)
   if (kept && meets(kept, asked, pool, held)) {
@@ -352,23 +349,9 @@ export function suggestGear(
   }
   if (next.outside > 0) {
     const left = inSlotOrder(worn.filter(artifact => pool.includes(artifact)))
-    return {
-      now: shown(now, worn),
-      picks: left,
-      next: shown(readPieces(judge, left), left),
-      closest: shown(next, picks),
-    }
+    return { now, picks: left, next: readPieces(judge, left), closest: next }
   }
-  return { now: shown(now, worn), picks, next: shown(next, picks) }
-}
-
-/** A reading with the score the page shows: that of the pieces as the character wears them. */
-export function asShown(bearer: Bearer, reading: Reading, pieces: readonly Artifact[]): Reading {
-  const { character, weapon, weights, expected } = bearer
-  const scorer = pieceScorer(character, weapon, pieces, weights)
-  const score = (piece: Artifact) =>
-    expected && scorer ? expectedScore(scorer, piece) : (scorer?.score(piece) ?? 0)
-  return { ...reading, score: pieces.reduce((sum, piece) => sum + score(piece), 0) }
+  return { now, picks, next }
 }
 
 /**

@@ -35,6 +35,8 @@ export type GearBuild = {
 
 /** Picks pieces by stat weights instead of an entry. */
 export const BY_WEIGHTS = "weights"
+/** The points of a roll of a stat with full weight, for BY_WEIGHTS. */
+export const ROLL_POINTS = 100
 
 /** The panel's stats a build can set a range for; `elemental` is DMG of the character's element. */
 export const LIMIT_STATS = [

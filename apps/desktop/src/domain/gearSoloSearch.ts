@@ -18,7 +18,7 @@ import {
   wornNeed,
 } from "./gear"
 import { better, type Judge, judgeOf, type Reading, readPieces } from "./gearJudge"
-import { asShown, buildFor } from "./gearSearch"
+import { buildFor } from "./gearSearch"
 import type { Candidate, SoloGear, SoloMark, SoloOptions, SoloSlot } from "./gearSolo"
 import {
   changeBy,
@@ -77,7 +77,7 @@ export function soloGear(
   const bearer = bearerOf(account, each, options.expected)
   const judge = judgeOf(bearer, goalOf(character, build))
   if (!judge) return undefined
-  const read = (pieces: readonly Artifact[]) => asShown(bearer, readPieces(judge, pieces), pieces)
+  const read = (pieces: readonly Artifact[]) => readPieces(judge, pieces)
   const stays = groupOf(member) === "stay"
   const suggested = suggestedFive(member)
   const five = tries.reduce(withPiece, suggested)

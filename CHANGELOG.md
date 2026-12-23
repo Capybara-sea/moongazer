@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-23
+
 ### 新增
 
 - 角色详情新增米游社和 HoYoLAB 攻略入口。
@@ -689,7 +691,8 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.2...HEAD
+[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.1...v0.8.0

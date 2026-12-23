@@ -128,6 +128,22 @@ export function gearable(account: Source, gear: Pick<GearData, "weights">) {
   })
 }
 
+export type Each = ReturnType<typeof gearable>[number]
+
+/** What a character is judged by. */
+export function bearerOf(
+  account: Source,
+  { character, weapon, weights, worn, wielder }: Each,
+  expected: boolean,
+) {
+  const gains = wielder === "Traveler" ? account.travelerGains : undefined
+  return { character, weapon, weights, worn, expected, gains }
+}
+
+/** The way the player picked to gear a character by, if any. */
+export const pickedOf = (gear: GearData, key: string) =>
+  Object.hasOwn(gear.picked, key) ? gear.picked[key] : undefined
+
 /** A character's pieces in slot order, each with its score as the character wears them. */
 export function scoredPieces(
   character: Character,

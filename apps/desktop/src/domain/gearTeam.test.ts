@@ -400,6 +400,11 @@ describe("teamGear", () => {
         const choosing = team.members.filter(member => groupOf(member) === "choose")
         count += choosing.length
         expect(choosing.filter(member => losesPieces(member, team.givenTo))).toEqual([])
+        for (const member of team.members) {
+          if (groupOf(member, losesPieces(member, team.givenTo)) !== "change") continue
+          const owners = member.picks?.map(({ artifact }) => team.givenTo.get(artifact)) ?? []
+          expect(new Set(owners)).toEqual(new Set([member.character.key]))
+        }
       }
       return count
     })

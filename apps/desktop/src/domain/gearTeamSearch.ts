@@ -19,14 +19,18 @@ import {
   goalOf,
   LIMIT_STATS,
 } from "./gear"
+import { giveBack } from "./gearGiveBack"
 import { type Bearer, judgeOf, readPieces, usefulStats } from "./gearJudge"
 import { gearFor, goalBuild, suggestGear } from "./gearSearch"
 import {
+  bearerOf,
+  type Each,
   gearable,
   groupOf,
   lineUp,
   losesPieces,
   type MemberGear,
+  pickedOf,
   type Source,
   scoredPieces,
   type Team,
@@ -49,7 +53,7 @@ export function teamGear(account: Source, gear: GearData, options: TeamOptions):
     const robbed = team.members.filter(
       member => !member.kept && groupOf(member) === "choose" && losesPieces(member, taken),
     )
-    if (robbed.length === 0) return team
+    if (robbed.length === 0) return giveBack(account, gear, options, listed.members, team)
     for (const { character } of robbed) held.add(character.key)
   }
 }
@@ -90,19 +94,17 @@ function pickInTurn(
     if (kept) return [member]
     for (const artifact of worn) holding.delete(artifact)
     // Not to be put on with the rest, so what is worn stays with the character, for no one to take.
-    const stays = member.unadvised || (options.fromOthers && groupOf(member) === "choose")
+    // Where no one can take it anyway, pieces not worth changing to are let go as well.
+    const group = groupOf(member)
+    const stays =
+      member.unadvised ||
+      (options.fromOthers ? group === "choose" : group === "stay" && worn.every(isOpen))
     const picks = (member.picks ?? []).map(pick => pick.artifact)
     give(stays ? worn.filter(isOpen) : picks, key)
     return [member]
   })
   return { members, bench, givenTo }
 }
-
-export type Each = ReturnType<typeof gearable>[number]
-
-/** The way the player picked to gear a character by, if any. */
-export const pickedOf = (gear: GearData, key: string) =>
-  Object.hasOwn(gear.picked, key) ? gear.picked[key] : undefined
 
 /** One character with its best pieces of a pool, those pinned among them, geared by `by`. */
 export function gearOne(
@@ -132,15 +134,6 @@ export function gearOne(
     picks: geared.picks && scored(geared.picks),
     useful: judge ? usefulStats(judge, geared.picks ?? worn, goal) : [...LIMIT_STATS],
   }
-}
-
-export function bearerOf(
-  account: Source,
-  { character, weapon, weights, worn, wielder }: Each,
-  expected: boolean,
-) {
-  const gains = wielder === "Traveler" ? account.travelerGains : undefined
-  return { character, weapon, weights, worn, expected, gains }
 }
 
 /** What a character's builds can be picked by, and what each comes to. */

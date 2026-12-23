@@ -22,17 +22,20 @@ import { heldPins } from "./gearPins"
 import { goalBuild } from "./gearSearch"
 import type { Candidate, SoloGear, SoloMark, SoloOptions, SoloSlot } from "./gearSolo"
 import {
+  bearerOf,
   changeBy,
+  type Each,
   gearable,
   groupOf,
   improves,
   type MemberGear,
+  pickedOf,
   type Source,
   scoredPieces,
   suggestedFive,
   withPiece,
 } from "./gearTeam"
-import { bearerOf, type Each, gearOne, pickedOf } from "./gearTeamSearch"
+import { gearOne } from "./gearTeamSearch"
 import { type Artifact, SLOTS, type SlotKey } from "./good"
 
 /** The candidates shown for a slot: those that fit the build, and those that do not. */

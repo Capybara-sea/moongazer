@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ganyu's damage left out the CRIT Rate of Blizzard Strayer and Cryo Resonance.
 - In a low window, the panel on the right of the Optimizer's Potential tab was cut off.
 - The Optimizer did not mark an artifact's unactivated substats.
+- Finding, locking and equipping artifacts in the game could remove their stars.
 
 ## [0.8.3] - 2026-12-23
 

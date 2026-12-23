@@ -10,6 +10,8 @@
 //! drops and an inexact scroll move them): its lock is clicked back and the
 //! next try goes by that place. A lock clicked only to tell what is picked is
 //! always clicked twice and ends as it was, or the user hears that it may not.
+//! Unlocking takes an artifact's star too, which locking does not bring back:
+//! a star lost that way is clicked on again.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -71,6 +73,10 @@ pub struct Reply {
     pub locked: bool,
     /// It was last read so already (see `GameEvent::Locked`).
     pub repeat: bool,
+    /// An artifact's star now.
+    pub starred: bool,
+    /// It was last read with a star and has none now.
+    pub star_lost: bool,
 }
 
 /// The game as the actions see it.
@@ -113,7 +119,7 @@ pub struct Target {
     pub lock: Option<bool>,
 }
 
-/// Why the actions stopped, and the artifact whose lock may be left changed.
+/// Why the actions stopped.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Failure {
     Stopped(Stop),
@@ -125,7 +131,8 @@ pub enum Failure {
     Covered,
     /// "Show 5-star artifacts in order of acquisition" could not be turned on.
     NotInOrder,
-    /// No reply came to a click on the lock: not the bag, or another screen.
+    /// No reply came to a click on the lock or the star: not the bag, or
+    /// another screen.
     NoReply,
     /// A reply said something else than the click should have done.
     Unexpected,
@@ -135,11 +142,13 @@ pub enum Failure {
     NotFound(u64),
 }
 
-/// The weapon or artifact whose lock may not be as it was.
+/// The weapon or artifact whose lock or star may not be as it was.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Changed {
     Nothing,
     Known(u64),
+    /// An artifact that had a star, which may be gone, whatever its lock.
+    Star(u64),
     /// The one picked then: no reply named it.
     Unknown,
 }
@@ -372,19 +381,62 @@ pub(super) fn click_lock(
 /// Clicks the lock at `at` back after [`click_lock`], which read `first`:
 /// the item, and its lock as it was before and is again. The two clicks are
 /// two replies. Only one means the game took one click: another click undoes
-/// it. None at all, and nothing tells whether to click on.
+/// it. None at all, and nothing tells whether to click on. A star the clicks
+/// took is put back by the button at `star`, which weapons have none of.
 pub(super) fn restore(
     game: &mut impl Game,
     at: (f64, f64),
+    star: Option<(f64, f64)>,
     first: Option<Reply>,
 ) -> Result<(u64, bool), Failed> {
-    let unsure = |failure, guid: Option<u64>| Failed {
+    let (one, locked) = restore_lock(game, at, first)?;
+    // Only a locked artifact had a star to lose, and is locked again.
+    if let Some(star) = star
+        && one.star_lost
+        && locked
+    {
+        restore_star(game, star, one.guid)?;
+    }
+    Ok((one.guid, locked))
+}
+
+/// Clicks the star at `at`, which the artifact `guid` lost, back on. Once
+/// only: with no reply, nothing tells whether another click would take it off.
+fn restore_star(game: &mut impl Game, at: (f64, f64), guid: u64) -> Result<(), Failed> {
+    let failed = |failure| Failed {
         failure,
-        changed: guid.map_or(Changed::Unknown, Changed::Known),
+        changed: Changed::Star(guid),
     };
-    let named = first.map(|reply| reply.guid);
+    let stopped = |stop| failed(Failure::Stopped(stop));
+    game.click(at).map_err(stopped)?;
+    while let Some(reply) = game.next_lock(LATE_WAIT).map_err(stopped)? {
+        if reply.guid != guid {
+            return Err(failed(Failure::Unexpected));
+        }
+        // Without a star it is a lock click's, read only now.
+        if reply.starred {
+            return Ok(());
+        }
+    }
+    Err(failed(Failure::NoReply))
+}
+
+/// The lock's part of [`restore`]: the first reply, and the lock again.
+fn restore_lock(
+    game: &mut impl Game,
+    at: (f64, f64),
+    first: Option<Reply>,
+) -> Result<(Reply, bool), Failed> {
+    let unsure = |failure, reply: Option<Reply>| Failed {
+        failure,
+        changed: match reply {
+            None => Changed::Unknown,
+            Some(reply) if reply.star_lost => Changed::Star(reply.guid),
+            Some(reply) => Changed::Known(reply.guid),
+        },
+    };
     game.click(at)
-        .map_err(|stop| unsure(Failure::Stopped(stop), named))?;
+        .map_err(|stop| unsure(Failure::Stopped(stop), first))?;
     let one = match first {
         Some(reply) => reply,
         None => game
@@ -393,11 +445,11 @@ pub(super) fn restore(
             .ok_or(unsure(Failure::NoReply, None))?,
     };
     let guid = one.guid;
-    let failed = |failure| unsure(failure, Some(guid));
+    let failed = |failure| unsure(failure, Some(one));
     let stopped = |stop| failed(Failure::Stopped(stop));
     match game.next_lock(LATE_WAIT).map_err(stopped)? {
         Some(two) if two.guid == guid && two.locked != one.locked => {
-            return Ok((guid, two.locked));
+            return Ok((one, two.locked));
         }
         Some(_) => return Err(failed(Failure::Unexpected)),
         None => {}
@@ -419,7 +471,7 @@ pub(super) fn restore(
             now = Some(reply.locked);
         }
         match now {
-            Some(now) if now == was => return Ok((guid, was)),
+            Some(now) if now == was => return Ok((one, was)),
             // The second click was taken after all, its reply never read.
             Some(_) => {}
             None => return Err(failed(Failure::NoReply)),
@@ -451,7 +503,7 @@ fn set_one(
         }
         // Another artifact, one set already, only to be selected, or not
         // known: the lock goes back.
-        let (guid, locked) = restore(game, grid.bag.lock, reply)?;
+        let (guid, locked) = restore(game, grid.bag.lock, Some(grid.bag.star), reply)?;
         if guid == target.guid {
             if target.lock.is_none_or(|lock| lock == locked) {
                 return Ok(());
@@ -605,6 +657,10 @@ mod tests {
             } else if at == self.bag.lock {
                 if let Some(guid) = self.selected {
                     self.locks.click(guid);
+                }
+            } else if at == self.bag.star {
+                if let Some(guid) = self.selected {
+                    self.locks.click_star(guid);
                 }
             } else if let Some(index) = self.cell_at(at) {
                 self.selected = usize::try_from(index)
@@ -996,7 +1052,7 @@ mod tests {
     }
 
     /// What goes wrong when a lock is clicked and back, how the run ends, its
-    /// hint, and the lock clicks.
+    /// hint, and the clicks on the lock and the star.
     type Case = (&'static str, Faults, Result<(), Failure>, Changed, usize);
 
     fn faults() -> Vec<Case> {
@@ -1129,6 +1185,93 @@ mod tests {
                 assert!(game.locks.locked[&order[4]], "{what}");
             }
         }
+    }
+
+    #[test]
+    fn a_star_taken_with_the_lock_is_put_back_or_told_of() {
+        let order = guids(100);
+        let late = |click| vec![(click, Duration::from_secs(8))];
+        let of = Faults::default;
+        let star = Changed::Star(order[5]);
+        let none = Changed::Nothing;
+        let no_reply = Err(Failure::NoReply);
+        let user = Err(Failure::Stopped(Stop::User));
+        #[rustfmt::skip]
+        let cases: Vec<Case> = vec![
+            // The lock and back, then the star.
+            ("nothing", of(), Ok(()), none, 3),
+            ("the first reply unread", Faults { unread: vec![0], ..of() }, no_reply.clone(), star, 2),
+            ("the first reply late", Faults { late: late(0), ..of() }, Ok(()), none, 3),
+            ("the second reply unread", Faults { unread: vec![1], ..of() }, Ok(()), none, 5),
+            ("the second reply late", Faults { late: late(1), ..of() }, Ok(()), none, 3),
+            ("the first click missed", Faults { missed: vec![0], ..of() }, Ok(()), none, 4),
+            ("the second click missed", Faults { missed: vec![1], ..of() }, Ok(()), none, 4),
+            ("the click to put it back missed", Faults { missed: vec![1, 2], ..of() }, no_reply.clone(), star, 3),
+            ("the star's click missed", Faults { missed: vec![2], ..of() }, no_reply.clone(), star, 3),
+            ("the star's reply unread", Faults { unread: vec![2], ..of() }, no_reply, star, 3),
+            ("the star's reply late", Faults { late: late(2), ..of() }, Ok(()), none, 3),
+            ("stopped after the first click", Faults { stop_after: Some(0), ..of() }, user.clone(), Changed::Unknown, 1),
+            ("stopped after the second click", Faults { stop_after: Some(1), ..of() }, user.clone(), star, 2),
+            ("stopped after the star's click", Faults { stop_after: Some(2), ..of() }, user, star, 3),
+        ];
+        for (what, faults, ends, changed, clicks) in cases {
+            let mut game = FakeBag::new(order.clone());
+            game.locks.star(order[5]);
+            game.locks.faults = faults;
+            let ended = run_all(&mut game, &order, &[select(order[5])], |_| {});
+            let hint = ended.as_ref().err().map(|failed| failed.changed);
+            assert_eq!(hint.unwrap_or(Changed::Nothing), changed, "{what}");
+            assert_eq!(ended.map_err(|failed| failed.failure), ends, "{what}");
+            assert_eq!(game.locks.clicks, clicks, "{what}");
+            if changed == Changed::Nothing {
+                assert!(game.locks.locked[&order[5]], "{what}");
+                assert!(game.locks.starred.contains(&order[5]), "{what}");
+                assert!(game.locks.all_read(), "{what}");
+            }
+        }
+    }
+
+    #[test]
+    fn however_late_the_replies_a_star_stays_or_is_told_of() {
+        let order = guids(100);
+        for tenths in 0..200 {
+            let mut game = FakeBag::new(order.clone());
+            game.locks.star(order[5]);
+            game.locks.delay = Duration::from_millis(tenths * 100);
+            match run_all(&mut game, &order, &[select(order[5])], |_| {}) {
+                Ok(()) => assert!(game.locks.starred.contains(&order[5]), "{tenths}"),
+                Err(failed) => assert!(
+                    matches!(failed.changed, Changed::Star(_) | Changed::Unknown),
+                    "{tenths}"
+                ),
+            }
+        }
+    }
+
+    #[test]
+    fn a_starred_piece_hit_by_mistake_keeps_its_star() {
+        let order = guids(100);
+        // One gone since the data: the first cell tried holds the piece after.
+        let shown: Vec<u64> = order.iter().copied().filter(|g| *g != order[2]).collect();
+        let mut game = FakeBag::new(shown);
+        game.locks.star(order[5]);
+        run_all(&mut game, &order, &[lock(order[4])], |_| {}).unwrap();
+        assert!(game.locks.locked[&order[4]] && game.locks.locked[&order[5]]);
+        assert_eq!(game.locks.starred, [order[5]].into());
+    }
+
+    #[test]
+    fn a_starred_target_is_unlocked_without_its_star_clicked() {
+        let order = guids(20);
+        let mut game = FakeBag::new(order.clone());
+        game.locks.star(order[5]);
+        let unlock = Target {
+            guid: order[5],
+            lock: Some(false),
+        };
+        run_all(&mut game, &order, &[unlock], |_| {}).unwrap();
+        assert!(!game.locks.locked[&order[5]] && game.locks.starred.is_empty());
+        assert_eq!(game.locks.clicks, 1);
     }
 
     #[test]

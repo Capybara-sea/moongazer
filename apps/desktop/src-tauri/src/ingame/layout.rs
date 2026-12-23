@@ -13,6 +13,8 @@ pub struct Bag {
     /// From one cell's middle to the next one's, across and down.
     pub step: (f64, f64),
     pub lock: (f64, f64),
+    /// The star right of the lock.
+    pub star: (f64, f64),
     /// How far one wheel notch scrolls the list. The game takes every notch,
     /// however fast they come, and one at a time whatever the wheel's delta.
     pub notch: f64,
@@ -68,6 +70,7 @@ impl Bag {
         first: (0.0932, 0.226),
         step: (0.0762, 175.2 / 1080.0),
         lock: (0.8833, 0.4093),
+        star: (0.9135, 0.4093),
         notch: 18.0 / 1080.0,
         view: (0.2, 0.82),
         end: 0.7332,
@@ -86,6 +89,7 @@ impl Bag {
         first: (0.1, 0.2),
         step: (0.05, 0.12),
         lock: (0.9, 0.5),
+        star: (0.93, 0.5),
         notch: 0.017,
         view: (0.18, 0.6),
         end: 0.56,
@@ -136,6 +140,8 @@ pub struct Wardrobe {
     pub step: (f64, f64),
     /// The lock in the details beside the list.
     pub piece_lock: (f64, f64),
+    /// The star right of it.
+    pub piece_star: (f64, f64),
     /// How far one wheel notch scrolls the list.
     pub notch: f64,
     /// The switch that turns the list's set filter on and off.
@@ -204,6 +210,7 @@ impl Wardrobe {
         first: at(99.0, 199.0),
         step: at(141.7, 168.0),
         piece_lock: at(1805.0, 188.0),
+        piece_star: at(1853.0, 188.0),
         notch: 18.0 / 1080.0,
         set_filter: at(77.0, 1009.0),
         sort: at(569.0, 1009.0),
@@ -253,6 +260,7 @@ impl Wardrobe {
         first: (0.05, 0.2),
         step: (0.07, 0.15),
         piece_lock: (0.94, 0.17),
+        piece_star: (0.98, 0.17),
         notch: 0.03,
         set_filter: (0.05, 0.94),
         sort: (0.3, 0.94),

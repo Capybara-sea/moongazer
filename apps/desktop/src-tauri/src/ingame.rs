@@ -97,10 +97,12 @@ pub enum IngameError {
 struct Finished {
     /// `null` when every target is done.
     failure: Option<&'static str>,
-    /// Whether a lock may be left changed.
+    /// Whether a lock or a star may be left changed.
     unsure: bool,
     /// The weapon or artifact it is of, as text; `null` when not known.
     changed: Option<String>,
+    /// Whether that had a star, which may be gone.
+    star: bool,
 }
 
 impl Finished {
@@ -110,9 +112,10 @@ impl Finished {
             failure: failed.map(|(failure, _)| failure),
             unsure: changed != Changed::Nothing,
             changed: match changed {
-                Changed::Known(guid) => Some(guid.to_string()),
+                Changed::Known(guid) | Changed::Star(guid) => Some(guid.to_string()),
                 Changed::Nothing | Changed::Unknown => None,
             },
+            star: matches!(changed, Changed::Star(_)),
         }
     }
 }
@@ -596,10 +599,14 @@ impl Game for RealGame<'_> {
                 guid,
                 locked,
                 repeat,
+                starred,
+                star_lost,
             } => Some(Reply {
                 guid,
                 locked,
                 repeat,
+                starred,
+                star_lost,
             }),
             GameEvent::Equipped { .. } => None,
         })

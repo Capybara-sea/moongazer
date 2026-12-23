@@ -127,7 +127,11 @@ export function EquipDialog() {
                   {finished?.unsure && (
                     <Notice
                       tone="warn"
-                      detail={changed ? shared.changed(changed) : t.changedUnknown}
+                      detail={
+                        changed
+                          ? (finished.star ? shared.changedStar : shared.changed)(changed)
+                          : t.changedUnknown
+                      }
                     />
                   )}
                 </>

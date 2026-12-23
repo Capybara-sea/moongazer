@@ -4,12 +4,12 @@
 //! The game's locks for the tests: clicks it takes or not, and replies read
 //! at once, late or never.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use super::lock::{Reply, Stop};
 
-/// What goes wrong with the lock clicks, each counted from 0.
+/// What goes wrong with the clicks on locks and stars, each counted from 0.
 #[derive(Default)]
 pub struct Faults {
     /// The game does not take these.
@@ -28,8 +28,9 @@ const CLICK: Duration = Duration::from_millis(80);
 #[derive(Default)]
 pub struct Locks {
     pub locked: HashMap<u64, bool>,
-    /// Each lock as last read.
-    read: HashMap<u64, bool>,
+    pub starred: HashSet<u64>,
+    /// Each lock and star as last read.
+    read: HashMap<u64, (bool, bool)>,
     /// Each with the time it is read.
     replies: Vec<(Duration, Reply)>,
     pub now: Duration,
@@ -47,17 +48,42 @@ impl Locks {
         }
     }
 
+    /// Gives the piece a star, and so a lock, as the game has it from before.
+    pub fn star(&mut self, guid: u64) {
+        self.locked.insert(guid, true);
+        self.starred.insert(guid);
+    }
+
+    /// The lock's button: unlocking takes the star too.
     pub fn click(&mut self, guid: u64) {
+        self.answer(guid, |locked, starred| (!locked, starred && !locked));
+    }
+
+    /// The star's button: a star locks the piece, and leaves it locked.
+    pub fn click_star(&mut self, guid: u64) {
+        self.answer(guid, |locked, starred| (locked || !starred, !starred));
+    }
+
+    /// Takes a click that turns the piece's lock and star into `change`'s.
+    fn answer(&mut self, guid: u64, change: impl FnOnce(bool, bool) -> (bool, bool)) {
         let click = self.clicks;
         self.clicks += 1;
         self.now += CLICK;
         if self.faults.missed.contains(&click) {
             return;
         }
-        let lock = self.locked.entry(guid).or_default();
-        self.read.entry(guid).or_insert(*lock);
-        *lock = !*lock;
-        let locked = *lock;
+        let was = (
+            self.locked.get(&guid).copied().unwrap_or_default(),
+            self.starred.contains(&guid),
+        );
+        self.read.entry(guid).or_insert(was);
+        let (locked, starred) = change(was.0, was.1);
+        self.locked.insert(guid, locked);
+        if starred {
+            self.starred.insert(guid);
+        } else {
+            self.starred.remove(&guid);
+        }
         if self.faults.unread.contains(&click) {
             return;
         }
@@ -69,11 +95,14 @@ impl Locks {
     /// Has a lock read at `at`, or after those before it.
     pub fn send(&mut self, guid: u64, locked: bool, at: Duration) {
         let at = self.replies.last().map_or(at, |(last, _)| at.max(*last));
-        let repeat = self.read.insert(guid, locked) == Some(locked);
+        let starred = self.starred.contains(&guid);
+        let last = self.read.insert(guid, (locked, starred));
         let reply = Reply {
             guid,
             locked,
-            repeat,
+            repeat: last.is_some_and(|(last, _)| last == locked),
+            starred,
+            star_lost: !starred && last.is_some_and(|(_, last)| last),
         };
         self.replies.push((at, reply));
     }

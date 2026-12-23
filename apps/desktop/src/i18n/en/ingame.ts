@@ -73,8 +73,13 @@ export const ingame: Text["ingame"] = {
     } as Record<string, string>,
     changed: (piece: string) =>
       `The lock of "${piece}" may have been changed along the way; check it in the game.`,
+    changedStar: (piece: string) =>
+      `"${piece}" was starred; its star or lock may not have been put back. Check it in the game.`,
     changedUnknown:
-      "The lock of the artifact selected at that moment may have changed; check it in the game.",
+      "The lock or star of the artifact selected at that moment may have changed; check it in the game.",
+    starsLost: (n: number, names: string) =>
+      `${n} of these ${n === 1 ? "is" : "are"} starred, and unlocking removes the star in the game: ${names}.`,
+    separator: ", ",
     startErrors: {
       notReading: "Turn on auto sync and enter the game world first.",
       busy: "Another action is running.",
@@ -86,7 +91,7 @@ export const ingame: Text["ingame"] = {
     label: (piece: string) => `Find "${piece}" in the Inventory`,
     title: (piece: string) => `Find "${piece}" in the Inventory`,
     check:
-      "To make sure the right one is selected, Moongazer clicks its lock and clicks it back; the lock ends as it was.",
+      "To make sure the right one is selected, Moongazer clicks its lock and clicks it back; the lock ends as it was. If the artifact is starred, it clicks the star back on too.",
     running: "Finding it in the game",
     done: "The artifact is selected in the Inventory.",
   },
@@ -107,7 +112,7 @@ export const ingame: Text["ingame"] = {
       "The game's window is 16:9, with HDR off.",
       "Auto sync is on and you are in the game world.",
       "In the game, stand in the open world with no menu open, and not in a dialogue, a fight or a cutscene.",
-      "Once started, Moongazer switches to the game, finds the character on the character screen by filtering for its element and weapon, turns off the artifact list's set filter and resets its sort to the default, then finds each artifact by its place and equips it. To tell which character or artifact it is looking at, it clicks the lock and clicks it back. Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.",
+      "Once started, Moongazer switches to the game, finds the character on the character screen by filtering for its element and weapon, turns off the artifact list's set filter and resets its sort to the default, then finds each artifact by its place and equips it. To tell which character or artifact it is looking at, it clicks the lock and clicks it back, then clicks the star back on if the artifact is starred. Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.",
     ],
     running: (done: number, total: number) => `Equipped: ${done} / ${total}`,
     doneAll: (n: number) => `Equipped: ${n}.`,
@@ -123,7 +128,7 @@ export const ingame: Text["ingame"] = {
       notGrid: "Could not open the character screen's filter, so it stopped.",
       filtered: "Could not turn off the artifact list's set filter, so it stopped.",
       notSorted: "Could not reset the artifact list's sort, so it stopped.",
-      noReply: "The game did not answer a click on a lock, so it stopped.",
+      noReply: "The game did not answer a click, so it stopped.",
       unexpected: "The game's answer was not the one expected, so it stopped.",
       unknown:
         "The artifact list holds an artifact Moongazer has not read yet, so it stopped. Try again once auto sync has caught up.",
@@ -134,7 +139,7 @@ export const ingame: Text["ingame"] = {
       notPutOn: "The game did not confirm the artifact equipped, so it stopped.",
     } as Record<string, string>,
     changedUnknown:
-      "The lock of the weapon or artifact selected at that moment may have changed; check it in the game.",
+      "The lock or star of the weapon or artifact selected at that moment may have changed; check it in the game.",
     noData:
       "This snapshot lacks the IDs auto sync writes, so nothing can be equipped in the game. Turn on auto sync and try again.",
   },

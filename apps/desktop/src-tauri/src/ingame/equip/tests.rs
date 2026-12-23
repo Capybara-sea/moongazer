@@ -242,6 +242,11 @@ impl Game for FakeGame {
                     self.toggle(guid);
                 }
             }
+            Shown::List if at == W.piece_star => {
+                if let Some(guid) = self.selected {
+                    self.locks.click_star(guid);
+                }
+            }
             Shown::List if at == W.sort => self.shown = Shown::Sort,
             Shown::List if at == W.set_filter => {
                 if self.switches {
@@ -671,6 +676,57 @@ fn no_reply_stops_with_the_weapon_picked_to_check() {
         }
     );
     assert_eq!(game.replaced, 0);
+}
+
+#[test]
+fn starred_pieces_put_on_or_hit_by_mistake_keep_their_stars() {
+    let mut game = FakeGame::new(10, 12);
+    let pieces = [piece(&game, 0, 3), piece(&game, 2, 7)];
+    // One gone since the data: the cell after the second piece's is hit first.
+    game.by_level[2].retain(|guid| *guid != piece_guid(2, 1));
+    let starred = [piece_guid(0, 3), piece_guid(2, 7), piece_guid(2, 8)];
+    for guid in starred {
+        game.locks.star(guid);
+    }
+    dress(&mut game, 6, &pieces).unwrap();
+    assert!(
+        pieces
+            .iter()
+            .all(|piece| game.worn_by(piece.guid) == Some(6))
+    );
+    assert_eq!(game.locks.starred, starred.into());
+    assert!(starred.iter().all(|guid| game.locks.locked[guid]));
+}
+
+#[test]
+fn a_star_not_confirmed_stops_before_the_piece_goes_on() {
+    let guid = piece_guid(0, 3);
+    // The weapon's two clicks, the piece's two, then its star's.
+    for (faults, failure) in [
+        (
+            Faults {
+                missed: vec![4],
+                ..Faults::default()
+            },
+            Failure::NoReply,
+        ),
+        (
+            Faults {
+                stop_after: Some(3),
+                ..Faults::default()
+            },
+            Failure::Stopped(Stop::User),
+        ),
+    ] {
+        let mut game = FakeGame::new(10, 12);
+        game.locks.star(guid);
+        game.locks.faults = faults;
+        let pieces = [piece(&game, 0, 3)];
+        let failed = dress(&mut game, 6, &pieces).unwrap_err();
+        let changed = Changed::Star(guid);
+        assert_eq!(failed, Failed { failure, changed });
+        assert_eq!(game.replaced, 0);
+    }
 }
 
 /// The character's card, then a piece's cell, each with a lock clicked to

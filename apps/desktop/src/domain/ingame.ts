@@ -38,3 +38,12 @@ export function lockTargets(
     .filter(artifact => lockable(artifact) && picked.has(artifact.guid) && artifact.lock !== lock)
     .map(artifact => ({ guid: artifact.guid as string, lock }))
 }
+
+/** The pieces `targets` unlocks that have a star, which the game takes with the lock. */
+export function starsLost(
+  artifacts: readonly Artifact[],
+  targets: readonly { guid: string; lock: boolean | null }[],
+) {
+  const unlocked = new Set(targets.flatMap(({ guid, lock }) => (lock === false ? [guid] : [])))
+  return artifacts.filter(({ guid, astralMark }) => astralMark && guid && unlocked.has(guid))
+}

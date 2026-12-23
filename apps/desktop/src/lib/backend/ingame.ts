@@ -8,15 +8,26 @@ import { call, isNullableString, isRecord } from "./shared"
 /** `lock` null only selects the artifact in the bag, its lock left as the game has it. */
 export type LockTarget = { guid: string; lock: boolean | null }
 /**
- * How a job ended: `failure` null when every target is done. `unsure` when a lock may be left
- * changed, of the weapon or artifact `changed` (null when not known).
+ * How a job ended: `failure` null when every target is done. `unsure` when a lock or a star may be
+ * left changed, of the weapon or artifact `changed` (null when not known); `star` when that had a
+ * star.
  */
-export type IngameFinished = { failure: string | null; unsure: boolean; changed: string | null }
+export type IngameFinished = {
+  failure: string | null
+  unsure: boolean
+  changed: string | null
+  star: boolean
+}
 
 function readFinished(value: unknown): IngameFinished | null {
   if (!isRecord(value) || !isNullableString(value.failure) || !isNullableString(value.changed))
     return null
-  return { failure: value.failure, unsure: value.unsure === true, changed: value.changed }
+  return {
+    failure: value.failure,
+    unsure: value.unsure === true,
+    changed: value.changed,
+    star: value.star === true,
+  }
 }
 
 /**

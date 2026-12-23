@@ -157,11 +157,15 @@ pub struct Fed {
 pub enum GameEvent {
     /// A weapon's or an artifact's lock, now. `repeat`: it was last read so
     /// already, so either something else about the item changed or a change
-    /// of the lock in between was not read.
+    /// of the lock in between was not read. `starred`: an artifact's star, now;
+    /// `star_lost`: it was last read with one and has none now, as unlocking
+    /// takes the star too.
     Locked {
         guid: u64,
         locked: bool,
         repeat: bool,
+        starred: bool,
+        star_lost: bool,
     },
     /// Gear moved onto a character: the guids in the game's notify, the
     /// item's and the character's among them.
@@ -171,18 +175,21 @@ pub enum GameEvent {
 /// Guids are minted as `(uid << 32) + counter`.
 const MIN_GUID: u64 = 1 << 32;
 
-/// Each weapon's and artifact's lock as last read, by guid.
+/// Each weapon's and artifact's lock and star as last read, by guid.
 #[derive(Default)]
-struct Locks(HashMap<u64, bool>);
+struct Locks(HashMap<u64, (bool, bool)>);
 
 impl Locks {
     /// What `found` says about the gear of the account `uid` names.
     fn read(&mut self, found: &CommandMatch, uid: impl FnOnce() -> Option<u32>) -> Vec<GameEvent> {
-        let gear = |items: &[Item]| -> Vec<(u64, bool)> {
+        let gear = |items: &[Item]| -> Vec<(u64, (bool, bool))> {
             items
                 .iter()
                 .filter(|item| item.has_equip())
-                .map(|item| (item.guid, item.equip().is_locked))
+                .map(|item| {
+                    let equip = item.equip();
+                    (item.guid, (equip.is_locked, equip.reliquary().starred))
+                })
                 .collect()
         };
         match found {
@@ -195,10 +202,15 @@ impl Locks {
                 gear(items)
                     .into_iter()
                     .filter(|(guid, _)| uid == Some(guid >> 32))
-                    .map(|(guid, locked)| GameEvent::Locked {
-                        guid,
-                        locked,
-                        repeat: self.0.insert(guid, locked) == Some(locked),
+                    .map(|(guid, (locked, starred))| {
+                        let last = self.0.insert(guid, (locked, starred));
+                        GameEvent::Locked {
+                            guid,
+                            locked,
+                            repeat: last.is_some_and(|(last, _)| last == locked),
+                            starred,
+                            star_lost: !starred && last.is_some_and(|(_, last)| last),
+                        }
                     })
                     .collect()
             }
@@ -783,7 +795,7 @@ fn twin_of(avatars: &[AvatarInfo]) -> Option<u32> {
 mod tests {
     use teyvatme_game_data::AnimeGameData;
     use teyvatme_protocol::Expedition;
-    use teyvatme_protocol::r#gen::protos::Equip;
+    use teyvatme_protocol::r#gen::protos::{Equip, Reliquary};
     use teyvatme_protocol::test_login::{LOGIN_MS, TestLogin, client_draw, initial_keys};
 
     use super::*;
@@ -835,6 +847,39 @@ mod tests {
         assert_eq!(repeats(new, false), Some(true));
         // Another account's.
         assert_eq!(repeats((8 << 32) + 1, false), None);
+    }
+
+    #[test]
+    fn a_star_gone_since_last_read_is_told() {
+        const UID: u32 = 7;
+        let artifact = |locked: bool, starred: bool| {
+            let mut reliquary = Reliquary::new();
+            reliquary.starred = starred;
+            let mut equip = Equip::new();
+            equip.is_locked = locked;
+            equip.set_reliquary(reliquary);
+            let mut item = Item::new();
+            item.guid = (u64::from(UID) << 32) + 1;
+            item.set_equip(equip);
+            vec![item]
+        };
+        let mut locks = Locks::default();
+        locks.read(&CommandMatch::Items(artifact(true, true)), || Some(UID));
+        let mut stars = |locked, starred| {
+            let found = CommandMatch::ChangedItems(artifact(locked, starred));
+            match locks.read(&found, || Some(UID)).as_slice() {
+                [
+                    GameEvent::Locked {
+                        starred, star_lost, ..
+                    },
+                ] => Some((*starred, *star_lost)),
+                _ => None,
+            }
+        };
+        // Unlocked, which takes the star; locked again; starred again.
+        assert_eq!(stars(false, false), Some((false, true)));
+        assert_eq!(stars(true, false), Some((false, false)));
+        assert_eq!(stars(true, true), Some((true, false)));
     }
 
     #[test]

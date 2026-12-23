@@ -80,7 +80,7 @@ const isSameParty = (a: Pick<Party, "members">, b: Pick<Party, "members">) =>
   a.members.length === b.members.length && a.members.every(key => b.members.includes(key))
 
 /** The builds with each member of the party geared the way it is there. */
-export function partyGear(gear: GearData, { builds }: Pick<ShownParty, "builds">): GearData {
+export function gearInParty(gear: GearData, { builds }: Pick<ShownParty, "builds">): GearData {
   const picked = { ...gear.picked }
   for (const [key, by] of Object.entries(builds)) {
     // The first build is what a character with none picked is geared by.

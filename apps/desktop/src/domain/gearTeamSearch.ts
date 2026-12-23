@@ -42,10 +42,17 @@ import type { Artifact } from "./good"
  * The characters of `lineUp`, each with its best pieces of those still there. One left to choose is
  * not changed along with everyone, so no one is to take what it wears. That it has to choose only
  * shows at its turn: where someone before it took a piece of it, all pick again without its pieces.
- * A piece pinned to another goes there all the same.
+ * A piece pinned to another goes there all the same. The pieces in `promised` go to the character
+ * each is for and no one else, whether or not that one is among them.
  */
-export function teamGear(account: Source, gear: GearData, options: TeamOptions): Team {
-  const listed = lineUp(account, gear, options)
+export function teamGear(
+  account: Source,
+  gear: GearData,
+  options: TeamOptions,
+  promised: ReadonlyMap<Artifact, string> = new Map(),
+): Team {
+  const line = lineUp(account, gear, options)
+  const listed = { ...line, pinnedTo: new Map([...promised, ...line.pinnedTo]) }
   const held = new Set<string>()
   while (true) {
     const team = pickInTurn(account, gear, options, listed, held)

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest"
 import type { GameParty } from "./account"
 import { ANY, buildsOf, CURRENT, EMPTY_GEAR, type GearData, type Party } from "./gear"
-import { partiesOf, partyGear } from "./gearParties"
+import { gearInParty, partiesOf } from "./gearParties"
 import type { Character } from "./good"
 
 const hero = (key: string): Character => ({
@@ -95,11 +95,11 @@ describe("partiesOf", () => {
   })
 })
 
-describe("partyGear", () => {
+describe("gearInParty", () => {
   it("gears the members as the party has it and leaves the rest", () => {
     const usual = gear({ picked: { HuTao: ANY, Furina: ANY, Bennett: ANY } })
     const first = buildsOf(usual, "HuTao")[0]?.id ?? ""
-    const { picked } = partyGear(usual, { builds: { HuTao: first, Furina: CURRENT } })
+    const { picked } = gearInParty(usual, { builds: { HuTao: first, Furina: CURRENT } })
     expect(picked).toEqual({ Furina: CURRENT, Bennett: ANY })
     expect(usual.picked).toEqual({ HuTao: ANY, Furina: ANY, Bennett: ANY })
   })

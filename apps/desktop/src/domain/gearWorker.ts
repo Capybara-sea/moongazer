@@ -4,6 +4,8 @@
 /** The gear worker: works out the gear page's suggestions off the page's thread. */
 
 import { type GearData, type Presets, setPresets } from "./gear"
+import type { ShownParty } from "./gearParties"
+import { type PackedParty, type PartyOptions, partyGear } from "./gearParty"
 import { type PackedSolo, packSolo, type SoloMark, type SoloOptions } from "./gearSolo"
 import { soloGear, soloMarks } from "./gearSoloSearch"
 import { type PackedTeam, packTeam, type Source, type TeamOptions } from "./gearTeam"
@@ -11,6 +13,16 @@ import { type BuildGoals, buildGoals, teamGear } from "./gearTeamSearch"
 
 export type GearJobs = {
   team: { ask: { account: Source; gear: GearData; options: TeamOptions }; answer: PackedTeam }
+  party: {
+    ask: {
+      account: Source
+      gear: GearData
+      party: Pick<ShownParty, "members" | "main">
+      options: PartyOptions
+    }
+    /** None where fewer than two members can be geared. */
+    answer: PackedParty | null
+  }
   goals: {
     ask: { account: Source; gear: GearData; character: string; options: TeamOptions }
     answer: BuildGoals
@@ -42,6 +54,10 @@ function answerTo(ask: GearAsk): GearJobs[keyof GearJobs]["answer"] {
   switch (ask.job) {
     case "team":
       return packTeam(teamGear(account, gear, ask.options), account.artifacts)
+    case "party": {
+      const party = partyGear(account, gear, ask.party, ask.options)
+      return party ? { ...party, team: packTeam(party.team, account.artifacts) } : null
+    }
     case "goals":
       return buildGoals(account, gear, ask.character, ask.options)
     case "solo": {

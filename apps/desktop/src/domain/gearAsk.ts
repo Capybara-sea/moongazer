@@ -14,6 +14,9 @@ const withPresets = (ask: GearAsk): GearQuestion => ({ ...ask, presets: currentP
 export const askTeam = (ask: GearJobs["team"]["ask"]) =>
   askWorker<GearJobs["team"]["answer"]>(make, withPresets({ job: "team", ...ask }))
 
+export const askParty = (ask: GearJobs["party"]["ask"]) =>
+  askWorker<GearJobs["party"]["answer"]>(make, withPresets({ job: "party", ...ask }))
+
 /** Kept while a character is looked at: every piece tried asks again. */
 const soloWorker = lastingWorker(make)
 export const askSolo = (ask: GearJobs["solo"]["ask"]) =>

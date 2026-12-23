@@ -26,5 +26,11 @@ export const endSolo = soloWorker.end
 export const askMarks = (ask: GearJobs["marks"]["ask"]) =>
   askWorker<GearJobs["marks"]["answer"]>(make, withPresets({ job: "marks", ...ask }))
 
+/** Kept while every character is asked about in turn. */
+const seedWorker = lastingWorker(make)
+export const askSeeds = (ask: GearJobs["seeds"]["ask"]) =>
+  seedWorker.ask<GearJobs["seeds"]["answer"]>(withPresets({ job: "seeds", ...ask }))
+export const endSeeds = seedWorker.end
+
 export const askGoals = (ask: GearJobs["goals"]["ask"]) =>
   askWorker<GearJobs["goals"]["answer"]>(make, withPresets({ job: "goals", ...ask }))

@@ -6,6 +6,8 @@
 import { type GearData, type Presets, setPresets } from "./gear"
 import type { ShownParty } from "./gearParties"
 import { type PackedParty, type PartyOptions, partyGear } from "./gearParty"
+import { seedsOf } from "./gearSeedSearch"
+import { type PackedSeeds, packSeeds } from "./gearSeeds"
 import { type PackedSolo, packSolo, type SoloMark, type SoloOptions } from "./gearSolo"
 import { soloGear, soloMarks } from "./gearSoloSearch"
 import { type PackedTeam, packTeam, type Source, type TeamOptions } from "./gearTeam"
@@ -43,6 +45,11 @@ export type GearJobs = {
     ask: { account: Source; gear: GearData; characters: string[]; options: SoloOptions }
     answer: Record<string, SoloMark>
   }
+  seeds: {
+    ask: { account: Source; gear: GearData; character: string }
+    /** None for a character without a score. */
+    answer: PackedSeeds | null
+  }
 }
 export type GearAsk = { [K in keyof GearJobs]: { job: K } & GearJobs[K]["ask"] }[keyof GearJobs]
 /** With the default builds the page goes by. */
@@ -67,6 +74,10 @@ function answerTo(ask: GearAsk): GearJobs[keyof GearJobs]["answer"] {
     }
     case "marks":
       return soloMarks(account, gear, ask.characters, ask.options)
+    case "seeds": {
+      const seeds = seedsOf(account, gear, ask.character)
+      return seeds ? packSeeds(seeds, account.artifacts) : null
+    }
   }
 }
 

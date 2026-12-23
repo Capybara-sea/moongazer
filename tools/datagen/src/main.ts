@@ -86,6 +86,7 @@ const MINIMUM: Record<keyof Tables, number> = {
 const BUILDS_MINIMUM: Record<keyof Builds | "elements" | "markRules" | "gearPresets", number> = {
   talentBoosts: 100,
   mainStats: 5,
+  artifactExp: 5,
   substatRolls: 5,
   characterStats: 100,
   characterCurves: 4,

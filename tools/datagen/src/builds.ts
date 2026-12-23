@@ -20,6 +20,8 @@ export type Builds = {
   talentBoosts: Record<string, [Talent, Talent]>
   /** Artifact main stat values by rarity and GOOD stat key, one per level from +0, in GOOD's units. */
   mainStats: Record<string, Record<string, number[]>>
+  /** The EXP an artifact takes from each level to the next, by rarity, from +0. */
+  artifactExp: Record<string, number[]>
   /** What one roll of a substat can add, by rarity and GOOD stat key, the lowest first. */
   substatRolls: Record<string, Record<string, number[]>>
   /** Base HP, ATK and DEF and the ascension stat by GOOD key, in GOOD's units. */
@@ -131,6 +133,7 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
   const builds: Builds = {
     talentBoosts: {},
     mainStats: mainStats(levels),
+    artifactExp: artifactExp(levels),
     substatRolls: substatRolls(substats),
     characterStats: {},
     characterCurves: curves(avatarCurves),
@@ -471,6 +474,21 @@ function substatRolls(rows: Raw[] = []): Builds["substatRolls"] {
   }
   for (const [rarity, stats] of Object.entries(table)) {
     if (Object.keys(stats).length !== 10) throw new Error(`not 10 substats at ${rarity}★`)
+  }
+  return table
+}
+
+function artifactExp(rows: Raw[] = []): Builds["artifactExp"] {
+  const table: Builds["artifactExp"] = {}
+  for (const row of rows) {
+    if (typeof row.rank !== "number") continue
+    const levels = table[row.rank] ?? []
+    // Levels count from 1, at +0.
+    levels[num(row, "level") - 1] = num(row, "exp")
+    table[row.rank] = levels
+  }
+  for (const [rarity, levels] of Object.entries(table)) {
+    if (hasGaps(levels)) throw new Error(`${rarity}★ EXP has gaps`)
   }
   return table
 }

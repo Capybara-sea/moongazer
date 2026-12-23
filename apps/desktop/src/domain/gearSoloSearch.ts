@@ -51,7 +51,7 @@ const WORTH_LENDING = 0.5
  * others wear that are not kept as they are; none pinned to another, those pinned to it wherever they
  * are.
  */
-function alone(
+export function alone(
   account: Source,
   gear: GearData,
   held: ReturnType<typeof heldPins>,
@@ -73,6 +73,21 @@ function alone(
   return { pool, member: gearOne(account, gear, each, { pool, pins }, by, { expected }) }
 }
 
+/** What the pieces of a character geared alone are compared by, and what they are to make up. */
+export function basisOf(
+  account: Source,
+  gear: GearData,
+  each: Each,
+  { by }: MemberGear,
+  expected: boolean,
+) {
+  const { character, worn } = each
+  const build = goalBuild(buildsOf(gear, character.key), pickedOf(gear, character.key), by)
+  const judge = judgeOf(bearerOf(account, each, expected), goalOf(character, build))
+  const need = by === CURRENT ? wornNeed(worn) : by === ANY || !build ? NO_NEED : buildNeed(build)
+  return judge && { judge, need }
+}
+
 /**
  * A character with its best pieces, whatever the others pick, and what else could go in each slot.
  * The pieces `tries` stand in for those suggested, for the readings and the other slots.
@@ -90,20 +105,13 @@ export function soloGear(
   const { pool, member } = alone(account, gear, held, each, options)
   if (!member) return undefined
   const { character, weapon, weights, worn } = each
-  const build = goalBuild(buildsOf(gear, characterKey), pickedOf(gear, characterKey), member.by)
-  const bearer = bearerOf(account, each, options.expected)
-  const judge = judgeOf(bearer, goalOf(character, build))
-  if (!judge) return undefined
+  const basis = basisOf(account, gear, each, member, options.expected)
+  if (!basis) return undefined
+  const { judge, need } = basis
   const read = (pieces: readonly Artifact[]) => readPieces(judge, pieces)
   const stays = groupOf(member) === "stay"
   const suggested = suggestedFive(member)
   const five = tries.reduce(withPiece, suggested)
-  const need =
-    member.by === CURRENT
-      ? wornNeed(worn)
-      : member.by === ANY || !build
-        ? NO_NEED
-        : buildNeed(build)
   const search = { judge, pool, need, read, worn, suggested, five }
   return {
     member,

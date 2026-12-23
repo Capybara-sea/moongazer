@@ -27,7 +27,7 @@ export function useGearKeys(account: Account, gear: GearData) {
 }
 
 /** The character shown beside a list: the one picked, any Traveler for another, else the first. */
-const shownOf = (keys: readonly string[], picked: string | null) =>
+export const shownOf = (keys: readonly string[], picked: string | null) =>
   keys.find(key => key === picked) ??
   keys.find(key => picked !== null && wielderKey(key) === wielderKey(picked)) ??
   keys[0]

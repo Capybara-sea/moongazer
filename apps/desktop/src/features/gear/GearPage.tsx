@@ -14,6 +14,7 @@ import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
+import { useGearSeedStore } from "@/stores/gearSeedStore"
 import { useGearSoloStore } from "@/stores/gearSoloStore"
 import { useGearStore } from "@/stores/gearStore"
 import { GEAR_VIEWS, useGearViewStore } from "@/stores/gearViewStore"
@@ -23,6 +24,7 @@ import { useGear } from "@/stores/useGear"
 import { BuildsView } from "./BuildsView"
 import { ExperimentalDialog } from "./ExperimentalDialog"
 import { PartyView } from "./PartyView"
+import { SeedsView } from "./SeedsView"
 import { SoloView } from "./SoloView"
 import { TeamView } from "./TeamView"
 import { useSteadyAccount } from "./useSteadyAccount"
@@ -33,8 +35,8 @@ const ID_BASE = "gear"
 
 /**
  * The gear page: the header, its tabs on the right. One character's best
- * artifacts, every character's, a party's, the builds they are geared by, and each artifact by
- * its value.
+ * artifacts, every character's, a party's, the builds they are geared by, the artifacts worth
+ * levelling for one, and each artifact by its value.
  */
 export function GearPage() {
   const snapshots = useSnapshotStore(s => s.snapshots)
@@ -56,6 +58,11 @@ export function GearPage() {
     if (!solo) return
     return () => useGearSoloStore.getState().stop()
   }, [solo])
+  const seeds = view === "seeds"
+  useEffect(() => {
+    if (!seeds) return
+    return () => useGearSeedStore.getState().stop()
+  }, [seeds])
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
@@ -111,6 +118,8 @@ export function GearPage() {
                   parties={current?.parties}
                   currentParty={current?.currentParty}
                 />
+              ) : of === "seeds" ? (
+                <SeedsView account={account} gear={gear} owner={owner} />
               ) : of === "value" ? (
                 <ValueView account={account} gear={gear} uid={snapshot?.uid ?? null} />
               ) : (

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ANY, buildsOf, CURRENT, type GearData, weightsOf } from "@/domain/gear"
+import { ANY, buildsOf, CURRENT, type GearBuild, type GearData, weightsOf } from "@/domain/gear"
 import { text } from "@/i18n"
 import { useGearStore } from "@/stores/gearStore"
 import { buildName } from "./names"
@@ -41,6 +41,21 @@ export const pickBuild = (key: string, by: string) =>
       picked: by === buildsOf(data, key)[0]?.id ? rest : { ...rest, [key]: by },
     }
   })
+
+/** Changes the character's builds; its first change makes the default ones the player's own. */
+export const withBuilds = (
+  data: GearData,
+  key: string,
+  next: (list: readonly GearBuild[]) => GearBuild[],
+): GearData => ({ ...data, builds: { ...data.builds, [key]: next(buildsOf(data, key)) } })
+
+/** Puts a changed build in the place of the one with its id. */
+export const changeBuild = (key: string, build: GearBuild) =>
+  useGearStore
+    .getState()
+    .change(data =>
+      withBuilds(data, key, list => list.map(each => (each.id === build.id ? build : each))),
+    )
 
 /** Keeps a character's pieces as they are, or no longer. */
 export const setKept = (key: string, on: boolean) =>

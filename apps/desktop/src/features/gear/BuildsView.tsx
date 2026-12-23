@@ -6,7 +6,7 @@ import { PencilLine } from "lucide-react"
 import { useMemo } from "react"
 import { Tip } from "@/components/Tip"
 import { wielderKey } from "@/domain/builds"
-import { buildsOf, type GearBuild, type GearData } from "@/domain/gear"
+import { buildsOf } from "@/domain/gear"
 import { suggestedFive } from "@/domain/gearTeam"
 import { type Artifact, type Character, SLOTS } from "@/domain/good"
 import { statShort } from "@/domain/names"
@@ -19,7 +19,7 @@ import { BuildEditor } from "./BuildEditor"
 import { CharacterTab } from "./CharacterTab"
 import { PieceIcon } from "./Face"
 import { byName, setName } from "./names"
-import { isCustom, pickBuild, pickedBy } from "./picking"
+import { changeBuild, isCustom, pickBuild, pickedBy, withBuilds } from "./picking"
 import type { RailMark } from "./Rail"
 import { MatchNotes } from "./Readings"
 import { SoloVerdict } from "./SoloVerdict"
@@ -69,13 +69,6 @@ export function BuildsView(props: GearProps) {
     />
   )
 }
-
-/** Changes the character's builds; its first change makes the default ones the player's own. */
-const withBuilds = (
-  data: GearData,
-  key: string,
-  next: (list: readonly GearBuild[]) => GearBuild[],
-): GearData => ({ ...data, builds: { ...data.builds, [key]: next(buildsOf(data, key)) } })
 
 function Builds(props: GearProps & { character: Character }) {
   const { account, gear, character } = props
@@ -137,11 +130,7 @@ function Builds(props: GearProps & { character: Character }) {
           unused={builds.length === 0 ? t.none : t.fixed(byName(by, builds))}
           goals={goals}
           worn={worn}
-          onChange={next =>
-            change(data =>
-              withBuilds(data, key, list => list.map(each => (each.id === next.id ? next : each))),
-            )
-          }
+          onChange={next => changeBuild(key, next)}
           onDelete={() =>
             change(data => withBuilds(data, key, list => list.filter(({ id }) => id !== by)))
           }

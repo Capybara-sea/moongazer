@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The wish share screenshot can be copied to the clipboard.
 - The Optimizer has a Party tab (beta): it reads the parties saved in the game and shares out artifacts among their members.
+- The Optimizer has a Potential tab (beta): the artifacts worth leveling for each character, with the chance of an upgrade, the gain and the EXP needed.
 
 ### Changed
 

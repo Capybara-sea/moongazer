@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import { currentPresets, type GearData } from "@/domain/gear"
+import type { GearData } from "@/domain/gear"
 import { askMarks, askSolo, endSolo } from "@/domain/gearAsk"
 import {
   type PackedSolo,
@@ -13,6 +13,7 @@ import {
 } from "@/domain/gearSolo"
 import type { Source } from "@/domain/gearTeam"
 import type { Artifact } from "@/domain/good"
+import { buildsKey, keyOf, sourceOf } from "./gearKeys"
 
 type GearSoloState = {
   /** The last character geared alone; it stays while the same one is worked out again. */
@@ -52,29 +53,6 @@ let pieces: readonly Artifact[] = []
 let marksFor: string | null = null
 const markedFor = new Map<string, string>()
 let marking: Job | null = null
-
-/**
- * By content, the default builds' too: a new snapshot often has the same pieces, and what a build
- * is called changes nothing.
- */
-const keyOf = (...parts: unknown[]) =>
-  JSON.stringify([currentPresets().version, ...parts], (name, value) =>
-    name === "name" ? undefined : value,
-  )
-const sourceOf = ({ characters, weapons, artifacts, travelerGains }: Source): Source => ({
-  characters,
-  weapons,
-  artifacts,
-  travelerGains,
-})
-/** Anyone's pins count, and those kept as they are among them: a pinned piece is not for another. */
-const buildsKey = ({ builds, picked, weights, pins, kept }: GearData, character: string) =>
-  keyOf(
-    builds[character],
-    picked[character],
-    weights[character],
-    Object.keys(pins).length > 0 && [pins, kept],
-  )
 
 /** Characters geared alone, worked out in the gear worker, the latest asked for only. */
 export const useGearSoloStore = create<GearSoloState>((set, get) => ({

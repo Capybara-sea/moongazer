@@ -3,13 +3,14 @@
 
 import { create } from "zustand"
 import type { Element, WeaponType } from "@/domain/elements"
+import { CHANCES } from "@/domain/gearSeeds"
 import type { EquipFilter, SlotKey } from "@/domain/good"
 import { readStored, writeStored } from "@/lib/storage"
 
-export const GEAR_VIEWS = ["solo", "team", "party", "builds", "value"] as const
+export const GEAR_VIEWS = ["solo", "team", "party", "builds", "seeds", "value"] as const
 /**
  * The gear page's tabs: one character's best pieces, every character's, those of a party, the builds
- * they are geared by, and each piece by its value.
+ * they are geared by, the pieces worth levelling for one, and each piece by its value.
  */
 export type GearView = (typeof GEAR_VIEWS)[number]
 export const LEVEL_FILTERS = ["all", "unlevelled", "levelled"] as const
@@ -22,6 +23,7 @@ const AS_LEVELLED_KEY = "moongazer:gear:asLevelled"
 const LEND_KEY = "moongazer:gear:lend"
 const FOUGHT_KEY = "moongazer:gear:fought"
 const UNOWNED_KEY = "moongazer:gear:unowned"
+const SEED_CHANCE_KEY = "moongazer:gear:seedChance"
 
 /** What the list of characters beside a tab shows; null shows any. */
 export type RailFilters = {
@@ -35,8 +37,8 @@ const NO_FILTERS: RailFilters = { query: "", element: null, weaponType: null, ra
 export type TeamFilters = Pick<RailFilters, "query" | "element">
 const NO_TEAM_FILTERS: TeamFilters = { query: "", element: null }
 /** The tabs with that list, each with a filter of its own by what it says of a character. */
-export type RailTab = "solo" | "builds"
-const NO_STATUS: Record<RailTab, string | null> = { solo: null, builds: null }
+export type RailTab = "solo" | "builds" | "seeds"
+const NO_STATUS: Record<RailTab, string | null> = { solo: null, builds: null, seeds: null }
 
 /** What the gear page shows and how its lists are filtered. */
 type GearViewState = {
@@ -59,6 +61,8 @@ type GearViewState = {
   expected: boolean
   /** Whether the tiers show the characters the account does not have. Kept between runs. */
   unowned: boolean
+  /** The least chance of doing more a piece worth levelling has, one of CHANCES. Kept between runs. */
+  seedChance: number
   /** The value tab's filters. null shows every slot, set or main stat. */
   slot: SlotKey | null
   set: string | null
@@ -87,6 +91,7 @@ type GearViewState = {
   setFromOthers: (fromOthers: boolean) => void
   setExpected: (expected: boolean) => void
   setUnowned: (unowned: boolean) => void
+  setSeedChance: (seedChance: number) => void
   setSlot: (slot: SlotKey | null) => void
   setSet: (set: string | null) => void
   setMain: (main: string | null) => void
@@ -108,6 +113,12 @@ function storedKeys() {
   }
 }
 
+/** A chance stored, one of CHANCES; the usual one for anything else. */
+function storedChance(key: string, usual: number) {
+  const stored = Number(readStored(key))
+  return CHANCES.find(chance => chance === stored) ?? usual
+}
+
 export const useGearViewStore = create<GearViewState>(update => ({
   view: "solo",
   character: null,
@@ -120,6 +131,7 @@ export const useGearViewStore = create<GearViewState>(update => ({
   fromOthers: readStored(FROM_OTHERS_KEY) === "1",
   expected: readStored(AS_LEVELLED_KEY) === "1",
   unowned: readStored(UNOWNED_KEY) === "1",
+  seedChance: storedChance(SEED_CHANCE_KEY, 0.05),
   slot: null,
   set: null,
   main: null,
@@ -158,6 +170,10 @@ export const useGearViewStore = create<GearViewState>(update => ({
   setUnowned: unowned => {
     writeStored(UNOWNED_KEY, unowned ? "1" : "0")
     update({ unowned })
+  },
+  setSeedChance: seedChance => {
+    writeStored(SEED_CHANCE_KEY, String(seedChance))
+    update({ seedChance })
   },
   setSlot: slot => update({ slot }),
   setSet: set => update({ set }),

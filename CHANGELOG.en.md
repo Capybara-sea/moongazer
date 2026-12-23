@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - When the default set could not be made up, the Optimizer could turn to a build meant for something else, or one with the wrong main stats.
 - Ganyu's damage left out the CRIT Rate of Blizzard Strayer and Cryo Resonance.
+- In a low window, the panel on the right of the Optimizer's Potential tab was cut off.
 
 ## [0.8.3] - 2026-12-23
 

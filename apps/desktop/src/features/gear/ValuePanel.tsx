@@ -105,7 +105,7 @@ export function ValuePanel({ table, row, uid }: Props) {
     setEquip("all")
   }
   return (
-    <Panel className="gap-3">
+    <Panel className="gap-3 min-[900px]:max-h-[calc(100vh-66px)]">
       <div className="flex items-center gap-3">
         <PieceIcon artifact={artifact} className="size-12 text-[16px]" />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -125,43 +125,46 @@ export function ValuePanel({ table, row, uid }: Props) {
         </div>
       </div>
       <ArtifactSubstats artifact={artifact} short />
-      <div className="flex flex-col gap-2 border-(--separator) border-t pt-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h3 className="font-semibold text-[13px]">{t.detail}</h3>
-          <span className="flex items-center gap-1.5 text-[12px] text-muted">
-            <span className="size-2.5 rounded-full border-2 border-(--ok)" />
-            {t.better}
-          </span>
+      {/* The buttons below stay in view in a low window. */}
+      <div className="-mx-5 flex min-h-0 flex-col gap-3 overflow-y-auto px-5">
+        <div className="flex flex-col gap-2 border-(--separator) border-t pt-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h3 className="font-semibold text-[13px]">{t.detail}</h3>
+            <span className="flex items-center gap-1.5 text-[12px] text-muted">
+              <span className="size-2.5 rounded-full border-2 border-(--ok)" />
+              {t.better}
+            </span>
+          </div>
+          <ul className="flex flex-col gap-1.5">
+            {bands.map(({ grade, lines }) => (
+              <li key={grade} className="flex items-start gap-2">
+                <span
+                  className={cn(
+                    "w-9 flex-none pt-1.5 font-semibold text-[12px] leading-[1.4]",
+                    gradeTone(grade),
+                  )}
+                >
+                  {grade}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-wrap gap-1 rounded-[8px] bg-surface-secondary p-1">
+                  {lines.map(line => (
+                    <Mark key={line.wearer.character.key} line={line} />
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {rest > 0 && <span className="text-[12px] text-muted">{t.rest("C", rest)}</span>}
         </div>
-        <ul className="flex flex-col gap-1.5">
-          {bands.map(({ grade, lines }) => (
-            <li key={grade} className="flex items-start gap-2">
-              <span
-                className={cn(
-                  "w-9 flex-none pt-1.5 font-semibold text-[12px] leading-[1.4]",
-                  gradeTone(grade),
-                )}
-              >
-                {grade}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-wrap gap-1 rounded-[8px] bg-surface-secondary p-1">
-                {lines.map(line => (
-                  <Mark key={line.wearer.character.key} line={line} />
-                ))}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {rest > 0 && <span className="text-[12px] text-muted">{t.rest("C", rest)}</span>}
-      </div>
-      <div className="flex flex-col gap-2 border-(--separator) border-t pt-3">
-        <h3 className="font-semibold text-[13px]">{t.top}</h3>
-        <ul className="flex flex-col gap-2 text-[12px]">
-          {lines.slice(0, LISTED).map(line => (
-            <Listed key={line.wearer.character.key} line={line} setKey={setKey} />
-          ))}
-        </ul>
-        <span className="text-[12px] text-muted">{t.mark}</span>
+        <div className="flex flex-col gap-2 border-(--separator) border-t pt-3">
+          <h3 className="font-semibold text-[13px]">{t.top}</h3>
+          <ul className="flex flex-col gap-2 text-[12px]">
+            {lines.slice(0, LISTED).map(line => (
+              <Listed key={line.wearer.character.key} line={line} setKey={setKey} />
+            ))}
+          </ul>
+          <span className="text-[12px] text-muted">{t.mark}</span>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <Tip content={t.similarTip} className="flex">

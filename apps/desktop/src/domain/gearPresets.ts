@@ -56,8 +56,7 @@ function presetOf(item: unknown): Preset[] {
         ]
       : [],
   )
-  const given: unknown[] = Array.isArray(item.tags) ? item.tags : []
-  const tags = PRESET_TAGS.filter(tag => given.includes(tag))
+  const tags = (Array.isArray(item.tags) ? item.tags : []).filter(tag => PRESET_TAGS.includes(tag))
   return [
     {
       id,

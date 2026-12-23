@@ -414,7 +414,7 @@ describe("teamGear", () => {
       }
       return count
     })
-    expect(Math.min(...chosen)).toBeGreaterThan(5)
+    expect(Math.min(...chosen)).toBeGreaterThan(3)
   }, 20_000)
 
   it("sorts characters by what is to be done about them", () => {

@@ -10,18 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Character details now link to available guides from Miyoushe and HoYoLAB.
+- Character details now link to guides on Miyoushe and HoYoLAB.
 
 ### Changed
 
-- Radiant Spincrystal map locations are now fetched online and update when you open the list.
-- The Optimizer (beta) has a new tab, One character: it picks artifacts for a single character and lists the other options for each slot.
-- In the Optimizer, Everyone is grouped by what to change, what to choose and what to leave, Builds shows the result as you edit, and Value and Worth leveling are now one tab, Potential.
-- The Optimizer has updated default builds, which are now kept up to date online, and uses another of the character's builds when your artifacts cannot make up the first; where a change is not advised, it also suggests one that keeps the current sets.
+- Some data now updates online, without waiting for a new Moongazer version.
+- Reworked the Optimizer (beta).
 
 ### Fixed
 
-- With "May take artifacts from characters lower in the list" on, artifacts worn by a character that is not changed along with everyone could go to someone else.
+- In the Optimizer, artifacts worn by a character that is not changed along with the others could go to someone else.
 
 ## [0.8.2] - 2026-12-22
 

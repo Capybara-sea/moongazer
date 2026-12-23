@@ -40,7 +40,7 @@ export function FilterChip({
       aria-label={label}
       onClick={onPress}
       className={cn(
-        "mg-press flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent transition-colors duration-200 ease-[ease] before:-inset-px motion-reduce:transition-none",
+        "mg-press flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent transition-colors duration-200 ease-[ease] before:-inset-px focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none",
         size === "s"
           ? "before:bg-transparent"
           : "before:border before:border-border before:bg-surface",

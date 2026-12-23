@@ -28,7 +28,7 @@ const packed: PackedSeeds = {
   by: "any",
   kind: "damage",
   five: [0],
-  slots: [{ slot: "flower", current: 0, tried: 1, seeds: [{ artifact: 0, chance: 0.5 }] }],
+  slots: [{ slot: "flower", current: 0, seeds: [{ artifact: 0, chance: 0.5 }] }],
 }
 const stop = vi.fn()
 const asked = () => vi.mocked(askSeeds).mock.calls.map(([{ character }]) => character)

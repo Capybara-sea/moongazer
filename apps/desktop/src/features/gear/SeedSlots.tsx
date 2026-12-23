@@ -10,6 +10,7 @@ import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { expLeft, upgradesLeft } from "@/domain/artifactValue"
 import { BY_WEIGHTS } from "@/domain/gear"
+import { type Marks, markOf } from "@/domain/gearMarks"
 import {
   type CharacterSeeds,
   type Seed,
@@ -23,26 +24,32 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatAmount, formatNumber } from "@/lib/format"
 import { ChanceRing } from "./ChanceRing"
-import { changeText, kindName } from "./changes"
+import { changeText } from "./changes"
 import { PieceIcon } from "./Face"
 import { LevelPips } from "./LevelPips"
 import { setName } from "./names"
+import { MarkIcon, PieceTools } from "./PieceTools"
 import { PieceBrief } from "./SlotRow"
 
 const t = text.gear.seeds
 /** The pieces a slot lists before the rest are asked for. */
 const LISTED = 6
 const ROW =
-  "grid grid-cols-[minmax(0,1fr)_14px_34px_76px_56px] items-center gap-2 min-[1180px]:grid-cols-[minmax(0,1fr)_14px_44px_112px_80px] min-[1180px]:gap-3"
+  "grid grid-cols-[minmax(0,1fr)_14px_48px_76px_56px] items-center gap-2 min-[1180px]:grid-cols-[minmax(0,1fr)_14px_48px_112px_80px] min-[1180px]:gap-3"
 
-type Props = { seeds: CharacterSeeds; least: number }
+type Props = Marked & { seeds: CharacterSeeds; least: number }
+type Marked = {
+  marks: Marks
+  /** The account's. */
+  artifacts: readonly Artifact[]
+}
 
 /** Each slot with the piece suggested, and those worth levelling in its place. */
-export function SeedSlots({ seeds, least }: Props) {
+export function SeedSlots({ seeds, least, ...marked }: Props) {
   const { slots, kind } = seeds
   const lists = slots.map(slot => ({ slot, list: seedList(slot, least) }))
   // The bars are read against the largest gain on the page.
-  const gains = lists.flatMap(({ list }) => list.seeds.flatMap(seed => gainOf(seed) ?? []))
+  const gains = lists.flatMap(({ list }) => list.seeds.flatMap(seed => gainOf(seed, least) ?? []))
   const most = {
     by: Math.max(0, ...gains.map(gain => gain.by)),
     recharge: Math.max(0, ...gains.map(gain => gain.recharge ?? 0)),
@@ -53,24 +60,35 @@ export function SeedSlots({ seeds, least }: Props) {
         <span />
         <span />
         <span className="whitespace-nowrap text-center">{t.chance}</span>
-        <span className="text-right">
-          {kind === BY_WEIGHTS ? t.gainOf(kindName(kind)) : t.gain}
+        <span className="whitespace-nowrap text-right">
+          {kind === BY_WEIGHTS ? t.gainRolls : t.gain}
         </span>
         <span className="text-right">{t.exp}</span>
       </div>
       {lists.map(({ slot, list }) => (
-        <Slot key={slot.slot} slot={slot} list={list} kind={kind} most={most} />
+        <Slot
+          key={slot.slot}
+          {...marked}
+          slot={slot}
+          list={list}
+          kind={kind}
+          least={least}
+          most={most}
+        />
       ))}
     </div>
   )
 }
 
-const gainOf = ({ gain, together }: Seed) => together ?? gain
+/** Whether a piece is listed only for what it does along with others. */
+const isAlong = ({ chance, together }: Seed, least: number) => chance < least && !!together
 
-type Shared = Pick<CharacterSeeds, "kind"> & { most: Required<SeedGain> }
+const gainOf = (seed: Seed, least: number) => (isAlong(seed, least) ? seed.together : seed.gain)
+
+type Shared = Marked & Pick<CharacterSeeds, "kind"> & { least: number; most: Required<SeedGain> }
 
 function Slot({
-  slot: { slot, current, tried },
+  slot: { slot, current },
   list: { seeds, stopped, below },
   ...shared
 }: Shared & { slot: SeedSlot; list: ReturnType<typeof seedList> }) {
@@ -79,8 +97,7 @@ function Slot({
   const id = `gear-seeds-${slot}`
   const rows = (list: readonly Seed[], isStopped = false) =>
     list.map((seed, index) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: pieces may have no id, and a row keeps nothing
-      <SeedRow key={index} {...shared} seed={seed} isStopped={isStopped} />
+      <SeedRow key={seed.artifact.guid ?? index} {...shared} seed={seed} isStopped={isStopped} />
     ))
   return (
     <section
@@ -109,7 +126,12 @@ function Slot({
         </span>
       </div>
       {upgradesLeft(current) > 0 && (
-        <Row artifact={current} tags={<Tag tone="accent">{t.current}</Tag>} />
+        <Row
+          key={current.guid}
+          {...shared}
+          artifact={current}
+          tags={<Tag tone="accent">{t.current}</Tag>}
+        />
       )}
       {rows(seeds.slice(0, LISTED))}
       {more.length > 0 && (
@@ -133,7 +155,7 @@ function Slot({
         </>
       )}
       {rows(stopped, true)}
-      {seeds.length === 0 && tried > 0 && (
+      {seeds.length === 0 && below > 0 && (
         <p className="border-(--separator) border-t py-2 text-[12px] text-muted">
           {t.below(formatNumber(below))}
         </p>
@@ -143,23 +165,32 @@ function Slot({
 }
 
 /** One worth levelling, or one levelled some of the way that no longer is. */
-function SeedRow({ seed, isStopped, kind, most }: Shared & { seed: Seed; isStopped: boolean }) {
-  const { artifact, chance, together } = seed
-  const gain = gainOf(seed)
+function SeedRow({
+  seed,
+  isStopped,
+  kind,
+  least,
+  most,
+  ...marked
+}: Shared & { seed: Seed; isStopped: boolean }) {
+  const { artifact, chance } = seed
+  const along = isAlong(seed, least)
+  const gain = gainOf(seed, least)
   return (
     <Row
+      {...marked}
       artifact={artifact}
       tags={
         <>
           {isStopped && <Tag tone="warn">{t.stop}</Tag>}
-          {together && (
+          {along && (
             <Tip content={t.togetherTip} className="flex">
               <Tag tone="accent">{t.together}</Tag>
             </Tip>
           )}
         </>
       }
-      chance={!together && <ChanceRing chance={chance} isLow={isStopped} />}
+      chance={!along && <ChanceRing chance={chance} isLow={isStopped} />}
       gain={
         gain &&
         !isStopped && (
@@ -183,11 +214,22 @@ function SeedRow({ seed, isStopped, kind, most }: Shared & { seed: Seed; isStopp
   )
 }
 
-type RowProps = { artifact: Artifact; tags: ReactNode; chance?: ReactNode; gain?: ReactNode }
+type RowProps = Marked & {
+  artifact: Artifact
+  tags: ReactNode
+  chance?: ReactNode
+  gain?: ReactNode
+}
 
-function Row({ artifact, tags, chance, gain }: RowProps) {
+function Row({ artifact, tags, chance, gain, marks, artifacts }: RowProps) {
+  const mark = markOf(marks, artifact)
   return (
-    <div className={cn(ROW, "border-(--separator) border-t py-2")}>
+    <PieceTools
+      artifact={artifact}
+      artifacts={artifacts}
+      mark={mark}
+      className={cn(ROW, "border-(--separator) border-t py-2")}
+    >
       {/* Where there is no room for the tags beside the piece, they go under it. */}
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span className="min-w-0 flex-[1_1_200px]">
@@ -196,6 +238,7 @@ function Row({ artifact, tags, chance, gain }: RowProps) {
         <span className="ml-auto flex flex-wrap justify-end gap-1.5 empty:hidden">
           {tags}
           {artifact.location !== "" && <Tag outline>{text.gear.wearing}</Tag>}
+          {mark && <MarkIcon mark={mark} />}
         </span>
       </span>
       <LockMark isLocked={artifact.lock} />
@@ -205,7 +248,7 @@ function Row({ artifact, tags, chance, gain }: RowProps) {
         <span className="tabular">{formatAmount(expLeft(artifact))}</span>
         <LevelPips artifact={artifact} />
       </span>
-    </div>
+    </PieceTools>
   )
 }
 

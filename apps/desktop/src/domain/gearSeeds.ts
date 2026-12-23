@@ -33,9 +33,7 @@ export type SeedSlot = {
   slot: SlotKey
   /** The piece suggested. */
   current: Artifact
-  /** How many pieces were tried. */
-  tried: number
-  /** Those of them that may do more, or have been levelled some of the way. */
+  /** Every piece tried, most of them with no chance. */
   seeds: Seed[]
 }
 
@@ -64,7 +62,7 @@ function bySeed(a: Seed, b: Seed) {
 }
 
 /** What a slot lists for the least chance picked. */
-export function seedList({ seeds, tried }: SeedSlot, least: number) {
+export function seedList({ seeds }: SeedSlot, least: number) {
   const likely = seeds.filter(seed => seed.chance >= least).sort(bySeed)
   const along = seeds.filter(seed => seed.chance < least && seed.together)
   // The two rolls an elixir's piece is sure of are not in the chance, which is therefore too low.
@@ -75,7 +73,7 @@ export function seedList({ seeds, tried }: SeedSlot, least: number) {
   return {
     seeds: [...likely, ...along],
     stopped,
-    below: tried - likely.length - along.length,
+    below: seeds.length - likely.length - along.length,
   }
 }
 

@@ -24,8 +24,8 @@ type GearWorkState<Q, R> = {
   stop: () => void
 }
 
-/** What changes no answer: what a build is called, and the parties saved. */
-const NO_MATTER = new Set(["name", "parties"])
+/** What changes no answer: what a build is called, the parties saved, and the marks. */
+const NO_MATTER = new Set(["name", "parties", "marks"])
 
 /** A store for one kind of question to the gear worker, the latest asked for only. */
 export function createGearWork<Q extends Question, A, R>(

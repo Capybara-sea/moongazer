@@ -973,10 +973,10 @@ export const en: Text = {
     seeds: {
       line: "Unleveled 5-star artifacts that may beat the suggested ones at max level.",
       least: "Minimum chance",
-      hint: "Chance: how likely the artifact, at max level, is to do more by the build when it replaces one of the five suggested on the One character tab. Suggested artifacts below max level count by the average result of leveling.",
+      hint: "Chance: how likely the artifact, at max level, is to do more by the build when it replaces one of the five suggested on the One character tab. Average gain: how much more it then does. Suggested artifacts below max level count by the average result of leveling.",
       chance: "Chance",
-      gain: "Gain",
-      gainOf: (number: string) => `Gain (${number})`,
+      gain: "Average gain",
+      gainRolls: "Rolls gained",
       exp: "EXP",
       otherBuild: (by: string) =>
         `The chosen build cannot be met, so these are compared with the five suggested by "${by}".`,
@@ -991,9 +991,20 @@ export const en: Text = {
       stop: "Stop leveling",
       together: "Change together",
       togetherTip:
-        "No gain on its own: it does more once leveled and changed along with the others marked the same. The gain is that of the whole set.",
+        "The chance on its own is below the minimum: it does more once leveled and changed along with other candidates. The average gain is that of the whole set.",
       locked: "Locked",
       unlocked: "Not locked",
+    },
+    marks: {
+      tools: "Marks",
+      keep: "Keep",
+      drop: "Discard",
+      keepTip: "Mark to keep",
+      dropTip: "Mark to discard",
+      unkeep: "Unmark as kept",
+      undrop: "Unmark as discarded",
+      kept: "Marked to keep",
+      dropped: "Marked to discard",
     },
     value: {
       line: "An artifact's value is its score at max level for the selected character it suits best. Unleveled artifacts count by the average result of leveling.",

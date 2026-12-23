@@ -114,7 +114,7 @@ describe("seedsOf", () => {
     ]
     const mains = { sands: ["atk_"], goblet: [], circlet: [] }
     const seeds = found(artifacts, gearWith({ mains }))
-    expect(slotOf(seeds, "sands").tried).toBe(1)
+    expect(slotOf(seeds, "sands").seeds).toHaveLength(1)
     expect(chanceOf(seeds, good)).toBeGreaterThan(0.5)
     expect(slotOf(seeds, "sands").seeds[0]?.gain?.by).toBeGreaterThan(0)
   })
@@ -226,7 +226,6 @@ describe("seedList", () => {
   const slot = (seeds: Seed[]): SeedSlot => ({
     slot: "flower",
     current: piece("flower", "CrimsonWitchOfFlames"),
-    tried: seeds.length + 3,
     seeds,
   })
 
@@ -237,7 +236,7 @@ describe("seedList", () => {
     const along = seed(0, 0.01, { together: { by: 3 } })
     const { seeds, below } = seedList(slot([along, small, seed(0, 0.04), large, recharge]), 0.05)
     expect(seeds).toEqual([recharge, large, small, along])
-    expect(below).toBe(4)
+    expect(below).toBe(1)
   })
 
   it("tells to stop at the two levelled furthest, never at an elixir's or one that goes along", () => {

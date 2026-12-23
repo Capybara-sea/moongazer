@@ -4,7 +4,7 @@
 import { create } from "zustand"
 import type { Element, WeaponType } from "@/domain/elements"
 import { CHANCES } from "@/domain/gearSeeds"
-import type { EquipFilter, SlotKey } from "@/domain/good"
+import type { Artifact, EquipFilter, SlotKey } from "@/domain/good"
 import { readStored, writeStored } from "@/lib/storage"
 
 export const GEAR_VIEWS = ["solo", "team", "party", "builds", "seeds", "value"] as const
@@ -99,6 +99,8 @@ type GearViewState = {
   setEquip: (equip: EquipFilter) => void
   setLowFirst: (lowFirst: boolean) => void
   setValuedFor: (valuedFor: string[]) => void
+  /** Shows every piece of the slot, set and main stat this one has. */
+  showSimilar: (artifact: Pick<Artifact, "slotKey" | "setKey" | "mainStatKey">) => void
   /** Puts the value tab's filters back; its order and the characters valued for stay. */
   reset: () => void
 }
@@ -185,5 +187,14 @@ export const useGearViewStore = create<GearViewState>(update => ({
     writeStored(VALUED_FOR_KEY, JSON.stringify(valuedFor))
     update({ valuedFor })
   },
+  showSimilar: ({ slotKey, setKey, mainStatKey }) =>
+    update({
+      view: "value",
+      slot: slotKey,
+      set: setKey,
+      main: mainStatKey,
+      levels: "all",
+      equip: "all",
+    }),
   reset: () => update({ slot: null, set: null, main: null, levels: "all", equip: "all" }),
 }))

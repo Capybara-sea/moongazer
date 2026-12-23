@@ -64,6 +64,7 @@ type Props = {
  */
 export function ValuePanel({ table, row, uid }: Props) {
   const valuedFor = useGearViewStore(s => s.valuedFor)
+  const { showSimilar } = useGearViewStore.getState()
   const { artifact, setName, upgrades } = row
   const { slotKey, mainStatKey, setKey, rarity, level, location } = artifact
   const levelling = upgrades > 0
@@ -96,14 +97,6 @@ export function ValuePanel({ table, row, uid }: Props) {
   })).filter(band => band.lines.length > 0)
   const rest = lines.length - bands.reduce((sum, band) => sum + band.lines.length, 0)
   const main = mainStatValue(rarity, mainStatKey, level)
-  const similar = () => {
-    const { setSlot, setSet, setMain, setLevels, setEquip } = useGearViewStore.getState()
-    setSlot(slotKey)
-    setSet(setKey)
-    setMain(mainStatKey)
-    setLevels("all")
-    setEquip("all")
-  }
   return (
     <Panel className="gap-3 min-[900px]:max-h-[calc(100vh-66px)]">
       <div className="flex items-center gap-3">
@@ -168,7 +161,7 @@ export function ValuePanel({ table, row, uid }: Props) {
       </div>
       <div className="flex flex-wrap gap-2">
         <Tip content={t.similarTip} className="flex">
-          <Button variant="tertiary" size="sm" onPress={similar}>
+          <Button variant="tertiary" size="sm" onPress={() => showSimilar(artifact)}>
             <Filter aria-hidden size={14} />
             {t.similar}
           </Button>

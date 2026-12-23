@@ -12,6 +12,7 @@ import { WEIGHTED } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { elementOf, wielderKey } from "./builds"
 import { builds as data } from "./gameBuilds"
+import { type Marks, parseMarks } from "./gearMarks"
 import { type Pins, parsePins } from "./gearPins"
 import type { Artifact, Character, SlotKey } from "./good"
 
@@ -174,6 +175,7 @@ export type GearData = {
   kept: string[]
   pins: Pins
   parties: Party[]
+  marks: Marks
 }
 export const EMPTY_GEAR: GearData = {
   builds: {},
@@ -183,6 +185,7 @@ export const EMPTY_GEAR: GearData = {
   kept: [],
   pins: {},
   parties: [],
+  marks: {},
 }
 
 /** The default builds for the character, in their order; none for one it has no build for. */
@@ -439,5 +442,6 @@ export function parseGear(saved: unknown): GearData {
     kept: strings(saved.kept),
     pins: parsePins(saved.pins),
     parties: parseParties(saved.parties),
+    marks: parseMarks(saved.marks),
   }
 }

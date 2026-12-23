@@ -95,10 +95,7 @@ export function seedsOf(
       const together = along.pieces.includes(artifact) ? along.gain : undefined
       return { artifact, ...chanceOf(artifact, search), ...(together && { together }) }
     })
-    const told = seeds.filter(
-      ({ artifact, chance, together }) => chance > 0 || artifact.level > 0 || together,
-    )
-    return [{ slot, current, tried: candidates.length, seeds: told }]
+    return [{ slot, current, seeds }]
   })
   const inOrder = SLOTS.flatMap(slot => slots.filter(each => each.slot === slot))
   return { ...none, kind: from.kind, slots: inOrder }

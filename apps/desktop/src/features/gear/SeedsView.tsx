@@ -7,7 +7,8 @@ import { EmptyState } from "@/components/EmptyState"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Tip } from "@/components/Tip"
 import { BY_WEIGHTS, buildsOf } from "@/domain/gear"
-import { CHANCES, seedCount } from "@/domain/gearSeeds"
+import { withoutDropped } from "@/domain/gearMarks"
+import { CHANCES, type CharacterSeeds, seedCount } from "@/domain/gearSeeds"
 import { type Character, SLOTS } from "@/domain/good"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -37,7 +38,11 @@ export function SeedsView(props: GearProps) {
   const keys = useGearKeys(account, gear)
   const picked = useGearViewStore(s => s.character)
   const least = useGearViewStore(s => s.seedChance)
-  const found = useGearSeedStore(s => s.found)
+  const all = useGearSeedStore(s => s.found)
+  const found = useMemo(
+    () => new Map([...all].map(([key, seeds]) => [key, withoutDropped(seeds, gear.marks)])),
+    [all, gear.marks],
+  )
   useSeeds(props, keys, shownOf(keys, picked))
   const marks = useMemo(
     () =>
@@ -63,16 +68,27 @@ export function SeedsView(props: GearProps) {
       characterKeys={keys}
       statuses={STATUSES}
       marks={marks}
-      render={character => <Seeds key={character.key} {...props} character={character} />}
+      render={character => (
+        <Seeds
+          key={character.key}
+          {...props}
+          character={character}
+          seeds={found.get(character.key)}
+        />
+      )}
     />
   )
 }
 
-function Seeds(props: GearProps & { character: Character }) {
-  const { account, gear, character } = props
+type SeedsProps = GearProps & {
+  character: Character
+  /** What was found for the character; none until it is worked out. */
+  seeds: CharacterSeeds | undefined
+}
+
+function Seeds({ account, gear, character, seeds }: SeedsProps) {
   const { key } = character
   const least = useGearViewStore(s => s.seedChance)
-  const seeds = useGearSeedStore(s => s.found.get(key))
   const stale = useGearSeedStore(s => !s.ready.has(key))
   const working = useGearSeedStore(s => s.working)
   const error = useGearSeedStore(s => s.error)
@@ -125,7 +141,12 @@ function Seeds(props: GearProps & { character: Character }) {
               stale && "opacity-60",
             )}
           >
-            <SeedSlots seeds={seeds} least={least} />
+            <SeedSlots
+              seeds={seeds}
+              least={least}
+              marks={gear.marks}
+              artifacts={account.artifacts}
+            />
           </div>
         )
       )}

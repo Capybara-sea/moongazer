@@ -676,7 +676,7 @@ function hitter(attr: Attr, panel: Panel, level: number, element: string) {
 }
 
 /** What is left of a hit against this RES in percent. */
-function resistance(left: number) {
-  if (left >= 75) return 1 / (1 + (3 * left) / 100)
+export function resistance(left: number) {
+  if (left >= 75) return 1 / (1 + (4 * left) / 100)
   return left >= 0 ? (100 - left) / 100 : 1 - left / 200
 }

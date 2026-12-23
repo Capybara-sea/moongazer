@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import { type Battle, battleOf, entryNamed, type Panel } from "./damage"
+import { type Battle, battleOf, entryNamed, type Panel, resistance } from "./damage"
 import { builds as data } from "./gameBuilds"
 import { BY_WEIGHTS, goalOf, presetBuilds } from "./gear"
 import type { Character } from "./good"
@@ -170,6 +170,12 @@ describe("battleOf", () => {
       }),
     )
     expect(missing).toEqual([])
+  })
+
+  it("lowers damage by the enemy's RES as the game does", () => {
+    expect([-20, 0, 10, 74].map(resistance)).toEqual([1.1, 1, 0.9, 0.26])
+    expect(resistance(75)).toBeCloseTo(1 / 4)
+    expect(resistance(100)).toBeCloseTo(1 / 5)
   })
 
   it("has nothing for a character without entries", () => {

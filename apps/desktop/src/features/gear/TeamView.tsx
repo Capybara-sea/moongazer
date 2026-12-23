@@ -4,6 +4,7 @@
 import { Button } from "@heroui/react"
 import { ChevronRight } from "lucide-react"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
+import { CheckboxField } from "@/components/CheckboxField"
 import { ElementFilter } from "@/components/ElementFilter"
 import { ClearFilters, EmptyState } from "@/components/EmptyState"
 import { Fold } from "@/components/Fold"
@@ -59,15 +60,21 @@ function useTeam({ account, gear, owner }: GearProps) {
  */
 export function TeamView(props: GearProps) {
   const [ordering, setOrdering] = useState(false)
+  const unowned = useGearViewStore(s => s.unowned)
   if (!ordering) return <Everyone {...props} onOrder={() => setOrdering(true)} />
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold text-[16px]">{t.order}</h2>
         <span className="text-[12px] text-muted">{t.orderNote}</span>
-        <Button className="ml-auto" onPress={() => setOrdering(false)}>
-          {t.orderDone}
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <CheckboxField
+            checked={unowned}
+            label={text.gear.priority.showUnowned}
+            onChange={useGearViewStore.getState().setUnowned}
+          />
+          <Button onPress={() => setOrdering(false)}>{t.orderDone}</Button>
+        </div>
       </div>
       <PriorityView account={props.account} gear={props.gear} />
     </>

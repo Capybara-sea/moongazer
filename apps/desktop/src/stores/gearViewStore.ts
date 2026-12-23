@@ -21,6 +21,7 @@ const FROM_OTHERS_KEY = "moongazer:gear:fromOthers"
 const AS_LEVELLED_KEY = "moongazer:gear:asLevelled"
 const LEND_KEY = "moongazer:gear:lend"
 const FOUGHT_KEY = "moongazer:gear:fought"
+const UNOWNED_KEY = "moongazer:gear:unowned"
 
 /** What the list of characters beside a tab shows; null shows any. */
 export type RailFilters = {
@@ -54,6 +55,8 @@ type GearViewState = {
   fromOthers: boolean
   /** Whether a piece below its highest level counts by what levelling is expected to give. Kept between runs. */
   expected: boolean
+  /** Whether the tiers show the characters the account does not have. Kept between runs. */
+  unowned: boolean
   /** The value tab's filters. null shows every slot, set or main stat. */
   slot: SlotKey | null
   set: string | null
@@ -80,6 +83,7 @@ type GearViewState = {
   setFought: (fought: boolean) => void
   setFromOthers: (fromOthers: boolean) => void
   setExpected: (expected: boolean) => void
+  setUnowned: (unowned: boolean) => void
   setSlot: (slot: SlotKey | null) => void
   setSet: (set: string | null) => void
   setMain: (main: string | null) => void
@@ -111,6 +115,7 @@ export const useGearViewStore = create<GearViewState>(update => ({
   fought: readStored(FOUGHT_KEY) === "1",
   fromOthers: readStored(FROM_OTHERS_KEY) === "1",
   expected: readStored(AS_LEVELLED_KEY) === "1",
+  unowned: readStored(UNOWNED_KEY) === "1",
   slot: null,
   set: null,
   main: null,
@@ -144,6 +149,10 @@ export const useGearViewStore = create<GearViewState>(update => ({
   setExpected: expected => {
     writeStored(AS_LEVELLED_KEY, expected ? "1" : "0")
     update({ expected })
+  },
+  setUnowned: unowned => {
+    writeStored(UNOWNED_KEY, unowned ? "1" : "0")
+    update({ unowned })
   },
   setSlot: slot => update({ slot }),
   setSet: set => update({ set }),

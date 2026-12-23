@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The Optimizer can pin an artifact to a character, which stays when the rest are picked anew.
+- The Optimizer can pin an artifact to a character, which stays when the rest are picked anew; setting the priority shows constellations and, if you like, characters you do not own.
 
 ## [0.8.3] - 2026-12-23
 

@@ -882,6 +882,9 @@ export const en: Text = {
       other: "Other",
       idle: "An unranked character with no artifacts equipped is left out. Put it in a tier to add it.",
       idleTip: (name: string) => `${name} (no artifacts equipped)`,
+      showUnowned: "Show characters not owned",
+      unownedTip: (name: string) => `${name} (not owned)`,
+      unownedNote: "Characters not owned only keep their place and are not geared.",
       face: (name: string, place: string) => `${name}, ${place}`,
     },
     builds: {

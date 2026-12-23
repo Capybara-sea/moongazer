@@ -110,6 +110,15 @@ describe("teamGear", () => {
     expect(other.members[0]?.character.key).toBe("Arlecchino")
   })
 
+  it("passes over the characters ranked that the account does not have", () => {
+    const pieces = account([
+      ...five("GladiatorsFinale", LOW, "Arlecchino"),
+      ...five("BloodstainedChivalry", CRIT),
+    ])
+    const team = teamGear(pieces, gear({ tiers: [["Durin", "HuTao"], ["Arlecchino"]] }), OWN)
+    expect(team).toEqual(teamGear(pieces, gear({ tiers: [["HuTao"], ["Arlecchino"]] }), OWN))
+  })
+
   it("ranks the characters without a place by what they score now", () => {
     const pieces = [
       ...five("GladiatorsFinale", LOW, "Arlecchino"),

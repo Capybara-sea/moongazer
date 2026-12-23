@@ -830,6 +830,9 @@ export const zh = {
       other: "其他",
       idle: "未排序且未穿戴圣遗物的角色不参与配装，放入梯队后加入。",
       idleTip: (name: string) => `${name}（未穿戴圣遗物）`,
+      showUnowned: "显示未拥有的角色",
+      unownedTip: (name: string) => `${name}（未拥有）`,
+      unownedNote: "未拥有的角色仅保留排位，不参与配装。",
       face: (name: string, place: string) => `${name}，${place}`,
     },
     builds: {

@@ -12,7 +12,6 @@ import { LinkButton } from "@/components/LinkButton"
 import { SearchBox } from "@/components/SearchBox"
 import { ShowOption, ShowSettings } from "@/components/ShowSettings"
 import { type Group, lineUp, type Team } from "@/domain/gearTeam"
-import type { Character } from "@/domain/good"
 import { characterData } from "@/domain/names"
 import { travelerGains } from "@/domain/travelerGains"
 import { text } from "@/i18n"
@@ -23,7 +22,7 @@ import { EquipAllButton } from "./EquipButton"
 import { PriorityView } from "./PriorityView"
 import { TeamCard, WaitingCard } from "./TeamCard"
 import { TeamDetails } from "./TeamDetails"
-import { GROUPS, teamGroups } from "./teamGroups"
+import { advisedChanges, GROUPS, teamGroups } from "./teamGroups"
 import type { GearProps } from "./useSolo"
 import { useWorking } from "./useWorking"
 
@@ -37,12 +36,13 @@ const GRID = "grid grid-cols-3 gap-x-2"
 function useTeam({ account, gear, owner }: GearProps) {
   const fromOthers = useGearViewStore(s => s.fromOthers)
   const expected = useGearViewStore(s => s.expected)
-  const team = useGearTeamStore(s => s.team)
+  const team = useGearTeamStore(s => s.result)
   const working = useGearTeamStore(s => s.working)
   const error = useGearTeamStore(s => s.error)
   useEffect(() => {
     const source = { ...account, travelerGains: travelerGains(account) }
-    useGearTeamStore.getState().work(owner, source, gear, { fromOthers, expected })
+    const options = { fromOthers, expected }
+    useGearTeamStore.getState().work(owner, { account: source, gear, options })
   }, [account, gear, owner, fromOthers, expected])
   useEffect(() => () => useGearTeamStore.getState().stop(), [])
   useWorking(working, error)
@@ -81,7 +81,7 @@ export function TeamView(props: GearProps) {
   )
 }
 
-function matches({ key }: Character, { query, element }: TeamFilters) {
+function matches(key: string, { query, element }: TeamFilters) {
   const { name, element: own } = characterData(key)
   const needle = query.trim().toLowerCase()
   return name.toLowerCase().includes(needle) && (element === null || own === element)
@@ -93,7 +93,7 @@ function Everyone({ onOrder, ...props }: GearProps & { onOrder: () => void }) {
   const { team, waiting, stale } = useTeam(props)
   const members = team?.members ?? waiting?.members ?? []
   const bench = team?.bench ?? waiting?.bench ?? []
-  const shown = members.filter(({ character }) => matches(character, filters))
+  const shown = members.filter(({ character }) => matches(character.key, filters))
   if (members.length === 0 && bench.length === 0) {
     return <EmptyState>{text.gear.noWearers}</EmptyState>
   }
@@ -148,17 +148,8 @@ type EquipProps = { team: Team; filters: TeamFilters; isDisabled: boolean }
 
 /** Equips the characters shown that are better changed, in the order they pick. */
 function EquipShown({ team, filters, isDisabled }: EquipProps) {
-  const advised = useMemo(
-    () => new Set(teamGroups(team).change.map(({ member }) => member)),
-    [team],
-  )
-  const wanted = team.members.flatMap(member => {
-    const { character, worn, picks = [] } = member
-    const pieces = picks.map(({ artifact }) => artifact)
-    const fresh = pieces.some(piece => !worn.some(({ artifact }) => artifact === piece))
-    if (!advised.has(member) || !fresh || !matches(character, filters)) return []
-    return [{ characterKey: character.key, picks: pieces }]
-  })
+  const advised = useMemo(() => advisedChanges(team), [team])
+  const wanted = advised.filter(({ characterKey }) => matches(characterKey, filters))
   return <EquipAllButton isDisabled={isDisabled} wanted={wanted} />
 }
 

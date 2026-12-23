@@ -91,7 +91,7 @@ export function TeamCard({ listed, group, gear, open, id, panel, onToggle }: Pro
 }
 
 /** Why the character is where it is. */
-function noteOf({ member, lower, ceded }: Listed, group: Group, gear: GearData) {
+export function noteOf({ member, lower, ceded }: Listed, group: Group, gear: GearData) {
   const { character, now, next, by, erFloor, keeping } = member
   const builds = buildsOf(gear, character.key)
   if (member.kept) return text.gear.solo.kept

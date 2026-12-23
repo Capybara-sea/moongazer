@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The wish share screenshot can be copied to the clipboard.
+- The Optimizer has a Party tab (beta): it reads the parties saved in the game and shares out artifacts among their members.
 
 ### Changed
 

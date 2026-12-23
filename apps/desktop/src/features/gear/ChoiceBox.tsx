@@ -20,6 +20,8 @@ type BoxProps = Props & {
   keptLine: string
   /** Why the number drops, where that is not for the build. */
   reason?: string
+  /** Gears the character by the sets it wears; none to have it so everywhere. */
+  onKeepSets?: () => void
 }
 
 /**
@@ -47,7 +49,7 @@ export function KeepChoice({ member, builds, isBest }: Props & { isBest?: boolea
  * Why the pieces suggested lower the number and by how much, with the choice, and what the sets worn
  * would do instead; none when they do not.
  */
-export function ChoiceBox({ keptLine, reason: given, ...props }: BoxProps) {
+export function ChoiceBox({ keptLine, reason: given, onKeepSets, ...props }: BoxProps) {
   const { character, kept, keeping, erFloor } = props.member
   const reason = kept ? undefined : (given ?? reasonOf(props))
   if (!reason && !kept) return null
@@ -66,7 +68,7 @@ export function ChoiceBox({ keptLine, reason: given, ...props }: BoxProps) {
           <Button
             variant="tertiary"
             className="btn-s"
-            onPress={() => pickBuild(character.key, CURRENT)}
+            onPress={onKeepSets ?? (() => pickBuild(character.key, CURRENT))}
           >
             {t.keepSets}
           </Button>

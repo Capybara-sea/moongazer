@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import type { Reading } from "@/domain/gearJudge"
 import type { GearPick, MemberGear } from "@/domain/gearTeam"
 import type { Artifact } from "@/domain/good"
-import { teamGroups } from "./teamGroups"
+import { advisedChanges, teamGroups } from "./teamGroups"
 
 const piece = (): Artifact => ({
   setKey: "GladiatorsFinale",
@@ -99,5 +99,21 @@ describe("teamGroups", () => {
       [true, true],
       [true, false],
     ])
+  })
+})
+
+describe("advisedChanges", () => {
+  it("puts on the members to change that get a piece, in the order they pick", () => {
+    const own = piece()
+    const fresh = piece()
+    const members = [
+      member("little", reading(100.2)),
+      member("some", reading(105), { picks: [pick(fresh)] }),
+      member("loses", reading(90), { worn: [pick(own), pick(piece())], picks: [pick(own)] }),
+      member("most", reading(150)),
+    ]
+    const changes = advisedChanges({ members, bench: [], givenTo: new Map() })
+    expect(changes.map(({ characterKey }) => characterKey)).toEqual(["some", "most"])
+    expect(changes[0]?.picks).toEqual([fresh])
   })
 })

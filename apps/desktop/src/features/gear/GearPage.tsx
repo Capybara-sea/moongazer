@@ -22,6 +22,7 @@ import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useGear } from "@/stores/useGear"
 import { BuildsView } from "./BuildsView"
 import { ExperimentalDialog } from "./ExperimentalDialog"
+import { PartyView } from "./PartyView"
 import { SoloView } from "./SoloView"
 import { TeamView } from "./TeamView"
 import { useSteadyAccount } from "./useSteadyAccount"
@@ -32,7 +33,8 @@ const ID_BASE = "gear"
 
 /**
  * The gear page: the header, its tabs on the right. One character's best
- * artifacts, every character's, the builds they are geared by, and each artifact by its value.
+ * artifacts, every character's, a party's, the builds they are geared by, and each artifact by
+ * its value.
  */
 export function GearPage() {
   const snapshots = useSnapshotStore(s => s.snapshots)
@@ -101,6 +103,14 @@ export function GearPage() {
                 <SoloView account={account} gear={gear} owner={owner} />
               ) : of === "team" ? (
                 <TeamView account={account} gear={gear} owner={owner} />
+              ) : of === "party" ? (
+                <PartyView
+                  account={account}
+                  gear={gear}
+                  owner={owner}
+                  parties={current?.parties}
+                  currentParty={current?.currentParty}
+                />
               ) : of === "value" ? (
                 <ValueView account={account} gear={gear} uid={snapshot?.uid ?? null} />
               ) : (

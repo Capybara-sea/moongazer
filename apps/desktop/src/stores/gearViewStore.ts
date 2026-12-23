@@ -6,10 +6,10 @@ import type { Element, WeaponType } from "@/domain/elements"
 import type { EquipFilter, SlotKey } from "@/domain/good"
 import { readStored, writeStored } from "@/lib/storage"
 
-export const GEAR_VIEWS = ["solo", "team", "builds", "value"] as const
+export const GEAR_VIEWS = ["solo", "team", "party", "builds", "value"] as const
 /**
- * The gear page's tabs: one character's best pieces, every character's, the builds they are geared
- * by, and each piece by its value.
+ * The gear page's tabs: one character's best pieces, every character's, those of a party, the builds
+ * they are geared by, and each piece by its value.
  */
 export type GearView = (typeof GEAR_VIEWS)[number]
 export const LEVEL_FILTERS = ["all", "unlevelled", "levelled"] as const
@@ -43,6 +43,8 @@ type GearViewState = {
   view: GearView
   /** The character one-character tabs show, by key; null for the first. */
   character: string | null
+  /** The party shown, by its id; null for the one in use in the game, else the first. */
+  party: string | null
   /** The filters of the list beside those tabs, shared by them, and each tab's own. */
   rail: RailFilters
   status: Record<RailTab, string | null>
@@ -69,6 +71,7 @@ type GearViewState = {
   valuedFor: string[]
   setView: (view: GearView) => void
   setCharacter: (character: string) => void
+  setParty: (party: string | null) => void
   /** Shows a character geared alone. */
   showSolo: (character: string) => void
   /** Shows a character's builds. */
@@ -108,6 +111,7 @@ function storedKeys() {
 export const useGearViewStore = create<GearViewState>(update => ({
   view: "solo",
   character: null,
+  party: null,
   rail: NO_FILTERS,
   status: NO_STATUS,
   teamFilters: NO_TEAM_FILTERS,
@@ -125,6 +129,7 @@ export const useGearViewStore = create<GearViewState>(update => ({
   valuedFor: storedKeys(),
   setView: view => update({ view }),
   setCharacter: character => update({ character }),
+  setParty: party => update({ party }),
   showSolo: character => update({ view: "solo", character }),
   showBuilds: character => update({ view: "builds", character }),
   setRail: filters => update(({ rail }) => ({ rail: { ...rail, ...filters } })),

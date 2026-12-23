@@ -53,33 +53,38 @@ beforeEach(() => {
 describe("gearTeamStore", () => {
   it("shows only the last one asked for", async () => {
     const get = await fresh()
-    get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
-    get().work("1", account("HuTao"), { ...EMPTY_GEAR, kept: ["HuTao"] }, OPTIONS)
+    get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
+    get().work("1", {
+      account: account("HuTao"),
+      gear: { ...EMPTY_GEAR, kept: ["HuTao"] },
+      options: OPTIONS,
+    })
     expect(job(0).stop).toHaveBeenCalled()
     job(1).resolve(team("Furina"))
     job(0).resolve(team("HuTao"))
     await settled()
     expect(get()).toMatchObject({ working: false, error: null })
-    expect(get().team?.bench[0]?.key).toBe("Furina")
+    expect(get().result?.bench[0]?.key).toBe("Furina")
   })
 
   it("keeps the last team while the next is worked out, but not another account's", async () => {
     const get = await fresh()
-    get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
-    expect(get()).toMatchObject({ team: null, working: true })
+    get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
+    expect(get()).toMatchObject({ result: null, working: true })
     job(0).resolve(team("HuTao"))
     await settled()
-    get().work("1", account("HuTao", "Furina"), EMPTY_GEAR, OPTIONS)
+    get().work("1", { account: account("HuTao", "Furina"), gear: EMPTY_GEAR, options: OPTIONS })
     expect(get().working).toBe(true)
-    expect(get().team).not.toBeNull()
-    get().work("2", account("Nahida"), EMPTY_GEAR, OPTIONS)
-    expect(get().team).toBeNull()
+    expect(get().result).not.toBeNull()
+    get().work("2", { account: account("Nahida"), gear: EMPTY_GEAR, options: OPTIONS })
+    expect(get().result).toBeNull()
   })
 
   it("works out again by other default builds", async () => {
     const get = await fresh()
     const { setPresets } = await import("@/domain/gear")
-    const work = () => get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
+    const work = () =>
+      get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
     work()
     work()
     expect(jobs).toHaveLength(1)
@@ -91,11 +96,11 @@ describe("gearTeamStore", () => {
 
   it("does not work out again what is the same in a new snapshot", async () => {
     const get = await fresh()
-    get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
-    get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
+    get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
+    get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
     job(0).resolve(team("HuTao"))
     await settled()
-    get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
+    get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
     // Neither does a new name for a build.
     const named = (name: string) => ({
       ...EMPTY_GEAR,
@@ -103,36 +108,48 @@ describe("gearTeamStore", () => {
         HuTao: [{ id: "a", name, sets: [], mains: { sands: [], goblet: [], circlet: [] } }],
       },
     })
-    get().work("1", account("HuTao"), named("a"), OPTIONS)
+    get().work("1", { account: account("HuTao"), gear: named("a"), options: OPTIONS })
     expect(jobs).toHaveLength(2)
-    get().work("1", account("HuTao"), named("b"), OPTIONS)
+    get().work("1", { account: account("HuTao"), gear: named("b"), options: OPTIONS })
     expect(jobs).toHaveLength(2)
-    get().work("1", account("HuTao"), named("b"), { ...OPTIONS, expected: true })
+    // Nor do the parties saved.
+    const parties = [{ id: "p", name: "", members: ["HuTao"], builds: {} }]
+    get().work("1", {
+      account: account("HuTao"),
+      gear: { ...named("b"), parties },
+      options: OPTIONS,
+    })
+    expect(jobs).toHaveLength(2)
+    get().work("1", {
+      account: account("HuTao"),
+      gear: named("b"),
+      options: { ...OPTIONS, expected: true },
+    })
     expect(jobs).toHaveLength(3)
   })
 
   it("keeps the last team when working it out fails, and says why", async () => {
     const get = await fresh()
-    get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
+    get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
     job(0).resolve(team("HuTao"))
     await settled()
-    get().work("1", account("Furina"), EMPTY_GEAR, OPTIONS)
+    get().work("1", { account: account("Furina"), gear: EMPTY_GEAR, options: OPTIONS })
     job(1).reject(new Error("no memory"))
     await settled()
     expect(get()).toMatchObject({ working: false, error: "no memory" })
-    expect(get().team?.bench[0]?.key).toBe("HuTao")
+    expect(get().result?.bench[0]?.key).toBe("HuTao")
   })
 
   it("drops what is under way when stopped, and starts again when asked again", async () => {
     const get = await fresh()
-    get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
+    get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
     get().stop()
     expect(job(0).stop).toHaveBeenCalled()
     expect(get().working).toBe(false)
     job(0).resolve(team("HuTao"))
     await settled()
-    expect(get().team).toBeNull()
-    get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
+    expect(get().result).toBeNull()
+    get().work("1", { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS })
     expect(jobs).toHaveLength(2)
   })
 })

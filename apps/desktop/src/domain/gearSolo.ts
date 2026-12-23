@@ -63,7 +63,7 @@ export type SoloMark = {
   group: Group
   /** How much more the pieces suggested do, as changeBy has it. */
   by?: number
-  next: Pick<Reading, "value" | "short" | "kind">
+  next: Pick<Reading, "value" | "short" | "kind" | "entry">
   /** Whether the pieces suggested are worth changing to, as improves has it. */
   improves: boolean
 }
@@ -73,13 +73,13 @@ const NOTABLE = 0.5
 
 /**
  * How much more a character geared among the others would do alone, in percent; none when it is too
- * little to tell, or the two cannot be compared: by stat weights, or further from the Energy
- * Recharge it needs. `stays` says it keeps the pieces worn.
+ * little to tell, or the two cannot be compared: by stat weights, by another build's entry, or
+ * further from the Energy Recharge it needs. `stays` says it keeps the pieces worn.
  */
 export function aheadAlone(member: MemberGear, alone: SoloMark, stays: boolean) {
   const { now, next = now, kept, closest } = member
   const among = stays ? now : next
-  if (kept || closest || among.kind === BY_WEIGHTS || alone.next.kind !== among.kind) return
+  if (kept || closest || among.kind === BY_WEIGHTS || alone.next.entry !== among.entry) return
   if (among.short > alone.next.short + 1e-6 || among.value <= 0) return
   const by = (alone.next.value / among.value - 1) * 100
   return by >= NOTABLE ? by : undefined

@@ -24,7 +24,7 @@ import {
   type Sum,
   setsOf,
 } from "./gearJudge"
-import { bestGear, type Geared, gearFor, type Scale, suggestGear } from "./gearSearch"
+import { bestGear, type Geared, gearFor, goalBuild, type Scale, suggestGear } from "./gearSearch"
 import { type Artifact, type Character, SLOTS, type SlotKey, type Substat } from "./good"
 
 /** A piece whose crit rate is its score. */
@@ -551,10 +551,51 @@ describe("gearFor", () => {
     }
   })
 
-  it("does not try another build when the pieces cannot make up the one asked for", () => {
-    const pool = five("GladiatorsFinale", LOW)
-    const geared = gearFor(want([], pool), [build("t", ["ThunderingFury"]), ...builds], undefined)
-    expect(geared).toMatchObject({ by: ANY, short: true })
+  describe("where the pieces cannot make up the first build", () => {
+    const missing = build("t", ["ThunderingFury"])
+
+    it("goes by the next one they can make up", () => {
+      // Another set does more, but the second build is a way to play the character too.
+      const pool = [...five("BloodstainedChivalry", LOW), ...five("NoblesseOblige", CRIT)]
+      const second = { ...build("b", ["BloodstainedChivalry"]), entry: BY_WEIGHTS }
+      const own = [missing, build("g", ["GladiatorsFinale"]), second]
+      const geared = gearFor(want([], pool), own, undefined)
+      expect(geared).toMatchObject({ by: "b", short: true, unadvised: false })
+      expect(geared?.next?.kind).toBe(BY_WEIGHTS)
+      expect(sets(geared)).toEqual({ BloodstainedChivalry: 4, NoblesseOblige: 1 })
+      expect(goalBuild(own, undefined, "b")).toBe(second)
+    })
+
+    it("takes any set where they make up none", () => {
+      const pool = five("NoblesseOblige", LOW)
+      expect(gearFor(want([], pool), [missing, ...builds], undefined)).toMatchObject({
+        by: ANY,
+        short: true,
+      })
+    })
+
+    it("tries no other for one the player picked", () => {
+      const pool = five("GladiatorsFinale", LOW)
+      const own = [build("g", ["GladiatorsFinale"]), missing]
+      expect(gearFor(want([], pool), own, "t")).toMatchObject({ by: ANY, short: true })
+    })
+
+    it("passes over one that does worse than what is worn", () => {
+      const worn = five("NoblesseOblige", CRIT, "Arlecchino")
+      const rich = five("BloodstainedChivalry", [...CRIT, { key: "atk_", value: 10 }])
+      const own = [missing, ...builds]
+      const wanted = want(worn, [...five("GladiatorsFinale", LOW), ...rich])
+      expect(gearFor(wanted, own, undefined)).toMatchObject({ by: "b", unadvised: false })
+      const poor = want(worn, five("GladiatorsFinale", LOW))
+      expect(gearFor(poor, own, undefined)).toMatchObject({ by: ANY, picks: worn })
+    })
+
+    it("passes over one whose ranges they do not come inside of", () => {
+      const pool = [...five("GladiatorsFinale", LOW), ...five("BloodstainedChivalry", LOW)]
+      const far = { ...build("g", ["GladiatorsFinale"]), limits: { eleMas: { min: 900 } } }
+      const own = [missing, far, build("b", ["BloodstainedChivalry"])]
+      expect(gearFor(want([], pool), own, undefined)).toMatchObject({ by: "b", short: true })
+    })
   })
 
   it("keeps to the goal of the build picked when its sets cannot be made up", () => {

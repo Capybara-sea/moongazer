@@ -47,7 +47,8 @@ export type MemberGear = Waiting & {
   /** What the pieces were picked by: a build's id, CURRENT or ANY. */
   by: string
   /**
-   * Whether the pieces cannot make up the build, so they were picked by ANY, or CURRENT kept.
+   * Whether the pieces cannot make up the build, so they were picked by another one, or by ANY, or
+   * CURRENT kept.
    */
   short: boolean
   /** The ranges the player set, and the least Energy Recharge by default. */

@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { CURRENT, LIMIT_STATS, type Limit, type LimitStat, type Limits } from "@/domain/gear"
+import {
+  CURRENT,
+  type GearBuild,
+  LIMIT_STATS,
+  type Limit,
+  type LimitStat,
+  type Limits,
+} from "@/domain/gear"
 import type { Reading } from "@/domain/gearJudge"
 import type { MemberGear } from "@/domain/gearTeam"
 import { text } from "@/i18n"
-import { amountText, isPercent, limitShort } from "./names"
+import { amountText, buildName, isPercent, limitShort, setsName } from "./names"
 
 const t = text.gear.team
 const isBelow = (value: number, min: Limit["min"]) => !!min && value < min - 1e-6
@@ -19,12 +26,27 @@ export function whole(stat: LimitStat, value: number, { min, max }: Limit = {}) 
 }
 
 /** What keeps a character from the build asked for: its set out of reach, or its ranges. */
-export function MatchNotes({ member }: { member: MemberGear }) {
+export function MatchNotes({
+  member,
+  builds,
+}: {
+  member: MemberGear
+  builds: readonly GearBuild[]
+}) {
   const { character, by, short, closest, kept, limits } = member
+  // Another build only stands in for the first one.
+  const [first] = builds
+  const instead = builds.find(({ id }) => id === by)
   return (
     <>
       {short && (
-        <p className="text-[12px] text-(--warn)">{by === CURRENT ? t.shortKept : t.short}</p>
+        <p className="text-[12px] text-(--warn)">
+          {instead && first
+            ? t.shortOther(setsName(first.sets), buildName(instead))
+            : by === CURRENT
+              ? t.shortKept
+              : t.short}
+        </p>
       )}
       {closest && !kept && (
         <NoMatchLine closest={closest} limits={limits} characterKey={character.key} />

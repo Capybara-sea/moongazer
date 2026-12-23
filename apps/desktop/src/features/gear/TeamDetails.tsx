@@ -75,7 +75,7 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
           )}
         </div>
       </div>
-      <MatchNotes member={member} />
+      <MatchNotes member={member} builds={builds} />
       {boxed && <ChoiceBox member={member} builds={builds} keptLine={t.keptLine} reason={reason} />}
       {ahead !== undefined && (
         <p className="tabular text-[12px] text-muted">{t.alone(sizeText(now.kind, ahead))}</p>

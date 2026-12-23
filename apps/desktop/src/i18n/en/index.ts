@@ -831,6 +831,8 @@ export const en: Text = {
       editBuilds: "Edit builds",
       short: "The artifacts cannot make up a build's sets, so any set was allowed.",
       shortKept: "The artifacts cannot make up a build's sets, so the equipped ones were kept.",
+      shortOther: (sets: string, by: string) =>
+        `The artifacts cannot make up "${sets}", so they were picked by "${by}".`,
       kinds: {
         damage: "DMG",
         heal: "Healing",

@@ -126,7 +126,7 @@ function Builds(props: GearProps & { character: Character }) {
           </>
         )}
       </div>
-      {member && <MatchNotes member={member} />}
+      {member && <MatchNotes member={member} builds={builds} />}
       <div className="grid items-start gap-3 min-[1180px]:grid-cols-[minmax(0,1fr)_264px]">
         <BuildEditor
           key={used?.id}

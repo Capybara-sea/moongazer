@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import { ANY, EMPTY_GEAR, type GearBuild, type GearData, goalOf } from "./gear"
+import { ANY, BY_WEIGHTS, EMPTY_GEAR, type GearBuild, type GearData, goalOf } from "./gear"
 import { judgeOf, readPieces } from "./gearJudge"
 import { aheadAlone, packSolo, type SoloGear, type SoloMark, unpackSolo } from "./gearSolo"
 import { soloGear, soloMarks } from "./gearSoloSearch"
@@ -186,6 +186,14 @@ describe("soloGear", () => {
     expect(own?.lent).toBe(changeBy(lent.now, lent.next))
     expect(lent.lent).toBeUndefined()
     expect(soloGear(pieces, gear({ kept: ["HuTao"] }), "Arlecchino", OWN)?.lent).toBeUndefined()
+    // With those others wear the first build can be made up, whose number is another.
+    const first = buildOf({ id: "n", sets: ["NoblesseOblige"] })
+    const second = buildOf({ id: "g", sets: ["GladiatorsFinale"], entry: BY_WEIGHTS })
+    const data = gear({ picked: {}, builds: { Arlecchino: [first, second] } })
+    const other = soloGear(pieces, data, "Arlecchino", OWN)
+    expect(other?.member.by).toBe("g")
+    expect(soloGear(pieces, data, "Arlecchino", LEND)?.member.by).toBe("n")
+    expect(other?.lent).toBeUndefined()
   })
 
   it("comes back from the worker with the account's own pieces", () => {
@@ -237,9 +245,9 @@ describe("aheadAlone", () => {
     if (!member?.next) throw new Error("no suggestion")
     return { member, next: member.next }
   }
-  const alone = ({ value, short, kind }: SoloMark["next"], times: number): SoloMark => ({
+  const alone = ({ value, short, kind, entry }: SoloMark["next"], times: number): SoloMark => ({
     group: "change",
-    next: { value: value * times, short, kind },
+    next: { value: value * times, short, kind, entry },
     improves: true,
   })
 
@@ -259,5 +267,8 @@ describe("aheadAlone", () => {
     expect(aheadAlone(lacking, alone(next, 1.1), false)).toBeUndefined()
     const weighed = { ...member, next: { ...next, kind: "weights" as const } }
     expect(aheadAlone(weighed, alone(weighed.next, 1.1), false)).toBeUndefined()
+    // Among the others another build stood in, which goes by another entry.
+    const other = alone({ ...next, entry: "another" }, 1.1)
+    expect(aheadAlone(member, other, false)).toBeUndefined()
   })
 })

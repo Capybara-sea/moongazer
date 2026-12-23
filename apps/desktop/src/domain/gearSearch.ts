@@ -393,7 +393,10 @@ export type Geared = Suggestion &
   Pick<GearGoal, "limits" | "erFloor"> & {
     /** What the pieces were picked by: a build's id, CURRENT or ANY. */
     by: string
-    /** Whether the pieces cannot make up the build, so they were picked by ANY, or CURRENT kept. */
+    /**
+     * Whether the pieces cannot make up the build, so they were picked by another one, or by ANY, or
+     * CURRENT kept.
+     */
     short: boolean
     /**
      * Whether the character would do worse with the pieces suggested for the sake of a default, not of
@@ -410,14 +413,20 @@ export function buildFor(builds: readonly GearBuild[], picked: string | undefine
   return { own, build: own ?? builds[0] }
 }
 
+/** The build whose goal the pieces were picked by, `by` being what gearFor says they were. */
+export const goalBuild = (builds: readonly GearBuild[], picked: string | undefined, by: string) =>
+  builds.find(({ id }) => id === by) ?? buildFor(builds, picked).build
+
 /**
  * The best pieces for a character by the build picked for it, its first when none is. A build is a
  * way to play and its sets are part of it: they are asked for even where the entry loses by them,
- * since what a set gives the party does not show in it. Pieces that cannot make the build up are
- * picked from any set, by the same goal, so a character whose pieces others took is not left
- * without; but where only stat weights judge them, which cannot see what the sets worn give, what
- * is worn stays, while no one has taken it and it is inside the ranges set, and only empty slots
- * are filled. CURRENT and ANY go by the first build's goal.
+ * since what a set gives the party does not show in it. Where the pieces cannot make up the first
+ * build and the player picked none, the next one they can make up inside its ranges and at no loss
+ * stands in for it. Pieces that make up neither are picked from any set, by the goal of the build
+ * asked for, so a character whose pieces others took is not left without; but where only stat
+ * weights judge them, which cannot see what the sets worn give, what is worn stays, while no one has
+ * taken it and it is inside the ranges set, and only empty slots are filled. CURRENT and ANY go by
+ * the first build's goal.
  */
 export function gearFor(
   wanted: Wanted,
@@ -427,27 +436,46 @@ export function gearFor(
   const { worn, pool } = wanted
   const { own, build } = buildFor(builds, picked)
   const chosen = own !== undefined || picked === CURRENT || picked === ANY
-  const goal = goalOf(wanted.character, build)
   const free = worn.length > 0 && worn.every(each => pool.includes(each))
-  const result = (found: Suggestion | undefined, id: string, short: boolean) => {
+  const asked = under(wanted, build)
+  // Coming inside a range the player set is worth a loss, as is what they picked.
+  const loses = (found: Suggestion) => free && !chosen && found.now.outside <= 0 && lowers(found)
+  const result = ({ goal }: Under, found: Suggestion | undefined, id: string, short: boolean) => {
     if (!found) return undefined
-    // Coming inside a range the player set is worth a loss, as is what they picked.
-    const asked = chosen || found.now.outside > 0
-    const unadvised = free && !asked && lowers(found)
+    const unadvised = loses(found)
     const { limits, erFloor } = goal
-    return { ...found, by: id, short, limits, erFloor, unadvised }
+    const geared = { ...found, by: id, short, limits, erFloor, unadvised }
+    return geared
   }
-  const any = (short: boolean) => result(suggestGear(wanted, NO_NEED, goal), ANY, short)
+  const any = (short: boolean) => result(asked, asked.suggest(NO_NEED), ANY, short)
   if (picked === ANY || (!build && picked !== CURRENT)) return any(false)
-  const asked =
+  const first =
     picked === CURRENT || !build
-      ? result(suggestGear(wanted, wornNeed(worn), goal), CURRENT, false)
-      : result(suggestGear(wanted, buildNeed(build), goal, !own), build.id, false)
-  if (!asked || asked.picks) return asked
-  if (asked.now.kind === BY_WEIGHTS && free) {
+      ? result(asked, asked.suggest(wornNeed(worn)), CURRENT, false)
+      : result(asked, asked.suggest(buildNeed(build), !own), build.id, false)
+  if (!first || first.picks) return first
+  if (!chosen) {
+    for (const other of builds.slice(1)) {
+      const instead = under(wanted, other)
+      const found = instead.suggest(buildNeed(other), true)
+      if (found?.picks && !found.closest && !loses(found)) {
+        return result(instead, found, other.id, true)
+      }
+    }
+  }
+  if (first.now.kind === BY_WEIGHTS && free) {
     const empty = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
-    const filled = suggestGear({ ...wanted, pool: [...worn, ...empty] }, NO_NEED, goal)
-    if (!filled?.closest) return result(filled, CURRENT, true)
+    const filled = suggestGear({ ...wanted, pool: [...worn, ...empty] }, NO_NEED, asked.goal)
+    if (!filled?.closest) return result(asked, filled, CURRENT, true)
   }
   return any(true)
+}
+
+type Under = ReturnType<typeof under>
+
+/** Suggesting pieces by a build's goal. */
+function under(wanted: Wanted, build: GearBuild | undefined) {
+  const goal = goalOf(wanted.character, build)
+  const suggest = (need: GearNeed, lenient = false) => suggestGear(wanted, need, goal, lenient)
+  return { goal, suggest }
 }

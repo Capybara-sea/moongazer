@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import { builds as data } from "./gameBuilds"
 import { ANY, BY_WEIGHTS, buildsOf, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
 import {
   changeBy,
@@ -322,6 +323,54 @@ describe("teamGear", () => {
     expect(improves(to(1004, 100))).toBe(false)
     expect(improves(to(1006, 100))).toBe(true)
   })
+
+  it("never takes from a character that has to choose, with every default build", () => {
+    let state = 7
+    const below = (n: number) => {
+      state = (state * 1664525 + 1013904223) % 2 ** 32
+      return Math.floor((state / 2 ** 32) * n)
+    }
+    const from = <T>(list: readonly T[]): T => list[below(list.length)] as T
+    const mains: Record<string, readonly string[]> = {
+      flower: ["hp"],
+      plume: ["atk"],
+      sands: ["atk_", "hp_", "def_", "eleMas", "enerRech_"],
+      goblet: ["pyro_dmg_", "hydro_dmg_", "cryo_dmg_", "atk_", "hp_", "def_"],
+      circlet: ["critRate_", "critDMG_", "atk_", "hp_", "def_", "eleMas"],
+    }
+    const rolls = { atk_: 5, hp_: 5, def_: 6, eleMas: 20, critRate_: 3.3, critDMG_: 6.6 }
+    const drawn = (setKey: string, slot: number, most: number, location = ""): Artifact => {
+      const [piece] = five(setKey, [], location).slice(slot)
+      if (!piece) throw new Error("no such slot")
+      const substats = Object.entries({ ...rolls, enerRech_: 5.5 })
+        .filter(() => below(2) > 0)
+        .slice(0, 4)
+        .map(([key, value]) => ({ key, value: value * (1 + below(most)) }))
+      return { ...piece, mainStatKey: from(mains[piece.slotKey] ?? []), substats }
+    }
+    const keys = Object.keys(data.gearPresets)
+    const chosen = [OWN, ALL].map(options => {
+      let count = 0
+      for (let start = options.fromOthers ? 0 : 6; start < keys.length; start += 12) {
+        const some = keys.slice(start, start + 6)
+        const sets = some.map(key => buildsOf(EMPTY_GEAR, key)[0]?.sets[0] ?? "Berserker")
+        // Each wears another's set, and the bag has its own, which is worse.
+        const artifacts = some.flatMap((key, i) =>
+          SLOTS.flatMap((_, slot) => [
+            drawn(sets[(i + 1) % sets.length] ?? "Berserker", slot, 4, key),
+            drawn(sets[i] ?? "Berserker", slot, 1),
+          ]),
+        )
+        const characters = some.map(key => ({ ...hero(key), constellation: below(7) }))
+        const team = teamGear({ characters, weapons: [], artifacts }, EMPTY_GEAR, options)
+        const choosing = team.members.filter(member => groupOf(member) === "choose")
+        count += choosing.length
+        expect(choosing.filter(member => losesPieces(member, team.givenTo))).toEqual([])
+      }
+      return count
+    })
+    expect(Math.min(...chosen)).toBeGreaterThan(5)
+  }, 20_000)
 
   it("sorts characters by what is to be done about them", () => {
     const pieces = [...five("GladiatorsFinale", LOW, "HuTao"), ...five("NoblesseOblige", CRIT)]

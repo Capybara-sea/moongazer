@@ -18,7 +18,7 @@ import {
   wornNeed,
 } from "./gear"
 import { better, type Judge, judgeOf, type Reading, readPieces } from "./gearJudge"
-import { buildFor } from "./gearSearch"
+import { goalBuild } from "./gearSearch"
 import type { Candidate, SoloGear, SoloMark, SoloOptions, SoloSlot } from "./gearSolo"
 import {
   changeBy,
@@ -73,7 +73,7 @@ export function soloGear(
   const { pool, member } = alone(account, gear, each, options)
   if (!member) return undefined
   const { character, weapon, weights, worn } = each
-  const { build } = buildFor(buildsOf(gear, characterKey), pickedOf(gear, characterKey))
+  const build = goalBuild(buildsOf(gear, characterKey), pickedOf(gear, characterKey), member.by)
   const bearer = bearerOf(account, each, options.expected)
   const judge = judgeOf(bearer, goalOf(character, build))
   if (!judge) return undefined
@@ -97,7 +97,7 @@ export function soloGear(
       },
     }),
     slots: SLOTS.map(slot => slotOf(slot, search)),
-    ...(stays && !options.lend && { lent: lentTo(account, gear, each, options) }),
+    ...(stays && !options.lend && { lent: lentTo(account, gear, each, options, member.now.entry) }),
   }
 }
 
@@ -158,10 +158,14 @@ function slotOf(slot: SlotKey, search: Search): SoloSlot {
   }
 }
 
-/** How much more the character does with pieces others wear, when that is a change to make. */
-function lentTo(account: Source, gear: GearData, each: Each, options: SoloOptions) {
+/**
+ * How much more the character does with pieces others wear, when that is a change to make; none when
+ * they make up a build that goes by another entry than `entry`, whose numbers do not compare.
+ */
+function lentTo(account: Source, gear: GearData, each: Each, options: SoloOptions, entry: string) {
   const { member } = alone(account, gear, each, { ...options, lend: true })
   if (!member?.next || groupOf(member) !== "change") return undefined
+  if (member.next.entry !== entry) return undefined
   const by = changeBy(member.now, member.next)
   const least = member.next.kind === BY_WEIGHTS ? 0 : WORTH_LENDING
   return by !== undefined && by >= least ? by : undefined
@@ -169,11 +173,11 @@ function lentTo(account: Source, gear: GearData, each: Each, options: SoloOption
 
 const markOf = (member: MemberGear): SoloMark => {
   const { now, next = now } = member
-  const { value, short, kind } = next
+  const { value, short, kind, entry } = next
   return {
     group: groupOf(member),
     by: changeBy(now, next),
-    next: { value, short, kind },
+    next: { value, short, kind, entry },
     improves: improves(member),
   }
 }

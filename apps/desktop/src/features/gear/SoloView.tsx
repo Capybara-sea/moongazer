@@ -150,7 +150,7 @@ function Solo(props: GearProps & { character: Character }) {
             own={tries.length}
             onRestore={() => setTried(null)}
           />
-          <MatchNotes member={member} />
+          <MatchNotes member={member} builds={builds} />
           {tries.length === 0 && (
             <ChoiceBox member={member} builds={builds} keptLine={t.keptLine} />
           )}

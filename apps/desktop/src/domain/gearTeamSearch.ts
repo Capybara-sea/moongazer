@@ -18,7 +18,7 @@ import {
   LIMIT_STATS,
 } from "./gear"
 import { judgeOf, usefulStats } from "./gearJudge"
-import { buildFor, gearFor, suggestGear } from "./gearSearch"
+import { gearFor, goalBuild, suggestGear } from "./gearSearch"
 import {
   gearable,
   groupOf,
@@ -117,7 +117,7 @@ export function gearOne(
   const builds = buildsOf(gear, key)
   const geared = gearFor({ ...bearer, pool }, builds, by)
   if (!geared) return undefined
-  const goal = goalOf(character, buildFor(builds, by).build)
+  const goal = goalOf(character, goalBuild(builds, by, geared.by))
   const judge = geared.now.kind === BY_WEIGHTS ? undefined : judgeOf(bearer, goal)
   const scored = (pieces: readonly Artifact[]) =>
     scoredPieces(character, weapon, pieces, weights, expected)

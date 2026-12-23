@@ -3,6 +3,8 @@
 
 import { useEffect } from "react"
 import { create } from "zustand"
+import { BUNDLED_PRESETS, setPresets } from "@/domain/gear"
+import { presetsFrom } from "@/domain/gearPresets"
 import {
   type Dataset,
   type Guides,
@@ -17,38 +19,54 @@ type State = {
   check: number
   markers: Locations
   guides: Guides
+  /** The version of the default gear builds gone by; domain/gear.ts holds them. */
+  presets: string
   reading: Record<Dataset, boolean>
   failed: Record<Dataset, boolean>
   load: (kind: Dataset, check?: number) => Promise<void>
 }
 
-const lastCheck = { spincrystals: -1, characters: -1 }
-const nextRead = { spincrystals: 0, characters: 0 }
+const lastCheck = { spincrystals: -1, characters: -1, gear: -1 }
+const nextRead = { spincrystals: 0, characters: 0, gear: 0 }
 
-/** Both indexes are public. Changing the active account does not invalidate either. */
+type Held = Pick<State, "markers" | "guides" | "presets">
+const isHeld = (kind: Dataset, { markers, guides, presets }: Held) =>
+  kind === "gear"
+    ? presets !== BUNDLED_PRESETS.version
+    : Object.keys(kind === "spincrystals" ? markers : guides).length > 0
+
+/** What an index changes; the default gear builds are gone by at once. */
+function taken(index: NonNullable<Awaited<ReturnType<typeof publicIndex>>>): Partial<Held> {
+  if (!("gear" in index)) return index
+  const presets = presetsFrom(index.gear)
+  setPresets(presets)
+  return { presets: presets.version }
+}
+
+/** The indexes are public. Changing the active account does not invalidate any. */
 export const usePublicDataStore = create<State>((set, get) => ({
   check: 0,
   markers: {},
   guides: {},
-  reading: { spincrystals: false, characters: false },
-  failed: { spincrystals: false, characters: false },
+  presets: BUNDLED_PRESETS.version,
+  reading: { spincrystals: false, characters: false, gear: false },
+  failed: { spincrystals: false, characters: false, gear: false },
   load: async (kind, check = get().check) => {
     if (typeof document !== "undefined" && document.hidden) return
     if (get().reading[kind] || (lastCheck[kind] === check && Date.now() < nextRead[kind])) return
     set(s => ({ reading: { ...s.reading, [kind]: true } }))
     lastCheck[kind] = check
     try {
-      const { markers, guides } = get()
-      if (Object.keys(kind === "spincrystals" ? markers : guides).length === 0) {
+      if (!isHeld(kind, get())) {
         const cached = await publicIndex(kind, false)
-        if (cached) set(cached)
+        if (cached) set(taken(cached))
       }
       if (typeof document !== "undefined" && document.hidden) {
         lastCheck[kind] = -1
         return
       }
       const index = await publicIndex(kind, true)
-      if (index) set(index)
+      if (index) set(taken(index))
       set(s => ({ failed: { ...s.failed, [kind]: false } }))
     } catch {
       set(s => ({ failed: { ...s.failed, [kind]: true } }))
@@ -65,7 +83,7 @@ export function watchPublicData() {
     usePublicDataStore.setState(s => ({ check: s.check + 1 }))
   }).catch(() => {
     // The next visit can still read the manifest directly through the backend.
-    usePublicDataStore.setState({ failed: { spincrystals: true, characters: true } })
+    usePublicDataStore.setState({ failed: { spincrystals: true, characters: true, gear: true } })
   })
 }
 

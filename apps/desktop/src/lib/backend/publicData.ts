@@ -4,11 +4,13 @@
 import { listen } from "@tauri-apps/api/event"
 import { call, isRecord, protocolError } from "@/lib/backend/shared"
 
-export type Dataset = "spincrystals" | "characters"
+export type Dataset = "spincrystals" | "characters" | "gear"
 export type Locations = Record<string, readonly number[]>
 export type CharacterGuide = { miyoushe_id: string | null; hoyolab_id: string | null }
 export type Guides = Record<string, CharacterGuide>
-type Index = { markers: Locations } | { guides: Guides }
+/** The default gear builds by character key, for domain/gearPresets.ts to read. */
+export type GearIndex = { version: string; updatedAt: string; presets: Record<string, unknown> }
+type Index = { markers: Locations } | { guides: Guides } | { gear: GearIndex }
 
 function validId(key: string) {
   return /^[1-9][0-9]*$/.test(key) && Number(key) <= 0xffffffff
@@ -46,6 +48,13 @@ export function parseIndex(kind: Dataset, input: unknown): Index | null {
     }
     if (!seen.size) throw protocolError("empty map")
     return { markers }
+  }
+  if (kind === "gear") {
+    const { version, updated_at: updatedAt, presets } = input
+    if (typeof version !== "string" || typeof updatedAt !== "string" || !isRecord(presets)) {
+      throw protocolError("gear index")
+    }
+    return { gear: { version, updatedAt, presets } }
   }
   if (!isRecord(input.guides)) throw protocolError("guide index")
   const guides: Guides = {}

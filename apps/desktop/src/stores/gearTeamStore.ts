@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import type { GearData } from "@/domain/gear"
+import { currentPresets, type GearData } from "@/domain/gear"
 import { askTeam } from "@/domain/gearAsk"
 import type { Source, Team, TeamOptions } from "@/domain/gearTeam"
 import { unpackTeam } from "@/domain/gearTeam"
@@ -37,7 +37,8 @@ export const useGearTeamStore = create<GearTeamState>((set, get) => ({
     const account = { characters, weapons, artifacts, travelerGains }
     // By content: auto sync saves snapshots with the same characters, weapons and artifacts. What a
     // build is called changes nothing.
-    const key = JSON.stringify([account, gear, options], (name, value) =>
+    const { version } = currentPresets()
+    const key = JSON.stringify([account, gear, options, version], (name, value) =>
       name === "name" ? undefined : value,
     )
     if (under?.key === key) return

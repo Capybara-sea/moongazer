@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use super::*;
 
+mod gear;
 mod manifest_checks;
 
 const MAP: &str = r#"{"retcode":0,"message":"OK","data":{"updated_at":"2026-12-20T00:00:00Z","game_version":"7.3","version":"d57d20ecc7b4bb24b6101005c8f9d4c8eeb6f6dca485109c65870bd9675bf3f3","markers":{"101":[15],"307":[17,23]}}}"#;
@@ -27,6 +28,7 @@ fn every_public_index_uses_the_same_https_root() {
             "/global/v1/maps/spincrystals",
         ),
         (Dataset::Characters.suffix(), "/global/v1/guides/characters"),
+        (Dataset::Gear.suffix(), "/global/v1/gear/presets"),
     ] {
         let url = root.join(suffix).unwrap();
         assert_eq!(url.origin(), root.origin());
@@ -173,7 +175,7 @@ fn etag_revalidation_and_offline_cache() {
     });
 }
 
-/// Only use a loopback fixture with synthetic map and guide entries.
+/// Only use a loopback fixture with synthetic entries.
 #[test]
 #[ignore = "requires the Moongazer-API fixture on MOONGAZER_TEST_API_PORT"]
 fn local_service_contract() {
@@ -188,7 +190,7 @@ fn local_service_contract() {
             let dir = tempfile::tempdir().unwrap();
             let service = manifest::Service::new(client.clone(), root.clone(), dir.path().into());
             assert!(service.check(now).await);
-            for kind in [Dataset::Spincrystals, Dataset::Characters] {
+            for kind in [Dataset::Spincrystals, Dataset::Characters, Dataset::Gear] {
                 let expected = service.target(kind, None, || {}).await.unwrap();
                 let url = root.join(kind.suffix()).unwrap();
                 let current = download(&client, url.clone(), kind, None, Some(&expected), now())

@@ -3,7 +3,7 @@
 
 /** The gear worker: works out the gear page's suggestions off the page's thread. */
 
-import type { GearData } from "./gear"
+import { type GearData, type Presets, setPresets } from "./gear"
 import { type PackedSolo, packSolo, type SoloMark, type SoloOptions } from "./gearSolo"
 import { soloGear, soloMarks } from "./gearSoloSearch"
 import { type PackedTeam, packTeam, type Source, type TeamOptions } from "./gearTeam"
@@ -33,6 +33,8 @@ export type GearJobs = {
   }
 }
 export type GearAsk = { [K in keyof GearJobs]: { job: K } & GearJobs[K]["ask"] }[keyof GearJobs]
+/** With the default builds the page goes by. */
+export type GearQuestion = GearAsk & { presets: Presets }
 export type GearAnswer = { answer: GearJobs[keyof GearJobs]["answer"] } | { error: string }
 
 function answerTo(ask: GearAsk): GearJobs[keyof GearJobs]["answer"] {
@@ -52,9 +54,10 @@ function answerTo(ask: GearAsk): GearJobs[keyof GearJobs]["answer"] {
   }
 }
 
-self.onmessage = ({ data }: MessageEvent<GearAsk>) => {
+self.onmessage = ({ data }: MessageEvent<GearQuestion>) => {
   const reply = (message: GearAnswer) => self.postMessage(message)
   try {
+    setPresets(data.presets)
     reply({ answer: answerTo(data) })
   } catch (error) {
     reply({ error: error instanceof Error ? error.message : String(error) })

@@ -30,6 +30,12 @@ struct Versions {
     markers: Option<Entry>,
     #[serde(rename = "guides.characters")]
     guides: Option<Entry>,
+    #[serde(rename = "gear.presets")]
+    presets: Option<Entry>,
+    /// Kept in the file for a later version that knows them: its ETag covers them too, so the
+    /// server would not send them again.
+    #[serde(flatten)]
+    others: serde_json::Map<String, serde_json::Value>,
 }
 
 impl Versions {
@@ -37,6 +43,7 @@ impl Versions {
         match kind {
             Dataset::Spincrystals => self.markers.as_ref(),
             Dataset::Characters => self.guides.as_ref(),
+            Dataset::Gear => self.presets.as_ref(),
         }
         .map(|entry| entry.version.as_str())
         .filter(|v| valid_version(v))
@@ -54,8 +61,9 @@ struct Manifest {
 impl Manifest {
     fn valid(&self, root: &Url) -> bool {
         self.root == root.as_str()
-            && (self.data.get(Dataset::Spincrystals).is_some()
-                || self.data.get(Dataset::Characters).is_some())
+            && [Dataset::Spincrystals, Dataset::Characters, Dataset::Gear]
+                .into_iter()
+                .any(|kind| self.data.get(kind).is_some())
     }
 
     fn read(path: &Path, root: &Url) -> Option<Self> {
@@ -85,14 +93,17 @@ impl State {
             .map_or(0, |age| HOUR.saturating_sub(age))
     }
 
+    /// The manifest while it still tells what the server has.
+    fn fresh(&self, stamp: u64) -> Option<&Manifest> {
+        self.current.as_ref().filter(|current| {
+            stamp
+                .checked_sub(current.checked_at)
+                .is_some_and(|age| age < HOUR)
+        })
+    }
+
     fn target(&self, kind: Dataset, cached: Option<&Cached>, stamp: u64) -> Option<String> {
-        let current = self.current.as_ref()?;
-        if stamp
-            .checked_sub(current.checked_at)
-            .is_none_or(|age| age >= HOUR)
-        {
-            return None;
-        }
+        let current = self.fresh(stamp)?;
         let version = current.data.get(kind)?;
         // A page may have already fetched fresher data on a cache miss.
         if let Some(old) = cached
@@ -112,6 +123,7 @@ pub(super) struct Service {
     state: Mutex<State>,
     markers: Mutex<Slot>,
     guides: Mutex<Slot>,
+    presets: Mutex<Slot>,
 }
 
 impl Service {
@@ -129,6 +141,7 @@ impl Service {
             }),
             markers: Mutex::default(),
             guides: Mutex::default(),
+            presets: Mutex::default(),
         }
     }
 
@@ -136,7 +149,17 @@ impl Service {
         match kind {
             Dataset::Spincrystals => &self.markers,
             Dataset::Characters => &self.guides,
+            Dataset::Gear => &self.presets,
         }
+    }
+
+    /// Whether a manifest that is still good leaves the index out.
+    pub(super) fn lacks(&self, kind: Dataset) -> bool {
+        self.state.try_lock().is_ok_and(|state| {
+            state
+                .fresh(now())
+                .is_some_and(|current| current.data.get(kind).is_none())
+        })
     }
 
     async fn fetch(&self, state: &mut State, clock: impl FnOnce() -> u64) -> Result<()> {

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { EMPTY_GEAR } from "@/domain/gear"
+import { BUNDLED_PRESETS, EMPTY_GEAR } from "@/domain/gear"
 import { askTeam } from "@/domain/gearAsk"
 import type { PackedTeam } from "@/domain/gearTeam"
 import type { Character } from "@/domain/good"
@@ -74,6 +74,19 @@ describe("gearTeamStore", () => {
     expect(get().team).not.toBeNull()
     get().work("2", account("Nahida"), EMPTY_GEAR, OPTIONS)
     expect(get().team).toBeNull()
+  })
+
+  it("works out again by other default builds", async () => {
+    const get = await fresh()
+    const { setPresets } = await import("@/domain/gear")
+    const work = () => get().work("1", account("HuTao"), EMPTY_GEAR, OPTIONS)
+    work()
+    work()
+    expect(jobs).toHaveLength(1)
+    setPresets({ ...BUNDLED_PRESETS, version: "next" })
+    work()
+    expect(jobs).toHaveLength(2)
+    expect(job(0).stop).toHaveBeenCalled()
   })
 
   it("does not work out again what is the same in a new snapshot", async () => {

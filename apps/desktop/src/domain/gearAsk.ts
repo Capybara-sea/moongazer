@@ -4,21 +4,24 @@
 /** Asking the gear worker, which has the search and miao-plugin's entries: the page loads neither. */
 
 import { askWorker, lastingWorker } from "@/lib/worker"
-import type { GearAsk, GearJobs } from "./gearWorker"
+import { currentPresets } from "./gear"
+import type { GearAsk, GearJobs, GearQuestion } from "./gearWorker"
 
 const make = () => new Worker(new URL("./gearWorker.ts", import.meta.url), { type: "module" })
 
+const withPresets = (ask: GearAsk): GearQuestion => ({ ...ask, presets: currentPresets() })
+
 export const askTeam = (ask: GearJobs["team"]["ask"]) =>
-  askWorker<GearJobs["team"]["answer"]>(make, { job: "team", ...ask } satisfies GearAsk)
+  askWorker<GearJobs["team"]["answer"]>(make, withPresets({ job: "team", ...ask }))
 
 /** Kept while a character is looked at: every piece tried asks again. */
 const soloWorker = lastingWorker(make)
 export const askSolo = (ask: GearJobs["solo"]["ask"]) =>
-  soloWorker.ask<GearJobs["solo"]["answer"]>({ job: "solo", ...ask } satisfies GearAsk)
+  soloWorker.ask<GearJobs["solo"]["answer"]>(withPresets({ job: "solo", ...ask }))
 export const endSolo = soloWorker.end
 
 export const askMarks = (ask: GearJobs["marks"]["ask"]) =>
-  askWorker<GearJobs["marks"]["answer"]>(make, { job: "marks", ...ask } satisfies GearAsk)
+  askWorker<GearJobs["marks"]["answer"]>(make, withPresets({ job: "marks", ...ask }))
 
 export const askGoals = (ask: GearJobs["goals"]["ask"]) =>
-  askWorker<GearJobs["goals"]["answer"]>(make, { job: "goals", ...ask } satisfies GearAsk)
+  askWorker<GearJobs["goals"]["answer"]>(make, withPresets({ job: "goals", ...ask }))

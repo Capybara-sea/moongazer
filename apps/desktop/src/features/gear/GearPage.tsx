@@ -17,6 +17,7 @@ import { useCurrentAccount } from "@/stores/accountStore"
 import { useGearSoloStore } from "@/stores/gearSoloStore"
 import { useGearStore } from "@/stores/gearStore"
 import { GEAR_VIEWS, useGearViewStore } from "@/stores/gearViewStore"
+import { usePublicIndex } from "@/stores/publicDataStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useGear } from "@/stores/useGear"
 import { BuildsView } from "./BuildsView"
@@ -39,6 +40,7 @@ export function GearPage() {
   const emptyBody = useEmptyBody()
   const { snapshot, entry, account: current } = useCurrentAccount()
   const account = useSteadyAccount(current)
+  usePublicIndex("gear", account !== undefined)
   const gear = useGear()
   const error = useGearStore(s => s.error)
   const saveError = useGearStore(s => s.saveError)

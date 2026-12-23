@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { BUNDLED_PRESETS, presetBuilds, setPresets } from "@/domain/gear"
 import { onManifestCheck, publicIndex } from "@/lib/backend/publicData"
 import { usePublicDataStore, watchPublicData } from "./publicDataStore"
 
@@ -10,6 +11,7 @@ vi.mock("@/lib/backend/publicData", () => ({ publicIndex: vi.fn(), onManifestChe
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  setPresets(BUNDLED_PRESETS)
   usePublicDataStore.setState(s => ({
     ...usePublicDataStore.getInitialState(),
     check: s.check + 1,
@@ -107,6 +109,39 @@ describe("public index store", () => {
     expect(usePublicDataStore.getState().failed.characters).toBe(false)
     expect(usePublicDataStore.getState().guides["10001"]?.hoyolab_id).toBe("42")
     expect(read).toHaveBeenLastCalledWith("characters", true)
+  })
+
+  it("goes by the newer of the server's default gear builds and its own", async () => {
+    const index = (version: string, days: number) => ({
+      gear: {
+        version,
+        updatedAt: new Date(Date.parse(BUNDLED_PRESETS.updatedAt) + days * 864e5).toISOString(),
+        presets: { HuTao: [{ ...presetBuilds("Furina")[0], ...raw, id: version }] },
+      },
+    })
+    const raw = { set: "GladiatorsFinale", weights: {} }
+    const first = () => presetBuilds("HuTao")[0]?.id
+    const own = first()
+    const store = usePublicDataStore
+    const read = vi.mocked(publicIndex)
+    // The copy on disk is from before this version, and the server cannot be reached.
+    read.mockResolvedValueOnce(index("old", -1)).mockRejectedValueOnce(new Error("offline"))
+    await store.getState().load("gear")
+    expect(first()).toBe(own)
+    expect(store.getState()).toMatchObject({
+      presets: BUNDLED_PRESETS.version,
+      failed: { gear: true },
+    })
+    store.setState(s => ({ check: s.check + 1 }))
+    read.mockResolvedValueOnce(index("old", -1)).mockResolvedValueOnce(index("new", 1))
+    await store.getState().load("gear")
+    expect(first()).toBe("new")
+    expect(store.getState()).toMatchObject({ presets: "new", failed: { gear: false } })
+    store.setState(s => ({ check: s.check + 1 }))
+    read.mockResolvedValueOnce(null)
+    await store.getState().load("gear")
+    expect(first()).toBe("new")
+    expect(read).toHaveBeenLastCalledWith("gear", true)
   })
 
   it.each(["spincrystals", "characters"] as const)(

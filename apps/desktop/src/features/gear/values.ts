@@ -4,7 +4,7 @@
 import type { Account } from "@/domain/account"
 import { expectedScore, upgradesLeft, type Wearer, wearers } from "@/domain/artifactValue"
 import { wielderKey } from "@/domain/builds"
-import { buildsOf, type GearData } from "@/domain/gear"
+import { buildsOf, currentPresets, type GearData, type Presets } from "@/domain/gear"
 import { type Artifact, type EquipFilter, passesEquipFilter, type SlotKey } from "@/domain/good"
 import { characterData, lookup } from "@/domain/names"
 import { lang } from "@/i18n"
@@ -62,7 +62,7 @@ export function valueTable(account: Source, gear: GearData): ValueTable {
 const buildSets = (gear: GearData, key: string) =>
   new Set(buildsOf(gear, key).flatMap(build => build.sets))
 
-const tables = new WeakMap<Source, { gear: GearData; table: ValueTable }>()
+const tables = new WeakMap<Source, { gear: GearData; presets: Presets; table: ValueTable }>()
 
 /**
  * The table of an account under its builds, made once for both: the page's tabs share it. Only
@@ -70,7 +70,14 @@ const tables = new WeakMap<Source, { gear: GearData; table: ValueTable }>()
  */
 export function tableOf(account: Source, gear: GearData) {
   const known = tables.get(account)
-  if (known?.gear.weights === gear.weights && known.gear.builds === gear.builds) return known.table
+  const presets = currentPresets()
+  if (
+    known?.gear.weights === gear.weights &&
+    known.gear.builds === gear.builds &&
+    known.presets === presets
+  ) {
+    return known.table
+  }
   const table: ValueTable =
     known?.gear.weights === gear.weights
       ? {
@@ -81,7 +88,7 @@ export function tableOf(account: Source, gear: GearData) {
           })),
         }
       : valueTable(account, gear)
-  tables.set(account, { gear, table })
+  tables.set(account, { gear, presets, table })
   return table
 }
 

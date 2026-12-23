@@ -19,5 +19,9 @@
     "repo": "yoimiya-kokomi/miao-plugin",
     "branch": "master",
     "commit": "e7fa3fef6d102775e63d7824dfdaf0fef70ebe91"
+  },
+  "gearPresets": {
+    "version": "31ce571e11873545e8932c62536f6536e7431d74f87789099e145917c7065360",
+    "updatedAt": "2026-12-22T12:40:57Z"
   }
 }

@@ -24,4 +24,16 @@ describe("public indexes", () => {
       ).toThrow()
     }
   })
+
+  it("passes the default gear builds on as they are", () => {
+    const presets = { FakeHero: [{ id: "x", future: 1 }] }
+    const sent = { version: "v", updated_at: "2026-12-23T00:00:00Z", presets }
+    expect(parseIndex("gear", sent)).toEqual({
+      gear: { version: "v", updatedAt: sent.updated_at, presets },
+    })
+    expect(parseIndex("gear", null)).toBeNull()
+    for (const bad of [{ presets: null }, { version: 1 }, { updated_at: null }]) {
+      expect(() => parseIndex("gear", { ...sent, ...bad })).toThrow()
+    }
+  })
 })

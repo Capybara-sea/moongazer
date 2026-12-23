@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! A background manifest covers both public indexes. A visible page reads its local
+//! A background manifest covers all public indexes. A visible page reads its local
 //! data before it requests a missing or changed index. No player selections are sent.
 
 mod manifest;
@@ -33,6 +33,7 @@ const MAX_BYTES: usize = 1 << 20;
 pub enum Dataset {
     Spincrystals,
     Characters,
+    Gear,
 }
 
 impl Dataset {
@@ -40,6 +41,7 @@ impl Dataset {
         match self {
             Self::Spincrystals => "maps/spincrystals",
             Self::Characters => "guides/characters",
+            Self::Gear => "gear/presets",
         }
     }
 
@@ -47,6 +49,7 @@ impl Dataset {
         match self {
             Self::Spincrystals => "spincrystals",
             Self::Characters => "characters",
+            Self::Gear => "gear presets",
         }
     }
 
@@ -54,6 +57,7 @@ impl Dataset {
         match self {
             Self::Spincrystals => "spincrystals.json",
             Self::Characters => "characters.json",
+            Self::Gear => "gear-presets.json",
         }
     }
 }
@@ -78,6 +82,12 @@ pub enum Index {
         updated_at: String,
         guides: BTreeMap<String, Guide>,
     },
+    Gear {
+        version: String,
+        updated_at: String,
+        /// As received: the version covers fields this app does not know too. The page reads them.
+        presets: serde_json::Map<String, serde_json::Value>,
+    },
 }
 
 fn valid_id(value: &str) -> bool {
@@ -96,12 +106,16 @@ fn valid_topic(id: &str) -> bool {
 
 impl Index {
     fn version(&self) -> &str {
-        let (Self::Map { version, .. } | Self::Characters { version, .. }) = self;
+        let (Self::Map { version, .. }
+        | Self::Characters { version, .. }
+        | Self::Gear { version, .. }) = self;
         version
     }
 
     fn updated_at(&self) -> Option<chrono::DateTime<chrono::FixedOffset>> {
-        let (Self::Map { updated_at, .. } | Self::Characters { updated_at, .. }) = self;
+        let (Self::Map { updated_at, .. }
+        | Self::Characters { updated_at, .. }
+        | Self::Gear { updated_at, .. }) = self;
         chrono::DateTime::parse_from_rfc3339(updated_at).ok()
     }
 
@@ -131,13 +145,17 @@ impl Index {
                     })
                     && matches_version(self.version(), guides)
             }
+            (Dataset::Gear, Self::Gear { presets, .. }) => {
+                !presets.is_empty() && matches_version(self.version(), presets)
+            }
             _ => false,
         }
     }
 }
 
-// Index keys and guide IDs are ASCII. BTreeMap order and compact JSON therefore
-// match the server's canonical representation.
+// Sorted keys and compact JSON with text left unescaped match the server's canonical
+// representation. A serde_json::Map is sorted only while no dependency turns on the
+// preserve_order feature.
 fn matches_version(expected: &str, content: &impl Serialize) -> bool {
     valid_version(expected)
         && serde_json::to_vec(content).is_ok_and(|bytes| {
@@ -361,6 +379,10 @@ async fn load_index(
     }
     slot.save(path, kind);
     let expected = service.target(kind, slot.cached.as_ref(), notify).await;
+    // These come with the app, so a server that does not list them is not asked on the chance.
+    if expected.is_none() && matches!(kind, Dataset::Gear) && service.lacks(kind) {
+        return Ok(None);
+    }
     let url = service
         .root
         .join(kind.suffix())

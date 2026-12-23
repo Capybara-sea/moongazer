@@ -13,6 +13,7 @@
 // Those with text are written in English too, under en/, with the same entries.
 // `--update` first moves the pins to the latest commits.
 
+import { createHash } from "node:crypto"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join, relative } from "node:path"
 import { buildActivities } from "./activities.ts"
@@ -62,6 +63,11 @@ type Sources = {
   /** With the game version it holds, where its commit message named one. */
   animeGameData: Source & { version?: string }
   miaoPlugin: Source
+  /**
+   * What gearPresets.json was copied from the public Moongazer-Metadata repository as: the hash
+   * its server names it by, and the time of the commit there.
+   */
+  gearPresets: { version: string; updatedAt: string }
 }
 
 const ROOT = join(import.meta.dirname, "..", "..", "..")
@@ -192,6 +198,11 @@ const builds = {
   ),
   markRules,
   gearPresets: JSON.parse(await readFile(GEAR_PRESETS, "utf8")) as Record<string, GearPreset[]>,
+  gearPresetsSource: sources.gearPresets,
+}
+const presetsHash = createHash("sha256").update(sortedJson(builds.gearPresets)).digest("hex")
+if (presetsHash !== builds.gearPresetsSource.version) {
+  throw new Error(`gearPresets.json is ${presetsHash}: update its version and time in sources.json`)
 }
 const nameByKey = (table: Record<string, { name: string }>) =>
   new Map(Object.entries(table).map(([key, entry]) => [key, entry.name]))
@@ -373,12 +384,15 @@ function count(output: object, minimum: Record<string, number>): string {
 }
 
 async function write(file: string, counts: string, value: object): Promise<void> {
-  const json = `${JSON.stringify(value, (_key, item: unknown) =>
+  await writeText(file, counts, `${sortedJson(value)}\n`)
+}
+
+function sortedJson(value: object): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
     typeof item === "object" && item !== null && !Array.isArray(item)
       ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
       : item,
-  )}\n`
-  await writeText(file, counts, json)
+  )
 }
 
 async function writeText(file: string, counts: string, content: string): Promise<void> {

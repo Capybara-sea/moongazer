@@ -80,7 +80,36 @@ export type Preset = {
   weights: Weights
   role?: string
 }
-const presets: Record<string, Preset[]> = data.gearPresets
+/** The default builds by character key. */
+export type Presets = {
+  /** The hash of their content. */
+  version: string
+  updatedAt: string
+  byCharacter: Record<string, Preset[]>
+}
+/** Those this version came with. */
+export const BUNDLED_PRESETS: Presets = {
+  ...data.gearPresetsSource,
+  byCharacter: data.gearPresets,
+}
+let presets = BUNDLED_PRESETS
+let byId = presetsById(presets)
+
+/** The default builds gone by. */
+export const currentPresets = () => presets
+
+/** Goes by other default builds. The gear worker has its own copy of these, told with each question. */
+export function setPresets(next: Presets) {
+  if (next.version === presets.version) return
+  presets = next
+  byId = presetsById(next)
+}
+
+function presetsById({ byCharacter }: Presets) {
+  return new Map(
+    Object.values(byCharacter).flatMap(list => list.map(preset => [preset.id, preset] as const)),
+  )
+}
 
 const ELEMENT_DMG = [
   "pyro_dmg_",
@@ -132,16 +161,13 @@ export function presetBuilds(characterKey: string): GearBuild[] {
 }
 
 const presetsOf = (characterKey: string) =>
-  Object.hasOwn(presets, characterKey) ? (presets[characterKey] ?? []) : []
+  Object.hasOwn(presets.byCharacter, characterKey) ? (presets.byCharacter[characterKey] ?? []) : []
 
 /** What tells a default build apart from another of the character's with the same set. */
 export function presetRole({ id, sets }: Pick<GearBuild, "id" | "sets">): string | undefined {
   const preset = byId.get(id)
   return sets.length === 1 && sets[0] === preset?.set ? preset?.role : undefined
 }
-const byId = new Map(
-  Object.values(presets).flatMap(list => list.map(preset => [preset.id, preset] as const)),
-)
 
 /** What a build's pieces are compared by, with the defaults it follows filled in. */
 export type GearGoal = {

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import type { GearData } from "@/domain/gear"
+import { currentPresets, type GearData } from "@/domain/gear"
 import { askMarks, askSolo, endSolo } from "@/domain/gearAsk"
 import {
   type PackedSolo,
@@ -53,9 +53,14 @@ let marksFor: string | null = null
 const markedFor = new Map<string, string>()
 let marking: Job | null = null
 
-/** By content: a new snapshot often has the same pieces, and what a build is called changes nothing. */
+/**
+ * By content, the default builds' too: a new snapshot often has the same pieces, and what a build
+ * is called changes nothing.
+ */
 const keyOf = (...parts: unknown[]) =>
-  JSON.stringify(parts, (name, value) => (name === "name" ? undefined : value))
+  JSON.stringify([currentPresets().version, ...parts], (name, value) =>
+    name === "name" ? undefined : value,
+  )
 const sourceOf = ({ characters, weapons, artifacts, travelerGains }: Source): Source => ({
   characters,
   weapons,

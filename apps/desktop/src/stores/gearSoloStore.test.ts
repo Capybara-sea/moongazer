@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { expect, it, vi } from "vitest"
-import { EMPTY_GEAR } from "@/domain/gear"
+import { BUNDLED_PRESETS, EMPTY_GEAR, setPresets } from "@/domain/gear"
 import { askSolo } from "@/domain/gearAsk"
 import { packSolo } from "@/domain/gearSolo"
 import { soloGear } from "@/domain/gearSoloSearch"
@@ -38,7 +38,7 @@ const account = () => ({
   ),
 })
 
-it("has the pieces of the latest snapshot, without working out the same again", async () => {
+it("has the pieces of the latest snapshot, working out again only by other default builds", async () => {
   const options = { lend: false, expected: false }
   const { work } = useGearSoloStore.getState()
   const show = (of: ReturnType<typeof account>) => work("1", of, EMPTY_GEAR, "HuTao", options, [])
@@ -56,4 +56,8 @@ it("has the pieces of the latest snapshot, without working out the same again", 
   show(third)
   expect(worn()?.every((piece, index) => piece === third.artifacts[index])).toBe(true)
   expect(askSolo).toHaveBeenCalledTimes(1)
+  setPresets({ ...BUNDLED_PRESETS, version: "next" })
+  show(third)
+  expect(askSolo).toHaveBeenCalledTimes(2)
+  setPresets(BUNDLED_PRESETS)
 })

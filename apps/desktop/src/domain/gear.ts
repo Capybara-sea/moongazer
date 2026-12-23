@@ -5,12 +5,12 @@
  * The artifact builds a player keeps for a character: the sets, and the main stats sands, goblet
  * and circlet may have. With them, saved per account: the build each character is geared by, the
  * player's own stat weights, the tiers characters are ranked in to pick their pieces, the pieces
- * pinned to a character, and the characters whose pieces stay as they are.
+ * pinned to a character, the characters whose pieces stay as they are, and the player's parties.
  */
 
 import { WEIGHTED } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
-import { elementOf } from "./builds"
+import { elementOf, wielderKey } from "./builds"
 import { builds as data } from "./gameBuilds"
 import { type Pins, parsePins } from "./gearPins"
 import type { Artifact, Character, SlotKey } from "./good"
@@ -140,6 +140,21 @@ export const ANY = "any"
 /** How many tiers characters can be ranked in. */
 export const TIER_COUNT = 5
 
+/** How many characters a party has at most. */
+export const PARTY_SIZE = 4
+/** A party the player saved: who is in it and how each is geared there. */
+export type Party = {
+  id: string
+  /** Empty for a party named by its characters. */
+  name: string
+  /** One to four character keys, in the order shown. */
+  members: string[]
+  /** The member whose damage comes first; none to go by the tiers. */
+  main?: string
+  /** By character key: a build's id, CURRENT or ANY, where that is not how it is geared elsewhere. */
+  builds: Record<string, string>
+}
+
 export type GearData = {
   /**
    * By character key. A character with no list here has the default builds for it; a list,
@@ -158,6 +173,7 @@ export type GearData = {
   /** The characters whose pieces stay as they are. */
   kept: string[]
   pins: Pins
+  parties: Party[]
 }
 export const EMPTY_GEAR: GearData = {
   builds: {},
@@ -166,6 +182,7 @@ export const EMPTY_GEAR: GearData = {
   tiers: [],
   kept: [],
   pins: {},
+  parties: [],
 }
 
 /** The default builds for the character, in their order; none for one it has no build for. */
@@ -323,6 +340,38 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 const strings = (value: unknown) =>
   Array.isArray(value) ? value.filter(item => typeof item === "string") : []
+/** By character key: a build's id, CURRENT or ANY. */
+function parsePicked(saved: unknown) {
+  const picked: Record<string, string> = {}
+  for (const [key, value] of Object.entries(isRecord(saved) ? saved : {})) {
+    if (typeof value === "string") picked[key] = value
+  }
+  return picked
+}
+
+function parseParties(saved: unknown): Party[] {
+  const ids = new Set<string>()
+  return (Array.isArray(saved) ? saved : []).flatMap((item): Party[] => {
+    if (!isRecord(item) || typeof item.id !== "string" || ids.has(item.id)) return []
+    // A character is in a party once, and so is the Traveler, whatever the element.
+    const members = strings(item.members)
+      .filter(
+        (key, at, all) => all.findIndex(other => wielderKey(other) === wielderKey(key)) === at,
+      )
+      .slice(0, PARTY_SIZE)
+    if (members.length === 0) return []
+    ids.add(item.id)
+    return [
+      {
+        id: item.id,
+        name: typeof item.name === "string" ? item.name : "",
+        members,
+        ...(typeof item.main === "string" && members.includes(item.main) && { main: item.main }),
+        builds: parsePicked(item.builds),
+      },
+    ]
+  })
+}
 
 function parseLimits(saved: Record<string, unknown>): Limits {
   const limits: Limits = {}
@@ -363,10 +412,6 @@ export function parseGear(saved: unknown): GearData {
       ]
     })
   }
-  const picked: Record<string, string> = {}
-  for (const [key, value] of Object.entries(isRecord(saved.picked) ? saved.picked : {})) {
-    if (typeof value === "string") picked[key] = value
-  }
   const weights: Record<string, Weights> = {}
   for (const [key, value] of Object.entries(isRecord(saved.weights) ? saved.weights : {})) {
     if (!isRecord(value)) continue
@@ -388,10 +433,11 @@ export function parseGear(saved: unknown): GearData {
   )
   return {
     builds,
-    picked,
+    picked: parsePicked(saved.picked),
     weights,
     tiers,
     kept: strings(saved.kept),
     pins: parsePins(saved.pins),
+    parties: parseParties(saved.parties),
   }
 }

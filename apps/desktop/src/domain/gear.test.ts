@@ -236,4 +236,27 @@ describe("parseGear", () => {
     expect(parseGear(null)).toBe(EMPTY_GEAR)
     expect(parseGear([])).toBe(EMPTY_GEAR)
   })
+
+  it("reads the parties, without what is malformed", () => {
+    const melt = { id: "a", name: "Melt", members: ["HuTao", "Furina"], main: "HuTao" }
+    const read = (parties: unknown) => parseGear({ parties }).parties
+    expect(read([{ ...melt, builds: { HuTao: "any" } }])).toEqual([
+      { ...melt, builds: { HuTao: "any" } },
+    ])
+    expect(read(undefined)).toEqual([])
+    expect(
+      read([
+        "broken",
+        { ...melt, id: 5 },
+        { id: "empty", members: [] },
+        { id: "b", members: ["TravelerGeo", 3, "TravelerAnemo", "A", "B", "C", "D"], main: "D" },
+        // The first of two with an id is it.
+        { ...melt, id: "b" },
+        { id: "c", name: 7, members: ["HuTao"], main: "Furina", builds: { HuTao: 4, Furina: "x" } },
+      ]),
+    ).toEqual([
+      { id: "b", name: "", members: ["TravelerGeo", "A", "B", "C"], builds: {} },
+      { id: "c", name: "", members: ["HuTao"], builds: { Furina: "x" } },
+    ])
+  })
 })

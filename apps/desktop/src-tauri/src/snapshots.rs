@@ -631,8 +631,7 @@ pub fn open_spincrystal_map(marker_id: NonZeroU32) -> Result<(), SnapshotError> 
 }
 
 fn spincrystal_map_url(marker_id: NonZeroU32) -> String {
-    // The root site's redirect drops the query string.
-    format!("https://v3.yuanshen.site/?id={marker_id}")
+    format!("https://yuanshen.site/?id={marker_id}")
 }
 
 /// The Lunar Arcana exchange site (BetterGI's); fixed here like the homepage.
@@ -704,10 +703,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_map_opens_a_positive_marker_id_on_the_v3_site() {
+    fn the_map_opens_only_a_positive_marker_id() {
         assert_eq!(
             spincrystal_map_url(NonZeroU32::new(42).unwrap()),
-            "https://v3.yuanshen.site/?id=42"
+            "https://yuanshen.site/?id=42"
         );
         for invalid in ["0", "-1", "1.5", r#""1&x=2""#] {
             assert!(serde_json::from_str::<NonZeroU32>(invalid).is_err());

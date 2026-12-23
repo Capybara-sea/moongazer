@@ -11,7 +11,7 @@
 import { WEIGHTED } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { builds as data } from "./gameBuilds"
-import type { Artifact, SlotKey } from "./good"
+import type { Artifact, Character, SlotKey } from "./good"
 
 export const MAIN_SLOTS = ["sands", "goblet", "circlet"] as const
 export type MainSlot = (typeof MAIN_SLOTS)[number]
@@ -66,12 +66,14 @@ export const limitTop = (stat: LimitStat) =>
         ? 999
         : 9999
 
-type Preset = {
+export type Preset = {
   id: string
   set: string
   mains: Record<MainSlot, string[]>
   entry?: string
   erFloor?: number
+  /** Where constellations change that, the fewest first. */
+  erFloorAt?: { constellation: number; erFloor?: number }[]
   weights: Weights
   role?: string
 }
@@ -148,6 +150,8 @@ export type GearGoal = {
   limits?: Limits
   /** The default build's least Energy Recharge: come as close to as the pieces allow. */
   erFloor?: number
+  /** The constellation that floor is for; none for one that is the same at any. */
+  floorFrom?: number
   /** The default build's stat weights, for BY_WEIGHTS. */
   weights?: Weights
 }
@@ -156,16 +160,22 @@ export type GearGoal = {
  * What a build's pieces are compared by. What it leaves out is the default build's it was made
  * from, or the one's with the same set; none for a character without one.
  */
-export function goalOf(characterKey: string, build: GearBuild | undefined): GearGoal {
+export function goalOf(
+  { key, constellation }: Pick<Character, "key" | "constellation">,
+  build: GearBuild | undefined,
+): GearGoal {
   if (!build) return {}
-  const defaults = presetsOf(characterKey)
+  const defaults = presetsOf(key)
   const same = ({ set }: Preset) => build.sets.length > 0 && build.sets.every(key => key === set)
   const preset = defaults.find(each => each.id === build.id && same(each)) ?? defaults.find(same)
+  const reached = preset?.erFloorAt?.findLast(each => each.constellation <= constellation)
+  const erFloor = defaultFloor(build.limits?.enerRech_, (reached ?? preset)?.erFloor)
   return {
     entry: build.entry ?? preset?.entry,
     fallback: preset?.entry,
     limits: build.limits,
-    erFloor: defaultFloor(build.limits?.enerRech_, preset?.erFloor),
+    erFloor,
+    floorFrom: erFloor === undefined ? undefined : reached?.constellation,
     weights: preset?.weights,
   }
 }

@@ -326,7 +326,7 @@ describe("suggestGear", () => {
       { key: "critRate_", value: 3 },
     ])
     const wanted = { ...want([], [...plain, ...better]), character: hero("Iansan") }
-    const entry = goalOf("Iansan", presetBuilds("Iansan")[0]).entry
+    const entry = goalOf(hero("Iansan"), presetBuilds("Iansan")[0]).entry
     expect(entry).toBeDefined()
     expect(suggestGear(wanted, NO_NEED, { entry })?.picks).toEqual(better)
   })
@@ -346,7 +346,7 @@ describe("suggestGear", () => {
     )
     const healing = { ...at(five("GladiatorsFinale", []), 4), mainStatKey: "heal_" }
     const wanted = { ...want([], [...attack, ...circlets, healing]), character: hero("Iansan") }
-    const { entry } = goalOf("Iansan", presetBuilds("Iansan")[0])
+    const { entry } = goalOf(hero("Iansan"), presetBuilds("Iansan")[0])
     const found = suggestGear(wanted, NO_NEED, { entry, limits: { heal_: { min: 17 } } })
     expect(found?.closest).toBeUndefined()
     expect(found?.picks?.[4]).toBe(healing)
@@ -445,7 +445,7 @@ describe("gearFor", () => {
   describe("a loss for the Energy Recharge asked for", () => {
     const [preset] = presetBuilds("Xiangling")
     const set = preset?.sets[0] ?? ""
-    const { erFloor = 0 } = goalOf("Xiangling", preset)
+    const { erFloor = 0 } = goalOf(hero("Xiangling"), preset)
     const charge = (value: number) => ({ key: "enerRech_", value })
     const worn = five(set, [...CRIT, charge(4)], "Xiangling")
     const charged = five(set, [charge(20)])

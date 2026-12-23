@@ -1,30 +1,30 @@
 {
   "Aino": [
     {
-      "entry": "满辉绽放伤害",
-      "erFloor": 140,
       "id": "gg-Fwtnzqm",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["enerRech_", "eleMas"]
-      },
       "set": "SilkenMoonsSerenade",
+      "entry": "满辉绽放伤害",
+      "mains": {
+        "sands": ["enerRech_", "eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas", "critRate_", "critDMG_"]
+      },
+      "erFloor": 140,
       "weights": {
         "cpct": 50,
         "mastery": 100
       }
     },
     {
-      "entry": "满辉绽放伤害",
-      "erFloor": 140,
       "id": "gg-FwtZU5m",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["enerRech_", "eleMas"]
-      },
       "set": "Instructor",
+      "entry": "满辉绽放伤害",
+      "mains": {
+        "sands": ["enerRech_", "eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas", "critRate_", "critDMG_"]
+      },
+      "erFloor": 140,
       "weights": {
         "cpct": 50,
         "mastery": 100
@@ -34,12 +34,12 @@
   "Albedo": [
     {
       "id": "gg-6m8bXCe",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["geo_dmg_"],
-        "sands": ["def_"]
-      },
       "set": "HuskOfOpulentDreams",
+      "mains": {
+        "sands": ["def_"],
+        "goblet": ["geo_dmg_", "def_"],
+        "circlet": ["critDMG_", "critRate_", "def_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -48,12 +48,12 @@
     },
     {
       "id": "gg-6m8oti8",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["geo_dmg_"],
-        "sands": ["def_"]
-      },
       "set": "GoldenTroupe",
+      "mains": {
+        "sands": ["def_"],
+        "goblet": ["geo_dmg_", "def_"],
+        "circlet": ["critDMG_", "critRate_", "def_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -64,12 +64,13 @@
   "Alhaitham": [
     {
       "id": "gg-9gPh_mu",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["dendro_dmg_"],
-        "sands": ["eleMas"]
-      },
       "set": "GildedDreams",
+      "mains": {
+        "sands": ["eleMas", "atk_", "enerRech_"],
+        "goblet": ["dendro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 110,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -80,14 +81,20 @@
   ],
   "Alyosha": [
     {
-      "erFloor": 165,
       "id": "gg-K8yw4km",
-      "mains": {
-        "circlet": ["atk_", "heal_", "critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_", "heal_", "critRate_", "critDMG_"]
+      },
+      "erFloor": 200,
+      "erFloorAt": [
+        {
+          "constellation": 1,
+          "erFloor": 150
+        }
+      ],
       "weights": {
         "atk": 100,
         "cpct": 90
@@ -96,15 +103,15 @@
   ],
   "Amber": [
     {
-      "entry": "weights",
-      "erFloor": 130,
       "id": "gg-2679SmG",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "entry": "weights",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["pyro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 130,
       "weights": {
         "atk": 75
       }
@@ -113,12 +120,12 @@
   "Anastasya": [
     {
       "id": "gg-gt73An2",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "DisenchantmentInDeepShadow",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["atk_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -130,12 +137,12 @@
   "AratakiItto": [
     {
       "id": "gg-59i4o0O",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["geo_dmg_"],
-        "sands": ["def_"]
-      },
       "set": "HuskOfOpulentDreams",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["geo_dmg_"],
+        "circlet": ["critRate_", "critDMG_", "def_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -146,12 +153,12 @@
   "Arlecchino": [
     {
       "id": "gg-CRMdwFO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_", "pyro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "FragmentOfHarmonicWhimsy",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["atk_", "pyro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -162,14 +169,14 @@
   ],
   "Baizhu": [
     {
-      "erFloor": 180,
       "id": "gg-AFftZXW",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_"]
-      },
       "set": "DeepwoodMemories",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 180,
       "weights": {
         "hp": 100
       }
@@ -177,14 +184,13 @@
   ],
   "Barbara": [
     {
-      "erFloor": 180,
       "id": "gg-50OF-G0",
-      "mains": {
-        "circlet": ["heal_", "hp_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_", "hp_"]
-      },
       "set": "SongOfDaysPast",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["heal_", "hp_"]
+      },
       "weights": {
         "hp": 100
       }
@@ -192,14 +198,14 @@
   ],
   "Beidou": [
     {
-      "erFloor": 165,
       "id": "gg-1gB4N7m",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "EmblemOfSeveredFate",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["electro_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -209,14 +215,14 @@
   ],
   "Bennett": [
     {
-      "erFloor": 200,
       "id": "gg-3iZg9WG",
-      "mains": {
-        "circlet": ["heal_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["heal_"]
+      },
+      "erFloor": 200,
       "weights": {
         "hp": 100
       }
@@ -224,14 +230,14 @@
   ],
   "Candace": [
     {
-      "erFloor": 150,
       "id": "gg-8oXICGG",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_", "hp_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 170,
       "weights": {
         "hp": 100
       }
@@ -240,12 +246,12 @@
   "Chasca": [
     {
       "id": "gg-DuV6n-u",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "ObsidianCodex",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["atk_", "anemo_dmg_", "pyro_dmg_", "hydro_dmg_", "cryo_dmg_", "electro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -253,14 +259,14 @@
       }
     },
     {
-      "entry": "E追影弹伤害",
       "id": "gg-DuU-PN8",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "ViridescentVenerer",
+      "entry": "E追影弹伤害",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["atk_", "anemo_dmg_", "pyro_dmg_", "hydro_dmg_", "cryo_dmg_", "electro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -270,27 +276,27 @@
   ],
   "Chevreuse": [
     {
-      "erFloor": 150,
       "id": "gg-Bs6RhWm",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_", "hp_"]
-      },
       "set": "SongOfDaysPast",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 150,
       "weights": {
         "hp": 100
       }
     },
     {
-      "erFloor": 150,
       "id": "gg-Bs6GdWG",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_", "hp_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 150,
       "weights": {
         "hp": 100
       }
@@ -299,12 +305,12 @@
   "Chiori": [
     {
       "id": "gg-CI2ZrC8",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["geo_dmg_"],
-        "sands": ["def_"]
-      },
       "set": "GoldenTroupe",
+      "mains": {
+        "sands": ["def_"],
+        "goblet": ["geo_dmg_", "def_"],
+        "circlet": ["critRate_", "critDMG_", "def_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -313,12 +319,12 @@
     },
     {
       "id": "gg-CI2MXIG",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["geo_dmg_"],
-        "sands": ["def_"]
-      },
       "set": "HuskOfOpulentDreams",
+      "mains": {
+        "sands": ["def_"],
+        "goblet": ["geo_dmg_", "def_"],
+        "circlet": ["critRate_", "critDMG_", "def_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -328,14 +334,14 @@
   ],
   "Chongyun": [
     {
-      "erFloor": 115,
       "id": "gg-6TWYeGG",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_", "eleMas", "atk_"],
+        "goblet": ["atk_", "cryo_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 115,
       "weights": {
         "atk": 75,
         "cpct": 100
@@ -344,32 +350,16 @@
   ],
   "Citlali": [
     {
-      "entry": "weights",
-      "erFloor": 150,
       "id": "gg-EB7CPkm",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas", "enerRech_"]
-      },
+      "set": "ScrollOfTheHeroOfCinderCity",
       "role": "support",
-      "set": "ScrollOfTheHeroOfCinderCity",
-      "weights": {
-        "cdmg": 50,
-        "cpct": 50,
-        "mastery": 100
-      }
-    },
-    {
       "entry": "weights",
-      "erFloor": 150,
-      "id": "gg-EB6ymmG",
       "mains": {
-        "circlet": ["eleMas"],
+        "sands": ["eleMas", "enerRech_"],
         "goblet": ["eleMas"],
-        "sands": ["eleMas", "enerRech_"]
+        "circlet": ["eleMas"]
       },
-      "set": "TenacityOfTheMillelith",
+      "erFloor": 150,
       "weights": {
         "cdmg": 50,
         "cpct": 50,
@@ -377,16 +367,32 @@
       }
     },
     {
-      "entry": "Q释放融化伤害",
-      "erFloor": 120,
-      "id": "gg-EB7CPu8",
+      "id": "gg-EB6ymmG",
+      "set": "TenacityOfTheMillelith",
+      "entry": "weights",
       "mains": {
-        "circlet": ["eleMas"],
+        "sands": ["eleMas", "enerRech_"],
         "goblet": ["eleMas"],
-        "sands": ["eleMas"]
+        "circlet": ["eleMas"]
       },
-      "role": "damage",
+      "erFloor": 150,
+      "weights": {
+        "cdmg": 50,
+        "cpct": 50,
+        "mastery": 100
+      }
+    },
+    {
+      "id": "gg-EB7CPu8",
       "set": "ScrollOfTheHeroOfCinderCity",
+      "role": "damage",
+      "entry": "Q释放融化伤害",
+      "mains": {
+        "sands": ["eleMas", "enerRech_", "atk_"],
+        "goblet": ["eleMas", "atk_"],
+        "circlet": ["eleMas", "critRate_", "critDMG_", "atk_"]
+      },
+      "erFloor": 130,
       "weights": {
         "cdmg": 75,
         "cpct": 75,
@@ -397,12 +403,13 @@
   "Clorinde": [
     {
       "id": "gg-CagguVO",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_", "electro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "FragmentOfHarmonicWhimsy",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["atk_", "electro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 110,
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -412,14 +419,14 @@
   ],
   "Collei": [
     {
-      "erFloor": 120,
       "id": "gg-83zAzIG",
-      "mains": {
-        "circlet": ["atk_", "critRate_", "critDMG_"],
-        "goblet": ["dendro_dmg_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "DeepwoodMemories",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["dendro_dmg_"],
+        "circlet": ["atk_", "critRate_", "critDMG_"]
+      },
+      "erFloor": 120,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -429,14 +436,14 @@
   ],
   "Columbina": [
     {
-      "erFloor": 150,
       "id": "gg-IhqgSam",
-      "mains": {
-        "circlet": ["hp_", "critRate_", "critDMG_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_", "enerRech_"]
-      },
       "set": "SilkenMoonsSerenade",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_", "critRate_", "critDMG_"]
+      },
+      "erFloor": 150,
       "weights": {
         "cdmg": 90,
         "cpct": 90,
@@ -444,14 +451,14 @@
       }
     },
     {
-      "erFloor": 150,
       "id": "gg-IhqgrEu",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_", "hp_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_", "enerRech_"]
-      },
       "set": "AubadeOfMorningstarAndMoon",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["critRate_", "critDMG_", "hp_"]
+      },
+      "erFloor": 150,
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -461,32 +468,33 @@
   ],
   "Cyno": [
     {
-      "erFloor": 130,
-      "id": "gg-8fDNC0u",
+      "id": "gg-8fDUqIu",
+      "set": "DisenchantmentInDeepShadow",
       "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["eleMas"]
+        "sands": ["atk_", "enerRech_", "eleMas"],
+        "goblet": ["atk_", "eleMas", "electro_dmg_"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
       },
-      "set": "GildedDreams",
+      "erFloor": 130,
       "weights": {
-        "atk": 75,
+        "atk": 90,
         "cdmg": 100,
         "cpct": 100,
         "mastery": 75
       }
     },
     {
-      "erFloor": 130,
-      "id": "gg-8fDUqIu",
+      "id": "gg-8fDNC0u",
+      "set": "GildedDreams",
+      "entry": "Q状态·一轮普攻5A+QTE超激化总伤害",
       "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_", "enerRech_"]
+        "sands": ["eleMas", "atk_", "enerRech_"],
+        "goblet": ["electro_dmg_", "atk_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
       },
-      "set": "DisenchantmentInDeepShadow",
+      "erFloor": 130,
       "weights": {
-        "atk": 90,
+        "atk": 75,
         "cdmg": 100,
         "cpct": 100,
         "mastery": 75
@@ -495,14 +503,14 @@
   ],
   "Dahlia": [
     {
-      "erFloor": 150,
       "id": "gg-FUxQxmG",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_", "hp_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 150,
       "weights": {
         "hp": 100
       }
@@ -510,14 +518,14 @@
   ],
   "Danica": [
     {
-      "erFloor": 150,
       "id": "gg-gt73Da1",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "HeartOfTheFurnace",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 150,
       "weights": {
         "atk": 100,
         "cdmg": 50,
@@ -525,14 +533,14 @@
       }
     },
     {
-      "erFloor": 115,
       "id": "gg-gt73Da2",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "DisenchantmentInDeepShadow",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 115,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -543,14 +551,28 @@
   ],
   "Dehya": [
     {
-      "erFloor": 145,
-      "id": "gg-9z1jlpe",
+      "id": "gg-9z1cYXm",
+      "set": "TenacityOfTheMillelith",
+      "entry": "weights",
       "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_", "enerRech_"]
+        "sands": ["hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
       },
+      "weights": {
+        "atk": 75,
+        "hp": 100
+      }
+    },
+    {
+      "id": "gg-9z1jlpe",
       "set": "EmblemOfSeveredFate",
+      "mains": {
+        "sands": ["atk_", "enerRech_", "hp_", "eleMas"],
+        "goblet": ["pyro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
+      "erFloor": 145,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -558,44 +580,30 @@
       }
     },
     {
-      "entry": "weights",
       "id": "gg-9z1oNNG",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "FlowerOfParadiseLost",
+      "entry": "weights",
+      "mains": {
+        "sands": ["eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
         "mastery": 100
-      }
-    },
-    {
-      "entry": "weights",
-      "id": "gg-9z1cYXm",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_"]
-      },
-      "set": "TenacityOfTheMillelith",
-      "weights": {
-        "atk": 75,
-        "hp": 100
       }
     }
   ],
   "Diluc": [
     {
       "id": "gg-6AuW4ou",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["eleMas", "atk_"]
-      },
       "set": "CrimsonWitchOfFlames",
+      "mains": {
+        "sands": ["eleMas", "atk_"],
+        "goblet": ["pyro_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -606,14 +614,14 @@
   ],
   "Diona": [
     {
-      "erFloor": 180,
       "id": "gg-6KCVg-m",
-      "mains": {
-        "circlet": ["heal_", "hp_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["heal_", "hp_"]
+      },
+      "erFloor": 180,
       "weights": {
         "hp": 100
       }
@@ -621,14 +629,14 @@
   ],
   "Dori": [
     {
-      "erFloor": 180,
       "id": "gg-8DH6JGG",
-      "mains": {
-        "circlet": ["heal_", "hp_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["heal_", "hp_"]
+      },
+      "erFloor": 180,
       "weights": {
         "hp": 100
       }
@@ -636,14 +644,19 @@
   ],
   "Durin": [
     {
-      "erFloor": 165,
       "id": "gg-GMpinGG",
-      "mains": {
-        "circlet": ["atk_", "critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["atk_", "pyro_dmg_", "eleMas"],
+        "circlet": ["atk_", "critDMG_", "critRate_"]
+      },
+      "erFloor": 125,
+      "erFloorAt": [
+        {
+          "constellation": 5
+        }
+      ],
       "weights": {
         "atk": 100,
         "cdmg": 90,
@@ -651,14 +664,19 @@
       }
     },
     {
-      "erFloor": 165,
       "id": "gg-GMpxfA8",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_", "atk_"],
-        "sands": ["atk_"]
-      },
       "set": "ADayCarvedFromRisingWinds",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["pyro_dmg_", "atk_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "atk_"]
+      },
+      "erFloor": 125,
+      "erFloorAt": [
+        {
+          "constellation": 5
+        }
+      ],
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -669,12 +687,12 @@
   "Emilie": [
     {
       "id": "gg-D0cqE68",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_", "dendro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "UnfinishedReverie",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["atk_", "dendro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -683,12 +701,12 @@
     },
     {
       "id": "gg-D0cm1oG",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_", "dendro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "DeepwoodMemories",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["atk_", "dendro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -698,14 +716,14 @@
   ],
   "Escoffier": [
     {
-      "erFloor": 150,
       "id": "gg-F2_UEGG",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "ScrollOfTheHeroOfCinderCity",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_", "cryo_dmg_"],
+        "circlet": ["atk_", "critRate_", "critDMG_"]
+      },
+      "erFloor": 150,
       "weights": {
         "atk": 100,
         "cdmg": 50,
@@ -715,14 +733,14 @@
   ],
   "Eula": [
     {
-      "erFloor": 145,
       "id": "gg-xcsD2O",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["physical_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "PaleFlame",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["physical_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 145,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -732,14 +750,14 @@
   ],
   "Faruzan": [
     {
-      "erFloor": 180,
       "id": "gg-9ETNhR8",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["anemo_dmg_"],
-        "sands": ["enerRech_", "atk_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["anemo_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 55,
         "cdmg": 100,
@@ -750,12 +768,13 @@
   "Fischl": [
     {
       "id": "gg-5SKO7S8",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "GoldenTroupe",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["electro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 110,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -765,12 +784,13 @@
     },
     {
       "id": "gg-5SKSiQ8",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ADayCarvedFromRisingWinds",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["electro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 110,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -781,14 +801,14 @@
   ],
   "Flins": [
     {
-      "erFloor": 145,
       "id": "gg-G4BqW-O",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "NightOfTheSkysUnveiling",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["atk_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 145,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -800,12 +820,12 @@
   "Freminet": [
     {
       "id": "gg-Aqw0M2O",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_", "physical_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "PaleFlame",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["atk_", "physical_dmg_", "cryo_dmg_"],
+        "circlet": ["critDMG_", "critRate_", "atk_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -815,14 +835,20 @@
   ],
   "Furina": [
     {
-      "erFloor": 135,
       "id": "gg-BQAI0BO",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["hp_", "hydro_dmg_"],
-        "sands": ["enerRech_", "hp_"]
-      },
       "set": "GoldenTroupe",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_", "hydro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 135,
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 110
+        }
+      ],
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -830,14 +856,20 @@
       }
     },
     {
-      "erFloor": 150,
       "id": "gg-BQA4H1m",
-      "mains": {
-        "circlet": ["critRate_", "hp_", "critDMG_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_", "hydro_dmg_"],
+        "circlet": ["critRate_", "hp_", "critDMG_"]
+      },
+      "erFloor": 150,
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 110
+        }
+      ],
       "weights": {
         "cdmg": 50,
         "cpct": 50,
@@ -848,12 +880,13 @@
   "Gaming": [
     {
       "id": "gg-C8kPzCG",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["eleMas"]
-      },
       "set": "CrimsonWitchOfFlames",
+      "mains": {
+        "sands": ["eleMas", "atk_", "enerRech_"],
+        "goblet": ["pyro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 110,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -865,12 +898,27 @@
   "Ganyu": [
     {
       "id": "gg-3_BoLpO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["cryo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "WanderersTroupe",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["cryo_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "weights": {
+        "atk": 75,
+        "cdmg": 100,
+        "cpct": 100
+      }
+    },
+    {
+      "id": "mg-Ganyu-BlizzardStrayer",
+      "set": "BlizzardStrayer",
+      "entry": "霜华矢两段总伤害",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["cryo_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -880,28 +928,60 @@
   ],
   "Gorou": [
     {
-      "erFloor": 180,
-      "id": "gg-oIhfCG",
+      "id": "mg-Gorou-ScrollOfTheHeroOfCinderCity",
+      "set": "ScrollOfTheHeroOfCinderCity",
+      "entry": "weights",
       "mains": {
-        "circlet": ["critRate_", "critDMG_"],
+        "sands": ["enerRech_"],
         "goblet": ["def_"],
-        "sands": ["enerRech_"]
+        "circlet": ["def_", "critRate_", "heal_"]
       },
+      "erFloor": 180,
+      "weights": {
+        "cpct": 50,
+        "def": 75,
+        "recharge": 100
+      }
+    },
+    {
+      "id": "mg-Gorou-NoblesseOblige",
+      "set": "NoblesseOblige",
+      "entry": "weights",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["def_", "critRate_", "heal_"]
+      },
+      "erFloor": 180,
+      "weights": {
+        "cpct": 50,
+        "def": 75,
+        "recharge": 100
+      }
+    },
+    {
+      "id": "gg-oIhfCG",
       "set": "HuskOfOpulentDreams",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["critRate_", "critDMG_", "heal_"]
+      },
+      "erFloor": 180,
       "weights": {
         "cpct": 75,
         "def": 100
       }
     },
     {
-      "erFloor": 180,
       "id": "gg-oIkK5m",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["def_"],
-        "sands": ["enerRech_"]
-      },
       "set": "Instructor",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["critRate_", "critDMG_", "heal_"]
+      },
+      "erFloor": 180,
       "weights": {
         "cpct": 75,
         "def": 100
@@ -911,12 +991,12 @@
   "HuTao": [
     {
       "id": "gg-4t45KYu",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["eleMas", "hp_"]
-      },
       "set": "CrimsonWitchOfFlames",
+      "mains": {
+        "sands": ["eleMas", "hp_"],
+        "goblet": ["pyro_dmg_", "hp_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -927,15 +1007,21 @@
   ],
   "Iansan": [
     {
-      "entry": "动能标示攻击力最多提升",
-      "erFloor": 165,
       "id": "gg-EvhRG0G",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "ScrollOfTheHeroOfCinderCity",
+      "entry": "动能标示攻击力最多提升",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 170,
+      "erFloorAt": [
+        {
+          "constellation": 1,
+          "erFloor": 135
+        }
+      ],
       "weights": {
         "atk": 100
       }
@@ -943,15 +1029,15 @@
   ],
   "Ifa": [
     {
-      "entry": "扩散反应伤害",
-      "erFloor": 130,
       "id": "gg-FCJP9NW",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "ViridescentVenerer",
+      "entry": "扩散反应伤害",
+      "mains": {
+        "sands": ["eleMas", "atk_", "enerRech_"],
+        "goblet": ["eleMas", "anemo_dmg_"],
+        "circlet": ["eleMas", "critRate_", "critDMG_"]
+      },
+      "erFloor": 130,
       "weights": {
         "mastery": 100
       }
@@ -959,14 +1045,20 @@
   ],
   "Illuga": [
     {
-      "erFloor": 150,
       "id": "gg-I-SmP7u",
-      "mains": {
-        "circlet": ["eleMas", "critRate_", "critDMG_"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas", "enerRech_"]
-      },
       "set": "SilkenMoonsSerenade",
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas", "critRate_", "critDMG_"]
+      },
+      "erFloor": 180,
+      "erFloorAt": [
+        {
+          "constellation": 1,
+          "erFloor": 140
+        }
+      ],
       "weights": {
         "cpct": 75,
         "def": 50,
@@ -977,12 +1069,12 @@
   "Ineffa": [
     {
       "id": "gg-FeFiQU8",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "AubadeOfMorningstarAndMoon",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["atk_", "eleMas", "electro_dmg_"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"]
+      },
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -992,12 +1084,12 @@
     },
     {
       "id": "gg-FeFi2JG",
-      "mains": {
-        "circlet": ["critRate_", "atk_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "SilkenMoonsSerenade",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["atk_", "eleMas", "electro_dmg_"],
+        "circlet": ["critRate_", "atk_", "critDMG_", "eleMas"]
+      },
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -1008,28 +1100,28 @@
   ],
   "Jahoda": [
     {
-      "erFloor": 165,
       "id": "gg-GW7ztpG",
-      "mains": {
-        "circlet": ["atk_", "heal_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "SilkenMoonsSerenade",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_", "heal_"]
+      },
+      "erFloor": 165,
       "weights": {
         "atk": 100,
         "cpct": 50
       }
     },
     {
-      "erFloor": 165,
       "id": "gg-GW7pz2G",
-      "mains": {
-        "circlet": ["atk_", "heal_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "ViridescentVenerer",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_", "heal_"]
+      },
+      "erFloor": 165,
       "weights": {
         "atk": 100,
         "cpct": 50
@@ -1038,14 +1130,14 @@
   ],
   "Jean": [
     {
-      "erFloor": 180,
       "id": "gg-3rtnLIG",
-      "mains": {
-        "circlet": ["atk_", "heal_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "ViridescentVenerer",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_", "heal_"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 100
       }
@@ -1053,14 +1145,14 @@
   ],
   "Kachina": [
     {
-      "erFloor": 165,
       "id": "gg-DJEwZGG",
-      "mains": {
-        "circlet": ["def_"],
-        "goblet": ["def_"],
-        "sands": ["def_", "enerRech_"]
-      },
       "set": "ScrollOfTheHeroOfCinderCity",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_", "geo_dmg_"],
+        "circlet": ["def_", "critRate_", "critDMG_"]
+      },
+      "erFloor": 165,
       "weights": {
         "def": 100
       }
@@ -1068,15 +1160,15 @@
   ],
   "KaedeharaKazuha": [
     {
-      "entry": "扩散反应伤害",
-      "erFloor": 150,
       "id": "gg-37JYT3m",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "ViridescentVenerer",
+      "entry": "扩散反应伤害",
+      "mains": {
+        "sands": ["eleMas", "enerRech_", "atk_"],
+        "goblet": ["eleMas", "anemo_dmg_"],
+        "circlet": ["eleMas", "critRate_", "critDMG_"]
+      },
+      "erFloor": 150,
       "weights": {
         "mastery": 100
       }
@@ -1084,14 +1176,14 @@
   ],
   "Kaeya": [
     {
-      "erFloor": 150,
       "id": "gg-1NY-PPe",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["cryo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "EmblemOfSeveredFate",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["cryo_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 150,
       "weights": {
         "cdmg": 100,
         "cpct": 100
@@ -1100,14 +1192,14 @@
   ],
   "KamisatoAyaka": [
     {
-      "erFloor": 130,
       "id": "gg-4aRtm0W",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["cryo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "BlizzardStrayer",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["cryo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_", "atk_"]
+      },
+      "erFloor": 130,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1115,14 +1207,14 @@
       }
     },
     {
-      "erFloor": 180,
       "id": "gg-4aRx_0G",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_", "cryo_dmg_"],
+        "circlet": ["critRate_", "critDMG_", "atk_"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 75,
         "cpct": 90
@@ -1131,14 +1223,14 @@
   ],
   "KamisatoAyato": [
     {
-      "entry": "E后瞬水剑三段伤害",
       "id": "gg-4R7vMUu",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["hydro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "EchoesOfAnOffering",
+      "entry": "E后瞬水剑三段伤害",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["hydro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1149,15 +1241,15 @@
   ],
   "Kaveh": [
     {
-      "entry": "Q后绽放伤害",
-      "erFloor": 160,
       "id": "gg-A6LrIxO",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "FlowerOfParadiseLost",
+      "entry": "Q后绽放伤害",
+      "mains": {
+        "sands": ["eleMas", "enerRech_", "atk_"],
+        "goblet": ["eleMas", "dendro_dmg_"],
+        "circlet": ["eleMas", "heal_", "critRate_", "critDMG_"]
+      },
+      "erFloor": 160,
       "weights": {
         "mastery": 100
       }
@@ -1166,12 +1258,12 @@
   "Keqing": [
     {
       "id": "gg-1WswsAu",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ThunderingFury",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["electro_dmg_", "eleMas", "atk_", "physical_dmg_"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1183,12 +1275,12 @@
   "Kinich": [
     {
       "id": "gg-D9wtwku",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["dendro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ObsidianCodex",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["dendro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -1198,15 +1290,15 @@
   ],
   "Kirara": [
     {
-      "entry": "护盾最大吸收量",
-      "erFloor": 150,
       "id": "gg-AOzwYGm",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_"]
-      },
       "set": "DeepwoodMemories",
+      "entry": "护盾最大吸收量",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 150,
       "weights": {
         "hp": 100
       }
@@ -1215,12 +1307,12 @@
   "Klee": [
     {
       "id": "gg-1pVILju",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ADayCarvedFromRisingWinds",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["pyro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1229,12 +1321,12 @@
     },
     {
       "id": "gg-1pV37uu",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_", "eleMas"]
-      },
       "set": "Instructor",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["pyro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1243,12 +1335,12 @@
     },
     {
       "id": "gg-1pV04au",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["pyro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1258,14 +1350,14 @@
   ],
   "KujouSara": [
     {
-      "erFloor": 165,
       "id": "gg-Vgia9G",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "EmblemOfSeveredFate",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["electro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 165,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1276,12 +1368,13 @@
   "KukiShinobu": [
     {
       "id": "gg-7e12q68",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "FlowerOfParadiseLost",
+      "mains": {
+        "sands": ["eleMas", "hp_", "def_", "enerRech_"],
+        "goblet": ["eleMas", "hp_", "def_"],
+        "circlet": ["eleMas", "heal_", "critRate_", "critDMG_", "def_"]
+      },
+      "erFloor": 140,
       "weights": {
         "hp": 100,
         "mastery": 100
@@ -1290,14 +1383,14 @@
   ],
   "LanYan": [
     {
-      "erFloor": 150,
       "id": "gg-EKR7NIG",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "ViridescentVenerer",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 150,
       "weights": {
         "atk": 100
       }
@@ -1305,30 +1398,21 @@
   ],
   "Lauma": [
     {
-      "erFloor": 150,
       "id": "gg-FnZeWYG",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas", "enerRech_"]
-      },
+      "set": "DeepwoodMemories",
       "role": "support",
-      "set": "DeepwoodMemories",
-      "weights": {
-        "cdmg": 50,
-        "cpct": 50,
-        "mastery": 100
-      }
-    },
-    {
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"]
+      },
       "erFloor": 150,
-      "id": "gg-FnZk_am",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas", "enerRech_"]
-      },
-      "set": "SilkenMoonsSerenade",
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 110
+        }
+      ],
       "weights": {
         "cdmg": 50,
         "cpct": 50,
@@ -1336,15 +1420,42 @@
       }
     },
     {
-      "erFloor": 120,
-      "id": "gg-FnZeWhe",
+      "id": "gg-FnZk_am",
+      "set": "SilkenMoonsSerenade",
       "mains": {
-        "circlet": ["eleMas"],
+        "sands": ["eleMas", "enerRech_"],
         "goblet": ["eleMas"],
-        "sands": ["eleMas"]
+        "circlet": ["eleMas"]
       },
-      "role": "damage",
+      "erFloor": 150,
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 110
+        }
+      ],
+      "weights": {
+        "cdmg": 50,
+        "cpct": 50,
+        "mastery": 100
+      }
+    },
+    {
+      "id": "gg-FnZeWhe",
       "set": "DeepwoodMemories",
+      "role": "damage",
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"]
+      },
+      "erFloor": 150,
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 110
+        }
+      ],
       "weights": {
         "cdmg": 75,
         "cpct": 75,
@@ -1354,14 +1465,14 @@
   ],
   "Layla": [
     {
-      "erFloor": 130,
       "id": "gg-959KjX0",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 130,
       "weights": {
         "hp": 100
       }
@@ -1370,12 +1481,12 @@
   "Linnea": [
     {
       "id": "gg-JH4slDO",
-      "mains": {
-        "circlet": ["critRate_", "def_", "critDMG_"],
-        "goblet": ["def_"],
-        "sands": ["def_"]
-      },
       "set": "AubadeOfMorningstarAndMoon",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["critRate_", "def_", "critDMG_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1384,12 +1495,12 @@
     },
     {
       "id": "gg-JH4bCBy",
-      "mains": {
-        "circlet": ["critRate_", "def_", "critDMG_"],
-        "goblet": ["def_"],
-        "sands": ["def_"]
-      },
       "set": "HuskOfOpulentDreams",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["critRate_", "def_", "critDMG_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1399,14 +1510,14 @@
   ],
   "Lisa": [
     {
-      "erFloor": 180,
       "id": "gg-MMfbfe",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "EmblemOfSeveredFate",
+      "mains": {
+        "sands": ["enerRech_", "atk_", "eleMas"],
+        "goblet": ["electro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
+      "erFloor": 180,
       "weights": {
         "cdmg": 100,
         "cpct": 100
@@ -1415,14 +1526,14 @@
   ],
   "Lohen": [
     {
-      "erFloor": 115,
       "id": "gg-JZiz0Du",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["cryo_dmg_", "atk_"],
-        "sands": ["atk_"]
-      },
       "set": "ADayCarvedFromRisingWinds",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["cryo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 115,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -1432,14 +1543,14 @@
   ],
   "Lynette": [
     {
-      "erFloor": 165,
       "id": "gg-AYHw3pm",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["anemo_dmg_", "atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "ViridescentVenerer",
+      "mains": {
+        "sands": ["enerRech_", "atk_", "eleMas", "def_"],
+        "goblet": ["anemo_dmg_", "atk_", "eleMas", "def_"],
+        "circlet": ["critDMG_", "critRate_", "def_", "eleMas"]
+      },
+      "erFloor": 165,
       "weights": {
         "cdmg": 100,
         "cpct": 100
@@ -1449,12 +1560,12 @@
   "Lyney": [
     {
       "id": "gg-Ahc2jbO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "MarechausseeHunter",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["pyro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -1465,12 +1576,12 @@
   "Mavuika": [
     {
       "id": "gg-E1p9r7O",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_", "eleMas"]
-      },
       "set": "ObsidianCodex",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["pyro_dmg_", "eleMas", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -1480,12 +1591,12 @@
     },
     {
       "id": "gg-E1p0hBO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_", "eleMas"]
-      },
       "set": "CrimsonWitchOfFlames",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["pyro_dmg_", "eleMas", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -1496,14 +1607,20 @@
   ],
   "Mika": [
     {
-      "erFloor": 165,
       "id": "gg-9pjd00G",
-      "mains": {
-        "circlet": ["critRate_", "hp_", "critDMG_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["critRate_", "hp_", "critDMG_"]
+      },
+      "erFloor": 180,
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 140
+        }
+      ],
       "weights": {
         "hp": 100
       }
@@ -1512,12 +1629,13 @@
   "Mitya": [
     {
       "id": "gg-KkDLdxO",
-      "mains": {
-        "circlet": ["eleMas", "critDMG_", "critRate_"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "DisenchantmentInDeepShadow",
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas", "critDMG_", "critRate_"]
+      },
+      "erFloor": 110,
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1527,14 +1645,14 @@
   ],
   "Mona": [
     {
-      "erFloor": 180,
       "id": "gg-5J0AsGG",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_", "eleMas", "atk_"],
+        "goblet": ["atk_", "hydro_dmg_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_", "heal_", "eleMas"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1542,14 +1660,14 @@
       }
     },
     {
-      "erFloor": 180,
       "id": "gg-5J07QXm",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["enerRech_", "eleMas", "atk_"],
+        "goblet": ["atk_", "hydro_dmg_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_", "heal_", "eleMas"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1560,12 +1678,12 @@
   "Mualani": [
     {
       "id": "gg-DSYztEu",
-      "mains": {
-        "circlet": ["critDMG_", "hp_", "critRate_"],
-        "goblet": ["hp_", "hydro_dmg_"],
-        "sands": ["hp_", "eleMas"]
-      },
       "set": "ObsidianCodex",
+      "mains": {
+        "sands": ["hp_", "eleMas"],
+        "goblet": ["hp_", "hydro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "hp_", "critRate_", "eleMas"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1576,14 +1694,15 @@
   ],
   "Nahida": [
     {
-      "entry": "灭净三业·蔓激化",
       "id": "gg-8xrSooG",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["dendro_dmg_", "eleMas"],
-        "sands": ["eleMas", "atk_"]
-      },
       "set": "DeepwoodMemories",
+      "entry": "灭净三业·蔓激化",
+      "mains": {
+        "sands": ["eleMas", "atk_", "enerRech_"],
+        "goblet": ["dendro_dmg_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_", "eleMas", "heal_"]
+      },
+      "erFloor": 115,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1593,12 +1712,13 @@
     },
     {
       "id": "gg-8xrTDPO",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["dendro_dmg_", "eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "GildedDreams",
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["dendro_dmg_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_", "eleMas", "heal_"]
+      },
+      "erFloor": 115,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1610,12 +1730,13 @@
   "Navia": [
     {
       "id": "gg-BioON2u",
-      "mains": {
-        "circlet": ["critDMG_", "atk_", "critRate_"],
-        "goblet": ["geo_dmg_", "atk_"],
-        "sands": ["atk_"]
-      },
       "set": "NighttimeWhispersInTheEchoingWoods",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["geo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "atk_", "critRate_"]
+      },
+      "erFloor": 110,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1626,12 +1747,12 @@
   "Nefer": [
     {
       "id": "gg-GDVtVEO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "NightOfTheSkysUnveiling",
+      "mains": {
+        "sands": ["eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1642,12 +1763,12 @@
   "Neuvillette": [
     {
       "id": "gg-BGsEcbO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["hp_", "hydro_dmg_"],
-        "sands": ["hp_"]
-      },
       "set": "MarechausseeHunter",
+      "mains": {
+        "sands": ["hp_"],
+        "goblet": ["hp_", "hydro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1657,14 +1778,14 @@
   ],
   "Nicole": [
     {
-      "erFloor": 150,
       "id": "gg-JQOwU2m",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "CelestialGift",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 150,
       "weights": {
         "atk": 100
       }
@@ -1672,13 +1793,37 @@
   ],
   "Nilou": [
     {
-      "id": "gg-8VvBtLm",
+      "id": "mg-Nilou-VourukashasGlow",
+      "set": "VourukashasGlow",
       "mains": {
-        "circlet": ["hp_"],
+        "sands": ["hp_"],
         "goblet": ["hp_"],
-        "sands": ["hp_"]
+        "circlet": ["hp_"]
       },
+      "weights": {
+        "hp": 100
+      }
+    },
+    {
+      "id": "mg-Nilou-FlowerOfParadiseLost",
+      "set": "FlowerOfParadiseLost",
+      "mains": {
+        "sands": ["hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "weights": {
+        "hp": 100
+      }
+    },
+    {
+      "id": "gg-8VvBtLm",
       "set": "Instructor",
+      "mains": {
+        "sands": ["hp_"],
+        "goblet": ["hp_", "hydro_dmg_"],
+        "circlet": ["hp_", "critRate_", "critDMG_"]
+      },
       "weights": {
         "hp": 100
       }
@@ -1687,12 +1832,12 @@
   "Ningguang": [
     {
       "id": "gg-1EF2GAO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["geo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "NighttimeWhispersInTheEchoingWoods",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["geo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_", "heal_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1701,12 +1846,12 @@
     },
     {
       "id": "gg-1EF1VLO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["geo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "MarechausseeHunter",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["geo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_", "heal_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1716,14 +1861,14 @@
   ],
   "Noelle": [
     {
-      "erFloor": 120,
       "id": "gg-5kyGh0O",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["geo_dmg_"],
-        "sands": ["def_", "enerRech_"]
-      },
       "set": "HuskOfOpulentDreams",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["geo_dmg_", "def_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 120,
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1731,14 +1876,14 @@
       }
     },
     {
-      "erFloor": 120,
       "id": "gg-5kyTf5O",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["def_", "geo_dmg_"],
-        "sands": ["def_", "enerRech_"]
-      },
       "set": "MarechausseeHunter",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_", "geo_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 120,
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1748,15 +1893,15 @@
   ],
   "Odette": [
     {
-      "erFloor": 120,
       "id": "gg-J_f7VZO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
-      "role": "damage",
       "set": "HeartOfTheFurnace",
+      "role": "damage",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["atk_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 120,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -1765,15 +1910,15 @@
       }
     },
     {
-      "erFloor": 150,
       "id": "gg-J_f7Vfe",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
-      "role": "recharge",
       "set": "HeartOfTheFurnace",
+      "role": "recharge",
+      "mains": {
+        "sands": ["enerRech_", "atk_", "eleMas"],
+        "goblet": ["atk_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 150,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -1784,14 +1929,20 @@
   ],
   "Ororon": [
     {
-      "erFloor": 120,
       "id": "gg-DlB3U0G",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_", "electro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ScrollOfTheHeroOfCinderCity",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_", "electro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 120,
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 115
+        }
+      ],
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1801,29 +1952,41 @@
   ],
   "Prune": [
     {
-      "entry": "weights",
-      "erFloor": 165,
       "id": "gg-Jj0rLZm",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_", "atk_"]
-      },
       "set": "ViridescentVenerer",
+      "entry": "weights",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 165,
+      "erFloorAt": [
+        {
+          "constellation": 1,
+          "erFloor": 135
+        }
+      ],
       "weights": {
         "atk": 100
       }
     },
     {
-      "entry": "weights",
-      "erFloor": 165,
       "id": "gg-Jj10PaG",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_", "atk_"]
-      },
       "set": "CelestialGift",
+      "entry": "weights",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 165,
+      "erFloorAt": [
+        {
+          "constellation": 1,
+          "erFloor": 135
+        }
+      ],
       "weights": {
         "atk": 100
       }
@@ -1831,14 +1994,14 @@
   ],
   "Qiqi": [
     {
-      "erFloor": 165,
       "id": "gg-D2bUv0",
-      "mains": {
-        "circlet": ["heal_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "OceanHuedClam",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["heal_"]
+      },
+      "erFloor": 165,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -1846,14 +2009,14 @@
       }
     },
     {
-      "erFloor": 180,
       "id": "gg-D2VOmG",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 100
       }
@@ -1861,14 +2024,14 @@
   ],
   "RaidenShogun": [
     {
-      "erFloor": 250,
       "id": "gg-72moNbu",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_", "electro_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "EmblemOfSeveredFate",
+      "mains": {
+        "sands": ["enerRech_", "atk_", "eleMas"],
+        "goblet": ["atk_", "electro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
+      "erFloor": 200,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1879,12 +2042,12 @@
   "Razor": [
     {
       "id": "gg-6vSwOTu",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "ADayCarvedFromRisingWinds",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["atk_", "electro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -1894,14 +2057,14 @@
   ],
   "Rosaria": [
     {
-      "erFloor": 150,
       "id": "gg-4jl-zGG",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_", "cryo_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_", "atk_", "eleMas"],
+        "goblet": ["atk_", "cryo_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 150,
       "weights": {
         "cdmg": 100,
         "cpct": 100
@@ -1910,14 +2073,14 @@
   ],
   "Sandrone": [
     {
-      "erFloor": 130,
       "id": "gg-JsL3jYu",
-      "mains": {
-        "circlet": ["critDMG_", "atk_", "critRate_"],
-        "goblet": ["atk_", "eleMas"],
-        "sands": ["atk_", "eleMas"]
-      },
       "set": "DisenchantmentInDeepShadow",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["atk_", "eleMas"],
+        "circlet": ["critDMG_", "atk_", "critRate_"]
+      },
+      "erFloor": 130,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -1928,44 +2091,59 @@
   ],
   "SangonomiyaKokomi": [
     {
-      "erFloor": 150,
       "id": "gg-3ZFZmWG",
-      "mains": {
-        "circlet": ["heal_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_", "enerRech_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["heal_"]
+      },
+      "erFloor": 150,
       "weights": {
         "hp": 100
       }
     },
     {
-      "entry": "weights",
-      "erFloor": 130,
       "id": "gg-3ZFlYfu",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "FlowerOfParadiseLost",
+      "entry": "weights",
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"]
+      },
+      "erFloor": 130,
       "weights": {
         "hp": 100,
         "mastery": 100
+      }
+    },
+    {
+      "id": "mg-SangonomiyaKokomi-OceanHuedClam",
+      "set": "OceanHuedClam",
+      "entry": "开Q普攻三段总伤",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hydro_dmg_"],
+        "circlet": ["heal_"]
+      },
+      "erFloor": 150,
+      "weights": {
+        "heal": 75,
+        "hp": 100
       }
     }
   ],
   "Sayu": [
     {
-      "erFloor": 180,
       "id": "gg-2z_VVoG",
-      "mains": {
-        "circlet": ["heal_", "eleMas"],
-        "goblet": ["atk_", "eleMas"],
-        "sands": ["enerRech_", "eleMas"]
-      },
       "set": "ViridescentVenerer",
+      "mains": {
+        "sands": ["enerRech_", "eleMas"],
+        "goblet": ["atk_", "eleMas"],
+        "circlet": ["heal_", "eleMas"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 100,
         "mastery": 70
@@ -1974,14 +2152,14 @@
   ],
   "Sethos": [
     {
-      "erFloor": 130,
       "id": "gg-CtIdh3O",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["eleMas"]
-      },
       "set": "WanderersTroupe",
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["electro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
+      "erFloor": 130,
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -1991,14 +2169,14 @@
   ],
   "Shenhe": [
     {
-      "erFloor": 180,
       "id": "gg-48Vp4GG",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 100
       }
@@ -2007,12 +2185,12 @@
   "ShikanoinHeizou": [
     {
       "id": "gg-7nL1YdW",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["anemo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ViridescentVenerer",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["anemo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2022,14 +2200,13 @@
   ],
   "Sigewinne": [
     {
-      "erFloor": 150,
       "id": "gg-Cj-jX_G",
-      "mains": {
-        "circlet": ["heal_", "hp_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_"]
-      },
       "set": "SongOfDaysPast",
+      "mains": {
+        "sands": ["hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["heal_", "hp_"]
+      },
       "weights": {
         "cdmg": 30,
         "cpct": 30,
@@ -2040,12 +2217,12 @@
   "Skirk": [
     {
       "id": "gg-FLdbHJu",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["cryo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "FinaleOfTheDeepGalleries",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["cryo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2055,15 +2232,15 @@
   ],
   "Sucrose": [
     {
-      "entry": "扩散反应伤害",
-      "erFloor": 160,
       "id": "gg-4HpwHW0",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "ViridescentVenerer",
+      "entry": "扩散反应伤害",
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas", "critRate_", "critDMG_", "heal_"]
+      },
+      "erFloor": 170,
       "weights": {
         "mastery": 100
       }
@@ -2071,14 +2248,14 @@
   ],
   "Tartaglia": [
     {
-      "erFloor": 130,
       "id": "gg-61aYqmO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["hydro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "NymphsDream",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["hydro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 130,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2087,14 +2264,14 @@
       }
     },
     {
-      "erFloor": 150,
       "id": "gg-61aPjcW",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "NoblesseOblige",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_", "hydro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 150,
       "weights": {
         "atk": 75,
         "cpct": 100
@@ -2103,15 +2280,21 @@
   ],
   "Thoma": [
     {
-      "entry": "weights",
-      "erFloor": 180,
       "id": "gg-2OlNo7e",
-      "mains": {
-        "circlet": ["eleMas"],
-        "goblet": ["eleMas"],
-        "sands": ["eleMas"]
-      },
       "set": "FlowerOfParadiseLost",
+      "entry": "weights",
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"]
+      },
+      "erFloor": 180,
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 170
+        }
+      ],
       "weights": {
         "mastery": 100
       }
@@ -2120,12 +2303,12 @@
   "Tighnari": [
     {
       "id": "gg-7wf2cZO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["dendro_dmg_"],
-        "sands": ["eleMas"]
-      },
       "set": "WanderersTroupe",
+      "mains": {
+        "sands": ["eleMas", "atk_"],
+        "goblet": ["dendro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2136,14 +2319,14 @@
   ],
   "TravelerCryo": [
     {
-      "erFloor": 130,
       "id": "gg-KIHCeIu",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "DisenchantmentInDeepShadow",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 130,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -2154,14 +2337,14 @@
   ],
   "TravelerDendro": [
     {
-      "erFloor": 180,
       "id": "gg-8MbGvoG",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["dendro_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "DeepwoodMemories",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["dendro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2171,14 +2354,14 @@
   ],
   "TravelerPyro": [
     {
-      "erFloor": 165,
       "id": "gg-ETlILGG",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "ScrollOfTheHeroOfCinderCity",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["pyro_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 165,
       "weights": {
         "cdmg": 100,
         "cpct": 100
@@ -2187,14 +2370,20 @@
   ],
   "Valeriy": [
     {
-      "erFloor": 150,
       "id": "gg-KtXPLoG",
-      "mains": {
-        "circlet": ["atk_"],
-        "goblet": ["atk_"],
-        "sands": ["enerRech_"]
-      },
       "set": "HeartOfTheFurnace",
+      "mains": {
+        "sands": ["enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 145,
+      "erFloorAt": [
+        {
+          "constellation": 1,
+          "erFloor": 125
+        }
+      ],
       "weights": {
         "atk": 100
       }
@@ -2203,12 +2392,13 @@
   "Varesa": [
     {
       "id": "gg-EmNO_vO",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["electro_dmg_", "atk_"],
-        "sands": ["atk_"]
-      },
       "set": "LongNightsOath",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["electro_dmg_", "atk_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 115,
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -2219,12 +2409,12 @@
   "Varka": [
     {
       "id": "gg-J7mq5Tu",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_", "anemo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ADayCarvedFromRisingWinds",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["atk_", "anemo_dmg_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -2234,14 +2424,14 @@
   ],
   "Venti": [
     {
-      "erFloor": 115,
       "id": "gg-3Gdm4Du",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["anemo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ADayCarvedFromRisingWinds",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["anemo_dmg_", "atk_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 160,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2249,15 +2439,15 @@
       }
     },
     {
-      "entry": "扩散反应伤害",
-      "erFloor": 150,
       "id": "gg-3GdbRJm",
-      "mains": {
-        "circlet": ["eleMas", "critRate_", "critDMG_"],
-        "goblet": ["eleMas"],
-        "sands": ["enerRech_"]
-      },
       "set": "ViridescentVenerer",
+      "entry": "扩散反应伤害",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["eleMas", "anemo_dmg_", "atk_"],
+        "circlet": ["eleMas", "critRate_", "critDMG_"]
+      },
+      "erFloor": 160,
       "weights": {
         "cpct": 50,
         "mastery": 75
@@ -2266,14 +2456,14 @@
   ],
   "Vesna": [
     {
-      "erFloor": 115,
       "id": "gg-KRbF-zO",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_", "eleMas"],
-        "sands": ["atk_", "eleMas"]
-      },
       "set": "ScarletProof",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["atk_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 115,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -2285,12 +2475,12 @@
   "Vodyanitsa": [
     {
       "id": "gg-Kau_ZmG",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
       "weights": {
         "hp": 100
       }
@@ -2299,12 +2489,12 @@
   "Wanderer": [
     {
       "id": "gg-9Nncq5u",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["anemo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "DesertPavilionChronicle",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["anemo_dmg_", "atk_"],
+        "circlet": ["critRate_", "critDMG_", "atk_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2313,12 +2503,12 @@
     },
     {
       "id": "gg-9NnUR8G",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["anemo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "EchoesOfAnOffering",
+      "mains": {
+        "sands": ["atk_"],
+        "goblet": ["anemo_dmg_", "atk_"],
+        "circlet": ["critRate_", "critDMG_", "atk_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2328,14 +2518,14 @@
   ],
   "Wriothesley": [
     {
-      "entry": "一轮普攻5A接重击",
       "id": "gg-B7YBeLO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["cryo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "MarechausseeHunter",
+      "entry": "一轮普攻5A接重击",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["cryo_dmg_", "atk_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "atk_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -2344,12 +2534,12 @@
     },
     {
       "id": "gg-B7YHMYu",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_"]
-      },
       "set": "DisenchantmentInDeepShadow",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["atk_", "eleMas", "cryo_dmg_"],
+        "circlet": ["critDMG_", "critRate_", "atk_"]
+      },
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -2360,14 +2550,14 @@
   ],
   "Xiangling": [
     {
-      "erFloor": 180,
       "id": "gg-7C4rJPe",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "EmblemOfSeveredFate",
+      "mains": {
+        "sands": ["atk_", "enerRech_", "eleMas"],
+        "goblet": ["pyro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2377,15 +2567,30 @@
   ],
   "Xianyun": [
     {
-      "entry": "E三段跳冲击波伤害",
-      "erFloor": 115,
-      "id": "gg-B_QWXIm",
+      "id": "mg-Xianyun-ViridescentVenerer",
+      "set": "ViridescentVenerer",
+      "entry": "仙力助推下落攻击伤害提升值",
       "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_", "anemo_dmg_"],
-        "sands": ["atk_"]
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
       },
+      "erFloor": 160,
+      "weights": {
+        "atk": 100,
+        "recharge": 75
+      }
+    },
+    {
+      "id": "gg-B_QWXIm",
       "set": "LongNightsOath",
+      "entry": "E三段跳冲击波伤害",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_", "anemo_dmg_"],
+        "circlet": ["critRate_", "critDMG_", "atk_"]
+      },
+      "erFloor": 115,
       "weights": {
         "atk": 100,
         "cdmg": 100,
@@ -2395,14 +2600,14 @@
   ],
   "Xiao": [
     {
-      "erFloor": 130,
       "id": "gg-7LOww6u",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["anemo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "VermillionHereafter",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["anemo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 130,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2410,14 +2615,14 @@
       }
     },
     {
-      "erFloor": 130,
       "id": "gg-7LO-LrO",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["anemo_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "MarechausseeHunter",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["anemo_dmg_", "atk_"],
+        "circlet": ["critDMG_", "critRate_"]
+      },
+      "erFloor": 130,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2427,14 +2632,14 @@
   ],
   "Xilonen": [
     {
-      "erFloor": 135,
       "id": "gg-Dbt0Wkm",
-      "mains": {
-        "circlet": ["def_"],
-        "goblet": ["def_"],
-        "sands": ["def_"]
-      },
       "set": "ScrollOfTheHeroOfCinderCity",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["def_"]
+      },
+      "erFloor": 150,
       "weights": {
         "cdmg": 50,
         "cpct": 50,
@@ -2442,14 +2647,14 @@
       }
     },
     {
-      "erFloor": 135,
       "id": "gg-Dbspw5m",
-      "mains": {
-        "circlet": ["def_"],
-        "goblet": ["def_"],
-        "sands": ["def_"]
-      },
       "set": "Instructor",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["def_"]
+      },
+      "erFloor": 150,
       "weights": {
         "def": 100
       }
@@ -2457,14 +2662,14 @@
   ],
   "Xingqiu": [
     {
-      "erFloor": 180,
       "id": "gg-5beKcfe",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["hydro_dmg_"],
-        "sands": ["enerRech_"]
-      },
       "set": "EmblemOfSeveredFate",
+      "mains": {
+        "sands": ["enerRech_", "atk_", "eleMas"],
+        "goblet": ["hydro_dmg_", "eleMas"],
+        "circlet": ["critDMG_", "critRate_", "eleMas"]
+      },
+      "erFloor": 180,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2474,15 +2679,15 @@
   ],
   "YaeMiko": [
     {
-      "entry": "叄阶杀生樱伤害",
-      "erFloor": 120,
       "id": "gg-14w-xy8",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["electro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "GoldenTroupe",
+      "entry": "叄阶杀生樱伤害",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["electro_dmg_", "atk_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"]
+      },
+      "erFloor": 120,
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2490,14 +2695,14 @@
       }
     },
     {
-      "erFloor": 120,
       "id": "gg-14x4IEO",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "DisenchantmentInDeepShadow",
+      "mains": {
+        "sands": ["atk_", "enerRech_", "eleMas"],
+        "goblet": ["atk_", "eleMas", "electro_dmg_"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"]
+      },
+      "erFloor": 120,
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -2506,14 +2711,14 @@
       }
     },
     {
-      "erFloor": 120,
       "id": "gg-14x533O",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["atk_"],
-        "sands": ["atk_", "enerRech_"]
-      },
       "set": "HeartOfTheFurnace",
+      "mains": {
+        "sands": ["atk_", "enerRech_", "eleMas"],
+        "goblet": ["atk_", "eleMas", "electro_dmg_"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"]
+      },
+      "erFloor": 120,
       "weights": {
         "atk": 90,
         "cdmg": 100,
@@ -2525,12 +2730,12 @@
   "Yanfei": [
     {
       "id": "gg-3Pxdc2u",
-      "mains": {
-        "circlet": ["critDMG_", "critRate_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_", "eleMas"]
-      },
       "set": "CrimsonWitchOfFlames",
+      "mains": {
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["pyro_dmg_", "eleMas", "atk_", "hp_"],
+        "circlet": ["critDMG_", "critRate_", "hp_", "heal_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2540,14 +2745,14 @@
   ],
   "Yaoyao": [
     {
-      "erFloor": 180,
       "id": "gg-9X5eiHW",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["enerRech_", "hp_"]
-      },
       "set": "DeepwoodMemories",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 180,
       "weights": {
         "hp": 100
       }
@@ -2555,15 +2760,21 @@
   ],
   "Yelan": [
     {
-      "entry": "Q协同单段伤害",
-      "erFloor": 150,
       "id": "gg-7UixGOu",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["hydro_dmg_"],
-        "sands": ["hp_"]
-      },
       "set": "EmblemOfSeveredFate",
+      "entry": "Q协同单段伤害",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hydro_dmg_", "hp_"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
+      "erFloor": 150,
+      "erFloorAt": [
+        {
+          "constellation": 1,
+          "erFloor": 120
+        }
+      ],
       "weights": {
         "cdmg": 100,
         "cpct": 100,
@@ -2574,12 +2785,12 @@
   "Yoimiya": [
     {
       "id": "gg-2FRJFnO",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "ShimenawasReminiscence",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["pyro_dmg_", "atk_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2588,12 +2799,12 @@
     },
     {
       "id": "gg-2FRCmku",
-      "mains": {
-        "circlet": ["critRate_", "critDMG_"],
-        "goblet": ["pyro_dmg_"],
-        "sands": ["atk_"]
-      },
       "set": "EchoesOfAnOffering",
+      "mains": {
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["pyro_dmg_", "atk_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_"]
+      },
       "weights": {
         "atk": 75,
         "cdmg": 100,
@@ -2603,57 +2814,57 @@
   ],
   "YumemizukiMizuki": [
     {
-      "erFloor": 130,
-      "id": "gg-Ed3DGNW",
+      "id": "gg-Ed3P4zO",
+      "set": "ScarletProof",
       "mains": {
-        "circlet": ["eleMas"],
+        "sands": ["eleMas", "enerRech_"],
         "goblet": ["eleMas"],
-        "sands": ["eleMas"]
+        "circlet": ["critRate_", "critDMG_", "eleMas"]
       },
-      "set": "ViridescentVenerer",
+      "erFloor": 130,
       "weights": {
+        "cdmg": 100,
+        "cpct": 100,
         "mastery": 100
       }
     },
     {
-      "erFloor": 130,
-      "id": "gg-Ed3P4zO",
+      "id": "gg-Ed3DGNW",
+      "set": "ViridescentVenerer",
       "mains": {
-        "circlet": ["critRate_", "critDMG_"],
+        "sands": ["eleMas", "enerRech_"],
         "goblet": ["eleMas"],
-        "sands": ["eleMas"]
+        "circlet": ["eleMas", "critRate_", "critDMG_"]
       },
-      "set": "ScarletProof",
+      "erFloor": 130,
       "weights": {
-        "cdmg": 100,
-        "cpct": 100,
         "mastery": 100
       }
     }
   ],
   "YunJin": [
     {
-      "erFloor": 150,
       "id": "gg-e-egyG",
-      "mains": {
-        "circlet": ["def_"],
-        "goblet": ["def_"],
-        "sands": ["def_", "enerRech_"]
-      },
       "set": "HuskOfOpulentDreams",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["def_"]
+      },
+      "erFloor": 160,
       "weights": {
         "def": 100
       }
     },
     {
-      "erFloor": 150,
       "id": "gg-e-gb0m",
-      "mains": {
-        "circlet": ["def_"],
-        "goblet": ["def_"],
-        "sands": ["def_", "enerRech_"]
-      },
       "set": "ArchaicPetra",
+      "mains": {
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["def_"]
+      },
+      "erFloor": 160,
       "weights": {
         "def": 100
       }
@@ -2661,14 +2872,13 @@
   ],
   "Zhongli": [
     {
-      "erFloor": 130,
       "id": "gg-6cqYBmG",
-      "mains": {
-        "circlet": ["hp_"],
-        "goblet": ["hp_"],
-        "sands": ["hp_"]
-      },
       "set": "TenacityOfTheMillelith",
+      "mains": {
+        "sands": ["hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
       "weights": {
         "hp": 100
       }
@@ -2677,12 +2887,12 @@
   "Zibai": [
     {
       "id": "gg-Ir8i_kO",
-      "mains": {
-        "circlet": ["critDMG_", "def_", "critRate_"],
-        "goblet": ["def_"],
-        "sands": ["def_"]
-      },
       "set": "NightOfTheSkysUnveiling",
+      "mains": {
+        "sands": ["def_"],
+        "goblet": ["def_"],
+        "circlet": ["critDMG_", "def_", "critRate_"]
+      },
       "weights": {
         "cdmg": 100,
         "cpct": 100,

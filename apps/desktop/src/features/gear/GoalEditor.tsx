@@ -32,12 +32,14 @@ type Props = {
   characterKey: string
   /** The ranges it asks for, the default's included. */
   limits: Limits
+  /** The constellation the default's least Energy Recharge is for, if it is for one. */
+  floorFrom?: number
   onChange: (build: GearBuild) => void
 }
 
 /** What a build's pieces are compared by: the entry, and the range each stat on the panel has to be in. */
 export function GoalEditor(props: Props) {
-  const { build, goal, entries, characterKey, limits, onChange } = props
+  const { build, goal, entries, characterKey, limits, floorFrom, onChange } = props
   const { entry, autoCap } = goal
   // Those the player added or emptied stay to be filled in.
   const [added, setAdded] = useState<readonly LimitStat[]>([])
@@ -108,6 +110,9 @@ export function GoalEditor(props: Props) {
                     placeholder={auto}
                     onCommit={max => set(stat, { ...own, max })}
                   />
+                  {stat === "enerRech_" && floorFrom !== undefined && (
+                    <span className="text-[12px] text-muted">{t.floorFrom(floorFrom)}</span>
+                  )}
                 </li>
               )
             })}

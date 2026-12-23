@@ -117,7 +117,7 @@ export function gearOne(
   const builds = buildsOf(gear, key)
   const geared = gearFor({ ...bearer, pool }, builds, by)
   if (!geared) return undefined
-  const goal = goalOf(key, buildFor(builds, by).build)
+  const goal = goalOf(character, buildFor(builds, by).build)
   const judge = geared.now.kind === BY_WEIGHTS ? undefined : judgeOf(bearer, goal)
   const scored = (pieces: readonly Artifact[]) =>
     scoredPieces(character, weapon, pieces, weights, expected)
@@ -167,7 +167,7 @@ export function buildGoals(
   const pool = account.artifacts.filter(({ location }) => location === "" || location === wielder)
   const wanted = { ...bearerOf(account, each, expected), pool }
   const builds = buildsOf(gear, characterKey).flatMap(build => {
-    const goal = goalOf(characterKey, build)
+    const goal = goalOf(character, build)
     const found = suggestGear(wanted, buildNeed(build), goal, true)
     const reading = found?.closest ?? found?.next ?? found?.now
     if (!reading) return []

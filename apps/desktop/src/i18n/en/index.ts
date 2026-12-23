@@ -892,6 +892,7 @@ export const en: Text = {
       noLimit: "None",
       auto: "Auto",
       autoCap: (percent: number) => `Auto ${percent}%`,
+      floorFrom: (constellation: number) => `C${constellation}`,
       erFloorHint:
         "The minimum Energy Recharge is a reference value: when it cannot be reached, the closest combination is chosen. Enter your own to filter by it.",
       none: "No builds: any set is allowed.",

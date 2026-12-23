@@ -75,7 +75,7 @@ export function soloGear(
   const { character, weapon, weights, worn } = each
   const { build } = buildFor(buildsOf(gear, characterKey), pickedOf(gear, characterKey))
   const bearer = bearerOf(account, each, options.expected)
-  const judge = judgeOf(bearer, goalOf(characterKey, build))
+  const judge = judgeOf(bearer, goalOf(character, build))
   if (!judge) return undefined
   const read = (pieces: readonly Artifact[]) => asShown(bearer, readPieces(judge, pieces), pieces)
   const stays = groupOf(member) === "stay"

@@ -49,6 +49,8 @@ export type GearPreset = {
   entry?: string
   /** The least Energy Recharge on the panel; none when left out. A reference value. */
   erFloor?: number
+  /** Where constellations change that, the fewest first; one without erFloor asks for none. */
+  erFloorAt?: { constellation: number; erFloor?: number }[]
   /** Its stat weights, 0 to 100 by miao-plugin's stat name; zero weights left out. */
   weights: Record<string, number>
   /** What sets it apart from another build of the same set. */

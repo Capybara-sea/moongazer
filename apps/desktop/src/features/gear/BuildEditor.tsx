@@ -63,6 +63,7 @@ export function BuildEditor(props: Props) {
   const { key } = character
   const [advanced, setAdvanced] = useState(false)
   const goal = build && goals?.builds[build.id]
+  const asked = goalOf(character, build)
   const actions = (
     <div className="ml-auto flex gap-1.5">
       {onRestore && (
@@ -105,7 +106,8 @@ export function BuildEditor(props: Props) {
               goal={goal}
               entries={goals.entries}
               characterKey={key}
-              limits={rangesOf(goalOf(key, build))}
+              limits={rangesOf(asked)}
+              floorFrom={asked.floorFrom}
               onChange={onChange}
             />
           )}

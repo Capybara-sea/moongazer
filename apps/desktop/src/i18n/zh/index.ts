@@ -841,6 +841,7 @@ export const zh = {
       noLimit: "不限",
       auto: "自动",
       autoCap: (percent: number) => `自动 ${percent}%`,
+      floorFrom: (constellation: number) => `${constellation} 命`,
       erFloorHint: "充能下限为参考值，凑不到时选择最接近的；自行填写后按所填数值筛选。",
       none: "暂无方案，配装时不限套装。",
       advanced: "高级设置",

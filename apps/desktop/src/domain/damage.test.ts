@@ -163,7 +163,7 @@ describe("battleOf", () => {
       [0, 1, 2, 4, 6].flatMap(constellation => {
         const entries = battleOf(hero(key, constellation), undefined, [])?.entries ?? []
         return presetBuilds(key).flatMap(build => {
-          const { entry } = goalOf(key, build)
+          const { entry } = goalOf({ key, constellation }, build)
           const there = !entry || entry === BY_WEIGHTS || entryNamed(entries, entry)
           return there ? [] : [`${build.id} of ${key} at ${constellation}`]
         })

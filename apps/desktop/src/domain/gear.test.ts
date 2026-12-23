@@ -2,12 +2,14 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import { builds as data } from "./gameBuilds"
 import {
   buildNeed,
   buildsOf,
   EMPTY_GEAR,
   goalOf,
   type Limits,
+  type Preset,
   parseGear,
   presetBuilds,
   presetRole,
@@ -82,37 +84,66 @@ describe("builds", () => {
 })
 
 describe("goalOf", () => {
+  const citlali = { key: "Citlali", constellation: 0 }
   const NONE = { sands: [], goblet: [], circlet: [] }
   const melt = { id: "gg-EB7CPu8", name: "", sets: ["ScrollOfTheHeroOfCinderCity"], mains: NONE }
 
   it("follows the default build it was made from, or the first with the same set", () => {
-    const own = goalOf("Citlali", melt)
-    expect(own).toMatchObject({ erFloor: 120, fallback: own.entry })
+    const own = goalOf(citlali, melt)
+    expect(own).toMatchObject({ erFloor: 130, fallback: own.entry })
     expect(own.entry).not.toBe("weights")
-    expect(goalOf("Citlali", { ...melt, id: "mine" })).toMatchObject({
+    expect(goalOf(citlali, { ...melt, id: "mine" })).toMatchObject({
       entry: "weights",
       erFloor: 150,
     })
     // Another set is another way to play: nothing is known of it.
-    expect(goalOf("Citlali", { ...melt, sets: ["Berserker"] })).toEqual({})
-    expect(goalOf("Citlali", undefined)).toEqual({})
+    expect(goalOf(citlali, { ...melt, sets: ["Berserker"] })).toEqual({})
+    expect(goalOf(citlali, undefined)).toEqual({})
   })
 
   it("lets the player's choices take the defaults' place", () => {
-    const goal = (limits: Limits) => goalOf("Citlali", { ...melt, limits })
-    expect(goalOf("Citlali", { ...melt, entry: "x" }).entry).toBe("x")
+    const goal = (limits: Limits) => goalOf(citlali, { ...melt, limits })
+    expect(goalOf(citlali, { ...melt, entry: "x" }).entry).toBe("x")
     // A range of another stat, or the most Energy Recharge, leaves the default's least of it.
     const limits = { critRate_: { max: 70 }, enerRech_: { max: 220 } }
-    expect(goal(limits)).toMatchObject({ limits, erFloor: 120 })
+    expect(goal(limits)).toMatchObject({ limits, erFloor: 130 })
     expect(rangesOf(goal(limits))).toEqual({
       critRate_: { max: 70 },
-      enerRech_: { min: 120, max: 220 },
+      enerRech_: { min: 130, max: 220 },
     })
     // One entered, none, or a most below it takes its place.
     for (const enerRech_ of [{ min: 120 }, { min: null }, { max: 110 }]) {
       expect(goal({ enerRech_ }).erFloor).toBeUndefined()
       expect(rangesOf(goal({ enerRech_ }))).toEqual({ enerRech_ })
     }
+  })
+
+  it("asks for the Energy Recharge the constellation needs", () => {
+    const floor = (key: string, constellation: number, limits?: Limits) => {
+      const [build] = presetBuilds(key)
+      const goal = goalOf({ key, constellation }, build && { ...build, limits })
+      return [goal.erFloor, goal.floorFrom]
+    }
+    const first = (key: string) => {
+      const presets: Record<string, Preset[]> = data.gearPresets
+      const preset = presets[key]?.[0]
+      const [step] = preset?.erFloorAt ?? []
+      if (!preset || !step) throw new Error(`nothing for ${key}`)
+      return { usual: preset.erFloor, step }
+    }
+    const { usual, step } = first("Furina")
+    const from = step.constellation
+    expect(step.erFloor).toBeLessThan(usual ?? 0)
+    expect(floor("Furina", from - 1)).toEqual([usual, undefined])
+    expect(floor("Furina", from)).toEqual([step.erFloor, from])
+    expect(floor("Furina", 6)).toEqual([step.erFloor, from])
+    // One without an amount asks for none from there on.
+    const durin = first("Durin")
+    expect(durin.step.erFloor).toBeUndefined()
+    expect(floor("Durin", durin.step.constellation - 1)[0]).toBe(durin.usual)
+    expect(floor("Durin", durin.step.constellation)).toEqual([undefined, undefined])
+    // The player's own takes its place at any constellation.
+    expect(floor("Furina", from, { enerRech_: { min: 200 } })).toEqual([undefined, undefined])
   })
 
   it("tells two default builds with one set apart", () => {

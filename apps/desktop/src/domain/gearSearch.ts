@@ -444,7 +444,7 @@ export function gearFor(
   const { worn, pool } = wanted
   const { own, build } = buildFor(builds, picked)
   const chosen = own !== undefined || picked === CURRENT || picked === ANY
-  const goal = goalOf(wanted.character.key, build)
+  const goal = goalOf(wanted.character, build)
   const free = worn.length > 0 && worn.every(each => pool.includes(each))
   const result = (found: Suggestion | undefined, id: string, short: boolean) => {
     if (!found) return undefined

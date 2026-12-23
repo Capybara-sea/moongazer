@@ -137,7 +137,7 @@ describe("soloGear", () => {
     const wearing = tried.filter(piece => piece !== undefined)
     expect(solo.tried?.picks.map(pick => pick.artifact)).toEqual(wearing)
     const bearer = { character: hero("HuTao"), weapon: undefined, worn, expected: false }
-    const judge = judgeOf(bearer, goalOf("HuTao", undefined))
+    const judge = judgeOf(bearer, goalOf(hero("HuTao"), undefined))
     const direct = judge && readPieces(judge, wearing)
     expect(solo.tried?.next.value).toBe(direct?.value)
     expect(solo.tried?.next.stats).toEqual(direct?.stats)

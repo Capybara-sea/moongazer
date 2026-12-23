@@ -3,6 +3,7 @@
 
 import { Plus } from "lucide-react"
 import { type ReactNode, useState } from "react"
+import { FilterChip } from "@/components/FilterChip"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Tip } from "@/components/Tip"
 import {
@@ -40,7 +41,7 @@ type Props = {
 /** What a build's pieces are compared by: the entry, and the range each stat on the panel has to be in. */
 export function GoalEditor(props: Props) {
   const { build, goal, entries, characterKey, limits, floorFrom, onChange } = props
-  const { entry, autoCap } = goal
+  const { entry, autoCap, frozenCap } = goal
   // Those the player added or emptied stay to be filled in.
   const [added, setAdded] = useState<readonly LimitStat[]>([])
   const isShown = (stat: LimitStat) =>
@@ -89,7 +90,7 @@ export function GoalEditor(props: Props) {
                     ? t.auto
                     : t.autoCap(Math.round(autoCap))
               return (
-                <li key={stat} className="flex items-center gap-2 text-[13px]">
+                <li key={stat} className="flex flex-wrap items-center gap-1.5 text-[13px]">
                   <Tip whenCut content={name} className="w-28 min-w-0 truncate">
                     {name}
                   </Tip>
@@ -112,6 +113,20 @@ export function GoalEditor(props: Props) {
                   />
                   {stat === "enerRech_" && floorFrom !== undefined && (
                     <span className="text-[12px] text-muted">{t.floorFrom(floorFrom)}</span>
+                  )}
+                  {stat === "critRate_" && frozenCap && isRange({ ...own, max: frozenCap }) && (
+                    <Tip content={t.frozenCapTip} className="flex">
+                      <FilterChip
+                        size="s"
+                        className="px-1.5"
+                        pressed={own.max === frozenCap}
+                        onPress={() =>
+                          set(stat, { ...own, max: own.max === frozenCap ? undefined : frozenCap })
+                        }
+                      >
+                        {t.frozenCap(frozenCap)}
+                      </FilterChip>
+                    </Tip>
                   )}
                 </li>
               )

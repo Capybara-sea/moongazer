@@ -845,6 +845,8 @@ export const zh = {
       noLimit: "不限",
       auto: "自动",
       autoCap: (percent: number) => `自动 ${percent}%`,
+      frozenCap: (percent: number) => `冻结队 ${percent}%`,
+      frozenCapTip: "冻结时四件套共 +40% 暴击率，计算时未计满",
       floorFrom: (constellation: number) => `${constellation} 命`,
       erFloorHint: "充能下限为参考值，凑不到时选择最接近的；自行填写后按所填数值筛选。",
       none: "暂无方案，配装时不限套装。",

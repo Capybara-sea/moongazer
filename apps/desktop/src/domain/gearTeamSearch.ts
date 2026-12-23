@@ -13,11 +13,13 @@ import {
   buildNeed,
   buildsOf,
   CURRENT,
+  type GearBuild,
   type GearData,
+  type GearGoal,
   goalOf,
   LIMIT_STATS,
 } from "./gear"
-import { judgeOf, usefulStats } from "./gearJudge"
+import { type Bearer, judgeOf, readPieces, usefulStats } from "./gearJudge"
 import { gearFor, goalBuild, suggestGear } from "./gearSearch"
 import {
   gearable,
@@ -152,6 +154,21 @@ export type BuildGoal = {
   entry: string
   /** The CRIT Rate on the panel that battle fills up to 100; none for an entry that cannot crit. */
   autoCap?: number
+  /** The same for frozen enemies, for a build of four of Blizzard Strayer; none where it is 0. */
+  frozenCap?: number
+}
+
+/** What four pieces of Blizzard Strayer add to CRIT Rate against frozen enemies. */
+const FROZEN_CRIT = 40
+
+const freezes = (build: GearBuild) =>
+  buildNeed(build).sets.some(({ key, count }) => key === "BlizzardStrayer" && count === 4)
+
+/** From no pieces at all: entries count from none to half of what the set adds. */
+function frozenCapOf(bearer: Bearer, goal: GearGoal) {
+  const judge = judgeOf(bearer, goal)
+  const bare = judge && readPieces(judge, []).autoCap
+  return bare === undefined ? undefined : Math.max(0, Math.round(bare) - FROZEN_CRIT) || undefined
 }
 
 /** What a character's builds go by, with the pieces no one else wears. */
@@ -172,7 +189,8 @@ export function buildGoals(
     const reading = found?.closest ?? found?.next ?? found?.now
     if (!reading) return []
     const { entry, autoCap } = reading
-    return [[build.id, { entry, autoCap }] as const]
+    const frozenCap = freezes(build) ? frozenCapOf(wanted, goal) : undefined
+    return [[build.id, { entry, autoCap, frozenCap }] as const]
   })
   const entries = battleOf(character, weapon, [])?.entries ?? []
   return { entries: entries.map(({ title }) => title), builds: Object.fromEntries(builds) }

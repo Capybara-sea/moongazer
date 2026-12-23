@@ -15,7 +15,7 @@ import {
   swaps,
   unpackTeam,
 } from "./gearTeam"
-import { teamGear } from "./gearTeamSearch"
+import { buildGoals, teamGear } from "./gearTeamSearch"
 import { type Artifact, type Character, SLOTS, type Substat } from "./good"
 
 const hero = (key: string): Character => ({
@@ -65,6 +65,31 @@ const gear = (more: Partial<GearData> = {}): GearData => ({
 })
 const OWN = { fromOthers: false, expected: false }
 const ALL = { fromOthers: true, expected: false }
+
+describe("buildGoals", () => {
+  it("leaves room for all the CRIT Rate frozen enemies are hit with", () => {
+    const goals = (key: string, set: string, artifacts: Artifact[]) => {
+      const mains = { sands: [], goblet: [], circlet: [] }
+      const build = { id: "f", name: "", sets: [set], mains }
+      const data = gear({ builds: { [key]: [build] } })
+      return buildGoals({ characters: [hero(key)], weapons: [], artifacts }, data, key, OWN).builds
+        .f
+    }
+    const strayer = five("BlizzardStrayer", CRIT)
+    // Half of the set's 40% is counted for her with the set, and nothing without it.
+    const worn = five("GladiatorsFinale", LOW, "KamisatoAyaka")
+    const usual = goals("KamisatoAyaka", "GladiatorsFinale", worn)?.autoCap ?? 0
+    expect(goals("KamisatoAyaka", "BlizzardStrayer", strayer)).toMatchObject({
+      autoCap: usual - 20,
+      frozenCap: usual - 40,
+    })
+    expect(goals("KamisatoAyaka", "BlizzardStrayer", worn)?.frozenCap).toBe(usual - 40)
+    expect(goals("KamisatoAyaka", "GladiatorsFinale", worn)?.frozenCap).toBeUndefined()
+    // None of it is counted for her.
+    const shots = goals("Ganyu", "BlizzardStrayer", strayer)
+    expect(shots?.frozenCap).toBe((shots?.autoCap ?? 0) - 40)
+  })
+})
 
 describe("teamGear", () => {
   it("lets the characters ranked in a tier pick first", () => {

@@ -897,6 +897,9 @@ export const en: Text = {
       noLimit: "None",
       auto: "Auto",
       autoCap: (percent: number) => `Auto ${percent}%`,
+      frozenCap: (percent: number) => `Frozen team ${percent}%`,
+      frozenCapTip:
+        "The 4-piece effect gives 40% CRIT Rate against frozen enemies, which is not counted in full",
       floorFrom: (constellation: number) => `C${constellation}`,
       erFloorHint:
         "The minimum Energy Recharge is a reference value: when it cannot be reached, the closest combination is chosen. Enter your own to filter by it.",

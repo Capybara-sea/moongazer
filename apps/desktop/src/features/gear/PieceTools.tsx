@@ -15,7 +15,8 @@ import { useGearStore } from "@/stores/gearStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
 
 const t = text.gear.marks
-const MARKS = [
+/** The marks with their buttons. */
+export const MARKS = [
   { mark: "keep", icon: Bookmark, label: t.keep, set: t.keepTip, unset: t.unkeep, says: t.kept },
   { mark: "drop", icon: Trash2, label: t.drop, set: t.dropTip, unset: t.undrop, says: t.dropped },
 ] as const
@@ -27,7 +28,8 @@ type MarkProps = {
   mark: Mark | undefined
 }
 
-const press = ({ artifact, artifacts }: Omit<MarkProps, "mark">, mark: Mark) =>
+/** Marks a piece of these, the account's, or takes the same mark off. */
+export const pressMark = (artifacts: readonly Artifact[], artifact: Artifact, mark: Mark) =>
   useGearStore
     .getState()
     .change(data => ({ ...data, marks: toggleMark(data.marks, artifacts, artifact, mark) }))
@@ -54,7 +56,7 @@ type Props = MarkProps & { className?: string; children: ReactNode }
  * the pointer or the focus, and the same with a right-click.
  */
 export function PieceTools({ className, children, ...props }: Props) {
-  const { artifact, mark } = props
+  const { artifact, artifacts, mark } = props
   const box = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<{ left: number; top: number } | null>(null)
   const [open, setOpen] = useState(false)
@@ -82,7 +84,8 @@ export function PieceTools({ className, children, ...props }: Props) {
                 type="button"
                 aria-label={label}
                 aria-pressed={mark === each}
-                onClick={() => press(props, each)}
+                // The marked piece may leave the list: a double-click's second is on the next one.
+                onClick={({ detail }) => detail < 2 && pressMark(artifacts, artifact, each)}
                 className={cn(
                   "flex h-6 w-7 cursor-pointer items-center justify-center rounded-[6px] transition-colors duration-150 hover:bg-default focus-visible:outline-2 focus-visible:outline-(--focus) motion-reduce:transition-none",
                   mark === each ? "bg-(--accent-soft) text-(--accent-text)" : "text-muted",
@@ -112,7 +115,7 @@ type MenuProps = MarkProps & {
 
 /** As the guides' menu: not inside a Dropdown, so its classes are given here. */
 function Menu({ anchor, open, onOpenChange, ...props }: MenuProps) {
-  const { artifact, mark } = props
+  const { artifact, artifacts, mark } = props
   const { similar } = text.gear.value
   return (
     <Dropdown.Popover
@@ -131,7 +134,7 @@ function Menu({ anchor, open, onOpenChange, ...props }: MenuProps) {
         onAction={key => {
           onOpenChange(false)
           const picked = MARKS.find(each => each.mark === key)
-          if (picked) press(props, picked.mark)
+          if (picked) pressMark(artifacts, artifact, picked.mark)
           else useGearViewStore.getState().showSimilar(artifact)
         }}
       >

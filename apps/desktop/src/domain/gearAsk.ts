@@ -32,5 +32,11 @@ export const askSeeds = (ask: GearJobs["seeds"]["ask"]) =>
   seedWorker.ask<GearJobs["seeds"]["answer"]>(withPresets({ job: "seeds", ...ask }))
 export const endSeeds = seedWorker.end
 
+export const askUsed = (ask: GearJobs["used"]["ask"]) =>
+  askWorker<GearJobs["used"]["answer"]>(make, withPresets({ job: "used", ...ask }))
+
+export const askReach = (ask: GearJobs["reach"]["ask"]) =>
+  askWorker<GearJobs["reach"]["answer"]>(make, withPresets({ job: "reach", ...ask }))
+
 export const askGoals = (ask: GearJobs["goals"]["ask"]) =>
   askWorker<GearJobs["goals"]["answer"]>(make, withPresets({ job: "goals", ...ask }))

@@ -257,27 +257,25 @@ describe("clearing a list's filters", () => {
     expect(gear.getState().teamFilters).toEqual({ query: "", element: null })
   })
 
-  it("leaves the gear page's tab, order and characters valued for", () => {
+  it("leaves the gear page's tab, group and characters valued for", () => {
     const gear = useGearViewStore
     gear.setState({
-      view: "value",
+      view: "tidy",
+      group: "drop",
       slot: "sands",
       set: "x",
       main: "atk_",
       levels: "unlevelled",
-      equip: "equipped",
-      lowFirst: true,
       valuedFor: ["HuTao"],
     })
     gear.getState().reset()
     expect(gear.getState()).toMatchObject({
-      view: "value",
+      view: "tidy",
+      group: "drop",
       slot: null,
       set: null,
       main: null,
       levels: "all",
-      equip: "all",
-      lowFirst: true,
       valuedFor: ["HuTao"],
     })
   })

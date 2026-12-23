@@ -10,6 +10,8 @@ import type { Artifact } from "@/domain/good"
 import { buildsKey, keyOf, sourceOf } from "./gearKeys"
 
 type GearSeedState = {
+  /** Whose account the answers are for. */
+  owner: string | null
   /** The pieces worth levelling by character key; an old answer stays until the next. */
   found: ReadonlyMap<string, CharacterSeeds>
   /** The characters whose answer is for the account and the builds as they are now. */
@@ -32,7 +34,6 @@ type GearSeedState = {
   stop: () => void
 }
 
-let shownOwner: string | null = null
 /** What the answers have in common: the account, but for locks and stars, which change none. */
 let sharedFor: string | null = null
 let pieces: readonly Artifact[] = []
@@ -82,6 +83,7 @@ export const useGearSeedStore = create<GearSeedState>((set, get) => {
     under = null
   }
   return {
+    owner: null,
     found: new Map(),
     ready: new Set(),
     working: false,
@@ -91,8 +93,7 @@ export const useGearSeedStore = create<GearSeedState>((set, get) => {
       const { artifacts } = account
       const unlocked = artifacts.map(({ lock, astralMark, ...artifact }) => artifact)
       const shared = keyOf({ ...account, artifacts: unlocked })
-      if (owner !== shownOwner) set({ found: new Map() })
-      shownOwner = owner
+      if (owner !== get().owner) set({ owner, found: new Map() })
       if (shared !== sharedFor) {
         drop()
         answers.clear()

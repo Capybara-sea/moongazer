@@ -143,19 +143,6 @@ export const ingame: Text["ingame"] = {
     noData:
       "This snapshot lacks the IDs auto sync writes, so nothing can be equipped in the game. Turn on auto sync and try again.",
   },
-  suggest: {
-    open: "Lock suggestions",
-    title: "Lock suggestions",
-    line: "Suggested by value, the highest to the characters selected; 5-star artifacts only. Equipped and starred artifacts are never suggested for unlocking. Untick the ones you do not want, then apply the rest in the game.",
-    threshold: "Keep",
-    atLeast: (grade: string) => `${grade} and up`,
-    lockHead: (picked: number, total: number) => `To lock · ${picked} / ${total} selected`,
-    unlockHead: (picked: number, total: number) => `To unlock · ${picked} / ${total} selected`,
-    none: "None",
-    lock: (n: number) => `Lock ${n} in game`,
-    unlock: (n: number) => `Unlock ${n} in game`,
-    close: "Close",
-  },
   picker: {
     bar: "Lock or unlock in the game",
     pick: "Select",

@@ -12,6 +12,8 @@ import { type PackedSolo, packSolo, type SoloMark, type SoloOptions } from "./ge
 import { soloGear, soloMarks } from "./gearSoloSearch"
 import { type PackedTeam, packTeam, type Source, type TeamOptions } from "./gearTeam"
 import { type BuildGoals, buildGoals, teamGear } from "./gearTeamSearch"
+import { type Reach, reachOf } from "./gearTidy"
+import { usedOf } from "./gearUsed"
 
 export type GearJobs = {
   team: { ask: { account: Source; gear: GearData; options: TeamOptions }; answer: PackedTeam }
@@ -50,6 +52,19 @@ export type GearJobs = {
     /** None for a character without a score. */
     answer: PackedSeeds | null
   }
+  used: {
+    ask: {
+      account: Source
+      gear: GearData
+      options: TeamOptions
+      teams: Pick<ShownParty, "members" | "main" | "builds">[]
+    }
+    answer: [number, string[]][]
+  }
+  reach: {
+    ask: { account: Source; gear: GearData; characters: string[]; grade: string }
+    answer: [number, Reach][]
+  }
 }
 export type GearAsk = { [K in keyof GearJobs]: { job: K } & GearJobs[K]["ask"] }[keyof GearJobs]
 /** With the default builds the page goes by. */
@@ -78,6 +93,10 @@ function answerTo(ask: GearAsk): GearJobs[keyof GearJobs]["answer"] {
       const seeds = seedsOf(account, gear, ask.character)
       return seeds ? packSeeds(seeds, account.artifacts) : null
     }
+    case "used":
+      return usedOf(account, gear, ask.options, ask.teams)
+    case "reach":
+      return reachOf(account, gear.weights, ask.characters, ask.grade)
   }
 }
 

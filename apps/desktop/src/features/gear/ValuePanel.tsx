@@ -6,11 +6,12 @@ import { Filter, LocateFixed } from "lucide-react"
 import { useMemo } from "react"
 import { ArtifactScore } from "@/components/ArtifactScore"
 import { ArtifactSubstats } from "@/components/ArtifactSubstats"
+import { FilterChip } from "@/components/FilterChip"
 import { gradeTone } from "@/components/gradeTone"
 import { Panel } from "@/components/Panel"
 import { ScoreBullet } from "@/components/ScoreBullet"
 import { ScoreChange } from "@/components/ScoreChange"
-import { Tag } from "@/components/Tag"
+import { Tag, tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { GRADE_NAMES, gradeOf } from "@/domain/artifactMark"
 import { chanceAbove, type PieceValue, pieceValue } from "@/domain/artifactValue"
@@ -23,14 +24,10 @@ import { WINDOWS } from "@/lib/platform"
 import { useGearViewStore } from "@/stores/gearViewStore"
 import { useIngameStore } from "@/stores/ingameStore"
 import { Face, PieceIcon } from "./Face"
-import { WearerName } from "./ValueCard"
-import {
-  chanceText,
-  countedWearers,
-  type ValuedRow,
-  type ValuedWearer,
-  type ValueTable,
-} from "./values"
+import { MARKS, pressMark } from "./PieceTools"
+import { LockState, ReasonMark, reasonText } from "./Reason"
+import type { TidyRow } from "./useTidy"
+import { chanceText, countedWearers, type ValuedWearer, type ValueTable } from "./values"
 
 const t = text.gear.value
 /** The grades whose characters are drawn one by one; those below are only counted. */
@@ -52,22 +49,27 @@ type Line = {
 
 type Props = {
   table: ValueTable
-  row: ValuedRow
+  tidy: TidyRow
+  /** The grade kept from. */
+  grade: string
   /** The account's, for finding the artifact in the game; none when the snapshot does not say. */
   uid: number | null
+  /** Called before a mark, which may take the piece out of the list. */
+  onMark: () => void
 }
 
 /**
- * One artifact's value to every character counted: the characters by the grade it would have
- * on them, as their icons, those it would improve ringed, then the ones it suits best with
- * their figures against the piece each wears.
+ * Why an artifact is kept or not, and its value to every character counted: the characters by the
+ * grade it would have on them, as their icons, those it would improve ringed, then the ones it
+ * suits best with their figures against the piece each wears.
  */
-export function ValuePanel({ table, row, uid }: Props) {
+export function ValuePanel({ table, tidy, grade, uid, onMark }: Props) {
   const valuedFor = useGearViewStore(s => s.valuedFor)
   const { showSimilar } = useGearViewStore.getState()
-  const { artifact, setName, upgrades } = row
+  const { artifact, setName, upgrades } = tidy.ranked.row
   const { slotKey, mainStatKey, setKey, rarity, level, location } = artifact
   const levelling = upgrades > 0
+  const all = useMemo(() => table.rows.map(row => row.artifact), [table])
   const lines = useMemo(
     () =>
       countedWearers(table, valuedFor)
@@ -116,8 +118,33 @@ export function ValuePanel({ table, row, uid }: Props) {
               : text.artifacts.unequipped}
           </span>
         </div>
+        <LockState isLocked={artifact.lock} change={tidy.change} />
       </div>
       <ArtifactSubstats artifact={artifact} short />
+      <div className="flex flex-col gap-2 border-(--separator) border-t pt-3">
+        <div className="flex items-start gap-2 text-[12px]">
+          <ReasonMark {...tidy} grade={grade} />
+          <span className="min-w-0 text-muted leading-5">{reasonText(tidy.reason, grade)}</span>
+        </div>
+        {lockable(artifact) && (
+          <div className="flex gap-1.5">
+            {MARKS.map(({ mark, icon: Icon, label }) => (
+              <FilterChip
+                key={mark}
+                size="sm"
+                pressed={tidy.mark === mark}
+                onPress={() => {
+                  onMark()
+                  pressMark(all, artifact, mark)
+                }}
+              >
+                <Icon aria-hidden size={14} />
+                {label}
+              </FilterChip>
+            ))}
+          </div>
+        )}
+      </div>
       {/* The buttons below stay in view in a low window. */}
       <div className="-mx-5 flex min-h-0 flex-col gap-3 overflow-y-auto px-5">
         <div className="flex flex-col gap-2 border-(--separator) border-t pt-3">
@@ -172,7 +199,6 @@ export function ValuePanel({ table, row, uid }: Props) {
             size="sm"
             onPress={() => {
               const { guid, lock } = artifact
-              const all = table.rows.map(row => row.artifact)
               useIngameStore.getState().ask({
                 uid,
                 lock,
@@ -194,6 +220,22 @@ export function ValuePanel({ table, row, uid }: Props) {
 
 const improves = ({ value, worn, wearing }: Line) =>
   !wearing && (worn === undefined || value.score - worn >= SOME)
+
+/** A character's name with a tag when the piece is of a set its builds wear. */
+function WearerName({ wearer, setKey }: { wearer: ValuedWearer; setKey: string }) {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      <Tip whenCut content={wearer.name} className="min-w-0 truncate">
+        {wearer.name}
+      </Tip>
+      {wearer.sets.has(setKey) && (
+        <Tip content={t.inSetTip} className={tagClass({ tone: "accent" })}>
+          {t.inSet}
+        </Tip>
+      )}
+    </span>
+  )
+}
 
 /** A character's icon in its grade's row, ringed when the piece would improve on what it wears. */
 function Mark({ line }: { line: Line }) {

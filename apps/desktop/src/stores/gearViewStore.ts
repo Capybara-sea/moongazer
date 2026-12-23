@@ -4,17 +4,18 @@
 import { create } from "zustand"
 import type { Element, WeaponType } from "@/domain/elements"
 import { CHANCES } from "@/domain/gearSeeds"
-import type { Artifact, EquipFilter, SlotKey } from "@/domain/good"
+import { KEEP_CHANCES, KEEP_GRADES, type KeepGrade, type TidyGroup } from "@/domain/gearTidy"
+import type { Artifact, SlotKey } from "@/domain/good"
 import { readStored, writeStored } from "@/lib/storage"
 
-export const GEAR_VIEWS = ["solo", "team", "party", "builds", "seeds", "value"] as const
+export const GEAR_VIEWS = ["solo", "team", "party", "builds", "seeds", "tidy"] as const
 /**
  * The gear page's tabs: one character's best pieces, every character's, those of a party, the builds
- * they are geared by, the pieces worth levelling for one, and each piece by its value.
+ * they are geared by, the pieces worth levelling for one, and which pieces to keep.
  */
 export type GearView = (typeof GEAR_VIEWS)[number]
 export const LEVEL_FILTERS = ["all", "unlevelled", "levelled"] as const
-/** Which pieces the value tab shows by whether they are at their highest level. */
+/** Which pieces the tidying tab shows by whether they are at their highest level. */
 export type LevelFilter = (typeof LEVEL_FILTERS)[number]
 
 const VALUED_FOR_KEY = "moongazer:gear:valuedFor"
@@ -24,6 +25,8 @@ const LEND_KEY = "moongazer:gear:lend"
 const FOUGHT_KEY = "moongazer:gear:fought"
 const UNOWNED_KEY = "moongazer:gear:unowned"
 const SEED_CHANCE_KEY = "moongazer:gear:seedChance"
+const KEEP_GRADE_KEY = "moongazer:gear:keepGrade"
+const KEEP_CHANCE_KEY = "moongazer:gear:keepChance"
 
 /** What the list of characters beside a tab shows; null shows any. */
 export type RailFilters = {
@@ -63,14 +66,17 @@ type GearViewState = {
   unowned: boolean
   /** The least chance of doing more a piece worth levelling has, one of CHANCES. Kept between runs. */
   seedChance: number
-  /** The value tab's filters. null shows every slot, set or main stat. */
+  /** The grade from which the tidying tab keeps a piece. Kept between runs. */
+  keepGrade: KeepGrade
+  /** The least chance to be worth it, or of that grade, it keeps one for. Kept between runs. */
+  keepChance: number
+  /** The pieces that tab lists. */
+  group: TidyGroup
+  /** Its filters. null shows every slot, set or main stat. */
   slot: SlotKey | null
   set: string | null
   main: string | null
   levels: LevelFilter
-  equip: EquipFilter
-  /** Whether the value tab lists the least valued first, as the pieces to feed to others. */
-  lowFirst: boolean
   /** The characters pieces are valued for, by key; empty for everyone. Kept between runs. */
   valuedFor: string[]
   setView: (view: GearView) => void
@@ -96,12 +102,13 @@ type GearViewState = {
   setSet: (set: string | null) => void
   setMain: (main: string | null) => void
   setLevels: (levels: LevelFilter) => void
-  setEquip: (equip: EquipFilter) => void
-  setLowFirst: (lowFirst: boolean) => void
+  setKeepGrade: (keepGrade: KeepGrade) => void
+  setKeepChance: (keepChance: number) => void
+  setGroup: (group: TidyGroup) => void
   setValuedFor: (valuedFor: string[]) => void
   /** Shows every piece of the slot, set and main stat this one has. */
   showSimilar: (artifact: Pick<Artifact, "slotKey" | "setKey" | "mainStatKey">) => void
-  /** Puts the value tab's filters back; its order and the characters valued for stay. */
+  /** Puts the tidying tab's filters back; its group and what it keeps by stay. */
   reset: () => void
 }
 
@@ -115,10 +122,10 @@ function storedKeys() {
   }
 }
 
-/** A chance stored, one of CHANCES; the usual one for anything else. */
-function storedChance(key: string, usual: number) {
-  const stored = Number(readStored(key))
-  return CHANCES.find(chance => chance === stored) ?? usual
+/** What is stored, when it is one of these; the usual one for anything else. */
+function storedOf<T extends string | number>(key: string, options: readonly T[], usual: T) {
+  const stored = readStored(key)
+  return options.find(option => String(option) === stored) ?? usual
 }
 
 export const useGearViewStore = create<GearViewState>(update => ({
@@ -133,13 +140,14 @@ export const useGearViewStore = create<GearViewState>(update => ({
   fromOthers: readStored(FROM_OTHERS_KEY) === "1",
   expected: readStored(AS_LEVELLED_KEY) === "1",
   unowned: readStored(UNOWNED_KEY) === "1",
-  seedChance: storedChance(SEED_CHANCE_KEY, 0.05),
+  seedChance: storedOf(SEED_CHANCE_KEY, CHANCES, 0.05),
+  keepGrade: storedOf(KEEP_GRADE_KEY, KEEP_GRADES, "SSS"),
+  keepChance: storedOf(KEEP_CHANCE_KEY, KEEP_CHANCES, 0.1),
+  group: "lock",
   slot: null,
   set: null,
   main: null,
   levels: "all",
-  equip: "all",
-  lowFirst: false,
   valuedFor: storedKeys(),
   setView: view => update({ view }),
   setCharacter: character => update({ character }),
@@ -181,20 +189,27 @@ export const useGearViewStore = create<GearViewState>(update => ({
   setSet: set => update({ set }),
   setMain: main => update({ main }),
   setLevels: levels => update({ levels }),
-  setEquip: equip => update({ equip }),
-  setLowFirst: lowFirst => update({ lowFirst }),
+  setKeepGrade: keepGrade => {
+    writeStored(KEEP_GRADE_KEY, keepGrade)
+    update({ keepGrade })
+  },
+  setKeepChance: keepChance => {
+    writeStored(KEEP_CHANCE_KEY, String(keepChance))
+    update({ keepChance })
+  },
+  setGroup: group => update({ group }),
   setValuedFor: valuedFor => {
     writeStored(VALUED_FOR_KEY, JSON.stringify(valuedFor))
     update({ valuedFor })
   },
   showSimilar: ({ slotKey, setKey, mainStatKey }) =>
     update({
-      view: "value",
+      view: "tidy",
+      group: "all",
       slot: slotKey,
       set: setKey,
       main: mainStatKey,
       levels: "all",
-      equip: "all",
     }),
-  reset: () => update({ slot: null, set: null, main: null, levels: "all", equip: "all" }),
+  reset: () => update({ slot: null, set: null, main: null, levels: "all" }),
 }))

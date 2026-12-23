@@ -409,6 +409,10 @@ export function gradeOf(score: number) {
 /** The grades from the highest down. */
 export const GRADE_NAMES: readonly string[] = ["MAX", ...GRADES.map(([grade]) => grade).reverse()]
 
+/** The lowest score of a grade: what the grade below it ends under. */
+export const gradeFloor = (grade: string) =>
+  [0, ...GRADES.map(([, below]) => below)].reverse()[GRADE_NAMES.indexOf(grade)] ?? 0
+
 /** The GOOD stat key a weight is shown by; none for the elemental DMG of a character without an element. */
 export function weightKey(stat: Stat, characterKey: string) {
   return stat === "dmg" ? elementDmg(characterKey) : STAT_KEYS[stat]

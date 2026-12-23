@@ -153,3 +153,18 @@ describe("gearTeamStore", () => {
     expect(jobs).toHaveLength(2)
   })
 })
+
+it("tells whose the answer is, also where another account asks the same", async () => {
+  const get = await fresh()
+  const question = { account: account("HuTao"), gear: EMPTY_GEAR, options: OPTIONS }
+  get().work("1", question)
+  job(0).resolve(team("HuTao"))
+  await settled()
+  expect(get().owner).toBe("1")
+  get().work("2", question)
+  expect(jobs).toHaveLength(1)
+  expect(get()).toMatchObject({ owner: "2", working: false })
+  expect(get().result).not.toBeNull()
+  get().work("3", { ...question, account: account("Furina") })
+  expect(get()).toMatchObject({ owner: "3", working: true, result: null })
+})

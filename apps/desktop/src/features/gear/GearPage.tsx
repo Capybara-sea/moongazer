@@ -27,8 +27,8 @@ import { PartyView } from "./PartyView"
 import { SeedsView } from "./SeedsView"
 import { SoloView } from "./SoloView"
 import { TeamView } from "./TeamView"
+import { TidyView } from "./TidyView"
 import { useSteadyAccount } from "./useSteadyAccount"
-import { ValueView } from "./ValueView"
 
 const t = text.gear
 const ID_BASE = "gear"
@@ -36,7 +36,7 @@ const ID_BASE = "gear"
 /**
  * The gear page: the header, its tabs on the right. One character's best
  * artifacts, every character's, a party's, the builds they are geared by, the artifacts worth
- * levelling for one, and each artifact by its value.
+ * levelling for one, and which artifacts to keep.
  */
 export function GearPage() {
   const snapshots = useSnapshotStore(s => s.snapshots)
@@ -58,7 +58,7 @@ export function GearPage() {
     if (!solo) return
     return () => useGearSoloStore.getState().stop()
   }, [solo])
-  const seeds = view === "seeds"
+  const seeds = view === "seeds" || view === "tidy"
   useEffect(() => {
     if (!seeds) return
     return () => useGearSeedStore.getState().stop()
@@ -120,8 +120,14 @@ export function GearPage() {
                 />
               ) : of === "seeds" ? (
                 <SeedsView account={account} gear={gear} owner={owner} />
-              ) : of === "value" ? (
-                <ValueView account={account} gear={gear} uid={snapshot?.uid ?? null} />
+              ) : of === "tidy" ? (
+                <TidyView
+                  key={owner}
+                  account={account}
+                  gear={gear}
+                  owner={owner}
+                  uid={snapshot?.uid ?? null}
+                />
               ) : (
                 <BuildsView account={account} gear={gear} owner={owner} />
               )

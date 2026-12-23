@@ -5,10 +5,9 @@ import type { Account } from "@/domain/account"
 import { expectedScore, upgradesLeft, type Wearer, wearers } from "@/domain/artifactValue"
 import { wielderKey } from "@/domain/builds"
 import { buildsOf, currentPresets, type GearData, type Presets } from "@/domain/gear"
-import { type Artifact, type EquipFilter, passesEquipFilter, type SlotKey } from "@/domain/good"
+import type { Artifact, SlotKey } from "@/domain/good"
 import { characterData, lookup } from "@/domain/names"
 import { lang } from "@/i18n"
-import type { LevelFilter } from "@/stores/gearViewStore"
 
 /** A character pieces are valued for, as the page shows it. */
 export type ValuedWearer = Wearer & {
@@ -98,42 +97,22 @@ export type RankedRow = {
   row: ValuedRow
   /** The highest of its values to the characters counted. */
   value: number
-  /** The characters it is worth the most to, the highest first. */
-  best: Fit[]
+  /** The character it is worth the most to. */
+  best: Fit | undefined
 }
 
-type Options = {
-  slot: SlotKey | null
-  set: string | null
-  equip: EquipFilter
-  main: string | null
-  levels: LevelFilter
-  /** Character keys; empty for every character. */
-  valuedFor: readonly string[]
-  lowFirst?: boolean
-}
-
-/** How many characters a card names. */
-const BEST = 3
-
-/** The rows that pass the filters, each with its value, in the order asked for, ties in theirs. */
-export function rankedRows(table: ValueTable, options: Options): RankedRow[] {
-  const { slot, set, equip, main, levels, valuedFor, lowFirst = false } = options
+/** Every row with its value to the characters counted: those picked, or everyone with none picked. */
+export function rankRows(table: ValueTable, valuedFor: readonly string[]): RankedRow[] {
   const indexes = countedWearers(table, valuedFor)
-  return table.rows
-    .filter(
-      ({ artifact, upgrades }) =>
-        (slot === null || artifact.slotKey === slot) &&
-        (set === null || artifact.setKey === set) &&
-        (main === null || artifact.mainStatKey === main) &&
-        (levels === "all" || upgrades > 0 === (levels === "unlevelled")) &&
-        passesEquipFilter(artifact.location, equip),
-    )
-    .map(row => {
-      const best = fits(table, row, indexes).slice(0, BEST)
-      return { row, value: best[0]?.score ?? 0, best }
-    })
-    .sort((a, b) => (lowFirst ? a.value - b.value : b.value - a.value))
+  return table.rows.map(row => {
+    let best: Fit | undefined
+    for (const index of indexes) {
+      const wearer = table.wearers[index]
+      const score = row.scores[index] ?? 0
+      if (wearer && (!best || score > best.score)) best = { wearer, score }
+    }
+    return { row, value: best?.score ?? 0, best }
+  })
 }
 
 /** Where in the table the characters counted are: those picked, or everyone with none picked. */
@@ -150,16 +129,6 @@ export function chanceText(chance: number) {
   if (chance > 0 && chance < 0.01) return "<1%"
   if (chance < 1 && chance > 0.99) return ">99%"
   return `${Math.round(chance * 100)}%`
-}
-
-/** The piece's value to each of the wearers at `indexes`, the highest first. */
-export function fits(table: ValueTable, row: ValuedRow, indexes: readonly number[]): Fit[] {
-  return indexes
-    .flatMap(index => {
-      const wearer = table.wearers[index]
-      return wearer ? [{ wearer, score: row.scores[index] ?? 0 }] : []
-    })
-    .sort((a, b) => b.score - a.score)
 }
 
 /** The sets among the rows, by name, with how many pieces of each. */

@@ -9,6 +9,8 @@ import type { Asked } from "@/lib/worker"
 type Question = { account: Source; gear: GearData }
 
 type GearWorkState<Q, R> = {
+  /** Whose account the answer is for. */
+  owner: string | null
   /** The last answer; none before the first. It stays while the next is worked out. */
   result: R | null
   /** Whether `result` is being replaced, or the first is worked out. */
@@ -34,10 +36,10 @@ export function createGearWork<Q extends Question, A, R>(
 ) {
   /** What the answer shown, and the one under way, are for. */
   let shownFor: string | null = null
-  let shownOwner: string | null = null
   let under: { key: string; stop: () => void } | null = null
 
   return create<GearWorkState<Q, R>>((set, get) => ({
+    owner: null,
     result: null,
     working: false,
     error: null,
@@ -48,12 +50,13 @@ export function createGearWork<Q extends Question, A, R>(
       const key = JSON.stringify([question, currentPresets().version], (name, value) =>
         NO_MATTER.has(name) ? undefined : value,
       )
+      const isOther = owner !== get().owner
+      if (isOther) set({ owner })
       if (under?.key === key) return
       get().stop()
       if (key === shownFor) return
-      if (owner !== shownOwner) set({ result: null })
+      if (isOther) set({ result: null })
       shownFor = null
-      shownOwner = owner
       const { answer, stop } = ask(question)
       const job = { key, stop }
       under = job

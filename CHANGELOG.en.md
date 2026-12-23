@@ -12,10 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The wish share screenshot can be copied to the clipboard.
 - The Optimizer has a Party tab (beta): it reads the parties saved in the game and shares out artifacts among their members.
-- The Optimizer has a Potential tab (beta): the artifacts worth leveling for each character, with the chance of an upgrade, the gain and the EXP needed.
+- The Optimizer has a Tidy up tab (beta): which artifacts are worth keeping and why. Lock or unlock them together in the game, or mark artifacts to keep or discard.
 
 ### Changed
 
+- The Optimizer's Potential tab now lists the artifacts worth leveling for each character, with the chance of an upgrade, the average gain and the EXP needed; an artifact's value to each character moved to Tidy up.
 - The Optimizer can pin an artifact to a character, which stays when the rest are picked anew; setting the priority shows constellations and, if you like, characters you do not own.
 - In the Optimizer, Everyone gives artifacts a character has next to no use for to those lower in the list who do.
 - Reworked the default builds of every character in the Optimizer.
@@ -25,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - When the default set could not be made up, the Optimizer could turn to a build meant for something else, or one with the wrong main stats.
 - Ganyu's damage left out the CRIT Rate of Blizzard Strayer and Cryo Resonance.
-- In a low window, the panel on the right of the Optimizer's Potential tab was cut off.
+- In a low window, the artifact details on the right of the Optimizer were cut off.
 - The Optimizer did not mark an artifact's unactivated substats.
 - Finding, locking and equipping artifacts in the game could remove their stars.
 - Finding, locking and unlocking artifacts in the game stopped at those made with a Sanctifying Elixir.

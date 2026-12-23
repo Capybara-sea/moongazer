@@ -96,7 +96,10 @@ export function soloGear(
         next: read(five),
       },
     }),
-    slots: SLOTS.map(slot => slotOf(slot, search)),
+    // Nothing to set beside a goblet whose worth the number cannot tell.
+    slots: SLOTS.filter(slot => slot !== "goblet" || !member.unrated).map(slot =>
+      slotOf(slot, search),
+    ),
     ...(stays && !options.lend && { lent: lentTo(account, gear, each, options, member.now.entry) }),
   }
 }

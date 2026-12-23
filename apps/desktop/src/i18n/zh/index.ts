@@ -720,6 +720,8 @@ export const zh = {
       offSet: "无法组成套装",
       offMain: "主词条不符合方案",
       offRange: "超出属性范围",
+      unrated: "无法评估",
+      unratedTip: "该元素的伤害加成未计入",
     },
     choice: {
       label: "取舍",

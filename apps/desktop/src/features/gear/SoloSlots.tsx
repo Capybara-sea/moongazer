@@ -13,7 +13,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { Candidates } from "./Candidates"
 import { changeText, SOME } from "./changes"
-import { SlotRow } from "./SlotRow"
+import { SlotRow, Unrated } from "./SlotRow"
 
 const t = text.gear.pieces
 const ROW = "border-(--separator) border-t first:border-t-0"
@@ -51,6 +51,7 @@ export function SoloSlots(props: Props) {
         const row = (
           <SlotRow slot={slot} characterKey={characterKey} old={old} next={next}>
             <Worth solo={solo} slot={known} stays={old === next} own={own} />
+            {slot === "goblet" && old === next && solo?.member.unrated && <Unrated />}
             {!isFixed && known && <OpenMark open={opened === slot} />}
           </SlotRow>
         )

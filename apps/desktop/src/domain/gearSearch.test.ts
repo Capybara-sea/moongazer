@@ -628,6 +628,57 @@ describe("gearFor", () => {
     })
   })
 
+  describe("a goblet of another element", () => {
+    const goblet = (mainStatKey: string, substats: Substat[], location = "") => ({
+      ...at(five("GladiatorsFinale", substats, location), 3),
+      mainStatKey,
+    })
+    const own = (...mains: string[]) => {
+      const { mains: all, ...rest } = build("g", ["GladiatorsFinale"])
+      return [{ ...rest, mains: { ...all, goblet: mains } }]
+    }
+    const hydro = goblet("hydro_dmg_", LOW, "Arlecchino")
+    const worn = five("GladiatorsFinale", LOW, "Arlecchino").with(3, hydro)
+    const pyro = goblet("pyro_dmg_", CRIT)
+
+    it("stays where the build has it, whatever else there is", () => {
+      const geared = gearFor(want(worn, [pyro]), own("pyro_dmg_", "hydro_dmg_"), undefined)
+      expect(geared?.picks?.[3]).toBe(hydro)
+      expect(geared?.unrated).toBe(true)
+      // The rest is picked as ever.
+      const flower = at(five("GladiatorsFinale", CRIT), 0)
+      const more = gearFor(want(worn, [pyro, flower]), own("pyro_dmg_", "hydro_dmg_"), undefined)
+      expect(more?.picks).toEqual([flower, ...worn.slice(1)])
+    })
+
+    it("goes where the build does not have it", () => {
+      const geared = gearFor(want(worn, [pyro]), own("pyro_dmg_"), undefined)
+      expect(geared?.picks?.[3]).toBe(pyro)
+      expect(geared?.unrated).toBe(false)
+    })
+
+    it("goes where the build cannot be made up with it, or another took it", () => {
+      const rest = five("NoblesseOblige", LOW, "Arlecchino").with(3, hydro)
+      const mixed = { ...hydro, setKey: "NoblesseOblige" }
+      const pool = [...five("GladiatorsFinale", LOW).slice(0, 3), pyro]
+      const wanted = want(rest.with(3, mixed), pool)
+      const geared = gearFor(wanted, own("pyro_dmg_", "hydro_dmg_"), undefined)
+      expect(geared).toMatchObject({ by: "g", short: false, unrated: false })
+      const taken = { ...want(worn, [pyro]), pool: [...worn.toSpliced(3, 1), pyro] }
+      const other = gearFor(taken, own("pyro_dmg_", "hydro_dmg_"), undefined)
+      expect(other?.picks?.[3]).toBe(pyro)
+      expect(other?.unrated).toBe(false)
+    })
+
+    it("counts for no more in the bag than its other stats", () => {
+      const wearing = five("GladiatorsFinale", LOW, "Arlecchino")
+      const spare = goblet("hydro_dmg_", LOW)
+      const geared = gearFor(want(wearing, [spare]), own("pyro_dmg_", "hydro_dmg_"), undefined)
+      expect(geared?.picks).toEqual(wearing)
+      expect(geared?.unrated).toBe(false)
+    })
+  })
+
   it("keeps to the goal of the build picked when its sets cannot be made up", () => {
     const own = [
       { ...build("t", ["ThunderingFury"]), limits: { enerRech_: { min: 110 } } },

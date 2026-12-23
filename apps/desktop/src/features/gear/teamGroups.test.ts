@@ -55,6 +55,7 @@ const member = (key: string, next: Reading, more: Partial<MemberGear> = {}): Mem
   by: "any",
   short: false,
   unadvised: false,
+  unrated: false,
   now: reading(100),
   next,
   useful: [],

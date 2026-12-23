@@ -175,6 +175,20 @@ describe("soloGear", () => {
     expect(worn).toMatchObject({ artifact: set[2], offMain: true, fits: false })
   })
 
+  it("has nothing to set beside a goblet it cannot rate", () => {
+    const worn = five("GladiatorsFinale", LOW, "HuTao").map(piece =>
+      piece.slotKey === "goblet" ? { ...piece, mainStatKey: "cryo_dmg_" } : piece,
+    )
+    const pieces = account([...worn, ...five("GladiatorsFinale", HIGH)])
+    const slots = (goblet: string[]) => {
+      const build = buildOf({ mains: { sands: [], goblet, circlet: [] } })
+      const data = gear({ picked: {}, builds: { HuTao: [build] } })
+      return soloGear(pieces, data, "HuTao", OWN)?.slots.map(({ slot }) => slot)
+    }
+    expect(slots(["pyro_dmg_"])).toEqual([...SLOTS])
+    expect(slots(["pyro_dmg_", "cryo_dmg_"])).toEqual(SLOTS.filter(slot => slot !== "goblet"))
+  })
+
   it("tells how much more pieces others wear would do, as the suggestion with them does", () => {
     const pieces = account([
       ...five("GladiatorsFinale", LOW, "Arlecchino"),

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, CircleHelp } from "lucide-react"
 import type { ReactNode } from "react"
-import { Tag } from "@/components/Tag"
+import { Tag, tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import { formatStat, wielderKey } from "@/domain/builds"
 import type { Artifact, SlotKey } from "@/domain/good"
@@ -48,6 +48,16 @@ export function WornBy({ artifact, characterKey }: { artifact: Artifact; charact
   const { location } = artifact
   if (!location || location === wielderKey(characterKey)) return null
   return <Tag tone="warn">{t.worn(characterData(location).name)}</Tag>
+}
+
+/** That the goblet stays since the number cannot tell its worth. */
+export function Unrated() {
+  return (
+    <Tip content={t.unratedTip} className={cn(tagClass({ outline: true }), "gap-1")}>
+      <CircleHelp aria-hidden size={12} />
+      {t.unrated}
+    </Tip>
+  )
 }
 
 type Props = {

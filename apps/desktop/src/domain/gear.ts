@@ -10,6 +10,7 @@
 
 import { WEIGHTED } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
+import { elementOf } from "./builds"
 import { builds as data } from "./gameBuilds"
 import type { Artifact, Character, SlotKey } from "./good"
 
@@ -238,6 +239,25 @@ export function buildNeed({ sets, mains }: GearBuild): GearNeed {
     ],
     mains,
   }
+}
+
+/**
+ * The goblet worn that a build asks for and its number cannot tell the worth of: DMG of an element
+ * not the character's own, which some characters' attacks turn into.
+ */
+export function unratedGoblet(
+  characterKey: string,
+  worn: readonly Artifact[],
+  build: Pick<GearBuild, "mains"> | undefined,
+): Artifact | undefined {
+  return worn.find(
+    ({ slotKey, mainStatKey: main }) =>
+      slotKey === "goblet" &&
+      main.endsWith("_dmg_") &&
+      main !== "physical_dmg_" &&
+      main !== `${elementOf(characterKey)}_dmg_` &&
+      build?.mains.goblet.includes(main),
+  )
 }
 
 /** The set effects the worn pieces give, to be kept: four pieces of a set, or two. */

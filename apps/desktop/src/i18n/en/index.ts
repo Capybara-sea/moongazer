@@ -762,6 +762,8 @@ export const en: Text = {
       offSet: "Breaks the set",
       offMain: "Main stat not in the build",
       offRange: "Outside the stat ranges",
+      unrated: "Not rated",
+      unratedTip: "This element's DMG Bonus is not counted",
     },
     choice: {
       label: "Choice",

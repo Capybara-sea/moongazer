@@ -16,7 +16,7 @@ import { kindName, sizeText } from "./changes"
 import { EquipButton } from "./EquipButton"
 import { entryName } from "./names"
 import { MatchNotes } from "./Readings"
-import { SlotRow } from "./SlotRow"
+import { SlotRow, Unrated } from "./SlotRow"
 import { StatsCompare } from "./StatsCompare"
 import type { Listed } from "./teamGroups"
 import { type GearProps, useAlone } from "./useSolo"
@@ -103,6 +103,7 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
                   <span className={isSame ? "text-muted" : "font-semibold"}>
                     {isSame ? text.gear.pieces.stays : text.gear.pieces.swap}
                   </span>
+                  {slot === "goblet" && isSame && member.unrated && <Unrated />}
                 </SlotRow>
               </div>
             )

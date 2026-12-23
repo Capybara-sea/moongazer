@@ -65,6 +65,8 @@ export type MemberGear = Waiting & {
   unadvised: boolean
   /** What keeping the sets worn comes to instead, where that is worth a change and the rest is not. */
   keeping?: Keeping
+  /** Whether the goblet stays since the number cannot tell its worth. */
+  unrated: boolean
   /** How the character does with what it wears. */
   now: Reading
   /**

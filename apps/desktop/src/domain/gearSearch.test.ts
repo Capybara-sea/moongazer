@@ -598,6 +598,36 @@ describe("gearFor", () => {
     })
   })
 
+  describe("the sets worn, where the default's are not advised", () => {
+    const own = [build("b", ["BloodstainedChivalry"])]
+    const worn = five("GladiatorsFinale", MID, "Arlecchino")
+    const loss = five("BloodstainedChivalry", LOW)
+    const [flower, plume] = five("GladiatorsFinale", CRIT)
+    if (!flower || !plume) throw new Error("no pieces")
+
+    it("tells what they come to with better pieces, as picking CURRENT does", () => {
+      const wanted = want(worn, [...loss, flower, plume])
+      const geared = gearFor(wanted, own, undefined)
+      expect(geared?.unadvised).toBe(true)
+      const current = gearFor(wanted, own, CURRENT)
+      expect(current?.picks).toEqual([flower, plume, ...worn.slice(2)])
+      expect(geared?.keeping).toEqual({ now: current?.now, next: current?.next, swaps: 2 })
+      expect(current?.keeping).toBeUndefined()
+    })
+
+    it("tells nothing where that is no better, or no set is worn", () => {
+      const same = gearFor(want(worn, loss), own, undefined)
+      expect(same?.unadvised).toBe(true)
+      expect(same?.keeping).toBeUndefined()
+      const names = ["GladiatorsFinale", "Berserker", "Gambler", "Instructor", "Scholar"]
+      const mixed = names.map((name, slot) => at(five(name, CRIT, "Arlecchino"), slot))
+      const better = { ...flower, substats: [...CRIT, { key: "atk_", value: 10 }] }
+      const none = gearFor(want(mixed, [...loss, better]), own, undefined)
+      expect(none?.unadvised).toBe(true)
+      expect(none?.keeping).toBeUndefined()
+    })
+  })
+
   it("keeps to the goal of the build picked when its sets cannot be made up", () => {
     const own = [
       { ...build("t", ["ThunderingFury"]), limits: { enerRech_: { min: 110 } } },

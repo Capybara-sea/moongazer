@@ -76,6 +76,10 @@ describe("teamGroups", () => {
         member("recharge", reading(95), { now: reading(100, 10) }),
         member("none", reading(100), { closest: reading(120) }),
         member("sets", reading(97), { unadvised: true }),
+        member("own sets", reading(90), {
+          unadvised: true,
+          keeping: { now: reading(100), next: reading(120), swaps: 1 },
+        }),
         member("kept", reading(150), { kept: true }),
       ],
     }
@@ -83,7 +87,9 @@ describe("teamGroups", () => {
     const keys = (group: keyof typeof groups) =>
       groups[group].map(listed => listed.member.character.key)
     expect(keys("change")).toEqual(["most", "some", "ceded", "chosen"])
-    expect(keys("choose")).toEqual(["sets", "recharge", "none"])
+    // By what keeping its own sets does, where that is suggested.
+    expect(keys("choose")).toEqual(["own sets", "sets", "recharge", "none"])
+    expect(groups.choose[0]).toMatchObject({ by: expect.closeTo(20), lower: true })
     expect(keys("stay")).toEqual(["little", "kept"])
     expect(groups.change.map(({ lower, ceded }) => [lower, ceded])).toEqual([
       [false, false],

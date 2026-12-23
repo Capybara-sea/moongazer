@@ -16,7 +16,7 @@ export const GROUPS = ["change", "choose", "stay"] as const satisfies readonly G
 
 export type Listed = {
   member: MemberGear
-  /** How much more its pieces do, as changeBy has it. */
+  /** How much more its pieces do, or its own sets where that is suggested, as changeBy has it. */
   by?: number
   /** Whether the number drops: as the player's build has it, or as its pieces go to others. */
   lower: boolean
@@ -33,9 +33,10 @@ export function teamGroups({ members, givenTo }: Team): Record<Group, Listed[]> 
   for (const member of members) {
     const loses = !member.kept && losesPieces(member, givenTo)
     const lower = lowers(member)
+    const { now, next } = member.keeping ?? member
     groups[member.kept ? "stay" : groupOf(member, loses)].push({
       member,
-      by: member.next && changeBy(member.now, member.next),
+      by: next && changeBy(now, next),
       lower,
       ceded: loses && lower,
     })

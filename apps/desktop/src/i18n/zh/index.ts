@@ -728,6 +728,7 @@ export const zh = {
       other: "采用推荐",
       free: "允许更换",
       keep: "保持当前",
+      keepSets: "按当前套装",
       belowFloor: (now: string, least: string) => `充能 ${now}，低于建议值 ${least}。`,
       mends: (next: string, amount: string, number: string) =>
         `补至 ${next} 将降低 ${amount} ${number}。`,
@@ -763,7 +764,7 @@ export const zh = {
       groups: { change: "建议更换", choose: "需要取舍", stay: "无需更换" },
       groupHints: {
         change: "更换后有提升，按提升排序",
-        choose: "补充能或凑套装，数值会下降",
+        choose: "补充能或凑套装会使数值下降",
         stay: "已是最佳",
       },
       recharge: (rates: string) => `补充能 ${rates}`,

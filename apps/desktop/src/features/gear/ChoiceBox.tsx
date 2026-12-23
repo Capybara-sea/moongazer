@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
 import { Segmented } from "@/components/Segmented"
-import type { GearBuild } from "@/domain/gear"
-import { changeBy, type MemberGear } from "@/domain/gearTeam"
+import { CURRENT, type GearBuild } from "@/domain/gear"
+import { changeBy, type Keeping, type MemberGear, mendsRecharge } from "@/domain/gearTeam"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { kindName, priceOf, SOME, sizeText } from "./changes"
+import { changeText, kindName, priceOf, SOME, sizeText, toneOf } from "./changes"
 import { setsName } from "./names"
-import { setKept } from "./picking"
-import { whole } from "./Readings"
+import { pickBuild, setKept } from "./picking"
+import { rechargeChange, whole } from "./Readings"
 
 const t = text.gear.choice
 
@@ -42,9 +43,12 @@ export function KeepChoice({ member, builds, isBest }: Props & { isBest?: boolea
   )
 }
 
-/** Why the pieces suggested lower the number and by how much, with the choice; none when they do not. */
+/**
+ * Why the pieces suggested lower the number and by how much, with the choice, and what the sets worn
+ * would do instead; none when they do not.
+ */
 export function ChoiceBox({ keptLine, reason: given, ...props }: BoxProps) {
-  const { kept } = props.member
+  const { character, kept, keeping, erFloor } = props.member
   const reason = kept ? undefined : (given ?? reasonOf(props))
   if (!reason && !kept) return null
   return (
@@ -56,7 +60,41 @@ export function ChoiceBox({ keptLine, reason: given, ...props }: BoxProps) {
     >
       <span className="tabular">{reason ?? keptLine}</span>
       <KeepChoice {...props} />
+      {reason && keeping && (
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 border-(--separator) border-t pt-1.5">
+          <KeepingLine keeping={keeping} erFloor={erFloor} />
+          <Button
+            variant="tertiary"
+            className="btn-s"
+            onPress={() => pickBuild(character.key, CURRENT)}
+          >
+            {t.keepSets}
+          </Button>
+        </div>
+      )}
     </div>
+  )
+}
+
+/** What the sets worn come to with better pieces of them. */
+function KeepingLine({ keeping, erFloor }: { keeping: Keeping; erFloor?: number }) {
+  const { now, next, swaps } = keeping
+  const by = changeBy(now, next)
+  return (
+    <span className="tabular flex flex-wrap items-center gap-x-3">
+      {text.gear.by.current}
+      {mendsRecharge(now, next) && (
+        <strong className="font-semibold">
+          {text.gear.pieces.recharge(rechargeChange(now, next, erFloor))}
+        </strong>
+      )}
+      {by !== undefined && (
+        <strong className={cn("font-semibold", toneOf(by))}>
+          {kindName(next.kind)} {changeText(next.kind, by)}
+        </strong>
+      )}
+      <span className="text-muted">{text.gear.team.change(swaps)}</span>
+    </span>
   )
 }
 

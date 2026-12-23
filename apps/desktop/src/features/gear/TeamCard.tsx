@@ -9,11 +9,11 @@ import { type Group, mendsRecharge, swaps, type Waiting } from "@/domain/gearTea
 import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { changeText, kindName, priceOf, SOME } from "./changes"
+import { changeText, kindName, priceOf, toneOf } from "./changes"
 import { Face } from "./Face"
 import { byName } from "./names"
 import { isCustom } from "./picking"
-import { whole } from "./Readings"
+import { rechargeChange } from "./Readings"
 import type { Listed } from "./teamGroups"
 
 const t = text.gear.team
@@ -76,12 +76,9 @@ export function TeamCard({ listed, group, gear, open, id, panel, onToggle }: Pro
       </span>
       {group !== "stay" && !member.closest && by !== undefined && (
         <span
-          className={cn(
-            "tabular flex-none font-semibold text-[13px]",
-            by >= SOME ? "text-(--ok)" : by <= -SOME ? "text-(--warn)" : "text-muted",
-          )}
+          className={cn("tabular flex-none font-semibold text-[13px]", toneOf(by) ?? "text-muted")}
         >
-          {changeText(member.now.kind, by)}
+          {changeText((member.keeping ?? member).now.kind, by)}
         </span>
       )}
     </button>
@@ -90,7 +87,7 @@ export function TeamCard({ listed, group, gear, open, id, panel, onToggle }: Pro
 
 /** Why the character is where it is. */
 function noteOf({ member, lower, ceded }: Listed, group: Group, gear: GearData) {
-  const { character, now, next, by, erFloor } = member
+  const { character, now, next, by, erFloor, keeping } = member
   const builds = buildsOf(gear, character.key)
   if (member.kept) return text.gear.solo.kept
   if (member.closest) return t.noMatch
@@ -100,11 +97,15 @@ function noteOf({ member, lower, ceded }: Listed, group: Group, gear: GearData) 
     if (ceded) return t.ceded
     return lower ? t.chosen : `${kindName(next.kind)} \u00b7 ${t.change(count)}`
   }
+  // The number beside it is what keeping the sets comes to.
+  if (keeping) {
+    return mendsRecharge(keeping.now, keeping.next)
+      ? t.recharge(rechargeChange(keeping.now, keeping.next, erFloor))
+      : `${text.gear.by.current} \u00b7 ${t.change(keeping.swaps)}`
+  }
   const price = priceOf(member, builds)
   if (mendsRecharge(now, next) || price === "recharge") {
-    const least = { min: erFloor }
-    const rates = [now, next].map(({ stats }) => whole("enerRech_", stats.enerRech_, least))
-    return t.recharge(rates.join(" \u2192 "))
+    return t.recharge(rechargeChange(now, next, erFloor))
   }
   return price === "sets" ? t.sets(count) : t.change(count)
 }

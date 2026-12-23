@@ -25,6 +25,10 @@ export function whole(stat: LimitStat, value: number, { min, max }: Limit = {}) 
   return amountText(stat, near)
 }
 
+/** The Energy Recharge before and after: "113% → 123%". */
+export const rechargeChange = (now: Reading, next: Reading, min: number | undefined) =>
+  [now, next].map(({ stats }) => whole("enerRech_", stats.enerRech_, { min })).join(" \u2192 ")
+
 /** What keeps a character from the build asked for: its set out of reach, or its ranges. */
 export function MatchNotes({
   member,

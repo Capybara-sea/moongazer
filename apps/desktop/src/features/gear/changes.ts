@@ -19,6 +19,10 @@ export const sizeText = (kind: Reading["kind"], by: number) =>
 export const changeText = (kind: Reading["kind"], by: number) =>
   `${Math.abs(by) < SOME ? "" : by > 0 ? "+" : "\u2212"}${sizeText(kind, by)}`
 
+/** The color of a change; none for one that rounds to nothing. */
+export const toneOf = (by: number) =>
+  by >= SOME ? "text-(--ok)" : by <= -SOME ? "text-(--warn)" : undefined
+
 /** Whether what a character wears has the sets of its build; true for no build. */
 const hasSets = ({ worn, by }: MemberGear, builds: readonly GearBuild[]) => {
   const build = builds.find(({ id }) => id === by)

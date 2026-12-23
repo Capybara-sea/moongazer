@@ -770,6 +770,7 @@ export const en: Text = {
       other: "Use suggested",
       free: "Allow changes",
       keep: "Keep current",
+      keepSets: "Keep these sets",
       belowFloor: (now: string, least: string) =>
         `Energy Recharge is ${now}, below the recommended ${least}.`,
       mends: (next: string, amount: string, number: string) =>
@@ -806,7 +807,7 @@ export const en: Text = {
       groups: { change: "Worth changing", choose: "Your choice", stay: "No change needed" },
       groupHints: {
         change: "Better after the change, the largest gain first",
-        choose: "Reaches the ER or the set at a lower number",
+        choose: "Reaching the ER or the set lowers the number",
         stay: "Already the best",
       },
       recharge: (rates: string) => `ER ${rates}`,

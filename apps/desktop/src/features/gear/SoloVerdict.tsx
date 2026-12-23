@@ -9,9 +9,9 @@ import type { SoloGear } from "@/domain/gearSolo"
 import { changeBy, groupOf, mendsRecharge } from "@/domain/gearTeam"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { changeText, kindName, SOME } from "./changes"
+import { changeText, kindName, toneOf } from "./changes"
 import { entryName } from "./names"
-import { whole } from "./Readings"
+import { rechargeChange } from "./Readings"
 
 const t = text.gear.solo
 
@@ -22,9 +22,6 @@ type Props = {
   own?: number
   onRestore?: () => void
 }
-
-const toneOf = (by: number) =>
-  by >= SOME ? "text-(--ok)" : by <= -SOME ? "text-(--warn)" : undefined
 
 /** What the pieces suggested, or those tried, come to, in one line. */
 export function SoloVerdict({ solo, swaps, own = 0, onRestore }: Props) {
@@ -74,12 +71,11 @@ export function SoloVerdict({ solo, swaps, own = 0, onRestore }: Props) {
       </Line>
     )
   }
-  const rates = [now, next].map(({ stats }) =>
-    whole("enerRech_", stats.enerRech_, { min: erFloor }),
-  )
   return (
     <Line>
-      {mendsRecharge(now, next) && <Main>{text.gear.pieces.recharge(rates.join(" \u2192 "))}</Main>}
+      {mendsRecharge(now, next) && (
+        <Main>{text.gear.pieces.recharge(rechargeChange(now, next, erFloor))}</Main>
+      )}
       <Change now={now} next={next} small={mendsRecharge(now, next)} />
       <span>{entry}</span>
       <span className="text-muted">{t.swaps(swaps)}</span>

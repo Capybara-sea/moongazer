@@ -32,7 +32,7 @@ import {
   type Sum,
   slopes,
 } from "./gearJudge"
-import { lowers } from "./gearTeam"
+import { improves, type Keeping, lowers } from "./gearTeam"
 import { type Artifact, SLOTS } from "./good"
 
 /** What the search asks of a judge. */
@@ -404,6 +404,8 @@ export type Geared = Suggestion &
      * everyone's.
      */
     unadvised: boolean
+    /** What CURRENT comes to for one that is unadvised, where that is worth a change. */
+    keeping?: Keeping
   }
 
 /** The player's pick among the builds after the first, and the build whose goal pieces are picked by. */
@@ -445,7 +447,8 @@ export function gearFor(
     const unadvised = loses(found)
     const { limits, erFloor } = goal
     const geared = { ...found, by: id, short, limits, erFloor, unadvised }
-    return geared
+    // The player picked none here, so it goes by the first build, as CURRENT does.
+    return unadvised ? { ...geared, keeping: keepingSets(asked, worn, found) } : geared
   }
   const any = (short: boolean) => result(asked, asked.suggest(NO_NEED), ANY, short)
   if (picked === ANY || (!build && picked !== CURRENT)) return any(false)
@@ -478,4 +481,19 @@ function under(wanted: Wanted, build: GearBuild | undefined) {
   const goal = goalOf(wanted.character, build)
   const suggest = (need: GearNeed, lenient = false) => suggestGear(wanted, need, goal, lenient)
   return { goal, suggest }
+}
+
+/** What keeping the sets worn comes to where that is worth a change, and not just what was found. */
+function keepingSets(
+  { suggest }: Under,
+  worn: readonly Artifact[],
+  { picks: other = [] }: Suggestion,
+): Keeping | undefined {
+  const need = wornNeed(worn)
+  if (need.sets.length === 0) return undefined
+  const found = suggest(need)
+  if (!found?.next || !improves({ ...found, unadvised: false })) return undefined
+  const { now, next, picks = [] } = found
+  if (picks.every(each => other.includes(each))) return undefined
+  return { now, next, swaps: picks.filter(each => !worn.includes(each)).length }
 }

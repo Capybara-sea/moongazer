@@ -43,6 +43,9 @@ export type Waiting = {
   worn: GearPick[]
 }
 
+/** What picking by CURRENT comes to: the readings before and after, and how many pieces change. */
+export type Keeping = { now: Reading; next: Reading; swaps: number }
+
 export type MemberGear = Waiting & {
   /** What the pieces were picked by: a build's id, CURRENT or ANY. */
   by: string
@@ -60,6 +63,8 @@ export type MemberGear = Waiting & {
    * everyone's.
    */
   unadvised: boolean
+  /** What keeping the sets worn comes to instead, where that is worth a change and the rest is not. */
+  keeping?: Keeping
   /** How the character does with what it wears. */
   now: Reading
   /**

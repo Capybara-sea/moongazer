@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the Optimizer, Everyone gives artifacts a character has next to no use for to those lower in the list who do.
 - If you had picked another of the default builds in the Optimizer, please pick it again.
 
+### Fixed
+
+- When the default set could not be made up, the Optimizer could turn to a build meant for something else, or one with the wrong main stats.
+
 ## [0.8.3] - 2026-12-23
 
 ### Added

@@ -117,8 +117,7 @@ export function soloGear(
     slots: SLOTS.filter(slot => slot !== "goblet" || !member.unrated).map(slot =>
       slotOf(slot, search),
     ),
-    ...(stays &&
-      !options.lend && { lent: lentTo(account, gear, held, each, options, member.now.entry) }),
+    ...(stays && !options.lend && { lent: lentTo(account, gear, held, each, options) }),
   }
 }
 
@@ -179,21 +178,16 @@ function slotOf(slot: SlotKey, search: Search): SoloSlot {
   }
 }
 
-/**
- * How much more the character does with pieces others wear, when that is a change to make; none when
- * they make up a build that goes by another entry than `entry`, whose numbers do not compare.
- */
+/** How much more the character does with pieces others wear, when that is a change to make. */
 function lentTo(
   account: Source,
   gear: GearData,
   held: ReturnType<typeof heldPins>,
   each: Each,
   options: SoloOptions,
-  entry: string,
 ) {
   const { member } = alone(account, gear, held, each, { ...options, lend: true })
   if (!member?.next || groupOf(member) !== "change") return undefined
-  if (member.next.entry !== entry) return undefined
   const by = changeBy(member.now, member.next)
   const least = member.next.kind === BY_WEIGHTS ? 0 : WORTH_LENDING
   return by !== undefined && by >= least ? by : undefined

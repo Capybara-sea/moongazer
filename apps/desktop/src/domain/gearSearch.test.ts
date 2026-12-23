@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { battleOf } from "./damage"
 import {
   ANY,
+  BUNDLED_PRESETS,
   BY_WEIGHTS,
   CURRENT,
   type GearBuild,
@@ -11,7 +13,9 @@ import {
   type GearNeed,
   goalOf,
   NO_NEED,
+  type Preset,
   presetBuilds,
+  setPresets,
 } from "./gear"
 import {
   better,
@@ -553,17 +557,143 @@ describe("gearFor", () => {
 
   describe("where the pieces cannot make up the first build", () => {
     const missing = build("t", ["ThunderingFury"])
+    /** Makes these the default builds, each with its tags and entry. */
+    const defaults = (...list: [id: string, set: string, tags?: string[], entry?: string][]) =>
+      setPresets({
+        version: JSON.stringify(list),
+        updatedAt: "",
+        byCharacter: {
+          Arlecchino: list.map(
+            ([id, set, tags, entry]): Preset => ({
+              id,
+              set,
+              mains: { sands: [], goblet: [], circlet: [] },
+              weights: { atk: 75, cpct: 100, cdmg: 100 },
+              tags,
+              entry,
+            }),
+          ),
+        },
+      })
+    beforeEach(() =>
+      defaults(
+        ["t", "ThunderingFury", ["damage", "on-field"]],
+        ["g", "GladiatorsFinale", ["damage", "on-field"]],
+        ["b", "BloodstainedChivalry", ["damage", "off-field"]],
+      ),
+    )
+    afterEach(() => setPresets(BUNDLED_PRESETS))
 
     it("goes by the next one they can make up", () => {
       // Another set does more, but the second build is a way to play the character too.
       const pool = [...five("BloodstainedChivalry", LOW), ...five("NoblesseOblige", CRIT)]
-      const second = { ...build("b", ["BloodstainedChivalry"]), entry: BY_WEIGHTS }
+      const second = build("b", ["BloodstainedChivalry"])
       const own = [missing, build("g", ["GladiatorsFinale"]), second]
       const geared = gearFor(want([], pool), own, undefined)
       expect(geared).toMatchObject({ by: "b", short: true, unadvised: false })
-      expect(geared?.next?.kind).toBe(BY_WEIGHTS)
       expect(sets(geared)).toEqual({ BloodstainedChivalry: 4, NoblesseOblige: 1 })
       expect(goalBuild(own, undefined, "b")).toBe(second)
+    })
+
+    it("passes over one for something else, or that does not say what it is for", () => {
+      const pool = five("BloodstainedChivalry", CRIT)
+      const by = (first: string[] | undefined, second: string[] | undefined) => {
+        defaults(["t", "ThunderingFury", first], ["b", "BloodstainedChivalry", second])
+        return gearFor(want([], pool), presetBuilds("Arlecchino"), undefined)?.by
+      }
+      expect(by(["damage"], ["damage"])).toBe("b")
+      expect(by(["support"], ["off-field", "support"])).toBe("b")
+      expect(by(["damage"], ["support"])).toBe(ANY)
+      expect(by(["support"], ["damage"])).toBe(ANY)
+      expect(by(["damage"], undefined)).toBe(ANY)
+      expect(by(undefined, ["damage"])).toBe(ANY)
+      expect(by(undefined, undefined)).toBe(ANY)
+    })
+
+    it("passes over one picked by something else", () => {
+      const battle = battleOf(hero("Arlecchino"), undefined, [])
+      const usual = battle?.usual?.title
+      const other = battle?.entries.find(({ title }) => title !== usual)?.title
+      if (!usual || !other) throw new Error("no entries")
+      const pool = five("BloodstainedChivalry", CRIT)
+      const by = (first: string | undefined, second: string | undefined) => {
+        const tags = ["damage"]
+        defaults(["t", "ThunderingFury", tags, first], ["b", "BloodstainedChivalry", tags, second])
+        return gearFor(want([], pool), presetBuilds("Arlecchino"), undefined)?.by
+      }
+      // miao-plugin's default is the same whether or not it is named.
+      expect(by(undefined, usual)).toBe("b")
+      expect(by(BY_WEIGHTS, BY_WEIGHTS)).toBe("b")
+      expect(by(undefined, BY_WEIGHTS)).toBe(ANY)
+      expect(by(BY_WEIGHTS, undefined)).toBe(ANY)
+      expect(by(undefined, other)).toBe(ANY)
+    })
+
+    it("passes over one whose main stats they do not have, worn or not", () => {
+      const own = [missing, build("b", ["BloodstainedChivalry"], ["eleMas"])]
+      const pieces = (sands: string, location = "") =>
+        five("BloodstainedChivalry", CRIT, location).map(each =>
+          each.slotKey === "sands" ? { ...each, mainStatKey: sands } : each,
+        )
+      expect(gearFor(want([], pieces("eleMas")), own, undefined)?.by).toBe("b")
+      expect(gearFor(want([], pieces("atk_")), own, undefined)?.by).toBe(ANY)
+      expect(gearFor(want(pieces("atk_", "Arlecchino"), []), own, undefined)?.by).toBe(ANY)
+      // Any piece with it will do: the other four make up the set.
+      const free = { ...at(five("NoblesseOblige", LOW), 2), mainStatKey: "eleMas" }
+      expect(gearFor(want([], [...pieces("atk_"), free]), own, undefined)?.by).toBe("b")
+      // One in the bag takes the place of a worn one without it.
+      const worn = at(pieces("atk_", "Arlecchino"), 2)
+      const bag = pieces("eleMas")
+      const geared = gearFor(want([worn], bag), own, undefined)
+      expect(geared?.by).toBe("b")
+      expect(geared?.picks).toEqual(bag)
+    })
+
+    it("does not mind the main stat of a pinned piece", () => {
+      const own = [missing, build("b", ["BloodstainedChivalry"], ["eleMas"])]
+      const pin = at(five("NoblesseOblige", LOW), 2)
+      const pool = five("BloodstainedChivalry", CRIT).toSpliced(2, 1)
+      const geared = gearFor({ ...want([], [...pool, pin]), pins: [pin] }, own, undefined)
+      expect(geared?.by).toBe("b")
+      expect(geared?.picks?.[2]).toBe(pin)
+    })
+
+    it("passes over one picked by other weights, unless the player's own count", () => {
+      const by = (def: number, weights?: { atk: number }) => {
+        const mains = { sands: [], goblet: [], circlet: [] }
+        const common = { entry: BY_WEIGHTS, tags: ["damage"], mains }
+        const own = { atk: 75, cpct: 100 }
+        const byCharacter = {
+          Arlecchino: [
+            { ...common, id: "t", set: "ThunderingFury", weights: own },
+            { ...common, id: "b", set: "BloodstainedChivalry", weights: { ...own, def } },
+          ],
+        }
+        setPresets({ version: `weights ${def}`, updatedAt: "", byCharacter })
+        const wanted = { ...want([], five("BloodstainedChivalry", CRIT)), weights }
+        return gearFor(wanted, presetBuilds("Arlecchino"), undefined)?.by
+      }
+      expect(by(0)).toBe("b")
+      expect(by(50)).not.toBe("b")
+      expect(by(50, { atk: 100 })).toBe("b")
+    })
+
+    it("lets a goblet it cannot rate go for one whose main stats all fit", () => {
+      const other = build("b", ["BloodstainedChivalry"], ["eleMas"])
+      const goblets = ["pyro_dmg_", "hydro_dmg_"]
+      const own = [missing, { ...other, mains: { ...other.mains, goblet: goblets } }]
+      const hydro = {
+        ...at(five("NoblesseOblige", LOW, "Arlecchino"), 3),
+        mainStatKey: "hydro_dmg_",
+      }
+      // With it, only the set's sands of another main stat makes up the set.
+      const free = { ...at(five("NoblesseOblige", LOW), 2), mainStatKey: "eleMas" }
+      const pool = five("BloodstainedChivalry", CRIT).map(each =>
+        each.slotKey === "goblet" ? { ...each, mainStatKey: "pyro_dmg_" } : each,
+      )
+      const geared = gearFor(want([hydro], [...pool, free]), own, undefined)
+      expect(geared).toMatchObject({ by: "b", unrated: false })
+      expect(geared?.picks?.[2]).toBe(free)
     })
 
     it("takes any set where they make up none", () => {

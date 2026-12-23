@@ -70,9 +70,13 @@ export const limitTop = (stat: LimitStat) =>
         ? 999
         : 9999
 
+/** What a default build is for: what it does, then where the character stands. */
+export const PRESET_TAGS = ["damage", "support", "on-field", "off-field"]
 export type Preset = {
   id: string
   set: string
+  /** Of PRESET_TAGS; none where the data does not say. */
+  tags?: string[]
   mains: Record<MainSlot, string[]>
   entry?: string
   erFloor?: number
@@ -192,6 +196,8 @@ export type GearGoal = {
   floorFrom?: number
   /** The default build's stat weights, for BY_WEIGHTS. */
   weights?: Weights
+  /** Whether the default build is for damage or support; none when it does not say. */
+  purpose?: string
 }
 
 /**
@@ -215,6 +221,7 @@ export function goalOf(
     erFloor,
     floorFrom: erFloor === undefined ? undefined : reached?.constellation,
     weights: preset?.weights,
+    purpose: preset?.tags?.find(tag => tag === "damage" || tag === "support"),
   }
 }
 

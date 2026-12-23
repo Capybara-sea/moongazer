@@ -73,6 +73,7 @@ type Sources = {
 const ROOT = join(import.meta.dirname, "..", "..", "..")
 const SOURCES = join(import.meta.dirname, "..", "sources.json")
 const GEAR_PRESETS = join(import.meta.dirname, "..", "gearPresets.json")
+const PRESET_TAGS = new Set(["damage", "support", "on-field", "off-field"])
 const OUTPUT = join(ROOT, "apps", "desktop", "src", "generated")
 // A much smaller table means an upstream format change, not a smaller game.
 const MINIMUM: Record<keyof Tables, number> = {
@@ -218,7 +219,9 @@ if (damageRules.titles.size < DAMAGE_RULES_MINIMUM) {
 }
 for (const [key, list] of Object.entries(builds.gearPresets)) {
   if (!(key in gameBuilds.characterStats)) throw new Error(`default builds for unknown ${key}`)
-  for (const { id, set, entry } of list) {
+  for (const { id, set, entry, tags = [] } of list) {
+    const unknown = tags.find(tag => !PRESET_TAGS.has(tag))
+    if (unknown !== undefined) throw new Error(`${id} of ${key} has unknown tag ${unknown}`)
     if (!(set in zhItems.tables.artifactSets))
       throw new Error(`${id} of ${key} wears unknown ${set}`)
     if (entry && entry !== "weights" && !damageRules.titles.get(key)?.includes(entry)) {

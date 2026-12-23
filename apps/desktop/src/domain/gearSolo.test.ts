@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
-import { ANY, BY_WEIGHTS, EMPTY_GEAR, type GearBuild, type GearData, goalOf } from "./gear"
+import { ANY, EMPTY_GEAR, type GearBuild, type GearData, goalOf } from "./gear"
 import { judgeOf, readPieces } from "./gearJudge"
 import { aheadAlone, packSolo, type SoloGear, type SoloMark, unpackSolo } from "./gearSolo"
 import { soloGear, soloMarks } from "./gearSoloSearch"
@@ -200,14 +200,6 @@ describe("soloGear", () => {
     expect(own?.lent).toBe(changeBy(lent.now, lent.next))
     expect(lent.lent).toBeUndefined()
     expect(soloGear(pieces, gear({ kept: ["HuTao"] }), "Arlecchino", OWN)?.lent).toBeUndefined()
-    // With those others wear the first build can be made up, whose number is another.
-    const first = buildOf({ id: "n", sets: ["NoblesseOblige"] })
-    const second = buildOf({ id: "g", sets: ["GladiatorsFinale"], entry: BY_WEIGHTS })
-    const data = gear({ picked: {}, builds: { Arlecchino: [first, second] } })
-    const other = soloGear(pieces, data, "Arlecchino", OWN)
-    expect(other?.member.by).toBe("g")
-    expect(soloGear(pieces, data, "Arlecchino", LEND)?.member.by).toBe("n")
-    expect(other?.lent).toBeUndefined()
   })
 
   it("comes back from the worker with the account's own pieces", () => {

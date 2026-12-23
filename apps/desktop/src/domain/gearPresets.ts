@@ -9,7 +9,14 @@
 import { WEIGHTED } from "./artifactMark"
 import { builds as data } from "./gameBuilds"
 import { names } from "./gameData"
-import { BUNDLED_PRESETS, MAIN_OPTIONS, type MainSlot, type Preset, type Presets } from "./gear"
+import {
+  BUNDLED_PRESETS,
+  MAIN_OPTIONS,
+  type MainSlot,
+  PRESET_TAGS,
+  type Preset,
+  type Presets,
+} from "./gear"
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -49,10 +56,13 @@ function presetOf(item: unknown): Preset[] {
         ]
       : [],
   )
+  const given: unknown[] = Array.isArray(item.tags) ? item.tags : []
+  const tags = PRESET_TAGS.filter(tag => given.includes(tag))
   return [
     {
       id,
       set,
+      ...(tags.length > 0 && { tags }),
       mains: { sands, goblet, circlet },
       // One miao-plugin does not have here gives way to its default when the entry is looked up.
       ...(typeof entry === "string" && { entry }),

@@ -3,6 +3,7 @@
 
 /** The pieces of an account a character does best with under a build. */
 
+import type { Stat, Weights } from "./artifactMarkCharacters"
 import {
   ANY,
   BY_WEIGHTS,
@@ -409,6 +410,21 @@ function meets(
   )
 }
 
+/** Whether every piece has a main stat the need has for its slot. */
+const fitsMains = (pieces: readonly Artifact[], { mains }: GearNeed) =>
+  pieces.every(({ slotKey, mainStatKey }) => {
+    const asked = mains[slotKey] ?? []
+    return asked.length === 0 || asked.includes(mainStatKey)
+  })
+
+/** Whether pieces were found for all of what was asked for. */
+const madeUp = ({ picks, closest }: Suggestion) => !!picks && !closest
+
+const sameWeights = (one: Weights = {}, other: Weights = {}) =>
+  ([...Object.keys(one), ...Object.keys(other)] as Stat[]).every(
+    stat => (one[stat] ?? 0) === (other[stat] ?? 0),
+  )
+
 const inSlotOrder = (pieces: readonly Artifact[]) =>
   SLOTS.flatMap(slot => pieces.filter(artifact => artifact.slotKey === slot))
 
@@ -450,13 +466,13 @@ export const goalBuild = (builds: readonly GearBuild[], picked: string | undefin
  * The best pieces for a character by the build picked for it, its first when none is. A build is a
  * way to play and its sets are part of it: they are asked for even where the entry loses by them,
  * since what a set gives the party does not show in it. Where the pieces cannot make up the first
- * build and the player picked none, the next one they can make up inside its ranges and at no loss
- * stands in for it. Pieces that make up neither are picked from any set, by the goal of the build
- * asked for, so a character whose pieces others took is not left without; but where only stat
- * weights judge them, which cannot see what the sets worn give, what is worn stays, while no one has
- * taken it and it is inside the ranges set, and only empty slots are filled. CURRENT and ANY go by
- * the first build's goal. The pinned pieces stay whatever they cost: their loss is not the
- * build's.
+ * build and the player picked none, the next one like it that they can make up, main stats too,
+ * inside its ranges and at no loss stands in for it. Pieces that make up neither are picked from any
+ * set, by the goal of the build asked for, so a character whose pieces others took is not left
+ * without; but where only stat weights judge them, which cannot see what the sets worn give, what is
+ * worn stays, while no one has taken it and it is inside the ranges set, and only empty slots are
+ * filled. CURRENT and ANY go by the first build's goal. The pinned pieces stay whatever they cost:
+ * their loss is not the build's.
  */
 export function gearFor(
   wanted: Wanted,
@@ -479,7 +495,7 @@ function gearBy(
   builds: readonly GearBuild[],
   picked: string | undefined,
 ): Geared | undefined {
-  const { worn, pool } = wanted
+  const { worn, pool, pins = [] } = wanted
   const base = withPins(wanted)
   const { own, build } = buildFor(builds, picked)
   const chosen = own !== undefined || picked === CURRENT || picked === ANY
@@ -512,10 +528,18 @@ function gearBy(
   if (!chosen) {
     for (const other of builds.slice(1)) {
       const instead = under(wanted, other)
-      const found = instead.suggest(buildNeed(other), true)
-      if (found?.picks && !found.closest && !loses(found)) {
-        return result(instead, found, other.id, true)
-      }
+      // A number tells nothing of a build for something else, or picked by another one. Builds that
+      // do not say what they are for may be either.
+      if (!asked.goal.purpose || instead.goal.purpose !== asked.goal.purpose) continue
+      const need = buildNeed(other)
+      const fits = (found: Suggestion) =>
+        madeUp(found) && fitsMains(found.picks?.filter(each => !pins.includes(each)) ?? [], need)
+      const found = instead.suggest(need, false, fits)
+      if (!found || !fits(found) || loses(found) || found.now.entry !== first.now.entry) continue
+      const { weights } = asked.goal
+      const weighed = found.now.kind === BY_WEIGHTS && !wanted.weights
+      if (weighed && !sameWeights(weights, instead.goal.weights)) continue
+      return result(instead, found, other.id, true)
     }
   }
   if (first.now.kind === BY_WEIGHTS && free) {
@@ -528,16 +552,16 @@ function gearBy(
 
 type Under = ReturnType<typeof under>
 
-/** Suggesting pieces by a build's goal, the goblet it cannot rate staying where that is possible. */
+/** Suggesting pieces by a build's goal, the goblet it cannot rate staying where that `fits`. */
 function under(wanted: Wanted, build: GearBuild | undefined) {
   const { character, pool } = wanted
   const goal = goalOf(character, build)
   const goblet = unratedGoblet(character.key, withPins(wanted), build)
-  const suggest = (need: GearNeed, lenient = false) => {
+  const suggest = (need: GearNeed, lenient = false, fits = madeUp) => {
     if (goblet && pool.includes(goblet)) {
       const rest = pool.filter(each => each === goblet || each.slotKey !== "goblet")
       const found = suggestGear({ ...wanted, pool: rest }, need, goal, lenient)
-      if (found?.picks && !found.closest) return found
+      if (found && fits(found)) return found
     }
     return suggestGear(wanted, need, goal, lenient)
   }

@@ -41,6 +41,8 @@ export type GearPreset = {
   id: string
   /** Worn as four pieces. */
   set: string
+  /** What it is for: "damage" or "support", and "on-field" or "off-field". */
+  tags?: string[]
   mains: Record<"sands" | "goblet" | "circlet", string[]>
   /**
    * What its pieces are picked by: the title of one of the character's miao-plugin entries, or

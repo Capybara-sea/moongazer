@@ -39,6 +39,12 @@ describe("presetsFrom", () => {
     const mains = { sands: ["atk_", "luck_"], goblet: ["pyro_dmg_"], circlet: ["critRate_"] }
     expect(read(preset({ mains, future: { a: 1 } }))).toEqual([preset()])
     expect(read(preset({ weights: { atk: 75, cpct: 100, luck: 100 } }))).toEqual([preset()])
+    expect(read(preset({ tags: ["future", "support", 1, "off-field"] }))).toEqual([
+      preset({ tags: ["support", "off-field"] }),
+    ])
+    for (const tags of [undefined, null, "damage", [], ["future"], { damage: true }]) {
+      expect(read(preset({ tags }))).toEqual([preset()])
+    }
     for (const bad of [
       preset({ set: "FutureSet" }),
       preset({ mains: { ...mains, goblet: ["luck_dmg_"] } }),
@@ -64,12 +70,14 @@ describe("presetsFrom", () => {
 describe("setPresets", () => {
   it("changes the default builds, what they go by and their roles", () => {
     const [before] = presetBuilds("HuTao")
-    setPresets(from({ HuTao: [preset({ entry: "x", erFloor: 150, role: "support" })] }))
+    const tags = ["damage", "on-field"]
+    setPresets(from({ HuTao: [preset({ entry: "x", erFloor: 150, role: "support", tags })] }))
     const builds = presetBuilds("HuTao")
     expect(builds.map(({ id }) => id)).toEqual(["new"])
     expect(goalOf({ key: "HuTao", constellation: 0 }, builds[0])).toMatchObject({
       entry: "x",
       erFloor: 150,
+      purpose: "damage",
     })
     expect(presetRole({ id: "new", sets: ["GladiatorsFinale"] })).toBe("support")
     expect(presetBuilds("Furina")).toEqual([])

@@ -66,7 +66,7 @@ describe("battleOf", () => {
       34540.471,
       65,
     ],
-    ["a weapon's bonus to all DMG", "Ganyu", 0, "HuntersPath", "WanderersTroupe", 0, 15464.64, 85],
+    ["a weapon's bonus to all DMG", "Ganyu", 0, "HuntersPath", "WanderersTroupe", 2, 53602.232, 85],
     [
       "Shield Strength",
       "Zhongli",
@@ -115,6 +115,21 @@ describe("battleOf", () => {
       expect(outcome?.critRate).toBe(crit)
     },
   )
+
+  it("counts Ganyu's plain hits against frozen enemies, and Melt without", () => {
+    const more = (key: string, set: string, count: number) => {
+      const battle = battleOf(hero(key), undefined, [[set, count]])
+      const panel = { ...PANEL, critRate: 5 }
+      return battle?.entries.map((_, i) => (nth(battle, i, panel)?.critRate ?? 0) - 5)
+    }
+    // Two of arrows, one of those with Melt, one of her burst: the arrows have 20 of their own.
+    expect(more("Ganyu", "BlizzardStrayer", 4)).toEqual([75, 75, 20, 55])
+    expect(more("Ganyu", "BlizzardStrayer", 2)).toEqual([35, 35, 20, 15])
+    expect(more("Ganyu", "WanderersTroupe", 4)).toEqual([35, 35, 20, 15])
+    // The others go by miao-plugin: the resonance where it has it, and the set's 20.
+    expect(more("KamisatoAyaka", "BlizzardStrayer", 4)).toEqual([35, 35, 35])
+    expect(more("Kaeya", "BlizzardStrayer", 4)).toEqual([20, 20])
+  })
 
   it("tells damage, healing and shields apart", () => {
     const kind = (key: string, index: number) =>

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import { battleOf } from "./damage"
 import { builds as data } from "./gameBuilds"
 import { ANY, BY_WEIGHTS, buildsOf, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
 import {
@@ -68,9 +69,9 @@ const ALL = { fromOthers: true, expected: false }
 
 describe("buildGoals", () => {
   it("leaves room for all the CRIT Rate frozen enemies are hit with", () => {
-    const goals = (key: string, set: string, artifacts: Artifact[]) => {
+    const goals = (key: string, set: string, artifacts: Artifact[], entry?: string) => {
       const mains = { sands: [], goblet: [], circlet: [] }
-      const build = { id: "f", name: "", sets: [set], mains }
+      const build = { id: "f", name: "", sets: [set], mains, entry }
       const data = gear({ builds: { [key]: [build] } })
       return buildGoals({ characters: [hero(key)], weapons: [], artifacts }, data, key, OWN).builds
         .f
@@ -85,9 +86,14 @@ describe("buildGoals", () => {
     })
     expect(goals("KamisatoAyaka", "BlizzardStrayer", worn)?.frozenCap).toBe(usual - 40)
     expect(goals("KamisatoAyaka", "GladiatorsFinale", worn)?.frozenCap).toBeUndefined()
-    // None of it is counted for her.
-    const shots = goals("Ganyu", "BlizzardStrayer", strayer)
-    expect(shots?.frozenCap).toBe((shots?.autoCap ?? 0) - 40)
+    // None of it is counted for her with Melt, and all of it without.
+    const [, plain, melt] = battleOf(hero("Ganyu"), undefined, [])?.entries ?? []
+    const melted = goals("Ganyu", "BlizzardStrayer", strayer, melt?.title)
+    expect(melted?.frozenCap).toBe((melted?.autoCap ?? 0) - 40)
+    const shots = goals("Ganyu", "BlizzardStrayer", strayer, plain?.title)
+    expect(shots).toMatchObject({ entry: plain?.title, autoCap: 25 })
+    expect(shots?.frozenCap).toBeUndefined()
+    expect(goals("Ganyu", "BlizzardStrayer", [], plain?.title)?.frozenCap).toBeUndefined()
   })
 })
 

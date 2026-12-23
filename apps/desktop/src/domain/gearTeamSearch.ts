@@ -20,7 +20,7 @@ import {
   LIMIT_STATS,
 } from "./gear"
 import { giveBack } from "./gearGiveBack"
-import { type Bearer, judgeOf, readPieces, usefulStats } from "./gearJudge"
+import { type Bearer, judgeOf, type Sets, usefulStats } from "./gearJudge"
 import { gearFor, goalBuild, suggestGear } from "./gearSearch"
 import {
   bearerOf,
@@ -148,7 +148,7 @@ export type BuildGoal = {
   entry: string
   /** The CRIT Rate on the panel that battle fills up to 100; none for an entry that cannot crit. */
   autoCap?: number
-  /** The same for frozen enemies, for a build of four of Blizzard Strayer; none where it is 0. */
+  /** The same for frozen enemies, for a build of four of Blizzard Strayer; none where it adds nothing. */
   frozenCap?: number
 }
 
@@ -158,11 +158,15 @@ const FROZEN_CRIT = 40
 const freezes = (build: GearBuild) =>
   buildNeed(build).sets.some(({ key, count }) => key === "BlizzardStrayer" && count === 4)
 
-/** From no pieces at all: entries count from none to half of what the set adds. */
+/** From no pieces at all: entries count from none to all of what the set adds. None for all of it. */
 function frozenCapOf(bearer: Bearer, goal: GearGoal) {
   const judge = judgeOf(bearer, goal)
-  const bare = judge && readPieces(judge, []).autoCap
-  return bare === undefined ? undefined : Math.max(0, Math.round(bare) - FROZEN_CRIT) || undefined
+  const capWith = (sets: Sets) => judge?.read(judge.start(sets), sets).autoCap
+  const bare = capWith([])
+  const usual = capWith([["BlizzardStrayer", 4]])
+  if (bare === undefined || usual === undefined) return undefined
+  const cap = Math.max(0, Math.round(bare) - FROZEN_CRIT)
+  return cap < Math.round(usual) ? cap || undefined : undefined
 }
 
 /** What a character's builds go by, with the pieces no one else wears. */

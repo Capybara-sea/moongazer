@@ -290,6 +290,17 @@ const WEAPON_TYPES: Record<string, string> = {
 }
 const ENEMY_LEVEL = 103
 
+const MELT = /\u878d\u5316/
+/**
+ * The CRIT Rate against frozen enemies that Ganyu's file leaves out: it names Melt for every entry,
+ * which keeps Blizzard Strayer's from all of them, and has no Cryo Resonance. For the entries that
+ * are not of Melt, the resonance's 15% and the set's other 20% while frozen are added here.
+ */
+const frozenCrit = (sets: readonly (readonly [setKey: string, count: number])[]) => ({
+  check: ({ frozen }: Context) => frozen,
+  data: { cpct: sets.some(([key, count]) => key === "BlizzardStrayer" && count >= 4) ? 35 : 15 },
+})
+
 /**
  * A character ready to have its entries worked out: with its level, constellation and talents,
  * its weapon, and these sets worn. None for one miao-plugin has no entries for.
@@ -337,10 +348,13 @@ export function battleOf(
     element,
     calc,
   }
+  const worn = [...sets]
+  const freezes = character.key === "Ganyu"
   const raw = [
     ...[settled(rule.buffs, meta)].flat(),
     ...weaponBuffs(weapon?.key ?? "", refine),
-    ...[...sets].flatMap(([key, count]) => setBuffs(key, count)),
+    ...worn.flatMap(([key, count]) => setBuffs(key, count)),
+    ...(freezes ? [frozenCrit(worn)] : []),
   ]
   // A name alone is the reaction the character is played with, which a set asks about.
   meta.mastery = raw.find(buff => typeof buff === "string")
@@ -367,9 +381,10 @@ export function battleOf(
   const defaults = settled(rule.defParams, meta)
   const params = isObject(defaults) ? defaults : {}
 
-  const contextOf = (panel: Panel, own: Params, currentTalent: string): Context => {
+  const contextOf = (panel: Panel, own: Params, currentTalent: string, frozen = false): Context => {
     const attr = attrOf(panel, String(rule.name))
-    const context: Context = { ...meta, attr, params: own, currentTalent }
+    const context: Context = { ...meta, attr, params: own, currentTalent, frozen }
+    if (frozen) context.mastery = undefined
     for (const { check, adds } of buffs) {
       if (check && !check(context)) continue
       for (const { apply, value } of adds) {
@@ -381,7 +396,8 @@ export function battleOf(
   const work = ({ title, run, raw }: Way, panel: Panel): Outcome | undefined => {
     const extra = settled(raw.params, meta)
     const own = isObject(extra) ? { ...params, ...extra } : params
-    const context = contextOf(panel, own, String(raw.talent ?? ""))
+    const frozen = freezes && !MELT.test(String(raw.title))
+    const context = contextOf(panel, own, String(raw.talent ?? ""), frozen)
     const check = asFunction(raw.check)
     if (check && !check(context)) return undefined
     const { hit, seen, fought } = hitter(context.attr, panel, level, element)

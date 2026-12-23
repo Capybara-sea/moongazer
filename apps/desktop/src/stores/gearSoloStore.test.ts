@@ -3,7 +3,8 @@
 
 import { expect, it, vi } from "vitest"
 import { BUNDLED_PRESETS, EMPTY_GEAR, setPresets } from "@/domain/gear"
-import { askSolo } from "@/domain/gearAsk"
+import { askMarks, askSolo } from "@/domain/gearAsk"
+import { withPin } from "@/domain/gearPins"
 import { packSolo } from "@/domain/gearSolo"
 import { soloGear } from "@/domain/gearSoloSearch"
 import type { Artifact, Character } from "@/domain/good"
@@ -34,6 +35,9 @@ const account = () => ({
         location: "HuTao",
         lock: false,
         substats: [{ key: "critRate_", value: 3.9 }],
+        unactivatedSubstats: [],
+        astralMark: false,
+        elixirCrafted: false,
       }) as Artifact,
   ),
 })
@@ -60,4 +64,21 @@ it("has the pieces of the latest snapshot, working out again only by other defau
   show(third)
   expect(askSolo).toHaveBeenCalledTimes(2)
   setPresets(BUNDLED_PRESETS)
+})
+
+it("works the marks out anew where a character is kept while they are", () => {
+  const source = account()
+  const [flower] = source.artifacts
+  if (!flower) throw new Error("no piece")
+  const gear = { ...EMPTY_GEAR, pins: withPin({}, source.artifacts, "HuTao", flower) }
+  const options = { lend: false, expected: false }
+  const stop = vi.fn()
+  vi.mocked(askMarks).mockReturnValue({ answer: new Promise(() => {}), stop })
+  const { mark } = useGearSoloStore.getState()
+  mark(source, gear, ["HuTao"], options)
+  mark(source, gear, ["HuTao"], options)
+  expect(askMarks).toHaveBeenCalledTimes(1)
+  mark(source, { ...gear, kept: ["HuTao"] }, ["HuTao"], options)
+  expect(askMarks).toHaveBeenCalledTimes(2)
+  expect(stop).toHaveBeenCalledTimes(1)
 })

@@ -37,7 +37,9 @@ export function MatchNotes({
   member: MemberGear
   builds: readonly GearBuild[]
 }) {
-  const { character, by, short, closest, kept, limits } = member
+  const { character, by, short, closest, kept, limits, blocked = false, pinned } = member
+  // The rest stays where a pinned piece is put on.
+  const rest = pinned !== undefined
   // Another build only stands in for the first one.
   const [first] = builds
   const instead = builds.find(({ id }) => id === by)
@@ -46,14 +48,19 @@ export function MatchNotes({
       {short && (
         <p className="text-[12px] text-(--warn)">
           {instead && first
-            ? t.shortOther(setsName(first.sets), buildName(instead))
+            ? t.shortOther(setsName(first.sets), buildName(instead), blocked)
             : by === CURRENT
-              ? t.shortKept
-              : t.short}
+              ? t.shortKept(blocked, rest)
+              : t.short(blocked)}
         </p>
       )}
       {closest && !kept && (
-        <NoMatchLine closest={closest} limits={limits} characterKey={character.key} />
+        <NoMatchLine
+          closest={closest}
+          limits={limits}
+          characterKey={character.key}
+          says={found => t.noMatchLine(found, blocked, rest)}
+        />
       )}
     </>
   )
@@ -64,10 +71,13 @@ function NoMatchLine({
   closest,
   limits = {},
   characterKey,
+  says,
 }: {
   closest: Reading
   limits?: Limits
   characterKey: string
+  /** The line, for where the closest ones are outside. */
+  says: (outside: readonly string[]) => string
 }) {
   const outside = LIMIT_STATS.flatMap(stat => {
     const limit = limits[stat] ?? {}
@@ -82,5 +92,5 @@ function NoMatchLine({
     }
     return []
   })
-  return <p className="text-[12px] text-(--warn)">{t.noMatchLine(outside)}</p>
+  return <p className="text-[12px] text-(--warn)">{says(outside)}</p>
 }

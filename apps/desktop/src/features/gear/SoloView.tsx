@@ -8,7 +8,8 @@ import { CheckboxField } from "@/components/CheckboxField"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Tip } from "@/components/Tip"
 import { wielderKey } from "@/domain/builds"
-import { buildsOf, type GearData } from "@/domain/gear"
+import { buildsOf, currentPresets, type GearData } from "@/domain/gear"
+import { heldPins } from "@/domain/gearPins"
 import type { SoloMark } from "@/domain/gearSolo"
 import { suggestedFive, withPiece } from "@/domain/gearTeam"
 import { type Artifact, type Character, SLOTS } from "@/domain/good"
@@ -18,6 +19,7 @@ import { CharacterTab, useGearKeys } from "./CharacterTab"
 import { ChoiceBox } from "./ChoiceBox"
 import { changeText } from "./changes"
 import { EquipButton } from "./EquipButton"
+import { IdlePins } from "./Pins"
 import { buildOptions, pickBuild, pickedBy } from "./picking"
 import type { RailMark } from "./Rail"
 import { MatchNotes } from "./Readings"
@@ -93,18 +95,28 @@ function Solo(props: GearProps & { character: Character }) {
   const lend = useGearViewStore(s => s.lend)
   const expected = useGearViewStore(s => s.expected)
   const [tried, setTried] = useState<Tries | null>(null)
-  const basis = [account, gear, lend, expected]
-  const tries =
-    tried && basis.every((each, index) => each === tried.for[index]) ? tried.pieces : NO_TRIES
+  const { builds: saved, picked, weights, pins, kept: keeps } = gear
+  const basis = [account, currentPresets(), saved, picked, weights, keeps, lend, expected]
+  const kept = keeps.includes(key)
+  const held = useMemo(
+    () => (kept ? [] : (heldPins({ pins, kept: keeps }, account).get(wielderKey(key)) ?? [])),
+    [account, pins, keeps, kept, key],
+  )
+  const isTried = tried?.for.every((each, index) => each === basis[index]) ?? false
+  // One pinned after it was tried is no longer only tried.
+  const tries = useMemo(() => {
+    const left = isTried ? tried?.pieces.filter(piece => !held.includes(piece)) : undefined
+    return left && left.length > 0 ? left : NO_TRIES
+  }, [isTried, tried, held])
   const { solo, stale } = useSolo(props, key, tries)
   const worn = useMemo(
     () => account.artifacts.filter(({ location }) => location === wielderKey(key)),
     [account, key],
   )
   const member = solo?.member
-  const kept = gear.kept.includes(key)
   const suggested = member && !kept ? suggestedFive(member) : worn
-  const five = tries.reduce(withPiece, suggested)
+  // Those just pinned are there at once, while the rest is worked out anew.
+  const five = [...held, ...tries].reduce(withPiece, suggested)
   const at = (pieces: readonly Artifact[], slot: string) =>
     pieces.find(({ slotKey }) => slotKey === slot)
   const swaps = SLOTS.filter(slot => at(worn, slot) !== at(five, slot)).length
@@ -151,6 +163,7 @@ function Solo(props: GearProps & { character: Character }) {
             onRestore={() => setTried(null)}
           />
           <MatchNotes member={member} builds={builds} />
+          <IdlePins account={account} gear={gear} characterKey={key} />
           {tries.length === 0 && (
             <ChoiceBox member={member} builds={builds} keptLine={t.keptLine} />
           )}
@@ -158,6 +171,8 @@ function Solo(props: GearProps & { character: Character }) {
       )}
       <div className="grid items-start gap-3 min-[1180px]:grid-cols-[minmax(0,1fr)_264px]">
         <SoloSlots
+          account={account}
+          gear={gear}
           characterKey={key}
           solo={solo}
           worn={worn}

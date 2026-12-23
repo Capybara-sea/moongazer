@@ -67,8 +67,14 @@ const sourceOf = ({ characters, weapons, artifacts, travelerGains }: Source): So
   artifacts,
   travelerGains,
 })
-const buildsKey = ({ builds, picked, weights }: GearData, character: string) =>
-  keyOf(builds[character], picked[character], weights[character])
+/** Anyone's pins count, and those kept as they are among them: a pinned piece is not for another. */
+const buildsKey = ({ builds, picked, weights, pins, kept }: GearData, character: string) =>
+  keyOf(
+    builds[character],
+    picked[character],
+    weights[character],
+    Object.keys(pins).length > 0 && [pins, kept],
+  )
 
 /** Characters geared alone, worked out in the gear worker, the latest asked for only. */
 export const useGearSoloStore = create<GearSoloState>((set, get) => ({
@@ -124,7 +130,10 @@ export const useGearSoloStore = create<GearSoloState>((set, get) => ({
       set({ marks: null })
     }
     const stale = characters.filter(each => markedFor.get(each) !== buildsKey(gear, each))
-    const key = keyOf(shared, stale, gear.builds, gear.picked, gear.weights)
+    const key = keyOf(
+      shared,
+      stale.map(each => [each, buildsKey(gear, each)]),
+    )
     if (marking?.key === key) return
     marking?.stop()
     marking = null

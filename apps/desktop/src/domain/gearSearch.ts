@@ -33,7 +33,7 @@ import {
   type Sum,
   slopes,
 } from "./gearJudge"
-import { improves, type Keeping, lowers } from "./gearTeam"
+import { improves, type Keeping, lowers, withPiece } from "./gearTeam"
 import { type Artifact, SLOTS } from "./good"
 
 /** What the search asks of a judge. */
@@ -300,10 +300,14 @@ function otherSets(judge: Scale, sets: Sets) {
 export type Wanted = Bearer & {
   /** The pieces that may be picked, those of the worn ones among them first. */
   pool: readonly Artifact[]
+  /** The pieces pinned to the character, all in the pool: nothing else goes in their slots. */
+  pins?: readonly Artifact[]
 }
 export type Suggestion = {
   /** How the character does with what it wears. */
   now: Reading
+  /** How it would do with only the pinned pieces changed; none when it wears them all. */
+  pinned?: Reading
   /**
    * The pieces suggested, in slot order; none when the pieces cannot meet the need. Those worn
    * that are still there where none are inside the ranges the player set.
@@ -316,9 +320,10 @@ export type Suggestion = {
 }
 
 /**
- * The best pieces for a character under a need; none for a character that has no score. What is worn
- * stays, its empty slots filled, unless others do better, when it meets the need itself. With `lenient` it does so whatever
- * its main stats: the need was not the player's choice.
+ * The best pieces for a character under a need; none for a character that has no score. What is worn,
+ * the pinned pieces among it, stays with its empty slots filled unless others do better, when it
+ * meets the need itself. With `lenient` it does so whatever its main stats: the need was not the
+ * player's choice.
  */
 export function suggestGear(
   wanted: Wanted,
@@ -329,8 +334,12 @@ export function suggestGear(
   const { worn, pool } = wanted
   const judge = judgeOf(wanted, goal)
   if (!judge) return undefined
-  const now = readPieces(judge, worn)
-  const held = lenient ? worn : []
+  const base = withPins(wanted)
+  const before = {
+    now: readPieces(judge, worn),
+    ...(base.some(each => !worn.includes(each)) && { pinned: readPieces(judge, base) }),
+  }
+  const held = lenient ? base : []
   // A set short of pieces with the main stats asked for is completed with others.
   let asked = need
   let picks = bestGear(judge, pool, need, held)
@@ -338,28 +347,41 @@ export function suggestGear(
     asked = { sets: need.sets, mains: {} }
     picks = bestGear(judge, pool, asked, held)
   }
-  if (!picks) return { now }
+  if (!picks) return before
   let next = readPieces(judge, picks)
-  const kept = staying(judge, wanted, asked)
+  const kept = staying(judge, base, pool, asked)
   if (kept && meets(kept, asked, pool, held)) {
     const stays = readPieces(judge, kept)
-    if (!better(next, stays)) {
+    // A pinned piece to put on is no reason to change the others for next to nothing.
+    const changes = before.pinned
+      ? improves({ now: stays, next, unadvised: false })
+      : better(next, stays)
+    if (!changes) {
       picks = kept
       next = stays
     }
   }
   if (next.outside > 0) {
-    const left = inSlotOrder(worn.filter(artifact => pool.includes(artifact)))
-    return { now, picks: left, next: readPieces(judge, left), closest: next }
+    const left = inSlotOrder(base.filter(artifact => pool.includes(artifact)))
+    return { ...before, picks: left, next: readPieces(judge, left), closest: next }
   }
-  return { now, picks, next }
+  return { ...before, picks, next }
 }
+
+/** What is worn with the pinned pieces in their slots. */
+const withPins = ({ worn, pins = [] }: Pick<Wanted, "worn" | "pins">) =>
+  pins.reduce<readonly Artifact[]>(withPiece, worn)
 
 /**
  * What is worn with its empty slots filled for the sets it makes, which a search for other sets, or
  * for any, does not count; none when nothing is worn or some of it cannot be had.
  */
-function staying(judge: Judge, { worn, pool }: Wanted, { mains }: GearNeed) {
+function staying(
+  judge: Judge,
+  worn: readonly Artifact[],
+  pool: readonly Artifact[],
+  { mains }: GearNeed,
+) {
   if (worn.length === 0 || !worn.every(artifact => pool.includes(artifact))) return undefined
   const fillers = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
   if (fillers.length === 0) return inSlotOrder(worn)
@@ -399,6 +421,8 @@ export type Geared = Suggestion &
      * CURRENT kept.
      */
     short: boolean
+    /** Whether the pinned pieces are what the build, or a range the player set, cannot be met for. */
+    blocked?: boolean
     /**
      * Whether the character would do worse with the pieces suggested for the sake of a default, not of
      * anything the player chose or a range they set: they are shown, but not put on along with
@@ -431,20 +455,39 @@ export const goalBuild = (builds: readonly GearBuild[], picked: string | undefin
  * asked for, so a character whose pieces others took is not left without; but where only stat
  * weights judge them, which cannot see what the sets worn give, what is worn stays, while no one has
  * taken it and it is inside the ranges set, and only empty slots are filled. CURRENT and ANY go by
- * the first build's goal.
+ * the first build's goal. The pinned pieces stay whatever they cost: their loss is not the
+ * build's.
  */
 export function gearFor(
   wanted: Wanted,
   builds: readonly GearBuild[],
   picked: string | undefined,
 ): Geared | undefined {
+  const { pins = [], ...free } = wanted
+  if (pins.length === 0) return gearBy(free, builds, picked)
+  const pool = wanted.pool.filter(
+    each => pins.includes(each) || !pins.some(({ slotKey }) => slotKey === each.slotKey),
+  )
+  const geared = gearBy({ ...wanted, pool }, builds, picked)
+  if (!geared || !(geared.short || geared.closest)) return geared
+  const without = gearBy(free, builds, picked)
+  return { ...geared, blocked: !!without && !without.short && !without.closest }
+}
+
+function gearBy(
+  wanted: Wanted,
+  builds: readonly GearBuild[],
+  picked: string | undefined,
+): Geared | undefined {
   const { worn, pool } = wanted
+  const base = withPins(wanted)
   const { own, build } = buildFor(builds, picked)
   const chosen = own !== undefined || picked === CURRENT || picked === ANY
-  const free = worn.length > 0 && worn.every(each => pool.includes(each))
+  const free = base.length > 0 && base.every(each => pool.includes(each))
   const asked = under(wanted, build)
   // Coming inside a range the player set is worth a loss, as is what they picked.
-  const loses = (found: Suggestion) => free && !chosen && found.now.outside <= 0 && lowers(found)
+  const loses = ({ now, pinned = now, next }: Suggestion) =>
+    free && !chosen && pinned.outside <= 0 && lowers({ now: pinned, next })
   const result = (
     { goal, goblet }: Under,
     found: Suggestion | undefined,
@@ -454,7 +497,7 @@ export function gearFor(
     if (!found) return undefined
     const unadvised = loses(found)
     const { limits, erFloor } = goal
-    const unrated = goblet !== undefined && (found.picks ?? worn).includes(goblet)
+    const unrated = goblet !== undefined && (found.picks ?? base).includes(goblet)
     const geared = { ...found, by: id, short, limits, erFloor, unadvised, unrated }
     // The player picked none here, so it goes by the first build, as CURRENT does.
     return unadvised ? { ...geared, keeping: keepingSets(asked, worn, found) } : geared
@@ -476,8 +519,8 @@ export function gearFor(
     }
   }
   if (first.now.kind === BY_WEIGHTS && free) {
-    const empty = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
-    const filled = suggestGear({ ...wanted, pool: [...worn, ...empty] }, NO_NEED, asked.goal)
+    const empty = pool.filter(each => !base.some(piece => piece.slotKey === each.slotKey))
+    const filled = suggestGear({ ...wanted, pool: [...base, ...empty] }, NO_NEED, asked.goal)
     if (!filled?.closest) return result(asked, filled, CURRENT, true)
   }
   return any(true)
@@ -487,9 +530,9 @@ type Under = ReturnType<typeof under>
 
 /** Suggesting pieces by a build's goal, the goblet it cannot rate staying where that is possible. */
 function under(wanted: Wanted, build: GearBuild | undefined) {
-  const { character, worn, pool } = wanted
+  const { character, pool } = wanted
   const goal = goalOf(character, build)
-  const goblet = unratedGoblet(character.key, worn, build)
+  const goblet = unratedGoblet(character.key, withPins(wanted), build)
   const suggest = (need: GearNeed, lenient = false) => {
     if (goblet && pool.includes(goblet)) {
       const rest = pool.filter(each => each === goblet || each.slotKey !== "goblet")
@@ -505,12 +548,14 @@ function under(wanted: Wanted, build: GearBuild | undefined) {
 function keepingSets(
   { suggest }: Under,
   worn: readonly Artifact[],
-  { picks: other = [] }: Suggestion,
+  { picks: other = [], pinned }: Suggestion,
 ): Keeping | undefined {
   const need = wornNeed(worn)
-  if (need.sets.length === 0) return undefined
+  // With a pinned piece to put on, a change is due whatever it brings.
+  if (!pinned && need.sets.length === 0) return undefined
   const found = suggest(need)
-  if (!found?.next || !improves({ ...found, unadvised: false })) return undefined
+  if (!found?.next || found.closest) return undefined
+  if (!pinned && !improves({ ...found, unadvised: false })) return undefined
   const { now, next, picks = [] } = found
   if (picks.every(each => other.includes(each))) return undefined
   return { now, next, swaps: picks.filter(each => !worn.includes(each)).length }

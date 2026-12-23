@@ -752,8 +752,8 @@ export const en: Text = {
       backTip: "Compared with putting only this one back to the equipped one",
       open: "Options",
       close: "Close",
-      candidates: (number: string) =>
-        `Options that match the build, with their ${number} against the suggested one`,
+      candidates: (number: string, isPinned: boolean) =>
+        `Options that match the build, with their ${number} against the ${isPinned ? "pinned" : "suggested"} one`,
       noCandidates: "No other artifact matches the build",
       others: "Higher or equipped, but not matching the build",
       best: "Suggested",
@@ -764,6 +764,19 @@ export const en: Text = {
       offRange: "Outside the stat ranges",
       unrated: "Not rated",
       unratedTip: "This element's DMG Bonus is not counted",
+    },
+    pins: {
+      pinOf: (slot: string) => `Pin ${slot}`,
+      pinTip: "Always kept for this character, while the other slots are picked as usual",
+      unpin: "Unpin",
+      on: "Pinned",
+      some: "Has pinned artifacts",
+      gone: (slot: string) =>
+        `The pinned ${slot} is not in this snapshot, so the pin has no effect.`,
+      ownKept: (slot: string) =>
+        `This character is kept as is, so the pinned ${slot} is not put on for now.`,
+      othersKept: (slot: string, name: string) =>
+        `The pinned ${slot} is on ${name}, who is kept as is, so it is not taken for now.`,
     },
     choice: {
       label: "Choice",
@@ -777,6 +790,8 @@ export const en: Text = {
         `Energy Recharge is ${now}, below the recommended ${least}.`,
       mends: (next: string, amount: string, number: string) =>
         ` Raising it to ${next} lowers ${number} by ${amount}.`,
+      forPins: (number: string, amount: string) =>
+        `Keeping the pinned artifacts lowers ${number} by ${amount}.`,
       forSets: (sets: string, number: string, amount: string) =>
         `Making up ${sets} lowers ${number} by ${amount}.`,
       forLimits: (number: string, amount: string) =>
@@ -815,12 +830,13 @@ export const en: Text = {
       recharge: (rates: string) => `ER ${rates}`,
       sets: (n: number) => `Set · ${n} new`,
       chosen: "By the chosen build",
+      pinned: "With pinned artifacts",
       ceded: "Artifacts go to others",
       cededLine: (number: string, amount: string) =>
-        `Some artifacts go to characters that pick earlier, which lowers ${number} by ${amount}.`,
+        `Some artifacts go to other characters, which lowers ${number} by ${amount}.`,
       keptLine: "This character's artifacts stay, and no one takes them.",
       alone: (amount: string) =>
-        `Geared alone, it would do ${amount} more. Those artifacts go to characters that pick earlier.`,
+        `Geared alone, it would do ${amount} more. Those artifacts go to other characters.`,
       toSolo: "View in One character",
       options: "Options",
       optionsLabel: "Optimizer options",
@@ -832,10 +848,12 @@ export const en: Text = {
       change: (n: number) => `${n} new`,
       build: "Build",
       editBuilds: "Edit builds",
-      short: "The artifacts cannot make up a build's sets, so any set was allowed.",
-      shortKept: "The artifacts cannot make up a build's sets, so the equipped ones were kept.",
-      shortOther: (sets: string, by: string) =>
-        `The artifacts cannot make up "${sets}", so they were picked by "${by}".`,
+      short: (byPins: boolean) =>
+        `${byPins ? "With the pinned ones, the" : "The"} artifacts cannot make up a build's sets, so any set was allowed.`,
+      shortKept: (byPins: boolean, rest: boolean) =>
+        `${byPins ? "With the pinned ones, the" : "The"} artifacts cannot make up a build's sets, so the ${rest ? "other " : ""}equipped ones were kept.`,
+      shortOther: (sets: string, by: string, byPins: boolean) =>
+        `${byPins ? "With the pinned ones, the" : "The"} artifacts cannot make up "${sets}", so they were picked by "${by}".`,
       kinds: {
         damage: "DMG",
         heal: "Healing",
@@ -844,8 +862,8 @@ export const en: Text = {
         weights: "Effective rolls",
       },
       noMatch: "No match",
-      noMatchLine: (closest: readonly string[]) =>
-        `No combination is within the stat ranges, so the equipped artifacts are kept. The closest has ${new Intl.ListFormat("en").format(closest)}.`,
+      noMatchLine: (closest: readonly string[], byPins: boolean, rest: boolean) =>
+        `No combination${byPins ? " with the pinned artifacts" : ""} is within the stat ranges, so the ${rest ? "other " : ""}equipped artifacts are kept. The closest has ${new Intl.ListFormat("en").format(closest)}.`,
       belowMin: (stat: string, amount: string, min: string) => `${stat} ${amount} (minimum ${min})`,
       aboveMax: (stat: string, amount: string, max: string) => `${stat} ${amount} (maximum ${max})`,
       working: "Optimizing artifacts",

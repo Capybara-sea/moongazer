@@ -5,7 +5,8 @@ import { ChevronRight } from "lucide-react"
 import { useState } from "react"
 import { Fold } from "@/components/Fold"
 import { Tip } from "@/components/Tip"
-import { BY_WEIGHTS } from "@/domain/gear"
+import { BY_WEIGHTS, buildsOf } from "@/domain/gear"
+import { pinnedPiece } from "@/domain/gearPins"
 import type { SoloGear, SoloSlot } from "@/domain/gearSolo"
 import { changeBy, suggestedFive } from "@/domain/gearTeam"
 import { type Artifact, SLOTS, type SlotKey } from "@/domain/good"
@@ -13,12 +14,14 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { Candidates } from "./Candidates"
 import { changeText, SOME } from "./changes"
+import { OffMain, PinButton } from "./Pins"
 import { SlotRow, Unrated } from "./SlotRow"
+import type { GearProps } from "./useSolo"
 
 const t = text.gear.pieces
 const ROW = "border-(--separator) border-t first:border-t-0"
 
-type Props = {
+type Props = Pick<GearProps, "account" | "gear"> & {
   characterKey: string
   /** None before the character is worked out. */
   solo: SoloGear | null
@@ -34,10 +37,11 @@ type Props = {
 
 /** The five slots, each with the piece worn and the one suggested; opened, what else could go there. */
 export function SoloSlots(props: Props) {
-  const { characterKey, solo, worn, five, tries, isFixed, onTry } = props
+  const { account, gear, characterKey, solo, worn, five, tries, isFixed, onTry } = props
   const [opened, setOpened] = useState<SlotKey | null>(null)
   const at = (pieces: readonly Artifact[], slot: SlotKey) =>
     pieces.find(({ slotKey }) => slotKey === slot)
+  const build = buildsOf(gear, characterKey).find(({ id }) => id === solo?.member.by)
   return (
     <section
       aria-label={t.list}
@@ -48,17 +52,20 @@ export function SoloSlots(props: Props) {
         const next = at(five, slot)
         const known = solo?.slots.find(each => each.slot === slot)
         const own = tries.some(({ slotKey }) => slotKey === slot)
+        const pinned = pinnedPiece(gear.pins, characterKey, slot, account.artifacts)
         const row = (
           <SlotRow slot={slot} characterKey={characterKey} old={old} next={next}>
             <Worth solo={solo} slot={known} stays={old === next} own={own} />
             {slot === "goblet" && old === next && solo?.member.unrated && <Unrated />}
+            {next && next === pinned && <OffMain build={build} piece={next} />}
             {!isFixed && known && <OpenMark open={opened === slot} />}
           </SlotRow>
         )
         if (isFixed || !known || !solo) {
           return (
-            <div key={slot} className={ROW}>
+            <div key={slot} className={cn(ROW, "flex items-center gap-1")}>
               {row}
+              {!isFixed && <PinButton {...{ account, gear, characterKey }} piece={next} />}
             </div>
           )
         }
@@ -66,15 +73,18 @@ export function SoloSlots(props: Props) {
         const suggested = at(suggestedFive(solo.member), slot)
         return (
           <div key={slot} className={ROW}>
-            <button
-              type="button"
-              aria-expanded={opened === slot}
-              aria-controls={panel}
-              onClick={() => setOpened(opened === slot ? null : slot)}
-              className="group -mx-2 flex w-[calc(100%+16px)] cursor-pointer rounded-[8px] px-2 text-left transition-colors duration-150 hover:bg-default focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none"
-            >
-              {row}
-            </button>
+            <div className="-ml-2 flex items-center gap-1">
+              <button
+                type="button"
+                aria-expanded={opened === slot}
+                aria-controls={panel}
+                onClick={() => setOpened(opened === slot ? null : slot)}
+                className="group flex min-w-0 flex-1 cursor-pointer rounded-[8px] px-2 text-left transition-colors duration-150 hover:bg-default focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none"
+              >
+                {row}
+              </button>
+              <PinButton {...{ account, gear, characterKey }} piece={next} />
+            </div>
             {/* Out to the rows' edges here: the fold cuts what reaches past it. */}
             <div className="-mx-2">
               <Fold open={opened === slot} id={panel} className="flex flex-col gap-1 pb-2">
@@ -82,6 +92,7 @@ export function SoloSlots(props: Props) {
                   slot={known}
                   characterKey={characterKey}
                   best={suggested}
+                  isPinned={suggested !== undefined && suggested === pinned}
                   worn={old}
                   chosen={next}
                   erFloor={solo.member.erFloor}

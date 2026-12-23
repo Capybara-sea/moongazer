@@ -38,13 +38,16 @@ import type { Artifact } from "./good"
  * The characters of `lineUp`, each with its best pieces of those still there. One left to choose is
  * not changed along with everyone, so no one is to take what it wears. That it has to choose only
  * shows at its turn: where someone before it took a piece of it, all pick again without its pieces.
+ * A piece pinned to another goes there all the same.
  */
 export function teamGear(account: Source, gear: GearData, options: TeamOptions): Team {
+  const listed = lineUp(account, gear, options)
   const held = new Set<string>()
   while (true) {
-    const team = pickInTurn(account, gear, options, held)
+    const team = pickInTurn(account, gear, options, listed, held)
+    const taken = new Map([...team.givenTo].filter(([piece]) => !listed.pinnedTo.has(piece)))
     const robbed = team.members.filter(
-      member => !member.kept && groupOf(member) === "choose" && losesPieces(member, team.givenTo),
+      member => !member.kept && groupOf(member) === "choose" && losesPieces(member, taken),
     )
     if (robbed.length === 0) return team
     for (const { character } of robbed) held.add(character.key)
@@ -56,43 +59,40 @@ function pickInTurn(
   account: Source,
   gear: GearData,
   options: TeamOptions,
+  { members: listed, bench, pinnedTo }: ReturnType<typeof lineUp>,
   held: ReadonlySet<string>,
 ): Team {
-  const { members: listed, bench } = lineUp(account, gear, options)
-  const taken = new Set<Artifact>()
-  const givenTo = new Map<Artifact, string>()
+  const givenTo = new Map(pinnedTo)
   const give = (pieces: readonly Artifact[], key: string) => {
-    for (const artifact of pieces) {
-      taken.add(artifact)
-      givenTo.set(artifact, key)
-    }
+    for (const artifact of pieces) givenTo.set(artifact, key)
   }
   for (const { character, worn, kept } of listed) if (kept) give(worn, character.key)
   const holding = new Set(
     listed.flatMap(({ character, worn }) => (held.has(character.key) ? worn : [])),
   )
   const members = listed.flatMap((each): MemberGear[] => {
-    const { character, wielder, worn, kept } = each
+    const { character, wielder, worn, kept, pins } = each
     const { key } = character
+    const isOpen = (artifact: Artifact) => (givenTo.get(artifact) ?? key) === key
     const others = kept
       ? []
       : account.artifacts.filter(
           artifact =>
             artifact.location !== wielder &&
-            !taken.has(artifact) &&
-            !holding.has(artifact) &&
-            (options.fromOthers || artifact.location === ""),
+            isOpen(artifact) &&
+            (pins.includes(artifact) ||
+              (!holding.has(artifact) && (options.fromOthers || artifact.location === ""))),
         )
-    const pool = [...worn.filter(artifact => kept || !taken.has(artifact)), ...others]
+    const pool = [...worn.filter(artifact => kept || isOpen(artifact)), ...others]
     const by = kept ? CURRENT : pickedOf(gear, key)
-    const member = gearOne(account, gear, each, pool, by, options)
+    const member = gearOne(account, gear, each, { pool, pins }, by, options)
     if (!member) return []
     if (kept) return [member]
     for (const artifact of worn) holding.delete(artifact)
     // Not to be put on with the rest, so what is worn stays with the character, for no one to take.
     const stays = member.unadvised || (options.fromOthers && groupOf(member) === "choose")
     const picks = (member.picks ?? []).map(pick => pick.artifact)
-    give(stays ? worn.filter(artifact => !taken.has(artifact)) : picks, key)
+    give(stays ? worn.filter(isOpen) : picks, key)
     return [member]
   })
   return { members, bench, givenTo }
@@ -104,12 +104,12 @@ export type Each = ReturnType<typeof gearable>[number]
 export const pickedOf = (gear: GearData, key: string) =>
   Object.hasOwn(gear.picked, key) ? gear.picked[key] : undefined
 
-/** One character with its best pieces of a pool, geared by `by`. */
+/** One character with its best pieces of a pool, those pinned among them, geared by `by`. */
 export function gearOne(
   account: Source,
   gear: GearData,
   each: Each,
-  pool: readonly Artifact[],
+  { pool, pins }: { pool: readonly Artifact[]; pins: readonly Artifact[] },
   by: string | undefined,
   { expected }: Pick<TeamOptions, "expected">,
 ): MemberGear | undefined {
@@ -117,7 +117,7 @@ export function gearOne(
   const { key } = character
   const bearer = bearerOf(account, each, expected)
   const builds = buildsOf(gear, key)
-  const geared = gearFor({ ...bearer, pool }, builds, by)
+  const geared = gearFor({ ...bearer, pool, pins }, builds, by)
   if (!geared) return undefined
   const goal = goalOf(character, goalBuild(builds, by, geared.by))
   const judge = geared.now.kind === BY_WEIGHTS ? undefined : judgeOf(bearer, goal)
@@ -127,6 +127,7 @@ export function gearOne(
     ...geared,
     character,
     kept: gear.kept.includes(key),
+    pins: pins.map(({ slotKey }) => slotKey),
     worn: scored(worn),
     picks: geared.picks && scored(geared.picks),
     useful: judge ? usefulStats(judge, geared.picks ?? worn, goal) : [...LIMIT_STATS],

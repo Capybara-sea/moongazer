@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Optimizer can pin an artifact to a character, which stays when the rest are picked anew.
+
 ## [0.8.3] - 2026-12-23
 
 ### Added

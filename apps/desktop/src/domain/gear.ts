@@ -4,14 +4,15 @@
 /**
  * The artifact builds a player keeps for a character: the sets, and the main stats sands, goblet
  * and circlet may have. With them, saved per account: the build each character is geared by, the
- * player's own stat weights, the tiers characters are ranked in to pick their pieces, and the
- * characters whose pieces stay as they are.
+ * player's own stat weights, the tiers characters are ranked in to pick their pieces, the pieces
+ * pinned to a character, and the characters whose pieces stay as they are.
  */
 
 import { WEIGHTED } from "./artifactMark"
 import type { Weights } from "./artifactMarkCharacters"
 import { elementOf } from "./builds"
 import { builds as data } from "./gameBuilds"
+import { type Pins, parsePins } from "./gearPins"
 import type { Artifact, Character, SlotKey } from "./good"
 
 export const MAIN_SLOTS = ["sands", "goblet", "circlet"] as const
@@ -152,8 +153,16 @@ export type GearData = {
   tiers: string[][]
   /** The characters whose pieces stay as they are. */
   kept: string[]
+  pins: Pins
 }
-export const EMPTY_GEAR: GearData = { builds: {}, picked: {}, weights: {}, tiers: [], kept: [] }
+export const EMPTY_GEAR: GearData = {
+  builds: {},
+  picked: {},
+  weights: {},
+  tiers: [],
+  kept: [],
+  pins: {},
+}
 
 /** The default builds for the character, in their order; none for one it has no build for. */
 export function presetBuilds(characterKey: string): GearBuild[] {
@@ -370,5 +379,12 @@ export function parseGear(saved: unknown): GearData {
       return true
     }),
   )
-  return { builds, picked, weights, tiers, kept: strings(saved.kept) }
+  return {
+    builds,
+    picked,
+    weights,
+    tiers,
+    kept: strings(saved.kept),
+    pins: parsePins(saved.pins),
+  }
 }

@@ -35,13 +35,18 @@ const hasSets = ({ worn, by }: MemberGear, builds: readonly GearBuild[]) => {
   )
 }
 
-/** What a lower number buys: the build's sets, the Energy Recharge missing, a range, or main stats. */
-export type Price = "sets" | "recharge" | "limits" | "mains"
+/**
+ * What a lower number buys: the pinned pieces, the build's sets, the Energy Recharge missing, a range,
+ * or main stats.
+ */
+export type Price = "pins" | "sets" | "recharge" | "limits" | "mains"
 
 /** Why the pieces suggested lower a character's number; none when they do not. */
 export function priceOf(member: MemberGear, builds: readonly GearBuild[]): Price | undefined {
   if (!lowers(member)) return undefined
+  const { now, pinned, unadvised } = member
+  if (!unadvised && lowers({ now, next: pinned })) return "pins"
   if (!hasSets(member, builds)) return "sets"
-  if (member.now.short > 1e-6) return "recharge"
-  return member.now.outside > 0 ? "limits" : "mains"
+  if (now.short > 1e-6) return "recharge"
+  return now.outside > 0 ? "limits" : "mains"
 }

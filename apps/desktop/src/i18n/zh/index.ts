@@ -711,7 +711,8 @@ export const zh = {
       backTip: "与仅将这一件换回当前装备相比的差值",
       open: "候选",
       close: "收起",
-      candidates: (number: string) => `符合方案的候选，右侧为与推荐相比的${number}差值`,
+      candidates: (number: string, isPinned: boolean) =>
+        `符合方案的候选，右侧为与${isPinned ? "已固定的" : "推荐"}相比的${number}差值`,
       noCandidates: "暂无其他符合方案的圣遗物",
       others: "数值更高或装备中，但不符合方案",
       best: "推荐",
@@ -722,6 +723,17 @@ export const zh = {
       offRange: "超出属性范围",
       unrated: "无法评估",
       unratedTip: "该元素的伤害加成未计入",
+    },
+    pins: {
+      pinOf: (slot: string) => `固定${slot}`,
+      pinTip: "固定后始终为该角色保留，其余部位照常挑选",
+      unpin: "取消固定",
+      on: "已固定",
+      some: "有固定的圣遗物",
+      gone: (slot: string) => `已固定的${slot}不在此快照中，未生效。`,
+      ownKept: (slot: string) => `该角色保持当前，已固定的${slot}暂不更换。`,
+      othersKept: (slot: string, name: string) =>
+        `已固定的${slot}由保持当前的${name}装备，暂不更换。`,
     },
     choice: {
       label: "取舍",
@@ -734,6 +746,8 @@ export const zh = {
       belowFloor: (now: string, least: string) => `充能 ${now}，低于建议值 ${least}。`,
       mends: (next: string, amount: string, number: string) =>
         `补至 ${next} 将降低 ${amount} ${number}。`,
+      forPins: (number: string, amount: string) =>
+        `为保留固定的圣遗物，${number}将降低 ${amount}。`,
       forSets: (sets: string, number: string, amount: string) =>
         `为组成${sets}，${number}将降低 ${amount}。`,
       forLimits: (number: string, amount: string) => `为满足属性范围，${number}将降低 ${amount}。`,
@@ -772,11 +786,12 @@ export const zh = {
       recharge: (rates: string) => `补充能 ${rates}`,
       sets: (n: number) => `凑套装 · 更换 ${n} 件`,
       chosen: "按所选方案",
+      pinned: "含固定的圣遗物",
       ceded: "圣遗物分给他人",
       cededLine: (number: string, amount: string) =>
-        `部分圣遗物已分配给顺序靠前的角色，${number}将降低 ${amount}。`,
+        `部分圣遗物已分配给其他角色，${number}将降低 ${amount}。`,
       keptLine: "不更换该角色的圣遗物，其他角色也不会换走。",
-      alone: (amount: string) => `单独配装可再高 ${amount}，相差的圣遗物已分配给顺序靠前的角色。`,
+      alone: (amount: string) => `单独配装可再高 ${amount}，相差的圣遗物已分配给其他角色。`,
       toSolo: "在“单人”中查看",
       options: "选项",
       optionsLabel: "配装选项",
@@ -788,13 +803,16 @@ export const zh = {
       change: (n: number) => `更换 ${n} 件`,
       build: "方案",
       editBuilds: "编辑方案",
-      short: "背包中的圣遗物凑不齐方案的套装，已按不限套装挑选。",
-      shortKept: "背包中的圣遗物凑不齐方案的套装，已保留当前的圣遗物。",
-      shortOther: (sets: string, by: string) => `无法组成“${sets}”，按“${by}”挑选。`,
+      short: (byPins: boolean) =>
+        `${byPins ? "受固定的圣遗物限制，" : "背包中的圣遗物"}凑不齐方案的套装，已按不限套装挑选。`,
+      shortKept: (byPins: boolean, rest: boolean) =>
+        `${byPins ? "受固定的圣遗物限制，" : "背包中的圣遗物"}凑不齐方案的套装，${rest ? "其余" : "已"}保留当前的圣遗物。`,
+      shortOther: (sets: string, by: string, byPins: boolean) =>
+        `${byPins ? "受固定的圣遗物限制，" : ""}无法组成“${sets}”，按“${by}”挑选。`,
       kinds: { damage: "伤害", heal: "治疗", shield: "护盾", other: "效果", weights: "有效词条" },
       noMatch: "无符合组合",
-      noMatchLine: (closest: readonly string[]) =>
-        `没有符合属性范围的组合，保持现有圣遗物。最接近的一套：${closest.join("；")}。`,
+      noMatchLine: (closest: readonly string[], byPins: boolean, rest: boolean) =>
+        `${byPins ? "受固定的圣遗物限制，" : ""}没有符合属性范围的组合，${rest ? "其余" : ""}保持现有圣遗物。最接近的一套：${closest.join("；")}。`,
       belowMin: (stat: string, amount: string, min: string) => `${stat} ${amount}，下限 ${min}`,
       aboveMax: (stat: string, amount: string, max: string) => `${stat} ${amount}，上限 ${max}`,
       working: "正在计算配装",

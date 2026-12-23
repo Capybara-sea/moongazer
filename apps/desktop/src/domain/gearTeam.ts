@@ -20,6 +20,7 @@ import {
   weightsOf,
 } from "./gear"
 import type { Reading } from "./gearJudge"
+import { heldPins } from "./gearPins"
 import { pickOrder } from "./gearTiers"
 import { type Artifact, type Character, SLOTS, type SlotKey, type Weapon } from "./good"
 import type { Gains } from "./stats"
@@ -54,6 +55,10 @@ export type MemberGear = Waiting & {
    * CURRENT kept.
    */
   short: boolean
+  /** The slots with a piece pinned to the character. */
+  pins: SlotKey[]
+  /** Whether those are what the build, or a range the player set, cannot be met for. */
+  blocked?: boolean
   /** The ranges the player set, and the least Energy Recharge by default. */
   limits?: Limits
   erFloor?: number
@@ -69,6 +74,8 @@ export type MemberGear = Waiting & {
   unrated: boolean
   /** How the character does with what it wears. */
   now: Reading
+  /** How it would do with only the pinned pieces changed; none when it wears them all. */
+  pinned?: Reading
   /**
    * The pieces suggested, in slot order, as the character would score them wearing these; those
    * worn that are still there where none are inside the ranges the player set.
@@ -140,9 +147,10 @@ export function scoredPieces(
 }
 
 /**
- * The characters that wear a piece, with those ranked in a tier, from the first to pick, and those
- * left out. The ranked characters pick first; the rest follow by what their pieces score now, the
- * highest first, as the characters a player has built the most.
+ * The characters that wear a piece or have one pinned, with those ranked in a tier, from the first
+ * to pick, those left out, and the character each pinned piece is for. The ranked characters pick
+ * first; the rest follow by what their pieces score now, the highest first, as the characters a
+ * player has built the most.
  */
 export function lineUp(
   account: Source,
@@ -150,18 +158,23 @@ export function lineUp(
   { expected }: Pick<TeamOptions, "expected">,
 ) {
   const order = pickOrder(gear.tiers)
+  const held = heldPins(gear, account)
+  const pinnedTo = new Map<Artifact, string>()
   const bench: Character[] = []
   const members = gearable(account, gear).flatMap(each => {
     const { character, weapon, weights } = each
     const found = order.indexOf(character.key)
-    if (each.worn.length === 0 && found < 0) {
+    const kept = gear.kept.includes(character.key)
+    const own = held.get(each.wielder) ?? []
+    for (const piece of own) pinnedTo.set(piece, character.key)
+    const pins = kept ? [] : own
+    if (each.worn.length === 0 && pins.length === 0 && found < 0) {
       bench.push(character)
       return []
     }
     const rank = found < 0 ? Number.POSITIVE_INFINITY : found
-    const kept = gear.kept.includes(character.key)
     const scored = scoredPieces(character, weapon, each.worn, weights, expected)
-    return [{ ...each, rank, kept, scored, now: total(scored) }]
+    return [{ ...each, rank, kept, pins, scored, now: total(scored) }]
   })
   members.sort(
     (a, b) =>
@@ -170,7 +183,7 @@ export function lineUp(
       b.now - a.now ||
       b.character.level - a.character.level,
   )
-  return { members, bench }
+  return { members, bench, pinnedTo }
 }
 
 /** How much more an entry's number has to be to count: less than a player would notice. */
@@ -221,12 +234,14 @@ export type Group = "change" | "choose" | "stay"
 /**
  * The group a character is in. `loses` says a piece it wears goes to another, so it cannot stay as
  * it is. A lower number is only left to choose when nothing the player asked for costs it, or it
- * buys the Energy Recharge missing.
+ * buys the Energy Recharge missing; a pinned piece goes on whatever it costs.
  */
 export function groupOf(member: Omit<MemberGear, "useful">, loses = false): Group {
   const { now, next, closest, unadvised } = member
   if (closest || unadvised) return "choose"
-  if (!next || swaps(member).length === 0) return "stay"
+  const changed = swaps(member)
+  if (!next || changed.length === 0) return "stay"
+  if (member.pins.some(slot => changed.includes(slot))) return "change"
   const lower = lowers(member)
   if (lower && now.outside <= 0 && mendsRecharge(now, next)) return "choose"
   return lower || loses || improves(member) ? "change" : "stay"

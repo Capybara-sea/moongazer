@@ -54,6 +54,7 @@ const member = (key: string, next: Reading, more: Partial<MemberGear> = {}): Mem
   picks: [pick(piece())],
   by: "any",
   short: false,
+  pins: [],
   unadvised: false,
   unrated: false,
   now: reading(100),

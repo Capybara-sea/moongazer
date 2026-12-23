@@ -3,6 +3,7 @@
 
 import { Button } from "@heroui/react"
 import { buildsOf } from "@/domain/gear"
+import { pinnedPiece, withoutPin } from "@/domain/gearPins"
 import { aheadAlone } from "@/domain/gearSolo"
 import type { Group } from "@/domain/gearTeam"
 import { placeInTier } from "@/domain/gearTiers"
@@ -15,6 +16,7 @@ import { ChoiceBox, KeepChoice } from "./ChoiceBox"
 import { kindName, sizeText } from "./changes"
 import { EquipButton } from "./EquipButton"
 import { entryName } from "./names"
+import { IdlePins, OffMain, PinButton } from "./Pins"
 import { MatchNotes } from "./Readings"
 import { SlotRow, Unrated } from "./SlotRow"
 import { StatsCompare } from "./StatsCompare"
@@ -34,7 +36,7 @@ type Props = GearProps & {
 
 /** A character of the list opened: its five pieces and stats before and after, and what to do. */
 export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) {
-  const { gear } = props
+  const { account, gear } = props
   const { member, by, ceded } = listed
   const { character, now, next, kept } = member
   const { key } = character
@@ -76,6 +78,7 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
         </div>
       </div>
       <MatchNotes member={member} builds={builds} />
+      <IdlePins account={account} gear={gear} characterKey={key} />
       {boxed && <ChoiceBox member={member} builds={builds} keptLine={t.keptLine} reason={reason} />}
       {ahead !== undefined && (
         <p className="tabular text-[12px] text-muted">{t.alone(sizeText(now.kind, ahead))}</p>
@@ -89,8 +92,12 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
             const old = at(worn, slot)
             const best = at(five, slot)
             const isSame = old === best
+            const isPinned = best && best === pinnedPiece(gear.pins, key, slot, account.artifacts)
             return (
-              <div key={slot} className="border-(--separator) border-t first:border-t-0">
+              <div
+                key={slot}
+                className="flex items-center gap-1 border-(--separator) border-t first:border-t-0"
+              >
                 <SlotRow
                   slot={slot}
                   characterKey={key}
@@ -104,7 +111,13 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
                     {isSame ? text.gear.pieces.stays : text.gear.pieces.swap}
                   </span>
                   {slot === "goblet" && isSame && member.unrated && <Unrated />}
+                  {isPinned && (
+                    <OffMain build={builds.find(({ id }) => id === member.by)} piece={best} />
+                  )}
                 </SlotRow>
+                {!kept && (
+                  <PinButton account={account} gear={gear} characterKey={key} piece={best} />
+                )}
               </div>
             )
           })}
@@ -124,9 +137,13 @@ export function TeamDetails({ listed, group, givenTo, stale, ...props }: Props) 
 const at = (pieces: readonly Artifact[], slot: SlotKey) =>
   pieces.find(({ slotKey }) => slotKey === slot)
 
-/** Takes a character out of its tier: wearing nothing, it is then left out. */
+/** Takes a character out of its tier and its pins off: wearing nothing, it is then left out. */
 const leave = (key: string) =>
-  useGearStore.getState().change(data => ({ ...data, tiers: placeInTier(data.tiers, key, null) }))
+  useGearStore.getState().change(data => ({
+    ...data,
+    tiers: placeInTier(data.tiers, key, null),
+    pins: withoutPin(data.pins, key),
+  }))
 
 type GoesToProps = { piece?: Artifact; from: string; givenTo: ReadonlyMap<Artifact, string> }
 

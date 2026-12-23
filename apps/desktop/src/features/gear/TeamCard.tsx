@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { PencilLine } from "lucide-react"
+import { PencilLine, Pin } from "lucide-react"
 import { CARD_CLICK } from "@/components/Panel"
 import { Tip } from "@/components/Tip"
 import { buildsOf, type GearData } from "@/domain/gear"
@@ -69,6 +69,11 @@ export function TeamCard({ listed, group, gear, open, id, panel, onToggle }: Pro
               <PencilLine role="img" aria-label={text.gear.rail.statuses.own} size={12} />
             </Tip>
           )}
+          {member.pins.length > 0 && (
+            <Tip content={text.gear.pins.some} className="flex flex-none text-(--accent-text)">
+              <Pin role="img" aria-label={text.gear.pins.some} size={12} fill="currentColor" />
+            </Tip>
+          )}
         </span>
         <Tip whenCut content={note} className="tabular truncate text-[12px] text-muted">
           {note}
@@ -93,8 +98,10 @@ function noteOf({ member, lower, ceded }: Listed, group: Group, gear: GearData) 
   if (member.closest) return t.noMatch
   if (group === "stay" || !next) return byName(by, builds)
   const count = swaps(member).length
+  const price = priceOf(member, builds)
   if (group === "change") {
     if (ceded) return t.ceded
+    if (price === "pins") return t.pinned
     return lower ? t.chosen : `${kindName(next.kind)} \u00b7 ${t.change(count)}`
   }
   // The number beside it is what keeping the sets comes to.
@@ -103,7 +110,6 @@ function noteOf({ member, lower, ceded }: Listed, group: Group, gear: GearData) 
       ? t.recharge(rechargeChange(keeping.now, keeping.next, erFloor))
       : `${text.gear.by.current} \u00b7 ${t.change(keeping.swaps)}`
   }
-  const price = priceOf(member, builds)
   if (mendsRecharge(now, next) || price === "recharge") {
     return t.recharge(rechargeChange(now, next, erFloor))
   }

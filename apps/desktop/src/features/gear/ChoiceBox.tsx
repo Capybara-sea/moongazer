@@ -104,6 +104,7 @@ function reasonOf({ member, builds }: Props) {
   if (!price || !next) return undefined
   const size = sizeText(next.kind, changeBy(now, next) ?? 0)
   const number = kindName(next.kind)
+  if (price === "pins") return t.forPins(number, size)
   if (price === "recharge" && erFloor !== undefined) {
     const [from, to] = [now, next].map(({ stats }) => stats.enerRech_)
     const least = { min: erFloor }

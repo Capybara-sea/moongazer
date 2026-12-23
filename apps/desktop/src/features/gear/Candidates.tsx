@@ -18,6 +18,8 @@ type Props = {
   characterKey: string
   /** The piece suggested, the one worn, and the one that is to be worn now. */
   best?: Artifact
+  /** Whether the piece suggested is there since the player pinned it. */
+  isPinned: boolean
   worn?: Artifact
   chosen?: Artifact
   erFloor?: number
@@ -25,7 +27,7 @@ type Props = {
 }
 
 /** What else could go in a slot, each against the piece suggested; pressing one tries it. */
-export function Candidates({ slot, best, onPick, ...rest }: Props) {
+export function Candidates({ slot, best, isPinned, onPick, ...rest }: Props) {
   const { candidates } = slot
   const base = candidates.find(({ artifact }) => artifact === best)?.reading
   const kind = kindName((base ?? candidates[0]?.reading)?.kind ?? "damage")
@@ -39,6 +41,7 @@ export function Candidates({ slot, best, onPick, ...rest }: Props) {
           <Row
             {...rest}
             best={best}
+            isPinned={isPinned}
             candidate={candidate}
             by={base && changeBy(base, candidate.reading)}
             onPick={onPick}
@@ -50,7 +53,7 @@ export function Candidates({ slot, best, onPick, ...rest }: Props) {
   return (
     <>
       <p className="px-2 text-[12px] text-muted">
-        {fitting.length > 1 ? t.candidates(kind) : t.noCandidates}
+        {fitting.length > 1 ? t.candidates(kind, isPinned) : t.noCandidates}
       </p>
       {list(fitting)}
       {others.length > 0 && (
@@ -69,7 +72,8 @@ type RowProps = Omit<Props, "slot"> & {
   by?: number
 }
 
-function Row({ candidate, by, characterKey, best, worn, chosen, erFloor, onPick }: RowProps) {
+function Row(props: RowProps) {
+  const { candidate, by, characterKey, best, isPinned, worn, chosen, erFloor, onPick } = props
   const { artifact, reading, offSet, offMain, fits } = candidate
   const er = reading.stats.enerRech_
   return (
@@ -84,7 +88,8 @@ function Row({ candidate, by, characterKey, best, worn, chosen, erFloor, onPick 
     >
       <PieceBrief artifact={artifact} />
       <span className="flex flex-wrap justify-end gap-1">
-        {artifact === best && <Tag tone="ok">{t.best}</Tag>}
+        {artifact === best &&
+          (isPinned ? <Tag tone="accent">{text.gear.pins.on}</Tag> : <Tag tone="ok">{t.best}</Tag>)}
         {artifact === worn && <Tag outline>{t.current}</Tag>}
         <WornBy artifact={artifact} characterKey={characterKey} />
         {reading.short > 0 && erFloor !== undefined && (

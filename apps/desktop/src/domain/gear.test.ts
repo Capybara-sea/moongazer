@@ -86,7 +86,12 @@ describe("builds", () => {
 describe("goalOf", () => {
   const citlali = { key: "Citlali", constellation: 0 }
   const NONE = { sands: [], goblet: [], circlet: [] }
-  const melt = { id: "gg-EB7CPu8", name: "", sets: ["ScrollOfTheHeroOfCinderCity"], mains: NONE }
+  const melt = {
+    id: "mg-Citlali-ScrollOfTheHeroOfCinderCity-damage",
+    name: "",
+    sets: ["ScrollOfTheHeroOfCinderCity"],
+    mains: NONE,
+  }
 
   it("follows the default build it was made from, or the first with the same set", () => {
     const own = goalOf(citlali, melt)

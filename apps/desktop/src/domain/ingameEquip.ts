@@ -6,7 +6,7 @@
  * wields and pieces by their guids, which only data auto sync wrote has. The character screen's
  * grid, filtered by element and weapon type, lists the party, then the characters that match by
  * level. A slot's artifact list sorted by level lists its pieces by level, rarity and set (the
- * newest first); the order among those alike is a guess.
+ * newest first), starred ones first among those alike; the rest of their order is a guess.
  */
 
 import type { Account } from "./account"
@@ -60,7 +60,11 @@ export function levelOrder(pieces: readonly (Artifact & { guid: string })[]): Eq
     const [x, y] = [kind(a), kind(b)]
     const differs = x.findIndex((value, at) => value !== y[at])
     if (differs >= 0) return (y[differs] ?? 0) - (x[differs] ?? 0)
-    return (b.totalRolls ?? 0) - (a.totalRolls ?? 0) || byGuidDown(a.guid, b.guid)
+    return (
+      Number(b.astralMark) - Number(a.astralMark) ||
+      (b.totalRolls ?? 0) - (a.totalRolls ?? 0) ||
+      byGuidDown(a.guid, b.guid)
+    )
   })
   let group = 0
   return sorted.map((piece, at) => {

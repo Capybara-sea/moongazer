@@ -73,6 +73,22 @@ describe("levelOrder", () => {
       { guid: "1", group: 4 },
     ])
   })
+
+  it("lists starred pieces first within their set and level only", () => {
+    const starred = { ...piece("1", "flower"), guid: "1", astralMark: true }
+    const order = levelOrder([
+      { ...piece("2", "flower", { totalRolls: 9 }), guid: "2" },
+      starred,
+      { ...piece("3", "flower", { setKey: "HeartOfTheFurnace" }), guid: "3" },
+      { ...starred, guid: "4", level: 16 },
+    ])
+    expect(order).toEqual([
+      { guid: "3", group: 0 },
+      { guid: "1", group: 1 },
+      { guid: "2", group: 1 },
+      { guid: "4", group: 3 },
+    ])
+  })
 })
 
 describe("equipJob", () => {

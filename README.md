@@ -217,7 +217,7 @@ pnpm --filter @moongazer/desktop tauri dev
 
 - [Teyvat.me Capture](https://github.com/tawan475/teyvat.me-capture)：Leyline 格式，以及自动同步背后的解码。
 - [DimbreathBot/AnimeGameData](https://github.com/DimbreathBot/AnimeGameData)：游戏数据。
-- [Snap.Metadata](https://github.com/SnapHutaoRemasteringProject/Snap.Metadata)：游戏数据。
+- [Snap.Metadata](https://github.com/wangdage12/Snap.Metadata)：游戏数据。
 - [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer)：GOOD 格式，Leyline 在它的基础上扩展。生成数据时用它核对物品键名，程序里不带它的数据。
 - [喵喵 miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin)：圣遗物评分的算法和权重，配装的伤害算法。
 - [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao)、[Enka.Network](https://enka.network) 和 [Project Amber](https://gi.yatta.moe)：游戏图标。

@@ -218,7 +218,7 @@ pnpm --filter @moongazer/desktop tauri dev
 
 - [Teyvat.me Capture](https://github.com/tawan475/teyvat.me-capture): the Leyline format and the decoding behind auto sync.
 - [DimbreathBot/AnimeGameData](https://github.com/DimbreathBot/AnimeGameData): game data.
-- [Snap.Metadata](https://github.com/SnapHutaoRemasteringProject/Snap.Metadata): game data.
+- [Snap.Metadata](https://github.com/wangdage12/Snap.Metadata): game data.
 - [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer): the GOOD format, which Leyline builds on. Data generation checks item keys against it; the program includes none of its data.
 - [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin): the artifact score's method and weights, and the damage calculation of the optimizer.
 - [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao), [Enka.Network](https://enka.network) and [Project Amber](https://gi.yatta.moe): game icons.

@@ -11,7 +11,7 @@ permission notice they share.
 
 Every build contains data generated from:
 
-- [Snap.Metadata](https://github.com/SnapHutaoRemasteringProject/Snap.Metadata):
+- [Snap.Metadata](https://github.com/wangdage12/Snap.Metadata):
   Copyright (c) 2022 DGP Studio
 
 Every build also contains code from these, some of it

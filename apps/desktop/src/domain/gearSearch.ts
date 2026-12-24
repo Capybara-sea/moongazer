@@ -45,6 +45,12 @@ export type Scale = Pick<
 
 /** The pieces kept for each slot once the slopes say which look the best. */
 const WIDTH = 8
+/**
+ * Of the ways to wear the sets of a need with several, those searched in full: the ones that come
+ * out best with one item changed at a time. Told apart by the first guess alone, they lose the best
+ * of them all where a range is hard to reach.
+ */
+const CLIMBED = 15
 /** How much a roll towards the least stats asked for counts for, against the best roll. */
 const EAGERNESS = [0, 1, 3, 1000]
 /** How much a roll of a stat with a most counts against a piece. */
@@ -63,9 +69,10 @@ type Found = {
 }
 
 /**
- * The pieces that do best of all that meet the need, one a slot, in slot order; none when the
- * pieces cannot meet it. A slot with no piece at all stays empty. The pieces in `held` may stay
- * whatever their main stat. Where none are inside every range, those closest to them.
+ * The pieces that do best of all that meet the need in one of its ways, one a slot, in slot order;
+ * none when the pieces cannot meet it. A slot with no piece at all stays empty. The pieces in
+ * `held` may stay whatever their main stat. Where none are inside every range, those closest to
+ * them.
  */
 export function bestGear(
   judge: Scale,
@@ -81,22 +88,22 @@ export function bestGear(
       fitting.length > 0 ? all.filter(a => fitting.includes(a) || held.includes(a)) : all
     return allowed.map(artifact => ({ artifact, sum: judge.sumOf(artifact) }))
   })
-  const free = SLOTS.length - need.sets.reduce((sum, { count }) => sum + count, 0)
-  // What the free slots add to other sets is left out of the number; the pieces found are read
-  // with it. A range has to hold with it.
-  const loose = free >= 2 && judge.ranged
   const search = (capped: boolean) => {
-    const kept = (items: readonly Item[]) => front(items, capped ? judge.caps : [], loose)
-    const anySet = slots.map(items => (items.length > 0 ? kept(items) : [EMPTY]))
-    const ofSet = need.sets.map(({ key }) =>
-      slots.map(items => kept(items.filter(({ artifact }) => artifact?.setKey === key))),
-    )
-    const sets: Sets = need.sets.map(({ key, count }) => [key, count])
+    const climbed = ({ lists, sets, loose }: Try, quick = false) =>
+      climb(judge, lists, sets, capped, loose, quick)
+    let tries = triesOf(judge, slots, need, capped)
+    if (need.ways.length > 1 && tries.length > CLIMBED) {
+      // In their order again, so that of equal ones the same wins as with them all.
+      tries = tries
+        .map((each, order) => ({ each, order, at: climbed(each, true).at }))
+        .sort((a, b) => (better(a.at, b.at) ? -1 : better(b.at, a.at) ? 1 : a.order - b.order))
+        .slice(0, CLIMBED)
+        .sort((a, b) => a.order - b.order)
+        .map(({ each }) => each)
+    }
     let top: Found | undefined
-    for (const pattern of patterns(need.sets.map(set => set.count))) {
-      const lists = pattern.map((set, slot) => (set < 0 ? anySet : ofSet[set])?.[slot] ?? [])
-      if (lists.some(list => list.length === 0)) continue
-      const found = climb(judge, lists, sets, capped, loose)
+    for (const each of tries) {
+      const found = climbed(each)
       if (!top || better(found.at, top.at)) top = found
     }
     return top
@@ -105,6 +112,39 @@ export function bestGear(
   const found = search(false)
   if (!found || judge.caps.length === 0 || found.over === 0) return found?.pieces
   return search(true)?.pieces
+}
+
+/** One way to give the slots a need's sets: the pieces each may take, of its set or of any. */
+type Try = { lists: Item[][]; sets: Sets; loose: boolean }
+
+/** Every way to give the slots the sets of each way of the need, where there are pieces for it. */
+function triesOf(judge: Scale, slots: readonly Item[][], need: GearNeed, capped: boolean): Try[] {
+  const fronts = new Map<string, Item[][]>()
+  /** Each slot's pieces worth a look: of one set, or of any, where a slot with none stays empty. */
+  const listed = (loose: boolean, key?: string) => {
+    const name = `${loose ? "+" : "-"}${key ?? ""}`
+    const known = fronts.get(name)
+    if (known) return known
+    const kept = (items: readonly Item[]) => front(items, capped ? judge.caps : [], loose)
+    const lists =
+      key === undefined
+        ? slots.map(items => (items.length > 0 ? kept(items) : [EMPTY]))
+        : slots.map(items => kept(items.filter(({ artifact }) => artifact?.setKey === key)))
+    fronts.set(name, lists)
+    return lists
+  }
+  return need.ways.flatMap(way => {
+    const free = SLOTS.length - way.reduce((sum, { count }) => sum + count, 0)
+    // What the free slots add to other sets is left out of the number; the pieces found are read
+    // with it. A range has to hold with it.
+    const loose = free >= 2 && judge.ranged
+    const sets: Sets = way.map(({ key, count }) => [key, count])
+    return patterns(way.map(set => set.count)).flatMap(pattern => {
+      // A free slot is -1, which is no set of the way.
+      const lists = pattern.map((set, slot) => listed(loose, way[set]?.key)[slot] ?? [])
+      return lists.every(list => list.length > 0) ? [{ lists, sets, loose }] : []
+    })
+  })
 }
 
 /** Every way to give each slot a set by its place among those needed, -1 for a free slot. */
@@ -173,7 +213,9 @@ type State = { items: Item[]; at: Rate }
  * best from there. Against plain enumeration it misses the best about once in a thousand, by a
  * percent or two. Inside ranges the player set it does so a few times in a thousand with up to 15
  * pieces a slot, but about once in 30 with 40 of them, by up to six percent. The most asked for of
- * a stat is only looked at when `capped`, and the other sets the items make when `loose`.
+ * a stat is only looked at when `capped`, and the other sets the items make when `loose`. With
+ * `quick` only one item is changed at a time, which is enough to tell which lists are worth the
+ * rest.
  */
 function climb(
   judge: Scale,
@@ -181,6 +223,7 @@ function climb(
   sets: Sets,
   capped: boolean,
   loose: boolean,
+  quick = false,
 ): Found {
   const start = judge.start(sets)
   const add = (items: readonly (Item | undefined)[]) =>
@@ -235,12 +278,12 @@ function climb(
     }
     return { items, at }
   }
-  /** The best change of one or two items; the same state when none helps. */
+  /** The best change of one item, or of two unless `quick`; the same state when none helps. */
   const step = (state: State, near: readonly Item[][]): State => {
     const { items } = state
     let best = state
     for (let i = 0; i < items.length; i++) {
-      for (let j = i; j < items.length; j++) {
+      for (let j = i; j < (quick ? i + 1 : items.length); j++) {
         const rest = add(items.map((item, k) => (k === i || k === j ? undefined : item)))
         for (const first of near[i] ?? []) {
           const partly = plus(rest, first.sum)
@@ -318,6 +361,8 @@ export type Suggestion = {
   next?: Reading
   /** How the pieces closest to the ranges the player set would do, where none are inside them. */
   closest?: Reading
+  /** Those pieces, in slot order. */
+  nearest?: Artifact[]
 }
 
 /**
@@ -345,7 +390,7 @@ export function suggestGear(
   let asked = need
   let picks = bestGear(judge, pool, need, held)
   if (!picks) {
-    asked = { sets: need.sets, mains: {} }
+    asked = { ...need, mains: {} }
     picks = bestGear(judge, pool, asked, held)
   }
   if (!picks) return before
@@ -364,7 +409,13 @@ export function suggestGear(
   }
   if (next.outside > 0) {
     const left = inSlotOrder(base.filter(artifact => pool.includes(artifact)))
-    return { ...before, picks: left, next: readPieces(judge, left), closest: next }
+    return {
+      ...before,
+      picks: left,
+      next: readPieces(judge, left),
+      closest: next,
+      nearest: picks,
+    }
   }
   return { ...before, picks, next }
 }
@@ -386,7 +437,7 @@ function staying(
   if (worn.length === 0 || !worn.every(artifact => pool.includes(artifact))) return undefined
   const fillers = pool.filter(each => !worn.some(piece => piece.slotKey === each.slotKey))
   if (fillers.length === 0) return inSlotOrder(worn)
-  return bestGear(judge, [...worn, ...fillers], { sets: wornNeed(worn).sets, mains }, worn)
+  return bestGear(judge, [...worn, ...fillers], { ...wornNeed(worn), mains }, worn)
 }
 
 /** Whether pieces to stay with meet a need as bestGear reads it, among the pieces to pick from. */
@@ -576,7 +627,7 @@ function keepingSets(
 ): Keeping | undefined {
   const need = wornNeed(worn)
   // With a pinned piece to put on, a change is due whatever it brings.
-  if (!pinned && need.sets.length === 0) return undefined
+  if (!pinned && need.ways.every(way => way.length === 0)) return undefined
   const found = suggest(need)
   if (!found?.next || found.closest) return undefined
   if (!pinned && !improves({ ...found, unadvised: false })) return undefined

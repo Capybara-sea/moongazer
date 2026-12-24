@@ -8,7 +8,7 @@ import type { PartyGear } from "@/domain/gearParty"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { Face } from "./Face"
-import { setName, setsName } from "./names"
+import { setName } from "./names"
 import { TOLD } from "./parties"
 
 const t = text.gear.party
@@ -37,7 +37,7 @@ export function PartySummary({ result, main }: { result: PartyGear; main: string
               className="size-6 flex-none rounded-[6px] bg-(--gold-bg) text-(--gold-fg) text-[11px]"
             />
           </span>
-          {setsName([set])}
+          {text.gear.four(setName(set))}
           <Faces characterKeys={characterKeys} />
           {t.once}
         </p>

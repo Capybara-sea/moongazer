@@ -1,22 +1,28 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 import { builds as data } from "./gameBuilds"
 import {
+  BUNDLED_PRESETS,
   buildNeed,
   buildsOf,
   EMPTY_GEAR,
   goalOf,
   type Limits,
+  NO_NEED,
   type Preset,
   parseGear,
+  piecesOf,
   presetBuilds,
   presetRole,
   rangesOf,
+  setPresets,
   TIER_COUNT,
+  wearsSets,
   weightsOf,
   wornNeed,
+  wornWay,
 } from "./gear"
 import { type Artifact, SLOTS, type SlotKey } from "./good"
 
@@ -42,11 +48,13 @@ const full = (setKey: string, score: number) => SLOTS.map(slot => piece(setKey, 
 describe("wornNeed", () => {
   it("keeps four pieces of a set, or two", () => {
     const worn = [...full("A", 1).slice(0, 4), piece("B", "circlet", 1)]
-    expect(wornNeed(worn).sets).toEqual([{ key: "A", count: 4 }])
+    expect(wornNeed(worn).ways).toEqual([[{ key: "A", count: 4 }]])
     const mixed = [...full("A", 1).slice(0, 2), ...full("B", 1).slice(2, 5)]
-    expect(wornNeed(mixed).sets).toEqual([
-      { key: "A", count: 2 },
-      { key: "B", count: 2 },
+    expect(wornNeed(mixed).ways).toEqual([
+      [
+        { key: "A", count: 2 },
+        { key: "B", count: 2 },
+      ],
     ])
   })
 })
@@ -58,8 +66,8 @@ describe("builds", () => {
     const presets = presetBuilds("HuTao")
     expect(presets.length).toBeGreaterThan(0)
     expect(new Set(presets.map(preset => preset.id)).size).toBe(presets.length)
-    expect(presets[0] && buildNeed(presets[0]).sets).toEqual([
-      { key: presets[0]?.sets[0], count: 4 },
+    expect(presets[0] && buildNeed(presets[0]).ways).toEqual([
+      [{ key: presets[0]?.sets[0], count: 4 }],
     ])
     expect(presetBuilds("toString")).toEqual([])
   })
@@ -71,15 +79,46 @@ describe("builds", () => {
     expect(buildsOf({ ...EMPTY_GEAR, builds: { HuTao: [] } }, "HuTao")).toEqual([])
   })
 
-  it("asks for four of one set, two and two of two, or nothing", () => {
-    const build = (sets: string[]) => buildNeed({ id: "x", name: "", sets, mains })
-    expect(build([])).toEqual({ sets: [], mains })
-    expect(build(["A"]).sets).toEqual([{ key: "A", count: 4 }])
-    expect(build(["A", "A"]).sets).toEqual([{ key: "A", count: 4 }])
-    expect(build(["A", "B"]).sets).toEqual([
-      { key: "A", count: 2 },
+  const ways = (sets: string[], pieces?: 4 | 2) =>
+    buildNeed({ id: "x", name: "", sets, pieces, mains }).ways.map(way =>
+      way.map(({ key, count }) => `${count}${key}`).join("+"),
+    )
+
+  it("asks for four of one set, two and two of two, or nothing, where a build does not say", () => {
+    expect(buildNeed({ id: "x", name: "", sets: [], mains })).toEqual({ ways: [[]], mains })
+    expect(ways([])).toEqual([""])
+    expect(ways(["A"])).toEqual(["4A"])
+    expect(ways(["A", "A"])).toEqual(["4A"])
+    expect(ways(["A", "B"])).toEqual(["2A+2B"])
+  })
+
+  it("asks for four of any one set, or two and two of any two, in the order of their keys", () => {
+    expect(ways(["C", "A", "B"], 4)).toEqual(["4A", "4B", "4C"])
+    expect(ways(["B", "A"], 4)).toEqual(["4A", "4B"])
+    expect(ways(["C", "A", "B"], 2)).toEqual(["2A+2B", "2A+2C", "2B+2C"])
+    expect(ways(["B", "A", "D", "C"], 2)).toHaveLength(6)
+    // The order they were picked in changes nothing, nor does one picked twice.
+    expect(ways(["B", "C", "A", "B"], 2)).toEqual(ways(["A", "B", "C"], 2))
+    // Two pieces of the only set to pick them from, and any others.
+    expect(ways(["A"], 2)).toEqual(["2A"])
+    expect(ways([], 2)).toEqual([""])
+  })
+
+  it("is met by pieces worn in any one of its ways", () => {
+    const need = buildNeed({ id: "x", name: "", sets: ["A", "B", "C"], pieces: 2, mains })
+    const worn = [...full("C", 1).slice(0, 2), ...full("B", 1).slice(2, 5)]
+    expect(wearsSets(worn, need)).toBe(true)
+    expect(wornWay(worn, need)).toEqual([
       { key: "B", count: 2 },
+      { key: "C", count: 2 },
     ])
+    const four = [...full("A", 1).slice(0, 4), piece("B", "circlet", 1)]
+    expect(wearsSets(four, need)).toBe(false)
+    expect(wornWay(four, need)).toBeUndefined()
+    const any = buildNeed({ id: "x", name: "", sets: ["A", "D"], pieces: 4, mains })
+    expect(wornWay(four, any)).toEqual([{ key: "A", count: 4 }])
+    expect(wearsSets(worn, any)).toBe(false)
+    expect(wearsSets([], NO_NEED)).toBe(true)
   })
 })
 
@@ -155,6 +194,83 @@ describe("goalOf", () => {
     const roles = presetBuilds("Citlali").map(presetRole)
     expect(roles.filter(Boolean).sort()).toEqual(["damage", "support"])
     expect(presetRole({ ...melt, sets: ["Berserker"] })).toBeUndefined()
+    // With another set to pick from, or worn another way, it is no longer that build.
+    expect(presetRole({ ...melt, sets: [...melt.sets, "Berserker"], pieces: 4 })).toBeUndefined()
+    expect(presetRole({ ...melt, pieces: 2 })).toBeUndefined()
+  })
+})
+
+describe("builds and default builds with sets to pick from", () => {
+  afterEach(() => setPresets(BUNDLED_PRESETS))
+
+  const NONE = { sands: [], goblet: [], circlet: [] }
+  const hero = { key: "HuTao", constellation: 0 }
+  const preset = (id: string, more: Partial<Preset>): Preset => ({
+    id,
+    set: "Mixed",
+    mains: NONE,
+    weights: {},
+    ...more,
+  })
+  const given = (...list: Preset[]) =>
+    setPresets({ version: "test", updatedAt: "2026-12-24T00:00:00Z", byCharacter: { HuTao: list } })
+  const build = (sets: string[], pieces?: 4 | 2, id = "mine") => ({
+    id,
+    name: "",
+    sets,
+    pieces,
+    mains: NONE,
+  })
+
+  it("makes builds of default ones, with their sets and how they are worn", () => {
+    given(
+      preset("four", { set: "A" }),
+      preset("two", { sets: ["B", "C", "D"], pieces: 2 }),
+      preset("in-place", { set: "A", sets: ["A", "E"], pieces: 2 }),
+      preset("any", { sets: ["A", "B"], pieces: 4 }),
+    )
+    expect(presetBuilds("HuTao").map(({ id, sets, pieces }) => [id, sets, pieces])).toEqual([
+      ["four", ["A"], 4],
+      ["two", ["B", "C", "D"], 2],
+      ["in-place", ["A", "E"], 2],
+      ["any", ["A", "B"], 4],
+    ])
+  })
+
+  it("follows the default build that has one of the build's sets", () => {
+    given(
+      preset("four", { set: "A", entry: "four", erFloor: 120, tags: ["damage"] }),
+      preset("two", { sets: ["B", "C"], pieces: 2, entry: "two", erFloor: 180, tags: ["support"] }),
+    )
+    const entry = (sets: string[], pieces?: 4 | 2, id?: string) =>
+      goalOf(hero, build(sets, pieces, id)).entry
+    // A build of two and two the player made follows the default it shares a set with.
+    expect(goalOf(hero, build(["A", "Z"], 2))).toMatchObject({
+      entry: "four",
+      erFloor: 120,
+      purpose: "damage",
+    })
+    expect(goalOf(hero, build(["Z", "C"], 2))).toMatchObject({ entry: "two", purpose: "support" })
+    expect(entry(["B"], 4)).toBe("two")
+    // None of its sets is a default's: nothing is known of it.
+    expect(goalOf(hero, build(["Y", "Z"], 2))).toEqual({})
+    expect(goalOf(hero, build([]))).toEqual({})
+  })
+
+  it("follows the one it was made from first, then one worn the same way", () => {
+    given(
+      preset("two", { sets: ["A", "B"], pieces: 2, entry: "two" }),
+      preset("four", { set: "A", entry: "four" }),
+      preset("other", { set: "A", entry: "other" }),
+    )
+    const entry = (sets: string[], pieces?: 4 | 2, id?: string) =>
+      goalOf(hero, build(sets, pieces, id)).entry
+    expect(entry(["A"], 4, "other")).toBe("other")
+    expect(entry(["A"], 4)).toBe("four")
+    expect(entry(["A", "C"], 2)).toBe("two")
+    expect(entry(["A", "C"], 2, "four")).toBe("four")
+    // The one it was made from has none of its sets any more.
+    expect(entry(["B", "C"], 4, "four")).toBe("two")
   })
 })
 
@@ -201,6 +317,7 @@ describe("parseGear", () => {
         id: "a",
         name: "Burst",
         sets: ["A", "B"],
+        pieces: 2,
         mains: { sands: ["hp_"], goblet: [], circlet: [] },
       },
     ])
@@ -225,7 +342,13 @@ describe("parseGear", () => {
     })
     expect(gear.builds).toEqual({
       HuTao: [
-        { id: "b", name: "", sets: ["A", "B"], mains: { sands: [], goblet: [], circlet: [] } },
+        {
+          id: "b",
+          name: "",
+          sets: ["A", "B"],
+          pieces: 2,
+          mains: { sands: [], goblet: [], circlet: [] },
+        },
       ],
     })
     expect(gear.picked).toEqual({})
@@ -235,6 +358,29 @@ describe("parseGear", () => {
     expect(gear.kept).toEqual([])
     expect(parseGear(null)).toBe(EMPTY_GEAR)
     expect(parseGear([])).toBe(EMPTY_GEAR)
+  })
+
+  it("reads how a build's sets are worn, by their number where it was saved without", () => {
+    const read = (sets: unknown, pieces?: unknown) => {
+      const [build] =
+        parseGear({ builds: { HuTao: [{ id: "a", sets, pieces }] } }).builds.HuTao ?? []
+      return build && [build.sets, build.pieces, piecesOf(build)]
+    }
+    // Saved before sets could be many: one set is four pieces, two are two and two.
+    expect(read(["A"])).toEqual([["A"], 4, 4])
+    expect(read(["A", "B"])).toEqual([["A", "B"], 2, 2])
+    expect(read(["A", "A"])).toEqual([["A"], 4, 4])
+    expect(read(["A", "B", "C"])).toEqual([["A", "B"], 2, 2])
+    expect(read([])).toEqual([[], undefined, 4])
+    // Saved with it: as many sets as were picked, each once.
+    expect(read(["A", "B", "C"], 4)).toEqual([["A", "B", "C"], 4, 4])
+    expect(read(["A", "B", "C", "A"], 2)).toEqual([["A", "B", "C"], 2, 2])
+    expect(read(["A", "B"], 4)).toEqual([["A", "B"], 4, 4])
+    expect(read(["A"], 2)).toEqual([["A"], 2, 2])
+    expect(read([], 2)).toEqual([[], undefined, 4])
+    // Anything else it says is as if it said nothing.
+    expect(read(["A", "B", "C"], 3)).toEqual([["A", "B"], 2, 2])
+    expect(read(["A"], "2")).toEqual([["A"], 4, 4])
   })
 
   it("reads the parties, without what is malformed", () => {

@@ -13,11 +13,12 @@ import {
   buildNeed,
   buildsOf,
   CURRENT,
-  type GearBuild,
   type GearData,
   type GearGoal,
+  type GearNeed,
   goalOf,
   LIMIT_STATS,
+  wornWay,
 } from "./gear"
 import { giveBack } from "./gearGiveBack"
 import { type Bearer, judgeOf, type Sets, usefulStats } from "./gearJudge"
@@ -126,8 +127,10 @@ export function gearOne(
   const { key } = character
   const bearer = bearerOf(account, each, expected)
   const builds = buildsOf(gear, key)
-  const geared = gearFor({ ...bearer, pool, pins }, builds, by)
-  if (!geared) return undefined
+  const found = gearFor({ ...bearer, pool, pins }, builds, by)
+  if (!found) return undefined
+  // A member is sent to the page, where pieces other than by their place would be copies.
+  const { nearest: _, ...geared } = found
   const goal = goalOf(character, goalBuild(builds, by, geared.by))
   const judge = geared.now.kind === BY_WEIGHTS ? undefined : judgeOf(bearer, goal)
   const scored = (pieces: readonly Artifact[]) =>
@@ -155,15 +158,24 @@ export type BuildGoal = {
   entry: string
   /** The CRIT Rate on the panel that battle fills up to 100; none for an entry that cannot crit. */
   autoCap?: number
-  /** The same for frozen enemies, for a build of four of Blizzard Strayer; none where it adds nothing. */
+  /**
+   * The same for frozen enemies, where four of Blizzard Strayer are picked; none where it adds
+   * nothing.
+   */
   frozenCap?: number
 }
 
 /** What four pieces of Blizzard Strayer add to CRIT Rate against frozen enemies. */
 const FROZEN_CRIT = 40
 
-const freezes = (build: GearBuild) =>
-  buildNeed(build).sets.some(({ key, count }) => key === "BlizzardStrayer" && count === 4)
+/**
+ * Whether a need is met with four of Blizzard Strayer: by the pieces picked, or by its first way
+ * without any.
+ */
+const freezes = (need: GearNeed, picks: readonly Artifact[] | undefined) =>
+  ((picks && wornWay(picks, need)) ?? need.ways[0])?.some(
+    ({ key, count }) => key === "BlizzardStrayer" && count === 4,
+  ) ?? false
 
 /** From no pieces at all: entries count from none to all of what the set adds. None for all of it. */
 function frozenCapOf(bearer: Bearer, goal: GearGoal) {
@@ -190,11 +202,13 @@ export function buildGoals(
   const wanted = { ...bearerOf(account, each, expected), pool }
   const builds = buildsOf(gear, characterKey).flatMap(build => {
     const goal = goalOf(character, build)
-    const found = suggestGear(wanted, buildNeed(build), goal, true)
+    const need = buildNeed(build)
+    const found = suggestGear(wanted, need, goal, true)
     const reading = found?.closest ?? found?.next ?? found?.now
     if (!reading) return []
     const { entry, autoCap } = reading
-    const frozenCap = freezes(build) ? frozenCapOf(wanted, goal) : undefined
+    const read = found?.nearest ?? found?.picks
+    const frozenCap = freezes(need, read) ? frozenCapOf(wanted, goal) : undefined
     return [[build.id, { entry, autoCap, frozenCap }] as const]
   })
   const entries = battleOf(character, weapon, [])?.entries ?? []

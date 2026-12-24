@@ -48,7 +48,7 @@ export function MatchNotes({
       {short && (
         <p className="text-[12px] text-(--warn)">
           {instead && first
-            ? t.shortOther(setsName(first.sets), buildName(instead), blocked)
+            ? t.shortOther(setsName(first), buildName(instead), blocked)
             : by === CURRENT
               ? t.shortKept(blocked, rest)
               : t.short(blocked)}

@@ -60,6 +60,41 @@ describe("presetsFrom", () => {
     ])
   })
 
+  it("reads sets to pick from with how they are worn, or leaves the build out", () => {
+    const sets = ["GladiatorsFinale", "NoblesseOblige", "ShimenawasReminiscence"]
+    // `set` may then name no set: it is for versions that do not read them.
+    const mixed = preset({ set: "Mixed", sets, pieces: 2 })
+    expect(read(mixed)).toEqual([mixed])
+    const four = preset({ sets: sets.slice(0, 2), pieces: 4 })
+    expect(read(four)).toEqual([four])
+    for (const bad of [
+      // One without the other.
+      preset({ sets }),
+      preset({ pieces: 2 }),
+      preset({ sets, pieces: 3 }),
+      preset({ sets, pieces: "2" }),
+      preset({ sets: [...sets, "FutureSet"], pieces: 2 }),
+      preset({ sets: ["GladiatorsFinale"], pieces: 4 }),
+      preset({ sets: ["GladiatorsFinale", "GladiatorsFinale"], pieces: 2 }),
+      preset({ sets: ["GladiatorsFinale", 5], pieces: 2 }),
+      preset({ sets: [], pieces: 2 }),
+      preset({ sets: "GladiatorsFinale", pieces: 4 }),
+      preset({ sets: null, pieces: null }),
+      preset({ set: ["GladiatorsFinale"], sets, pieces: 2 }),
+      // Without them, `set` has to be a set.
+      preset({ set: "Mixed" }),
+    ]) {
+      expect(read(bad)).toEqual([])
+    }
+    // The others of the character are read all the same.
+    const list = [preset(), preset({ id: "bad", sets }), mixed]
+    expect(from({ HuTao: list }).byCharacter.HuTao).toEqual([preset(), mixed])
+    setPresets(from({ HuTao: [mixed] }))
+    expect(presetBuilds("HuTao")).toEqual([
+      { id: "new", name: "", sets, pieces: 2, mains: mixed.mains },
+    ])
+  })
+
   it("leaves out characters without a build it can use, and an index of only those", () => {
     const only = { HuTao: [preset()], FutureHero: [preset()], Furina: [preset({ set: "x" })] }
     expect(Object.keys(from(only).byCharacter)).toEqual(["HuTao"])

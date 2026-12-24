@@ -130,6 +130,7 @@ function Builds(props: GearProps & { character: Character }) {
           unused={builds.length === 0 ? t.none : t.fixed(byName(by, builds))}
           goals={goals}
           worn={worn}
+          found={member && five}
           onChange={next => changeBuild(key, next)}
           onDelete={() =>
             change(data => withBuilds(data, key, list => list.filter(({ id }) => id !== by)))

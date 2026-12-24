@@ -116,10 +116,10 @@ describe("public index store", () => {
       gear: {
         version,
         updatedAt: new Date(Date.parse(BUNDLED_PRESETS.updatedAt) + days * 864e5).toISOString(),
-        presets: { HuTao: [{ ...presetBuilds("Furina")[0], ...raw, id: version }] },
+        presets: { HuTao: [{ id: version, set: "GladiatorsFinale", mains, weights: {} }] },
       },
     })
-    const raw = { set: "GladiatorsFinale", weights: {} }
+    const mains = presetBuilds("Furina")[0]?.mains
     const first = () => presetBuilds("HuTao")[0]?.id
     const own = first()
     const store = usePublicDataStore

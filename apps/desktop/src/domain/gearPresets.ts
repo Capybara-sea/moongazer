@@ -31,12 +31,23 @@ function mainsOf(mains: Record<string, unknown>, slot: MainSlot): string[] | und
   return known.length === 0 && asked.length > 0 ? undefined : known
 }
 
+const isSet = (key: unknown) => typeof key === "string" && Object.hasOwn(names.artifactSets, key)
+
+/** The sets a build picks from and how they are worn: two known sets or more, each once. */
+function wearOf(sets: unknown, pieces: unknown): Pick<Preset, "sets" | "pieces"> | undefined {
+  if (!Array.isArray(sets) || sets.length < 2 || new Set(sets).size < sets.length) return undefined
+  return sets.every(isSet) && (pieces === 2 || pieces === 4) ? { sets, pieces } : undefined
+}
+
 /** One build, or none when it cannot be used as it was meant. */
 function presetOf(item: unknown): Preset[] {
   if (!isRecord(item) || !isRecord(item.mains) || !isRecord(item.weights)) return []
-  const { id, set, entry, erFloor, erFloorAt, role } = item
+  const { id, set, sets, pieces, entry, erFloor, erFloorAt, role } = item
   if (typeof id !== "string" || typeof set !== "string") return []
-  if (!Object.hasOwn(names.artifactSets, set)) return []
+  // With sets to pick from, `set` is for versions that do not read them and may name none.
+  const many = sets !== undefined || pieces !== undefined
+  const wear = many ? wearOf(sets, pieces) : {}
+  if (!wear || !(many || isSet(set))) return []
   const sands = mainsOf(item.mains, "sands")
   const goblet = mainsOf(item.mains, "goblet")
   const circlet = mainsOf(item.mains, "circlet")
@@ -61,6 +72,7 @@ function presetOf(item: unknown): Preset[] {
     {
       id,
       set,
+      ...wear,
       ...(tags.length > 0 && { tags }),
       mains: { sands, goblet, circlet },
       // One miao-plugin does not have here gives way to its default when the entry is looked up.

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Optimizer's Potential tab now lists the artifacts worth leveling for each character, with the chance of an upgrade, the average gain and the EXP needed; an artifact's value to each character moved to Tidy up.
 - The Optimizer can pin an artifact to a character, which stays when the rest are picked anew; setting the priority shows constellations and, if you like, characters you do not own.
 - In the Optimizer, Everyone gives artifacts a character has next to no use for to those lower in the list who do.
+- A build in the Optimizer can list several artifact sets; the best 4-piece set or 2 + 2 pair among them is picked.
 - Reworked the default builds of every character in the Optimizer.
 - If you had picked another of the default builds in the Optimizer, please pick it again.
 

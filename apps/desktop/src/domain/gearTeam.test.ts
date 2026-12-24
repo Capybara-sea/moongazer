@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest"
 import { battleOf } from "./damage"
 import { builds as data } from "./gameBuilds"
-import { ANY, BY_WEIGHTS, buildsOf, CURRENT, EMPTY_GEAR, type GearData } from "./gear"
+import { ANY, BY_WEIGHTS, buildsOf, CURRENT, EMPTY_GEAR, type GearData, type Limits } from "./gear"
 import {
   changeBy,
   groupOf,
@@ -94,6 +94,24 @@ describe("buildGoals", () => {
     expect(shots).toMatchObject({ entry: plain?.title, autoCap: 25 })
     expect(shots?.frozenCap).toBeUndefined()
     expect(goals("Ganyu", "BlizzardStrayer", [], plain?.title)?.frozenCap).toBeUndefined()
+  })
+
+  it("leaves that room where a build with sets to pick from comes to the set", () => {
+    const goals = (artifacts: Artifact[], limits?: Limits) => {
+      const sets = ["GladiatorsFinale", "BlizzardStrayer"]
+      const mains = { sands: [], goblet: [], circlet: [] }
+      const build = { id: "f", name: "", sets, pieces: 4 as const, mains, limits }
+      const data = gear({ builds: { KamisatoAyaka: [build] } })
+      const source = { characters: [hero("KamisatoAyaka")], weapons: [], artifacts }
+      return buildGoals(source, data, "KamisatoAyaka", OWN).builds.f
+    }
+    const worn = five("GladiatorsFinale", LOW, "KamisatoAyaka")
+    const strayer = five("BlizzardStrayer", CRIT)
+    expect(goals([...worn, ...strayer])?.frozenCap).toBeDefined()
+    const other = [...five("GladiatorsFinale", CRIT), ...five("BlizzardStrayer", LOW)]
+    expect(goals(other)?.frozenCap).toBeUndefined()
+    // Out of reach: what is worn stays, and the reading is of the pieces closest to it.
+    expect(goals([...worn, ...strayer], { critRate_: { min: 100 } })?.frozenCap).toBeDefined()
   })
 })
 
@@ -255,6 +273,7 @@ describe("teamGear", () => {
     expect(first && swaps(first)).toEqual([])
     expect(first && improves(first)).toBe(false)
     expect(first?.closest?.stats.eleMas).toBeLessThan(900)
+    expect(first).not.toHaveProperty("nearest")
     expect(his.map(piece => team.givenTo.get(piece))).toEqual(SLOTS.map(() => "Arlecchino"))
     expect(second && swaps(second)).toHaveLength(5)
   })

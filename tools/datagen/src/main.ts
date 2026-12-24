@@ -220,11 +220,18 @@ if (damageRules.titles.size < DAMAGE_RULES_MINIMUM) {
 }
 for (const [key, list] of Object.entries(builds.gearPresets)) {
   if (!(key in gameBuilds.characterStats)) throw new Error(`default builds for unknown ${key}`)
-  for (const { id, set, entry, tags = [] } of list) {
+  for (const { id, set, sets, pieces, entry, tags = [] } of list) {
     const unknown = tags.find(tag => !PRESET_TAGS.has(tag))
     if (unknown !== undefined) throw new Error(`${id} of ${key} has unknown tag ${unknown}`)
-    if (!(set in zhItems.tables.artifactSets))
-      throw new Error(`${id} of ${key} wears unknown ${set}`)
+    // Both or neither, as every reader of the file takes them.
+    if (sets !== undefined || pieces !== undefined) {
+      const whole = Array.isArray(sets) && sets.length > 1 && new Set(sets).size === sets.length
+      if (!whole || (pieces !== 2 && pieces !== 4)) {
+        throw new Error(`${id} of ${key} needs two different sets or more and 2 or 4 pieces`)
+      }
+    }
+    const worn = (sets ?? [set]).find(one => !Object.hasOwn(zhItems.tables.artifactSets, one))
+    if (worn !== undefined) throw new Error(`${id} of ${key} wears unknown ${worn}`)
     if (entry && entry !== "weights" && !damageRules.titles.get(key)?.includes(entry)) {
       throw new Error(`${id} of ${key} goes by an entry miao-plugin does not have: ${entry}`)
     }

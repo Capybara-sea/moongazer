@@ -2,7 +2,15 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { elementOf, formatStat } from "@/domain/builds"
-import { ANY, BY_WEIGHTS, CURRENT, type GearBuild, type LimitStat, presetRole } from "@/domain/gear"
+import {
+  ANY,
+  BY_WEIGHTS,
+  CURRENT,
+  type GearBuild,
+  type LimitStat,
+  piecesOf,
+  presetRole,
+} from "@/domain/gear"
 import { entryTitle, lookup, statName, statShort } from "@/domain/names"
 import { text } from "@/i18n"
 
@@ -14,19 +22,20 @@ const roles: Record<string, string> = t.roles
 
 /** A build's name: the player's, else what a default one is for, else its sets. */
 export function buildName(build: GearBuild) {
-  const { name, sets } = build
-  if (name) return name
+  if (build.name) return build.name
   const role = roles[presetRole(build) ?? ""]
   if (role) return role
-  return setsName(sets)
+  return setsName(build)
 }
 
-/** What a build's sets are called together. */
-export function setsName([first, second]: readonly string[]) {
+/** What a build's sets are called together, with how they are worn. */
+export function setsName(build: Pick<GearBuild, "sets" | "pieces">) {
+  const sets = [...new Set(build.sets)]
+  const [first, second] = sets
   if (!first) return t.by.any
-  return second && second !== first
-    ? t.twoTwo(setName(first), setName(second))
-    : t.four(setName(first))
+  if (piecesOf(build) === 4) return second ? t.fourOf(sets.length) : t.four(setName(first))
+  if (!second) return t.twoOf(setName(first))
+  return sets.length > 2 ? t.twoTwoOf(sets.length) : t.twoTwo(setName(first), setName(second))
 }
 
 /** What pieces were picked by, as a name: a build of `builds` by its id, or one of the fixed ways. */

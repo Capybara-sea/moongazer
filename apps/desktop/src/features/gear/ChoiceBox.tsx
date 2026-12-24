@@ -3,7 +3,7 @@
 
 import { Button } from "@heroui/react"
 import { Segmented } from "@/components/Segmented"
-import { CURRENT, type GearBuild } from "@/domain/gear"
+import { buildNeed, CURRENT, type GearBuild, piecesOf, wornWay } from "@/domain/gear"
 import { changeBy, type Keeping, type MemberGear, mendsRecharge } from "@/domain/gearTeam"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -101,7 +101,7 @@ function KeepingLine({ keeping, erFloor }: { keeping: Keeping; erFloor?: number 
 }
 
 function reasonOf({ member, builds }: Props) {
-  const { now, next, erFloor, by } = member
+  const { now, next, erFloor, by, picks = [] } = member
   const price = priceOf(member, builds)
   if (!price || !next) return undefined
   const size = sizeText(next.kind, changeBy(now, next) ?? 0)
@@ -118,6 +118,14 @@ function reasonOf({ member, builds }: Props) {
     return below + t.mends(whole("enerRech_", to ?? 0, least), size, number)
   }
   const build = builds.find(({ id }) => id === by)
-  if (price === "sets" && build) return t.forSets(setsName(build.sets), number, size)
+  if (price === "sets" && build) {
+    // Of a build with sets to pick from, those the pieces come to.
+    const way = wornWay(
+      picks.map(({ artifact }) => artifact),
+      buildNeed(build),
+    )
+    const made = way?.length ? { sets: way.map(({ key }) => key), pieces: piecesOf(build) } : build
+    return t.forSets(setsName(made), number, size)
+  }
   return price === "limits" ? t.forLimits(number, size) : t.forMains(number, size)
 }

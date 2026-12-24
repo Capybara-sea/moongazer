@@ -3,40 +3,41 @@
 
 import { Button } from "@heroui/react"
 import { ChevronRight } from "lucide-react"
-import { useMemo, useState } from "react"
+import { Fragment, useMemo, useState } from "react"
 import { FilterChip } from "@/components/FilterChip"
 import { Fold } from "@/components/Fold"
-import { GameIcon } from "@/components/GameIcon"
-import { LabeledSelect } from "@/components/LabeledSelect"
 import { Segmented } from "@/components/Segmented"
 import { Tag } from "@/components/Tag"
 import type { Account } from "@/domain/account"
 import { elementOf } from "@/domain/builds"
 import { ELEMENTS } from "@/domain/elements"
 import {
+  buildNeed,
   type GearBuild,
   type GearData,
   goalOf,
   MAIN_OPTIONS,
   MAIN_SLOTS,
   type MainSlot,
+  piecesOf,
   rangesOf,
   weightsOf,
+  wornWay,
 } from "@/domain/gear"
 import type { BuildGoals } from "@/domain/gearTeamSearch"
 import type { Artifact, Character } from "@/domain/good"
-import { lookup, statName } from "@/domain/names"
-import { lang, text } from "@/i18n"
+import { statName } from "@/domain/names"
+import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatNumber } from "@/lib/format"
 import { EditRow, GoalEditor } from "./GoalEditor"
 import { setName } from "./names"
+import { SetIcon } from "./SetIcon"
+import { SetsPicker } from "./SetsPicker"
 import { WeightsEditor } from "./WeightsEditor"
 
 const t = text.gear.builds
 const MODES = ["any", "four", "two"] as const
 type Mode = (typeof MODES)[number]
-const byName = new Intl.Collator(lang).compare
 
 type Props = {
   account: Account
@@ -50,6 +51,8 @@ type Props = {
   goals: BuildGoals | undefined
   /** The pieces the character wears. */
   worn: readonly Artifact[]
+  /** The pieces the build comes to; none until they are worked out. */
+  found?: readonly Artifact[]
   onChange: (build: GearBuild) => void
   onDelete: () => void
   /** Puts the default builds back; none while they are there. */
@@ -58,7 +61,7 @@ type Props = {
 
 /** The build in use, each part of it to change; every change is saved at once. */
 export function BuildEditor(props: Props) {
-  const { account, gear, character, build, unused, goals, worn } = props
+  const { account, gear, character, build, unused, goals, worn, found } = props
   const { onChange, onDelete, onRestore } = props
   const { key } = character
   const [advanced, setAdvanced] = useState(false)
@@ -96,7 +99,7 @@ export function BuildEditor(props: Props) {
             />
             {actions}
           </EditRow>
-          <SetsRow build={build} account={account} worn={worn} onChange={onChange} />
+          <SetsRow build={build} account={account} worn={worn} found={found} onChange={onChange} />
           {MAIN_SLOTS.map(slot => (
             <MainsRow key={slot} slot={slot} build={build} characterKey={key} onChange={onChange} />
           ))}
@@ -141,85 +144,104 @@ export function BuildEditor(props: Props) {
 
 type PartProps = { build: GearBuild; onChange: (build: GearBuild) => void }
 
-/** The sets a build asks for: any, one for four pieces, or two for two each. */
+/** Four squares for four of the slots: of one color for one set, of two for two sets. */
+function Squares({ two }: { two: boolean }) {
+  return (
+    <span aria-hidden className="flex gap-0.5">
+      {[0, 1, 2, 3].map(at => (
+        <span
+          key={at}
+          className={cn(
+            "size-1.5 rounded-[2px]",
+            two && at > 1 ? "bg-(--gold-fg)" : "bg-(--accent-text)",
+          )}
+        />
+      ))}
+    </span>
+  )
+}
+
+/** The sets a build picks from: any, four pieces of one of them, or two each of two of them. */
 function SetsRow({
   build,
   account: { artifacts },
   worn,
+  found,
   onChange,
-}: PartProps & Pick<Props, "account" | "worn">) {
-  const [first, second] = build.sets
-  const mode: Mode = !first ? "any" : second ? "two" : "four"
+}: PartProps & Pick<Props, "account" | "worn" | "found">) {
+  const picked = useMemo(() => [...new Set(build.sets)], [build.sets])
+  // Where the switch was put, for as long as no set is ticked.
+  const [empty, setEmpty] = useState<Mode>("any")
+  const mode: Mode = picked.length === 0 ? empty : piecesOf(build) === 4 ? "four" : "two"
   const owned = useMemo(() => {
     const counts = new Map<string, number>()
     for (const { setKey } of artifacts) counts.set(setKey, (counts.get(setKey) ?? 0) + 1)
     return counts
   }, [artifacts])
-  const keys = [...new Set([...owned.keys(), ...build.sets])].sort((a, b) =>
-    byName(setName(a), setName(b)),
-  )
-  const options = keys.map(key => ({
-    value: key,
-    label: setName(key),
-    hint: formatNumber(owned.get(key) ?? 0),
-    icon: (
-      <span aria-hidden className="contents">
-        <GameIcon
-          icon={lookup("artifactSets", key).icon}
-          label={setName(key)}
-          className="size-full bg-(--gold-bg) text-(--gold-fg) text-[11px]"
-        />
-      </span>
-    ),
-  }))
-  /** The set a build starts with: the one the character wears the most of, else the first. */
+  /** The set a build starts with: the one the character wears the most of. */
   const usual = () => {
     const counts = new Map<string, number>()
     for (const { setKey } of worn) counts.set(setKey, (counts.get(setKey) ?? 0) + 1)
-    return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? keys[0]
+    return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
   }
+  const set = (sets: string[], pieces: 4 | 2) =>
+    onChange({ ...build, sets, pieces: sets.length > 0 ? pieces : undefined })
   const setMode = (next: Mode) => {
-    const one = first ?? usual()
-    if (next === "any" || !one) return onChange({ ...build, sets: [] })
-    if (next === "four") return onChange({ ...build, sets: [one] })
-    onChange({ ...build, sets: [one, second ?? keys.find(key => key !== one) ?? one] })
+    setEmpty(next)
+    if (next === "any") return set([], 4)
+    const one = usual()
+    set(picked.length > 0 ? picked : one ? [one] : [], next === "four" ? 4 : 2)
   }
-  const width = lang === "en" ? "w-72 max-w-full" : "w-44 max-w-full"
-  const pieces = build.sets.reduce((sum, key) => sum + (owned.get(key) ?? 0), 0)
+  const need = buildNeed(build)
+  const way = found && need.ways.length > 1 ? wornWay(found, need) : undefined
   return (
     <EditRow label={t.sets}>
       <Segmented
         label={t.modeLabel}
         value={mode}
-        options={MODES.map(value => ({ value, label: t.modes[value] }))}
+        options={MODES.map(value => ({
+          value,
+          label:
+            value === "any" ? (
+              t.modes[value]
+            ) : (
+              <span className="flex items-center gap-1.5">
+                <Squares two={value === "two"} />
+                {t.modes[value]}
+              </span>
+            ),
+        }))}
         onPick={setMode}
         size="s"
         className="bg-surface"
       />
-      {first && (
-        <LabeledSelect
-          label={t.first}
-          mark={false}
-          size="s"
-          value={first}
-          options={options}
-          onChange={value => onChange({ ...build, sets: second ? [value, second] : [value] })}
-          className={width}
+      {mode !== "any" && (
+        <SetsPicker
+          pieces={mode === "four" ? 4 : 2}
+          picked={picked}
+          owned={owned}
+          onChange={sets => {
+            // Unticking the last set leaves the switch, and so this list, where it is.
+            setEmpty(mode)
+            set(sets, mode === "four" ? 4 : 2)
+          }}
         />
       )}
-      {first && second && (
-        <LabeledSelect
-          label={t.second}
-          mark={false}
-          size="s"
-          value={second}
-          options={options}
-          onChange={value => onChange({ ...build, sets: [first, value] })}
-          className={width}
-        />
-      )}
-      {first && (
-        <span className="tabular text-[12px] text-muted">{t.owned(formatNumber(pieces))}</span>
+      {way && (
+        <p className="tabular flex basis-full flex-wrap items-center gap-x-1.5 gap-y-1 py-0.5 text-[12px]">
+          <span className="text-muted">{t.result}</span>
+          {way.map(({ key, count }, at) => (
+            <Fragment key={key}>
+              {at > 0 && <span className="text-muted">+</span>}
+              <span className="flex items-center gap-1">
+                <span className="font-semibold">{count}</span>
+                <span className="text-muted">×</span>
+                <SetIcon setKey={key} className="size-5 rounded-[6px] text-[10px]" />
+                {setName(key)}
+              </span>
+            </Fragment>
+          ))}
+        </p>
       )}
     </EditRow>
   )

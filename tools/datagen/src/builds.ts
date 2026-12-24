@@ -41,8 +41,12 @@ export type Builds = {
 export type GearPreset = {
   /** What a player's choice of build is saved by: never changed once released. */
   id: string
-  /** Worn as four pieces. */
+  /** Worn as four pieces. Not checked with `sets`, where it may name no set. */
   set: string
+  /** The sets to pick from, two or more, each once; with `pieces` or not at all. */
+  sets?: string[]
+  /** How those are worn: four of one of them, or two each of two. */
+  pieces?: 2 | 4
   /** What it is for: "damage" or "support", and "on-field" or "off-field". */
   tags?: string[]
   mains: Record<"sands" | "goblet" | "circlet", string[]>

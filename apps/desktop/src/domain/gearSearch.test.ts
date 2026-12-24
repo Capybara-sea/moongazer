@@ -7,6 +7,7 @@ import {
   ANY,
   BUNDLED_PRESETS,
   BY_WEIGHTS,
+  buildNeed,
   CURRENT,
   type GearBuild,
   type GearGoal,
@@ -16,6 +17,7 @@ import {
   type Preset,
   presetBuilds,
   setPresets,
+  wornWay,
 } from "./gear"
 import {
   better,
@@ -24,6 +26,7 @@ import {
   LENGTH,
   plus,
   type Rate,
+  readPieces,
   type Sets,
   type Sum,
   setsOf,
@@ -81,7 +84,7 @@ describe("bestGear", () => {
 
   it("gives the off piece to the slot that gains the most from it", () => {
     const pieces = [...full("A", 10), piece("B", "flower", 12), piece("B", "goblet", 25)]
-    const picks = bestGear(judge, pieces, { sets: [{ key: "A", count: 4 }], mains: {} })
+    const picks = bestGear(judge, pieces, { ways: [[{ key: "A", count: 4 }]], mains: {} })
     expect(picks?.map(pick => pick.setKey)).toEqual(["A", "A", "A", "B", "A"])
     expect(total(picks)).toBe(65)
   })
@@ -89,9 +92,11 @@ describe("bestGear", () => {
   it("keeps two sets of two", () => {
     const pieces = [...full("A", 10), ...full("B", 9), ...full("C", 30)]
     const need = {
-      sets: [
-        { key: "A", count: 2 },
-        { key: "B", count: 2 },
+      ways: [
+        [
+          { key: "A", count: 2 },
+          { key: "B", count: 2 },
+        ],
       ],
       mains: {},
     }
@@ -102,7 +107,7 @@ describe("bestGear", () => {
 
   it("has no answer when the set has too few pieces", () => {
     const pieces = [...full("A", 10).slice(0, 3), ...full("B", 20)]
-    expect(bestGear(judge, pieces, { sets: [{ key: "A", count: 4 }], mains: {} })).toBeUndefined()
+    expect(bestGear(judge, pieces, { ways: [[{ key: "A", count: 4 }]], mains: {} })).toBeUndefined()
   })
 
   it("keeps to the main stats a slot may have", () => {
@@ -111,14 +116,14 @@ describe("bestGear", () => {
       piece("A", "sands", 50, "def_"),
       piece("A", "sands", 5, "enerRech_"),
     ]
-    const picks = bestGear(judge, pieces, { sets: [], mains: { sands: ["enerRech_"] } })
+    const picks = bestGear(judge, pieces, { ways: [[]], mains: { sands: ["enerRech_"] } })
     expect(picks?.[2]?.mainStatKey).toBe("enerRech_")
     expect(total(picks)).toBe(45)
   })
 
   it("takes another main stat for a slot with none of those asked for", () => {
     const pieces = [...full("A", 10), piece("A", "goblet", 30, "hp_")]
-    const picks = bestGear(judge, pieces, { sets: [], mains: { goblet: ["pyro_dmg_"] } })
+    const picks = bestGear(judge, pieces, { ways: [[]], mains: { goblet: ["pyro_dmg_"] } })
     expect(picks).toHaveLength(5)
     expect(picks?.[3]?.substats[0]?.value).toBe(30)
   })
@@ -126,7 +131,7 @@ describe("bestGear", () => {
   it("lets a held piece stay whatever its main stat", () => {
     const held = piece("A", "sands", 50, "def_")
     const pieces = [...full("A", 10), held, piece("A", "sands", 5, "enerRech_")]
-    const need = { sets: [], mains: { sands: ["enerRech_"] } }
+    const need = { ways: [[]], mains: { sands: ["enerRech_"] } }
     expect(bestGear(judge, pieces, need, [held])?.[2]).toBe(held)
     expect(bestGear(judge, pieces, need)?.[2]?.mainStatKey).toBe("enerRech_")
   })
@@ -136,6 +141,46 @@ describe("bestGear", () => {
     const picks = bestGear(judge, [first, piece("B", "flower", 10)], NO_NEED)
     expect(picks).toHaveLength(1)
     expect(picks?.[0]).toBe(first)
+  })
+
+  const picking = (sets: string[], pieces: 4 | 2) =>
+    buildNeed({ id: "x", name: "", sets, pieces, mains: { sands: [], goblet: [], circlet: [] } })
+
+  it("wears four of whichever of the sets does best", () => {
+    // C would do best, with too few pieces for four; D does better still, and is not one of them.
+    const pieces = [
+      ...full("A", 10),
+      ...full("B", 12),
+      ...full("C", 30).slice(0, 3),
+      ...full("D", 40),
+    ]
+    const need = picking(["C", "B", "A"], 4)
+    const picks = bestGear(judge, pieces, need)
+    expect(picks?.map(pick => pick.setKey).sort()).toEqual(["B", "B", "B", "B", "D"])
+    expect(total(picks)).toBe(88)
+    expect(wornWay(picks ?? [], need)).toEqual([{ key: "B", count: 4 }])
+    // In whatever order they were picked.
+    expect(bestGear(judge, pieces, picking(["A", "B", "C"], 4))).toEqual(picks)
+    expect(bestGear(judge, pieces, picking(["C", "E"], 4))).toBeUndefined()
+  })
+
+  it("wears two and two of whichever two of the sets do best", () => {
+    const pieces = [...full("A", 10), ...full("B", 9), ...full("C", 8), ...full("D", 30)]
+    const need = picking(["C", "A", "B"], 2)
+    const picks = bestGear(judge, pieces, need)
+    expect(picks?.map(pick => pick.setKey).sort()).toEqual(["A", "A", "B", "B", "D"])
+    expect(total(picks)).toBe(68)
+    expect(wornWay(picks ?? [], need)).toEqual([
+      { key: "A", count: 2 },
+      { key: "B", count: 2 },
+    ])
+    expect(bestGear(judge, pieces, picking(["B", "C", "A"], 2))).toEqual(picks)
+    // Two of one set are not two and two: they have to be of two of them.
+    const one = [...full("A", 10), ...full("D", 30)]
+    expect(bestGear(judge, one, need)).toBeUndefined()
+    // With one set to pick from, two of it and the best of any others.
+    const alone = bestGear(judge, pieces, picking(["C"], 2))
+    expect(alone?.map(pick => pick.setKey).sort()).toEqual(["C", "C", "D", "D", "D"])
   })
 })
 
@@ -191,7 +236,10 @@ describe("suggestGear", () => {
     const noblesse = five("NoblesseOblige", CRIT)
     const flower = { ...at(noblesse, 0), location: "Arlecchino" }
     const sands = { ...at(noblesse, 2), mainStatKey: "enerRech_" }
-    const need = { sets: [{ key: "GladiatorsFinale", count: 4 }], mains: { sands: ["enerRech_"] } }
+    const need = {
+      ways: [[{ key: "GladiatorsFinale", count: 4 }]],
+      mains: { sands: ["enerRech_"] },
+    }
     const result = ask([flower, ...gladiator.slice(1)], [sands], need)
     expect(result?.picks?.map(pick => pick.setKey)).toEqual([
       "NoblesseOblige",
@@ -233,7 +281,7 @@ describe("suggestGear", () => {
     const pool = withCirclet(five("ObsidianCodex", RICH), "critRate_")
     const spare = withCirclet(five("ObsidianCodex", RICH), "critDMG_").slice(4)
     const wanted = { ...want([], [...pool, ...spare]), character: hero("Mavuika") }
-    const need = { sets: [{ key: "ObsidianCodex", count: 4 }], mains: {} }
+    const need = { ways: [[{ key: "ObsidianCodex", count: 4 }]], mains: {} }
     const full = suggestGear(wanted, need, {})
     expect(full?.picks?.[4]?.mainStatKey).toBe("critDMG_")
     expect(full?.next?.critRate).toBeGreaterThan(100)
@@ -925,9 +973,10 @@ function drawn(seed: number, sets: readonly string[], each: number): Artifact[] 
   )
 }
 
-/** The best pick there is, by trying them all. */
+/** The best pick there is for a need with one way, by trying them all. */
 function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
-  const sets: Sets = need.sets.map(({ key, count }) => [key, count])
+  const [way = []] = need.ways
+  const sets: Sets = way.map(({ key, count }) => [key, count])
   const none = judge.start([])
   /** The panel with the bonuses of the sets that come together besides those asked for. */
   const panel = (sum: Sum, picks: readonly Artifact[]) => {
@@ -951,7 +1000,7 @@ function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
   }
   let best: Rate | undefined
   const walk = (slot: number, sum: Sum, counts: readonly number[], picks: readonly Artifact[]) => {
-    const missing = need.sets.reduce(
+    const missing = way.reduce(
       (total, { count }, i) => total + Math.max(0, count - (counts[i] ?? 0)),
       0,
     )
@@ -962,7 +1011,7 @@ function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
       return
     }
     for (const each of list) {
-      const of = need.sets.findIndex(({ key }) => key === each.setKey)
+      const of = way.findIndex(({ key }) => key === each.setKey)
       const next = of < 0 ? counts : counts.with(of, (counts[of] ?? 0) + 1)
       walk(slot + 1, plus(sum, judge.sumOf(each)), next, [...picks, each])
     }
@@ -970,7 +1019,7 @@ function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
   walk(
     0,
     judge.start(sets),
-    need.sets.map(() => 0),
+    way.map(() => 0),
     [],
   )
   const found = bestGear(judge, pieces, need)
@@ -979,11 +1028,13 @@ function enumerated(judge: Judge, pieces: readonly Artifact[], need: GearNeed) {
 }
 
 describe("the search against trying every pick", () => {
-  const four = { sets: [{ key: "CrimsonWitchOfFlames", count: 4 }], mains: {} }
+  const four = { ways: [[{ key: "CrimsonWitchOfFlames", count: 4 }]], mains: {} }
   const two = {
-    sets: [
-      { key: "CrimsonWitchOfFlames", count: 2 },
-      { key: "GladiatorsFinale", count: 2 },
+    ways: [
+      [
+        { key: "CrimsonWitchOfFlames", count: 2 },
+        { key: "GladiatorsFinale", count: 2 },
+      ],
     ],
     mains: {},
   }
@@ -1045,6 +1096,63 @@ describe("the search against trying every pick", () => {
       expect(found?.value).toBeCloseTo(best?.value ?? -1, 4)
     }
   })
+
+  /** The best over a need's ways, each searched alone and so in full. */
+  function wayByWay(judge: Judge, pieces: readonly Artifact[], { ways, mains }: GearNeed) {
+    let top: { found: Artifact[]; at: Rate } | undefined
+    for (const way of ways) {
+      const found = bestGear(judge, pieces, { ways: [way], mains })
+      const at = found && readPieces(judge, found)
+      if (found && at && (!top || better(at, top.at))) top = { found, at }
+    }
+    return top?.found
+  }
+
+  // More ways than are searched in full. Slow: every way is also searched alone.
+  const SETS = [
+    "CrimsonWitchOfFlames",
+    "GladiatorsFinale",
+    "ShimenawasReminiscence",
+    "EmblemOfSeveredFate",
+    "NoblesseOblige",
+    "WanderersTroupe",
+  ]
+  it.each<[string, string, 4 | 2, number, GearGoal]>([
+    ["four of any of six sets", "HuTao", 4, 6, {}],
+    ["two and two of any of four sets", "HuTao", 2, 4, {}],
+    ["two and two of any of six sets", "Arlecchino", 2, 6, {}],
+    ["stat weights", "HuTao", 2, 5, { entry: BY_WEIGHTS }],
+    ["an Energy Recharge to reach", "Xiangling", 2, 5, { erFloor: 160 }],
+    [
+      "four with a least and a most",
+      "HuTao",
+      4,
+      6,
+      { limits: { hp: { min: 24000 }, critRate_: { max: 55 } } },
+    ],
+    ["two and two with a least", "Xiangling", 2, 4, { limits: { enerRech_: { min: 150 } } }],
+  ])(
+    "finds what searching every way in full does for %s",
+    (_, key, pieces, count, goal) => {
+      const sets = SETS.slice(0, count)
+      const need = buildNeed({
+        id: "x",
+        name: "",
+        sets,
+        pieces,
+        mains: { sands: [], goblet: [], circlet: [] },
+      })
+      const judge = judgeOf({ ...want([], []), character: hero(key) }, goal)
+      if (!judge) throw new Error("no judge")
+      for (const seed of [1, 2]) {
+        const pool = drawn(seed, sets, 3)
+        const found = bestGear(judge, pool, need)
+        expect(found).toBeDefined()
+        expect(found).toEqual(wayByWay(judge, pool, need))
+      }
+    },
+    20_000,
+  )
 
   // With more pieces than the search looks at, what it looks for them by decides.
   it.each<[string, string, GearGoal, number, number]>([

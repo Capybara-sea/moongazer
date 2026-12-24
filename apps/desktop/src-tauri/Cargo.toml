@@ -25,11 +25,9 @@ anyhow.workspace = true
 base64.workspace = true
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 flate2.workspace = true
-getrandom = "0.4"
 log.workspace = true
 reqwest.workspace = true
 rustls.workspace = true
-rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -49,7 +47,6 @@ tokio = { workspace = true, features = ["time"] }
 tracing.workspace = true
 tracing-appender.workspace = true
 tracing-subscriber.workspace = true
-url = "2"
 # Unpacks the portable zip on update; reading Deflated entries is enough.
 zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
 

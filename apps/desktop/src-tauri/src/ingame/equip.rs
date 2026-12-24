@@ -152,6 +152,8 @@ pub fn run(
     outfit: &Outfit,
     mut done: impl FnMut(u64),
 ) -> Result<(), Failed> {
+    // One left open from before.
+    lock::close_hint(game)?;
     open_characters(game)?;
     find_character(game, wardrobe, outfit)?;
     game.click(wardrobe.artifact_page)?;
@@ -219,6 +221,7 @@ fn open_characters(game: &mut impl Fitting) -> Result<(), Failed> {
 fn name_at(game: &mut impl Game, at: (f64, f64), star: Option<(f64, f64)>) -> Result<u64, Failed> {
     let reply = lock::click_lock(game, at, REPLY_WAIT)?;
     let (guid, _) = lock::restore(game, at, star, reply)?;
+    lock::settle_hint(game)?;
     Ok(guid)
 }
 

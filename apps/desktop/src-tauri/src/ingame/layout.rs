@@ -103,6 +103,11 @@ impl Bag {
     };
 }
 
+/// "Confirm" in the dialog with that one button (see `Game::hint`), and the
+/// box of its "Don't show again".
+pub const HINT_CONFIRM: (f64, f64) = at(960.0, 757.0);
+pub const HINT_BOX: (f64, f64) = at(896.0, 629.0);
+
 /// The character screen, its grid of characters with its filter, and its
 /// artifact list for one slot with its sort.
 #[derive(Clone, Copy, Debug, PartialEq)]

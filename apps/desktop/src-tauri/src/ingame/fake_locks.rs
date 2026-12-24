@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use super::lock::{Reply, Stop};
+use super::screen::Hint;
 
 /// What goes wrong with the clicks on locks and stars, each counted from 0.
 #[derive(Default)]
@@ -20,8 +21,23 @@ pub struct Faults {
     pub late: Vec<(usize, Duration)>,
     /// The user stops it right after this one.
     pub stop_after: Option<usize>,
+    /// These bring up a hint, this long after the game takes them.
+    pub hints: Vec<(usize, Duration)>,
+    /// The box of a hint does not answer.
+    pub no_tick: bool,
+    /// A hint is still seen this long after it closed.
+    pub lingers: Duration,
+    /// So many clicks on a hint's button are lost first.
+    pub confirms_missed: usize,
+    /// The user stops it at this time.
+    pub stop_at: Option<Duration>,
 }
 
+/// A hint's box and button at 1920 × 1080: left, right, top and bottom.
+const BOX: [f64; 4] = [874.0, 918.0, 607.0, 651.0];
+const BUTTON: [f64; 4] = [779.0, 1140.0, 726.0, 789.0];
+/// From sending the mouse somewhere to the press.
+const HOVER: Duration = Duration::from_millis(40);
 /// From pointing at a lock to the game taking the click.
 const CLICK: Duration = Duration::from_millis(80);
 
@@ -38,6 +54,12 @@ pub struct Locks {
     pub delay: Duration,
     pub faults: Faults,
     pub clicks: usize,
+    /// When each hint not yet closed opens, and whether it is ticked.
+    hints: Vec<(Duration, bool)>,
+    /// Until when the hint closed last is still seen.
+    lingers: Duration,
+    /// See [`Locks::hinted`].
+    hinted: (usize, usize, usize),
 }
 
 impl Locks {
@@ -72,6 +94,9 @@ impl Locks {
         if self.faults.missed.contains(&click) {
             return;
         }
+        let hints = self.faults.hints.iter().filter(|(by, _)| *by == click);
+        self.hints
+            .extend(hints.map(|(_, after)| (self.now + *after, false)));
         let was = (
             self.locked.get(&guid).copied().unwrap_or_default(),
             self.starred.contains(&guid),
@@ -92,6 +117,53 @@ impl Locks {
         self.send(guid, locked, self.now + delay);
     }
 
+    /// Opens a hint, as one left open from before.
+    pub fn open_hint(&mut self) {
+        self.hints.push((self.now, false));
+    }
+
+    fn open(&self) -> Option<usize> {
+        self.hints.iter().position(|(opens, _)| *opens <= self.now)
+    }
+
+    /// The hint open, which takes every click, key and wheel turn.
+    pub fn hint(&self) -> Option<Hint> {
+        let open = self.open().map(|open| Hint {
+            unticked: !self.hints[open].1,
+        });
+        open.or((self.now < self.lingers).then_some(Hint { unticked: false }))
+    }
+
+    /// Whether a hint takes the click at `at`, which ticks its box, closes it
+    /// or is lost.
+    pub fn hint_takes(&mut self, at: (f64, f64)) -> bool {
+        self.now += HOVER;
+        let Some(open) = self.open() else {
+            return false;
+        };
+        let on = |[left, right, top, bottom]: [f64; 4]| {
+            (left..=right).contains(&(at.0 * 1920.0)) && (top..=bottom).contains(&(at.1 * 1080.0))
+        };
+        if on(BOX) {
+            self.hints[open].1 ^= !self.faults.no_tick;
+        } else if on(BUTTON) && self.faults.confirms_missed > 0 {
+            self.faults.confirms_missed -= 1;
+        } else if on(BUTTON) {
+            self.lingers = self.now + self.faults.lingers;
+            let (_, ticked) = self.hints.remove(open);
+            self.hinted.0 += 1;
+            self.hinted.1 += usize::from(ticked);
+        } else {
+            self.hinted.2 += 1;
+        }
+        true
+    }
+
+    /// The hints closed, those of them ticked, and the clicks lost to hints.
+    pub fn hinted(&self) -> (usize, usize, usize) {
+        self.hinted
+    }
+
     /// Has a lock read at `at`, or after those before it.
     pub fn send(&mut self, guid: u64, locked: bool, at: Duration) {
         let at = self.replies.last().map_or(at, |(last, _)| at.max(*last));
@@ -109,11 +181,16 @@ impl Locks {
 
     pub fn next(&mut self, wait: Duration) -> Result<Option<Reply>, Stop> {
         self.check()?;
-        Ok(take(&mut self.replies, &mut self.now, wait))
+        let reply = take(&mut self.replies, &mut self.now, wait);
+        self.check()?;
+        Ok(reply)
     }
 
     /// Whether the user stopped it.
     pub fn check(&self) -> Result<(), Stop> {
+        if self.faults.stop_at.is_some_and(|at| self.now >= at) {
+            return Err(Stop::User);
+        }
         match self.faults.stop_after {
             Some(last) if self.clicks > last => Err(Stop::User),
             _ => Ok(()),

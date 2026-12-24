@@ -309,6 +309,28 @@ const DIALOG: [Mark; 4] = [
     mark(1260.0, 757.0, 0x4A_5367),
 ];
 
+/// The same paper with one dark button in the middle: paper where the two
+/// buttons would be, and the button beside its word.
+const HINT: [Mark; 6] = [
+    mark(700.0, 330.0, 0xE5_E2DA),
+    mark(1250.0, 650.0, 0xE5_E1DC),
+    mark(640.0, 757.0, 0xE5_E2DA),
+    mark(1260.0, 757.0, 0xE5_E2DA),
+    mark(870.0, 757.0, 0x4A_5367),
+    mark(1080.0, 757.0, 0x4A_5367),
+];
+
+/// The box of "Don't show again", light inside until it is ticked: the points
+/// looked at from its middle outwards, and where its dark outline is left and
+/// right of them. Without the outline there is no box: the paper around is
+/// nearly as light as its inside.
+const BOX: (f64, f64) = (896.0, 629.0);
+const BOX_LIGHT: u32 = 0xEC_E5D7;
+const BOX_POINTS: [f64; 5] = [-12.0, -6.0, 0.0, 6.0, 12.0];
+const BOX_SIDES: [(i32, i32); 2] = [(-25, -16), (16, 25)];
+/// How much darker the outline is than the inside, by luminance.
+const BOX_CONTRAST: f64 = 30.0;
+
 /// The grid's sort bar and its order button, light.
 const GRID: [Mark; 3] = [
     mark(300.0, 1008.0, 0xED_E5D7),
@@ -367,12 +389,39 @@ const DISC: u32 = 0xED_E5D7;
 const STROKE: f64 = 120.0;
 const PAPER: f64 = 180.0;
 
-pub fn read_panels(frame: &Frame) -> Panels {
-    let shows = |marks: &[Mark]| {
-        marks.iter().all(|mark| {
-            pixel(frame, mark.at).is_some_and(|color| near(color, mark.color, TOLERANCE))
-        })
+fn shows(frame: &Frame, marks: &[Mark]) -> bool {
+    marks
+        .iter()
+        .all(|mark| pixel(frame, mark.at).is_some_and(|color| near(color, mark.color, TOLERANCE)))
+}
+
+/// A dialog with only a "Confirm" button, which explains something.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Hint {
+    /// It has a box "Don't show again", not ticked.
+    pub unticked: bool,
+}
+
+/// The hint open over the bag or the artifact list, if one is.
+pub fn read_hint(frame: &Frame) -> Option<Hint> {
+    let lit = |dx: f64, dy: f64| {
+        pixel(frame, ((BOX.0 + dx) / 1920.0, (BOX.1 + dy) / 1080.0)).map_or(0.0, luminance)
     };
+    let light = BOX_POINTS.iter().all(|dy| {
+        BOX_POINTS
+            .iter()
+            .all(|dx| shows(frame, &[mark(BOX.0 + dx, BOX.1 + dy, BOX_LIGHT)]))
+    });
+    let outlined = BOX_SIDES.iter().all(|(from, to)| {
+        (*from..=*to).any(|dx| lit(f64::from(dx), 0.0) <= luminance(BOX_LIGHT) - BOX_CONTRAST)
+    });
+    shows(frame, &HINT).then_some(Hint {
+        unticked: light && outlined,
+    })
+}
+
+pub fn read_panels(frame: &Frame) -> Panels {
+    let shows = |marks: &[Mark]| shows(frame, marks);
     let lit = |(x, y): (f64, f64)| pixel(frame, (x / 1920.0, y / 1080.0)).map(luminance);
     let says = |word: &Word| {
         word.strokes
@@ -406,6 +455,7 @@ pub fn seen_panels(frame: &Frame) -> String {
         .iter()
         .chain(&LIST)
         .chain(&DIALOG)
+        .chain(&HINT)
         .chain(&GRID)
         .chain(&FILTER)
         .chain(&SORT);
@@ -717,6 +767,56 @@ mod tests {
         paint_marks(&mut dialog, &DIALOG);
         let panels = read_panels(&dialog);
         assert!(panels.dialog && !panels.list && !panels.take_off);
+        assert_eq!(read_hint(&dialog), None);
+    }
+
+    #[test]
+    fn a_dialog_with_one_button_is_told_from_one_with_two() {
+        for size in SIZES {
+            let mut hint = frame(size.0, size.1);
+            assert_eq!(read_hint(&hint), None);
+            paint_marks(&mut hint, &HINT);
+            assert!(read_hint(&hint).is_some(), "{size:?}");
+            assert!(!read_panels(&hint).dialog, "{size:?}");
+            // The paper alone, its button still fading in.
+            paint_marks(&mut hint, &[mark(870.0, 757.0, 0x98_9BA1)]);
+            assert_eq!(read_hint(&hint), None, "{size:?}");
+        }
+    }
+
+    #[test]
+    fn the_box_of_a_hint_is_read_and_a_hint_without_one() {
+        const PAPER: u32 = 0xE5_E2DA;
+        for size in SIZES {
+            let scale = f64::from(size.1) / 1080.0;
+            // The box as squares in each other: its outline, 44 wide, and its
+            // inside.
+            let draw_box = |colors: &[(f64, u32)]| {
+                let mut hint = frame(size.0, size.1);
+                hint.pixels.fill(PAPER);
+                paint_marks(&mut hint, &HINT);
+                for y in 0..size.1 {
+                    for x in 0..size.0 {
+                        let off =
+                            |at: i32, middle: f64| ((f64::from(at) + 0.5) / scale - middle).abs();
+                        let far = off(x, BOX.0).max(off(y, BOX.1));
+                        for (half, color) in colors {
+                            if far <= *half {
+                                paint(&mut hint, x, y, *color);
+                            }
+                        }
+                    }
+                }
+                read_hint(&hint)
+            };
+            let outline = (22.0, 0x97_999D);
+            let inside = (20.0, BOX_LIGHT);
+            let read = |unticked| Some(Hint { unticked });
+            assert_eq!(draw_box(&[outline, inside]), read(true), "{size:?}");
+            let tick = (5.0, 0x4A_5367);
+            assert_eq!(draw_box(&[outline, inside, tick]), read(false), "{size:?}");
+            assert_eq!(draw_box(&[]), read(false), "{size:?}");
+        }
     }
 
     /// The list with its set filter's bar, and the switch in it when there is

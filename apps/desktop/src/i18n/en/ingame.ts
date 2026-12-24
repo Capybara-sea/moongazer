@@ -39,7 +39,7 @@ export const ingame: Text["ingame"] = {
     steps: [
       "The game's window is 16:9, with HDR off.",
       "Auto sync is on and you are in the game world.",
-      'Once started, Moongazer switches to the game, opens the Artifacts tab of the Inventory and turns on "Show 5-star artifacts in order of acquisition". Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.',
+      'Once started, Moongazer switches to the game, opens the Artifacts tab of the Inventory and turns on "Show 5-star artifacts in order of acquisition". If the game explains locks or stars in a dialog, it ticks the box not to show it again and closes it. Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.',
     ],
     needElevation: "Moongazer has to run as administrator to send clicks to the game.",
     restart: "Restart as administrator",
@@ -112,7 +112,7 @@ export const ingame: Text["ingame"] = {
       "The game's window is 16:9, with HDR off.",
       "Auto sync is on and you are in the game world.",
       "In the game, stand in the open world with no menu open, and not in a dialogue, a fight or a cutscene.",
-      "Once started, Moongazer switches to the game, finds the character on the character screen by filtering for its element and weapon, turns off the artifact list's set filter and resets its sort to the default, then finds each artifact by its place and equips it. To tell which character or artifact it is looking at, it clicks the lock and clicks it back, then clicks the star back on if the artifact is starred. Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.",
+      "Once started, Moongazer switches to the game, finds the character on the character screen by filtering for its element and weapon, turns off the artifact list's set filter and resets its sort to the default, then finds each artifact by its place and equips it. To tell which character or artifact it is looking at, it clicks the lock and clicks it back, then clicks the star back on if the artifact is starred. If the game explains locks or stars in a dialog, it ticks the box not to show it again and closes it. Let go of the mouse and leave it alone. Right-click or press Esc to stop at any time.",
     ],
     running: (done: number, total: number) => `Equipped: ${done} / ${total}`,
     doneAll: (n: number) => `Equipped: ${n}.`,

@@ -7,7 +7,7 @@ use std::time::Duration;
 use super::*;
 use crate::ingame::fake_locks::{Faults, Locks, take};
 use crate::ingame::lock::Reply;
-use crate::ingame::screen::{self, Screen};
+use crate::ingame::screen::{self, Hint, Screen};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Shown {
@@ -202,6 +202,9 @@ fn toggle_in(choices: &mut Vec<usize>, choice: usize) {
 impl Game for FakeGame {
     fn click(&mut self, at: (f64, f64)) -> Result<(), Stop> {
         self.locks.check()?;
+        if self.locks.hint_takes(at) {
+            return Ok(());
+        }
         match self.shown {
             Shown::Characters if at == W.weapon_page => self.on_weapon_page = true,
             Shown::Characters if at == W.artifact_page => self.on_weapon_page = false,
@@ -281,6 +284,9 @@ impl Game for FakeGame {
     }
 
     fn wheel(&mut self, _: (f64, f64), notches: i32) -> Result<(), Stop> {
+        if self.locks.hint().is_some() {
+            return Ok(());
+        }
         let rows = self.list().len().div_ceil(W.columns as usize);
         #[expect(clippy::cast_precision_loss, reason = "a test list")]
         let max = ((rows as f64 - f64::from(W.rows)) * W.step.1).max(0.0);
@@ -305,12 +311,20 @@ impl Game for FakeGame {
         })
     }
 
+    fn hint(&mut self) -> Result<Option<Hint>, Stop> {
+        self.locks.check()?;
+        Ok(self.locks.hint())
+    }
+
     fn drag(&mut self, _: (f64, f64), _: (f64, f64)) -> Result<(), Stop> {
         Ok(())
     }
 
     fn press(&mut self, key: Key) -> Result<(), Stop> {
         self.keys.push(key);
+        if self.locks.hint().is_some() {
+            return Ok(());
+        }
         match (self.shown, key) {
             (Shown::World, Key::Characters) if self.menus == 0 => {
                 self.shown = Shown::Characters;
@@ -352,6 +366,9 @@ impl Fitting for FakeGame {
     }
 
     fn panels(&mut self) -> Result<Panels, Stop> {
+        if self.locks.hint().is_some() {
+            return Ok(Panels::default());
+        }
         let worn = self
             .selected
             .is_some_and(|guid| self.worn_by(guid) == Some(self.at));
@@ -726,6 +743,66 @@ fn a_star_not_confirmed_stops_before_the_piece_goes_on() {
         let changed = Changed::Star(guid);
         assert_eq!(failed, Failed { failure, changed });
         assert_eq!(game.replaced, 0);
+    }
+}
+
+#[test]
+fn a_hint_a_lock_or_a_star_brings_up_is_closed_before_going_on() {
+    let first = piece_guid(0, 3);
+    let after = |ms| Duration::from_millis(ms);
+    // The weapon's two clicks, the piece's two and its star's, then the next
+    // piece's two; and a hint after every one of them.
+    let mut cases: Vec<Vec<usize>> = (0..7).map(|click| vec![click]).collect();
+    cases.push((0..7).collect());
+    for clicks in cases {
+        // With the click, and after its reply.
+        for late in [0, 100, 250] {
+            let mut game = FakeGame::new(10, 12);
+            game.locks.star(first);
+            game.locks.faults.hints = clicks.iter().map(|n| (*n, after(late))).collect();
+            let pieces = [piece(&game, 0, 3), piece(&game, 2, 7)];
+            dress(&mut game, 6, &pieces).unwrap();
+            let on = |piece: &Piece| game.worn_by(piece.guid) == Some(6);
+            assert!(pieces.iter().all(on), "{clicks:?} {late}");
+            assert_eq!(game.locks.starred, [first].into(), "{clicks:?} {late}");
+            let locked = |guid: &u64| game.locks.locked[guid];
+            assert!(locked(&first), "{clicks:?} {late}");
+            assert!(!locked(&(WEAPON + 6)) && !locked(&pieces[1].guid));
+            assert_eq!(game.locks.clicks, 7, "{clicks:?} {late}");
+            assert_eq!(game.locks.hinted(), (clicks.len(), clicks.len(), 0));
+        }
+    }
+}
+
+#[test]
+fn a_hint_left_open_is_closed_first() {
+    let mut game = FakeGame::new(10, 12);
+    game.shown = Shown::List;
+    game.locks.open_hint();
+    let pieces = [piece(&game, 0, 3)];
+    dress(&mut game, 6, &pieces).unwrap();
+    assert_eq!(game.locks.hinted(), (1, 1, 0));
+    assert_eq!(game.keys[0], Key::Back);
+}
+
+#[test]
+fn a_hint_long_after_the_reply_leaves_no_lock_changed_unsaid() {
+    let first = piece_guid(0, 3);
+    for click in 0..7 {
+        for tenths in 4..100 {
+            let mut game = FakeGame::new(10, 12);
+            game.locks.star(first);
+            game.locks.faults.hints = vec![(click, Duration::from_millis(tenths * 100))];
+            let pieces = [piece(&game, 0, 3), piece(&game, 2, 7)];
+            let ended = dress(&mut game, 6, &pieces);
+            let locked = |guid: u64| game.locks.locked.get(&guid) == Some(&true);
+            let as_was = game.locks.starred.contains(&first)
+                && locked(first)
+                && !locked(WEAPON + 6)
+                && !locked(pieces[1].guid);
+            let told = ended.is_err_and(|failed| failed.changed != Changed::Nothing);
+            assert!(as_was || told, "{click} {tenths}");
+        }
     }
 }
 

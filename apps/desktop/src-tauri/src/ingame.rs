@@ -29,7 +29,7 @@ use crate::win::input::{self, GameWindow};
 use equip::{Fitting, Listed, Outfit, Piece};
 use layout::{Bag, Wardrobe};
 use lock::{Changed, Failed, Failure, Game, Key, Reply, Stop, Target};
-use screen::{Panels, Screen, Shapes, Shown};
+use screen::{Hint, Panels, Screen, Shapes, Shown};
 
 /// Progress: a guid done, as text (guids pass 2^53).
 const DONE_EVENT: &str = "ingame://done";
@@ -643,6 +643,15 @@ impl Game for RealGame<'_> {
             );
         }
         Ok(screen)
+    }
+
+    fn hint(&mut self) -> Result<Option<Hint>, Stop> {
+        self.check()?;
+        let window = &self.window;
+        let frame =
+            crate::win::screen::capture(window.left, window.top, window.width, window.height)
+                .ok_or(Stop::Input)?;
+        Ok(screen::read_hint(&frame))
     }
 
     fn press(&mut self, key: Key) -> Result<(), Stop> {

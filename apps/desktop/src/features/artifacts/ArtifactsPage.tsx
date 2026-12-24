@@ -12,6 +12,7 @@ import { GlyphIcon } from "@/components/GlyphIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
 import { PageHeader } from "@/components/PageHeader"
+import { PieceMenu } from "@/components/PieceMenu"
 import { ShownCount } from "@/components/ShownCount"
 import { SnapshotLine } from "@/components/SnapshotLine"
 import { SLOT_ICONS, SLOTS } from "@/domain/good"
@@ -31,7 +32,7 @@ import { Pickable, PickBar } from "./PickBar"
 
 const t = text.artifacts
 /** Cards shown again (the same row after a new snapshot or filter) are not drawn again. */
-const Card = memo(ArtifactCard)
+const Card = memo(MenuCard)
 const SORTS: readonly ArtifactSort[] = ["level", "substats", "acquired"]
 
 /**
@@ -170,6 +171,14 @@ function Artifacts({ rows, uid }: { rows: readonly ArtifactRow[]; uid: number | 
       )}
       {more && <div ref={sentinel} aria-hidden className="h-px" />}
     </>
+  )
+}
+
+function MenuCard({ row }: { row: ArtifactRow }) {
+  return (
+    <PieceMenu artifact={row.artifact} className="grid">
+      <ArtifactCard row={row} />
+    </PieceMenu>
   )
 }
 

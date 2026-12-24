@@ -7,6 +7,7 @@ import { EmptyLine } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { gradeTone } from "@/components/gradeTone"
 import { Panel } from "@/components/Panel"
+import { PieceMenu } from "@/components/PieceMenu"
 import { iconTone } from "@/components/RarityChip"
 import { SetEffectTooltip } from "@/components/SetEffectTooltip"
 import { Tip } from "@/components/Tip"
@@ -109,7 +110,10 @@ function Piece({ artifact, equipped, mark }: PieceProps) {
   const value = mainStatValue(artifact.rarity, mainStatKey, level)
   const history = rollHistory(artifact)
   return (
-    <div className="glass-inset flex flex-col gap-2 rounded-[12px] bg-surface-secondary px-3 py-2">
+    <PieceMenu
+      artifact={artifact}
+      className="glass-inset flex flex-col gap-2 rounded-[12px] bg-surface-secondary px-3 py-2"
+    >
       <div className="flex items-center gap-2">
         <SetEffectTooltip setKey={setKey} equipped={equipped}>
           <GameIcon
@@ -172,7 +176,7 @@ function Piece({ artifact, equipped, mark }: PieceProps) {
           </span>
         </div>
       )}
-    </div>
+    </PieceMenu>
   )
 }
 

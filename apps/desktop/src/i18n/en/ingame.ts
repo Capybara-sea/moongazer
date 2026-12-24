@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-/** Running as administrator, and applying gear and locking artifacts in the game. */
+/** Running as administrator, and applying gear, locking and starring artifacts in the game. */
 
 import type { Text } from "@/i18n"
 
@@ -33,6 +33,8 @@ export const ingame: Text["ingame"] = {
   lock: {
     title: (lock: boolean, n: number) =>
       `${lock ? "Lock" : "Unlock"} ${n} ${n === 1 ? "artifact" : "artifacts"} in the game`,
+    titleOne: (lock: boolean, piece: string) =>
+      `${lock ? "Lock" : "Unlock"} "${piece}" in the game`,
     risk: "This feature operates the game by simulating mouse clicks and key presses. Moongazer does not change the game's files or memory, but that does not mean there is no risk. Whether to use it is your decision, and the risk is yours.",
     acknowledge: "I understand, continue",
     before: "Before you start:",
@@ -94,6 +96,22 @@ export const ingame: Text["ingame"] = {
       "To make sure the right one is selected, Moongazer clicks its lock and clicks it back; the lock ends as it was. If the artifact is starred, it clicks the star back on too.",
     running: "Finding it in the game",
     done: "The artifact is selected in the Inventory.",
+  },
+  piece: { menu: "Artifact actions", ingame: "In the game" },
+  star: {
+    add: "Star in game",
+    remove: "Unstar in game",
+    addTitle: (piece: string) => `Star "${piece}" in the game`,
+    removeTitle: (piece: string) => `Unstar "${piece}" in the game`,
+    addNote: "Starring it locks it in the game too.",
+    removeNote: "Unstarring it leaves its lock as it is.",
+    addCheck: "To make sure the right one is selected, Moongazer first clicks its lock.",
+    removeCheck:
+      "To make sure the right one is selected, Moongazer first clicks its lock and clicks it back.",
+    added: "The artifact is starred in the game.",
+    removed: "The artifact is no longer starred in the game.",
+    changed: (piece: string) =>
+      `The lock or star of "${piece}" may have changed; check it in the game.`,
   },
   equip: {
     button: "Equip in the game",

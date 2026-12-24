@@ -16,6 +16,7 @@ import { useIngameStore } from "@/stores/ingameStore"
 
 const t = text.ingame.lock
 const tl = text.ingame.locate
+const ts = text.ingame.star
 /** Written once the user has gone on past the risk, which then is not shown again. */
 export const TOLD_KEY = "moongazer:ingame:toldRisk"
 
@@ -44,7 +45,8 @@ export function IngameDialog() {
   const elevationError = useElevationStore(s => s.error)
   const changed = usePieceName(finished?.changed ?? null)
   const { account } = useCurrentAccount()
-  const located = usePieceName(asked?.locate ? (asked.targets[0]?.guid ?? null) : null)
+  const star = asked?.targets[0]?.star
+  const named = usePieceName(asked?.targets.length === 1 ? (asked.targets[0]?.guid ?? null) : null)
   const [told, setTold] = useState(() => readStored(TOLD_KEY) !== null)
   useEffect(() => {
     const done = onIngameDone(() => useIngameStore.getState().noteDone())
@@ -60,15 +62,34 @@ export function IngameDialog() {
   const locate = asked.locate === true
   const elevated = elevation?.elevated === true
   const store = useIngameStore.getState()
+  const starText =
+    star === undefined
+      ? null
+      : star
+        ? {
+            title: ts.addTitle,
+            button: ts.add,
+            note: ts.addNote,
+            check: ts.addCheck,
+            done: ts.added,
+          }
+        : {
+            title: ts.removeTitle,
+            button: ts.remove,
+            note: ts.removeNote,
+            check: ts.removeCheck,
+            done: ts.removed,
+          }
+  const one = starText ?? (locate ? tl : null)
   let outcome: { tone: "ok" | "err"; title: string; detail?: string } | null = null
   if (finished) {
     outcome =
       finished.failure === null
-        ? { tone: "ok", title: locate ? tl.done : t.doneAll(total) }
+        ? { tone: "ok", title: one ? one.done : t.doneAll(total) }
         : {
             tone: "err",
             title: t.failures[finished.failure] ?? finished.failure,
-            detail: locate ? undefined : t.partial(done, total),
+            detail: one ? undefined : t.partial(done, total),
           }
   } else if (startError) {
     const known = t.startErrors[startError.kind]
@@ -90,7 +111,13 @@ export function IngameDialog() {
             <AlertDialog.Header>
               <AlertDialog.Icon status="warning" />
               <AlertDialog.Heading>
-                {locate ? (located ? tl.title(located) : tl.button) : t.title(asked.lock, total)}
+                {one
+                  ? named
+                    ? one.title(named)
+                    : one.button
+                  : named
+                    ? t.titleOne(asked.lock, named)
+                    : t.title(asked.lock, total)}
               </AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body className="flex flex-col gap-3 text-[13px]">
@@ -107,7 +134,11 @@ export function IngameDialog() {
                       tone="warn"
                       detail={
                         changed
-                          ? (finished.star ? t.changedStar : t.changed)(changed)
+                          ? (starText && finished.changed === asked.targets[0]?.guid
+                              ? ts.changed
+                              : finished.star
+                                ? t.changedStar
+                                : t.changed)(changed)
                           : t.changedUnknown
                       }
                     />
@@ -132,6 +163,12 @@ export function IngameDialog() {
                     ))}
                   </ol>
                   {locate && <p className="text-muted">{tl.check}</p>}
+                  {starText && (
+                    <>
+                      <p className="text-muted">{starText.note}</p>
+                      <p className="text-muted">{starText.check}</p>
+                    </>
+                  )}
                   {!elevated && <p className="text-(--warn)">{t.needElevation}</p>}
                   {!elevated && elevationError?.on === null && (
                     <p className="select-text text-(--err)">

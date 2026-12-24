@@ -16,13 +16,13 @@ import { Tip } from "@/components/Tip"
 import { GRADE_NAMES, gradeOf } from "@/domain/artifactMark"
 import { chanceAbove, type PieceValue, pieceValue } from "@/domain/artifactValue"
 import { formatStat, mainStatValue } from "@/domain/builds"
-import { bagOrder, lockable } from "@/domain/ingame"
+import { lockable } from "@/domain/ingame"
 import { lookup, statShort } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { WINDOWS } from "@/lib/platform"
 import { useGearViewStore } from "@/stores/gearViewStore"
-import { useIngameStore } from "@/stores/ingameStore"
+import { askPiece } from "@/stores/ingameStore"
 import { Face, PieceIcon } from "./Face"
 import { MARKS, pressMark } from "./PieceTools"
 import { LockState, ReasonMark, reasonText } from "./Reason"
@@ -197,17 +197,7 @@ export function ValuePanel({ table, tidy, grade, uid, onMark }: Props) {
           <Button
             variant="tertiary"
             size="sm"
-            onPress={() => {
-              const { guid, lock } = artifact
-              useIngameStore.getState().ask({
-                uid,
-                lock,
-                order: bagOrder(all),
-                total: all.length,
-                targets: [{ guid, lock: null }],
-                locate: true,
-              })
-            }}
+            onPress={() => askPiece(uid, all, { guid: artifact.guid, lock: null })}
           >
             <LocateFixed aria-hidden size={14} />
             {text.ingame.locate.button}

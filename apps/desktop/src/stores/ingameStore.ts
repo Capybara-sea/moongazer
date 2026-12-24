@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
+import type { Artifact } from "@/domain/good"
+import { bagOrder } from "@/domain/ingame"
 import { toBackendError } from "@/lib/backend"
 import {
   type IngameFinished,
@@ -10,7 +12,7 @@ import {
   type LockTarget,
 } from "@/lib/backend/ingame"
 
-/** A locking job: what to do and the data it goes by. */
+/** A job on locks or stars: what to do and the data it goes by. */
 export type LockJob = {
   uid: number
   lock: boolean
@@ -103,3 +105,15 @@ export const useIngameStore = create<IngameState>((set, get) => ({
     set({ running: false, finished })
   },
 }))
+
+/** Asks for a job on one of the account's `artifacts`: its lock, its star, or only to find it. */
+export function askPiece(uid: number, artifacts: readonly Artifact[], target: LockTarget) {
+  useIngameStore.getState().ask({
+    uid,
+    lock: target.lock === true,
+    order: bagOrder(artifacts),
+    total: artifacts.length,
+    targets: [target],
+    locate: target.lock === null && target.star === undefined,
+  })
+}

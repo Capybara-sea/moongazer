@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Dropdown } from "@heroui/react"
 import { Bookmark, Filter, Trash2 } from "lucide-react"
-import { type MouseEvent, type ReactNode, type RefObject, useRef, useState } from "react"
-import { MenuHighlight } from "@/components/MenuHighlight"
+import type { ReactNode } from "react"
+import { PieceMenu } from "@/components/PieceMenu"
+import type { PieceAction } from "@/components/pieceActions"
 import { Tip } from "@/components/Tip"
 import { type Mark, toggleMark } from "@/domain/gearMarks"
 import type { Artifact } from "@/domain/good"
@@ -51,26 +51,45 @@ export function MarkIcon({ mark }: { mark: Mark }) {
 
 type Props = MarkProps & { className?: string; children: ReactNode }
 
-/**
- * An artifact's row or card with what can be done to it: buttons to mark it over its top edge under
- * the pointer or the focus, and the same with a right-click.
- */
+/** An artifact's row with its right-click menu here: its marks, those like it, and the game's. */
+export function GearPieceMenu({
+  artifact,
+  artifacts,
+  mark,
+  ...box
+}: Omit<Props, "artifact"> & { artifact: Artifact | undefined }) {
+  return (
+    <PieceMenu
+      {...box}
+      artifact={artifact}
+      actions={artifact && gearActions({ artifact, artifacts, mark })}
+    />
+  )
+}
+
+/** What the gear page has for an artifact. */
+export function gearActions({ artifact, artifacts, mark }: MarkProps): PieceAction[] {
+  const marks = MARKS.map(({ mark: id, icon, set, unset }) => ({
+    id,
+    icon,
+    label: mark === id ? unset : set,
+    onAction: () => pressMark(artifacts, artifact, id),
+  }))
+  const similar = {
+    id: "similar",
+    icon: Filter,
+    label: text.gear.value.similar,
+    onAction: () => useGearViewStore.getState().showSimilar(artifact),
+  }
+  // The tab it shows them in lists only 5-star ones.
+  return [...(lockable(artifact) ? marks : []), ...(artifact.rarity === 5 ? [similar] : [])]
+}
+
+/** The same with buttons to mark it over its top edge under the pointer or the focus. */
 export function PieceTools({ className, children, ...props }: Props) {
   const { artifact, artifacts, mark } = props
-  const box = useRef<HTMLDivElement>(null)
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null)
-  const [open, setOpen] = useState(false)
-  const anchor = useRef<HTMLSpanElement>(null)
-  const openMenu = (event: MouseEvent) => {
-    const around = box.current?.getBoundingClientRect()
-    if (!around) return
-    event.preventDefault()
-    setAt({ left: event.clientX - around.left, top: event.clientY - around.top })
-    setOpen(true)
-  }
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the buttons and the panel beside do the same
-    <div ref={box} onContextMenu={openMenu} className={cn("group/piece relative", className)}>
+    <GearPieceMenu {...props} className={cn("group/piece", className)}>
       {children}
       {lockable(artifact) && (
         <div
@@ -97,65 +116,6 @@ export function PieceTools({ className, children, ...props }: Props) {
           ))}
         </div>
       )}
-      {at && (
-        <>
-          <span ref={anchor} aria-hidden className="absolute size-0" style={at} />
-          <Menu {...props} anchor={anchor} open={open} onOpenChange={setOpen} />
-        </>
-      )}
-    </div>
-  )
-}
-
-type MenuProps = MarkProps & {
-  anchor: RefObject<HTMLElement | null>
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}
-
-/** As the guides' menu: not inside a Dropdown, so its classes are given here. */
-function Menu({ anchor, open, onOpenChange, ...props }: MenuProps) {
-  const { artifact, artifacts, mark } = props
-  const { similar } = text.gear.value
-  return (
-    <Dropdown.Popover
-      triggerRef={anchor}
-      isOpen={open}
-      onOpenChange={onOpenChange}
-      placement="bottom start"
-      offset={2}
-      className="dropdown__popover pop pop--menu min-w-36"
-    >
-      <MenuHighlight />
-      <Dropdown.Menu
-        aria-label={t.tools}
-        autoFocus="first"
-        className="dropdown__menu text-[13px]"
-        onAction={key => {
-          onOpenChange(false)
-          const picked = MARKS.find(each => each.mark === key)
-          if (picked) pressMark(artifacts, artifact, picked.mark)
-          else useGearViewStore.getState().showSimilar(artifact)
-        }}
-      >
-        {[
-          ...(lockable(artifact)
-            ? MARKS.map(({ mark: id, icon, set, unset }) => ({
-                id,
-                icon,
-                label: mark === id ? unset : set,
-              }))
-            : []),
-          { id: "similar", icon: Filter, label: similar },
-        ].map(({ id, icon: Icon, label }) => (
-          <Dropdown.Item key={id} id={id} textValue={label}>
-            <span className="flex items-center gap-2">
-              <Icon aria-hidden size={14} className="flex-none text-muted" />
-              {label}
-            </span>
-          </Dropdown.Item>
-        ))}
-      </Dropdown.Menu>
-    </Dropdown.Popover>
+    </GearPieceMenu>
   )
 }

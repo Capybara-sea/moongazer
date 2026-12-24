@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The wish share screenshot can be copied to the clipboard.
 - The Optimizer has a Party tab (beta): it reads the parties saved in the game and shares out artifacts among their members.
 - The Optimizer has a Tidy up tab (beta): which artifacts are worth keeping and why. Lock or unlock them together in the game, or mark artifacts to keep or discard.
+- Right-click an artifact to lock, unlock, star, unstar or find it in the game.
 
 ### Changed
 

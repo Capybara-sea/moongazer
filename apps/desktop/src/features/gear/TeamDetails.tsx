@@ -4,6 +4,7 @@
 import { Button } from "@heroui/react"
 import type { ReactNode } from "react"
 import { buildsOf } from "@/domain/gear"
+import { markOf } from "@/domain/gearMarks"
 import { pinnedPiece, withoutPin } from "@/domain/gearPins"
 import { aheadAlone } from "@/domain/gearSolo"
 import type { Group } from "@/domain/gearTeam"
@@ -17,6 +18,7 @@ import { ChoiceBox, KeepChoice } from "./ChoiceBox"
 import { kindName, sizeText } from "./changes"
 import { EquipButton } from "./EquipButton"
 import { entryName } from "./names"
+import { GearPieceMenu } from "./PieceTools"
 import { IdlePins, OffMain, PinButton } from "./Pins"
 import { MatchNotes } from "./Readings"
 import { SlotRow, Unrated } from "./SlotRow"
@@ -130,10 +132,14 @@ export function MemberDetails(props: MemberProps) {
             const old = at(worn, slot)
             const best = at(five, slot)
             const isSame = old === best
+            const piece = best ?? old
             const isPinned = best && best === pinnedPiece(gear.pins, key, slot, account.artifacts)
             return (
-              <div
+              <GearPieceMenu
                 key={slot}
+                artifact={piece}
+                artifacts={account.artifacts}
+                mark={piece && markOf(gear.marks, piece)}
                 className="flex items-center gap-1 border-(--separator) border-t first:border-t-0"
               >
                 <SlotRow
@@ -156,7 +162,7 @@ export function MemberDetails(props: MemberProps) {
                 {!kept && (
                   <PinButton account={account} gear={gear} characterKey={key} piece={best} />
                 )}
-              </div>
+              </GearPieceMenu>
             )
           })}
         </section>

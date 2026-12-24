@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-/** 以管理员身份运行，以及在游戏里应用配装、批量加锁解锁。 */
+/** 以管理员身份运行，以及在游戏里应用配装、加锁解锁、加星标。 */
 
 export const ingame = {
   settings: {
@@ -29,6 +29,8 @@ export const ingame = {
   },
   lock: {
     title: (lock: boolean, n: number) => `在游戏中${lock ? "加锁" : "解锁"} ${n} 件圣遗物`,
+    titleOne: (lock: boolean, piece: string) =>
+      lock ? `在游戏中为“${piece}”加锁` : `在游戏中解锁“${piece}”`,
     risk: "此功能会模拟鼠标点击和按键来操作游戏。望月不修改游戏文件和内存，但这不代表没有风险。是否使用由你决定，风险由你自行承担。",
     acknowledge: "我已了解，继续",
     before: "开始前请确认：",
@@ -81,6 +83,20 @@ export const ingame = {
     check: "为确认选中的是这件，望月会点一下锁再点回去，锁定状态不变；带有星标的，会再点回星标。",
     running: "正在游戏中定位",
     done: "已在背包中选中这件圣遗物。",
+  },
+  piece: { menu: "圣遗物操作", ingame: "在游戏中操作" },
+  star: {
+    add: "在游戏中加星标",
+    remove: "在游戏中取消星标",
+    addTitle: (piece: string) => `在游戏中为“${piece}”加星标`,
+    removeTitle: (piece: string) => `在游戏中取消“${piece}”的星标`,
+    addNote: "加星标后，游戏会同时锁定这件圣遗物。",
+    removeNote: "取消星标不影响锁定状态。",
+    addCheck: "为确认选中的是这件，望月会先点一下锁。",
+    removeCheck: "为确认选中的是这件，望月会先点一下锁再点回去。",
+    added: "已在游戏中为这件圣遗物加上星标。",
+    removed: "已在游戏中取消这件圣遗物的星标。",
+    changed: (piece: string) => `“${piece}”的锁定状态或星标可能已改变，请在游戏中检查。`,
   },
   equip: {
     button: "在游戏中换上",

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Actions in the game by simulated clicks: locking and unlocking artifacts,
-//! and putting artifacts on a character.
+//! Actions in the game by simulated clicks: locking and starring artifacts, and
+//! putting artifacts on a character.
 //! Each click is checked by the server's reply that auto sync reads; the
 //! clicks go only into the game's window while it is in front, and stop when
 //! the user moves the mouse or presses the right button or Esc. The game runs
@@ -28,7 +28,7 @@ use crate::capture::service::{AutoSync, GAME_PROCESSES, GameEvent, Phase};
 use crate::win::input::{self, GameWindow};
 use equip::{Fitting, Listed, Outfit, Piece};
 use layout::{Bag, Wardrobe};
-use lock::{Changed, Failed, Failure, Game, Key, Reply, Stop, Target};
+use lock::{Changed, Failed, Failure, Game, Key, Reply, Stop, Target, Want};
 use screen::{Hint, Panels, Screen, Shapes, Shown};
 
 /// Progress: a guid done, as text (guids pass 2^53).
@@ -75,8 +75,10 @@ pub struct Running(Mutex<Option<Arc<AtomicBool>>>);
 #[serde(rename_all = "camelCase")]
 pub struct LockTarget {
     guid: String,
-    /// `null` only selects the artifact.
     lock: Option<bool>,
+    /// The star it should end with, whatever `lock` says; with neither, the
+    /// artifact is only selected.
+    star: Option<bool>,
 }
 
 #[derive(Debug, Serialize)]
@@ -125,7 +127,7 @@ fn parse_guid(text: &str) -> Result<u64, IngameError> {
         .map_err(|_| IngameError::Invalid("not a guid".to_owned()))
 }
 
-/// Sets the lock of each 5-star target in the game's bag. `order` is the
+/// Sets the lock or the star of each 5-star target in the game's bag. `order` is the
 /// account's 5-star artifacts from the highest guid down, `total` all its
 /// artifacts. Returns once the job runs; it reports by events.
 #[tauri::command]
@@ -148,7 +150,11 @@ pub fn ingame_lock(
         .map(|target| {
             Ok(Target {
                 guid: parse_guid(&target.guid)?,
-                lock: target.lock,
+                want: match (target.star, target.lock) {
+                    (Some(star), _) => Want::Star(star),
+                    (None, Some(lock)) => Want::Lock(lock),
+                    (None, None) => Want::Select,
+                },
             })
         })
         .collect::<Result<Vec<_>, IngameError>>()?;
@@ -168,7 +174,7 @@ pub fn ingame_lock(
                 "the in-game locking ended"
             );
             // An artifact located is there to be seen in the game.
-            if result.is_err() || targets.iter().any(|target| target.lock.is_some()) {
+            if result.is_err() || targets.iter().any(|target| target.want != Want::Select) {
                 crate::background::show_main(&app);
             }
             // The run ends once its changes are in Moongazer's data, not

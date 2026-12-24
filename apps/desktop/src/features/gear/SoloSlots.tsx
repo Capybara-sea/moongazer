@@ -6,6 +6,7 @@ import { useState } from "react"
 import { Fold } from "@/components/Fold"
 import { Tip } from "@/components/Tip"
 import { BY_WEIGHTS, buildsOf } from "@/domain/gear"
+import { markOf } from "@/domain/gearMarks"
 import { pinnedPiece } from "@/domain/gearPins"
 import type { SoloGear, SoloSlot } from "@/domain/gearSolo"
 import { changeBy, suggestedFive } from "@/domain/gearTeam"
@@ -14,6 +15,7 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { Candidates } from "./Candidates"
 import { changeText, SOME } from "./changes"
+import { GearPieceMenu } from "./PieceTools"
 import { OffMain, PinButton } from "./Pins"
 import { SlotRow, Unrated } from "./SlotRow"
 import type { GearProps } from "./useSolo"
@@ -53,6 +55,12 @@ export function SoloSlots(props: Props) {
         const known = solo?.slots.find(each => each.slot === slot)
         const own = tries.some(({ slotKey }) => slotKey === slot)
         const pinned = pinnedPiece(gear.pins, characterKey, slot, account.artifacts)
+        const piece = next ?? old
+        const menu = {
+          artifact: piece,
+          artifacts: account.artifacts,
+          mark: piece && markOf(gear.marks, piece),
+        }
         const row = (
           <SlotRow slot={slot} characterKey={characterKey} old={old} next={next}>
             <Worth solo={solo} slot={known} stays={old === next} own={own} />
@@ -63,17 +71,17 @@ export function SoloSlots(props: Props) {
         )
         if (isFixed || !known || !solo) {
           return (
-            <div key={slot} className={cn(ROW, "flex items-center gap-1")}>
+            <GearPieceMenu key={slot} {...menu} className={cn(ROW, "flex items-center gap-1")}>
               {row}
               {!isFixed && <PinButton {...{ account, gear, characterKey }} piece={next} />}
-            </div>
+            </GearPieceMenu>
           )
         }
         const panel = `gear-slot-${slot}`
         const suggested = at(suggestedFive(solo.member), slot)
         return (
           <div key={slot} className={ROW}>
-            <div className="-ml-2 flex items-center gap-1">
+            <GearPieceMenu {...menu} className="-ml-2 flex items-center gap-1">
               <button
                 type="button"
                 aria-expanded={opened === slot}
@@ -84,7 +92,7 @@ export function SoloSlots(props: Props) {
                 {row}
               </button>
               <PinButton {...{ account, gear, characterKey }} piece={next} />
-            </div>
+            </GearPieceMenu>
             {/* Out to the rows' edges here: the fold cuts what reaches past it. */}
             <div className="-mx-2">
               <Fold open={opened === slot} id={panel} className="flex flex-col gap-1 pb-2">

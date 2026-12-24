@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Finding, locking and equipping artifacts in the game could remove their stars.
 - Finding, locking and unlocking artifacts in the game stopped at those made with a Sanctifying Elixir.
 - On some PCs where the default reading method does not work, auto sync kept asking to enter the game again; it now suggests Npcap.
+- Ticking a character far down the Optimizer's list of characters pushed the whole window's content out of view.
+- Once a character far down the list had a build of its own, the Optimizer's Builds tab could be scrolled far past its end.
 
 ## [0.8.3] - 2026-12-23
 

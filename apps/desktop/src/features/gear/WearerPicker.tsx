@@ -72,7 +72,9 @@ export function WearerPicker({ wearers }: { wearers: readonly ValuedWearer[] }) 
                 const checked = picks.includes(key)
                 return (
                   <li key={key}>
-                    <label className="group flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-1.5 py-1 hover:bg-default has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus)">
+                    {/* `relative` keeps the hidden checkbox in its row: placed by the popover,
+                        it would not scroll with the list; focusing it would scroll the window. */}
+                    <label className="group relative flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-1.5 py-1 hover:bg-default has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--focus)">
                       <input
                         type="checkbox"
                         checked={checked}

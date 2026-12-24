@@ -34,8 +34,10 @@ const STATUSES = [{ id: "own", label: CUSTOM, icon: <PencilLine size={14} /> }]
 const OWN: RailMark = {
   status: "own",
   by: 0,
+  // `relative` keeps the hidden text in its row: placed by the panel, it would not scroll with the
+  // list, and would make the page as tall as the list is long.
   mark: (
-    <span className="flex-none text-muted">
+    <span className="relative flex-none text-muted">
       <PencilLine aria-hidden size={14} />
       <span className="sr-only">{CUSTOM}</span>
     </span>

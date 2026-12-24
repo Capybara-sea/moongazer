@@ -5,6 +5,7 @@ import { Button } from "@heroui/react"
 import { PencilLine } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
+import { ConfirmDelete } from "@/components/ConfirmDelete"
 import { EmptyState } from "@/components/EmptyState"
 import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
@@ -46,33 +47,60 @@ export function PartyView({ parties, currentParty, ...props }: Props) {
   const picked = useGearViewStore(s => s.party)
   const { setParty } = useGearViewStore.getState()
   const [opened, setOpened] = useState<string | null>(null)
+  // The party asked about is the one deleted, whichever is shown when the answer comes.
+  const [asking, setAsking] = useState<ShownParty | null>(null)
   const all = [...saved, ...game]
   const party =
     picked === DRAFT.id
       ? DRAFT
       : (all.find(({ id }) => id === picked) ?? all.find(({ current }) => current) ?? all[0])
+  // Rendered with or without a party left: deleting the last one must not cut its fade short.
+  const confirm = (
+    <ConfirmDelete
+      open={asking !== null}
+      title={t.deleteTitle}
+      onAnswer={yes => {
+        setAsking(null)
+        if (yes && asking) deleteParty(asking)
+      }}
+    >
+      {t.deleteBody}
+    </ConfirmDelete>
+  )
   if (!party) {
     return (
-      <EmptyState action={<Button onPress={() => setParty(DRAFT.id)}>{t.create}</Button>}>
-        {t.none}
-      </EmptyState>
+      <>
+        <EmptyState action={<Button onPress={() => setParty(DRAFT.id)}>{t.create}</Button>}>
+          {t.none}
+        </EmptyState>
+        {confirm}
+      </>
     )
   }
   return (
-    <div className="grid items-start gap-4 min-[900px]:grid-cols-[180px_minmax(0,1fr)] min-[1180px]:grid-cols-[200px_minmax(0,1fr)]">
-      <PartyList
-        saved={saved}
-        game={game}
-        shown={party.id}
-        onPick={id => {
-          setOpened(null)
-          setParty(id)
-        }}
-      />
-      <Panel className="min-w-0">
-        <Members {...props} party={party} opened={opened} onOpen={setOpened} />
-      </Panel>
-    </div>
+    <>
+      <div className="grid items-start gap-4 min-[900px]:grid-cols-[180px_minmax(0,1fr)] min-[1180px]:grid-cols-[200px_minmax(0,1fr)]">
+        <PartyList
+          saved={saved}
+          game={game}
+          shown={party.id}
+          onPick={id => {
+            setOpened(null)
+            setParty(id)
+          }}
+        />
+        <Panel className="min-w-0">
+          <Members
+            {...props}
+            party={party}
+            opened={opened}
+            onOpen={setOpened}
+            onDelete={() => setAsking(party)}
+          />
+        </Panel>
+      </div>
+      {confirm}
+    </>
   )
 }
 
@@ -102,9 +130,10 @@ type MembersProps = GearProps & {
   party: ShownParty
   opened: string | null
   onOpen: (characterKey: string | null) => void
+  onDelete: () => void
 }
 
-function Members({ party, opened, onOpen, ...props }: MembersProps) {
+function Members({ party, opened, onOpen, onDelete, ...props }: MembersProps) {
   const { account, gear } = props
   const { members, main } = party
   const own = useMemo(() => gearInParty(gear, party), [gear, party])
@@ -123,7 +152,7 @@ function Members({ party, opened, onOpen, ...props }: MembersProps) {
   return (
     <>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Title key={party.id} party={party} />
+        <Title key={party.id} party={party} onDelete={onDelete} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Tip content={text.gear.team.expectedHint} className="contents">
             <CheckboxField
@@ -200,7 +229,7 @@ function Members({ party, opened, onOpen, ...props }: MembersProps) {
 }
 
 /** The party's name, which can be changed, and whose party it is. */
-function Title({ party }: { party: ShownParty }) {
+function Title({ party, onDelete }: { party: ShownParty; onDelete: () => void }) {
   const [name, setName] = useState<string | null>(null)
   /** Whether the field was left by a key, for the button in its place to take the focus. */
   const [byKey, setByKey] = useState(false)
@@ -251,7 +280,7 @@ function Title({ party }: { party: ShownParty }) {
       )}
       {party !== DRAFT && <Tag>{isSaved ? t.saved : t.inGame}</Tag>}
       {isSaved && (
-        <Button variant="tertiary" className="btn-s" onPress={() => deleteParty(party)}>
+        <Button variant="tertiary" className="btn-s" onPress={onDelete}>
           {t.delete}
         </Button>
       )}

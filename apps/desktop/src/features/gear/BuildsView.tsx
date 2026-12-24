@@ -3,10 +3,11 @@
 
 import { Button } from "@heroui/react"
 import { PencilLine } from "lucide-react"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
+import { ConfirmDelete } from "@/components/ConfirmDelete"
 import { Tip } from "@/components/Tip"
 import { wielderKey } from "@/domain/builds"
-import { buildsOf } from "@/domain/gear"
+import { buildsOf, presetBuilds } from "@/domain/gear"
 import { suggestedFive } from "@/domain/gearTeam"
 import { type Artifact, type Character, SLOTS } from "@/domain/good"
 import { statShort } from "@/domain/names"
@@ -78,6 +79,9 @@ function Builds(props: GearProps & { character: Character }) {
   const goals = useBuildGoals(account, gear, key)
   const { solo } = useSolo(props, key)
   const { change } = useGearStore.getState()
+  // The build asked about is the one deleted, whichever is in use when the answer comes; what
+  // kind it is stays in the dialog while that fades out.
+  const [asking, setAsking] = useState({ open: false, id: "", restorable: false })
   const builds = buildsOf(gear, key)
   const by = pickedBy(gear, key)
   const used = builds.find(({ id }) => id === by)
@@ -134,9 +138,10 @@ function Builds(props: GearProps & { character: Character }) {
           worn={worn}
           found={member && five}
           onChange={next => changeBuild(key, next)}
-          onDelete={() =>
-            change(data => withBuilds(data, key, list => list.filter(({ id }) => id !== by)))
-          }
+          onDelete={() => {
+            const restorable = presetBuilds(key).some(({ id }) => id === by)
+            setAsking({ open: true, id: by, restorable })
+          }}
           onRestore={Object.hasOwn(gear.builds, key) ? restore : undefined}
         />
         {member && (
@@ -149,6 +154,17 @@ function Builds(props: GearProps & { character: Character }) {
           />
         )}
       </div>
+      <ConfirmDelete
+        open={asking.open}
+        title={t.deleteTitle}
+        onAnswer={yes => {
+          setAsking({ ...asking, open: false })
+          if (!yes || !asking.open) return
+          change(data => withBuilds(data, key, list => list.filter(({ id }) => id !== asking.id)))
+        }}
+      >
+        {asking.restorable ? t.deleteRestorable : t.deleteBody}
+      </ConfirmDelete>
     </>
   )
 }

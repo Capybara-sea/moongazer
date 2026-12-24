@@ -654,6 +654,22 @@ impl Game for RealGame<'_> {
         Ok(screen::read_hint(&frame))
     }
 
+    fn crafted(&mut self) -> Result<Option<bool>, Stop> {
+        self.check()?;
+        let window = &self.window;
+        let frame =
+            crate::win::screen::capture(window.left, window.top, window.width, window.height)
+                .ok_or(Stop::Input)?;
+        let crafted = screen::read_crafted(&frame);
+        if crafted.is_none() {
+            tracing::info!(
+                seen = screen::seen_details(&frame),
+                "the bag's details show no piece"
+            );
+        }
+        Ok(crafted)
+    }
+
     fn press(&mut self, key: Key) -> Result<(), Stop> {
         self.check()?;
         let key = match key {

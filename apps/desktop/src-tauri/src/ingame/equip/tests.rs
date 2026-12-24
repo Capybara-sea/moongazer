@@ -316,6 +316,10 @@ impl Game for FakeGame {
         Ok(self.locks.hint())
     }
 
+    fn crafted(&mut self) -> Result<Option<bool>, Stop> {
+        Ok(None)
+    }
+
     fn drag(&mut self, _: (f64, f64), _: (f64, f64)) -> Result<(), Stop> {
         Ok(())
     }

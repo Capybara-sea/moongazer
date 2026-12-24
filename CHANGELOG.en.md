@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a low window, the panel on the right of the Optimizer's Potential tab was cut off.
 - The Optimizer did not mark an artifact's unactivated substats.
 - Finding, locking and equipping artifacts in the game could remove their stars.
+- Finding, locking and unlocking artifacts in the game stopped at those made with a Sanctifying Elixir.
 
 ## [0.8.3] - 2026-12-23
 

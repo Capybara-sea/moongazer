@@ -15,6 +15,9 @@ pub struct Bag {
     pub lock: (f64, f64),
     /// The star right of the lock.
     pub star: (f64, f64),
+    /// How much lower both are for a piece made with a Sanctifying Elixir,
+    /// whose details have a line more above them.
+    pub crafted_down: f64,
     /// How far one wheel notch scrolls the list. The game takes every notch,
     /// however fast they come, and one at a time whatever the wheel's delta.
     pub notch: f64,
@@ -40,7 +43,23 @@ pub struct Bar {
     pub bottom: f64,
 }
 
+/// The buttons in the details of the piece picked.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Buttons {
+    pub lock: (f64, f64),
+    pub star: (f64, f64),
+}
+
 impl Bag {
+    /// The buttons of a piece, `crafted` with a Sanctifying Elixir or not.
+    pub fn buttons(&self, crafted: bool) -> Buttons {
+        let down = if crafted { self.crafted_down } else { 0.0 };
+        Buttons {
+            lock: (self.lock.0, self.lock.1 + down),
+            star: (self.star.0, self.star.1 + down),
+        }
+    }
+
     /// The middle of the cell at `row`, `column` of the list, with the list
     /// scrolled down by `scroll`.
     pub fn at(&self, row: i64, column: i64, scroll: f64) -> (f64, f64) {
@@ -71,6 +90,7 @@ impl Bag {
         step: (0.0762, 175.2 / 1080.0),
         lock: (0.8833, 0.4093),
         star: (0.9135, 0.4093),
+        crafted_down: 38.4 / 1080.0,
         notch: 18.0 / 1080.0,
         view: (0.2, 0.82),
         end: 0.7332,
@@ -90,6 +110,7 @@ impl Bag {
         step: (0.05, 0.12),
         lock: (0.9, 0.5),
         star: (0.93, 0.5),
+        crafted_down: 0.04,
         notch: 0.017,
         view: (0.18, 0.6),
         end: 0.56,

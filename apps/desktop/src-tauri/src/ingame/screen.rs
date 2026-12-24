@@ -7,6 +7,8 @@
 //! acquisition" switch; and where the scrollbar's thumb is. Whether the
 //! character screen is open, its artifact list or a dialog over it, is read
 //! off a few pixels, whose colours and places are the game's at 1920 × 1080.
+//! So is, by how two colours differ, whether the piece picked in the bag was
+//! made with a Sanctifying Elixir, which moves its lock and star.
 
 use super::layout::Bar;
 use super::shape::{MATCH, Shape, at, luminance};
@@ -385,6 +387,20 @@ const TABS: [f64; 5] = [91.0, 204.0, 312.0, 422.0, 532.0];
 const TAB_DISC: [f64; 2] = [24.0, 73.0];
 const DISC: u32 = 0xED_E5D7;
 
+/// The bag's details of a piece made with a Sanctifying Elixir have a lilac
+/// line above the row with the lock, where others have only paper. Heights in
+/// that line and in the paper under it, and places across the details with no
+/// words or buttons at either height.
+const CRAFTED_LINE: f64 = 412.0;
+const DETAILS_PAPER: f64 = 470.0;
+const DETAILS_BARE: [f64; 3] = [1560.0, 1724.0, 1788.0];
+/// How much bluer than the paper the line is, by blue over green: 1.4 times.
+const LILAC: f64 = 1.2;
+/// How far off 1 that may be on paper.
+const SAME: f64 = 0.08;
+/// Both are lighter than this, by luminance.
+const DETAILS_LIGHT: f64 = 110.0;
+
 /// Strokes are darker, the paper lighter, by luminance.
 const STROKE: f64 = 120.0;
 const PAPER: f64 = 180.0;
@@ -418,6 +434,32 @@ pub fn read_hint(frame: &Frame) -> Option<Hint> {
     shows(frame, &HINT).then_some(Hint {
         unticked: light && outlined,
     })
+}
+
+/// Whether the bag's details show a piece made with a Sanctifying Elixir;
+/// none when they show no piece. Only how the line's colour differs from the
+/// paper's counts, as a filter may tint both.
+pub fn read_crafted(frame: &Frame) -> Option<bool> {
+    let blue = |x: f64, y: f64| {
+        let color = pixel(frame, (x / 1920.0, y / 1080.0))?;
+        let channel = |shift: u32| f64::from((color >> shift) & 0xFF);
+        (luminance(color) >= DETAILS_LIGHT).then(|| channel(0) / channel(8))
+    };
+    let bluer = DETAILS_BARE.map(|x| Some(blue(x, CRAFTED_LINE)? / blue(x, DETAILS_PAPER)?));
+    let all = |is: fn(f64) -> bool| bluer.iter().all(|by| by.is_some_and(is));
+    if all(|by| (by - 1.0).abs() <= SAME) {
+        Some(false)
+    } else if all(|by| by >= LILAC) {
+        Some(true)
+    } else {
+        None
+    }
+}
+
+/// The colours [`read_crafted`] goes by, for the log.
+pub fn seen_details(frame: &Frame) -> String {
+    let at = |y: f64| DETAILS_BARE.map(|x| (x / 1920.0, y / 1080.0));
+    colors(frame, at(CRAFTED_LINE).into_iter().chain(at(DETAILS_PAPER)))
 }
 
 pub fn read_panels(frame: &Frame) -> Panels {
@@ -731,6 +773,54 @@ mod tests {
         // 179 to 208 at 1080 high.
         paint_thumb(&mut small, 859, 119..=138);
         assert!((look(&small).thumb.unwrap().0 - Bag::SIXTEEN_NINE.bar.top).abs() < 0.002);
+    }
+
+    /// The bag's details, with the line on a piece made with an elixir.
+    fn details(size: (i32, i32), crafted: bool) -> Frame {
+        let mut shown = frame(size.0, size.1);
+        for y in 0..size.1 {
+            for x in 0..size.0 {
+                let scale = f64::from(size.1) / 1080.0;
+                let (across, down) = (f64::from(x) / scale, f64::from(y) / scale);
+                if (1310.0..1800.0).contains(&across) && (405.0..900.0).contains(&down) {
+                    let line = crafted && down < 445.0;
+                    paint(&mut shown, x, y, if line { 0xDC_C0FE } else { 0xEC_E5D7 });
+                }
+            }
+        }
+        shown
+    }
+
+    #[test]
+    fn a_piece_made_with_an_elixir_is_told_by_its_line_at_any_size_and_tint() {
+        for size in SIZES {
+            for factors in [
+                [1.0, 1.0, 1.0],
+                [0.78, 0.78, 0.78],
+                [1.0, 0.8, 0.6],
+                [0.6, 0.8, 1.0],
+            ] {
+                for crafted in [false, true] {
+                    let mut shown = details(size, crafted);
+                    tint(&mut shown, factors);
+                    assert_eq!(read_crafted(&shown), Some(crafted), "{size:?} {factors:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn details_not_shown_or_half_drawn_are_of_no_piece() {
+        assert_eq!(read_crafted(&frame(1920, 1080)), None);
+        // The line fading in over the paper, and at one end only.
+        let mut shown = details((1920, 1080), false);
+        for x in 1310..1800 {
+            paint(&mut shown, x, 412, mix(0xEC_E5D7, 0xDC_C0FE, 0.4));
+        }
+        assert_eq!(read_crafted(&shown), None);
+        let mut shown = details((1920, 1080), false);
+        paint(&mut shown, 1560, 412, 0xDC_C0FE);
+        assert_eq!(read_crafted(&shown), None);
     }
 
     fn paint_word(frame: &mut Frame, word: &Word) {

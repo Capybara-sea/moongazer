@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-24
+
 ### Added
 
 - The wish share screenshot can be copied to the clipboard.
@@ -840,7 +842,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.3...HEAD
+[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.4...HEAD
+[0.8.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.0...v0.8.1

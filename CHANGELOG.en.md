@@ -11,18 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The wish share screenshot can be copied to the clipboard.
-- The Optimizer has a Party tab (beta): it reads the parties saved in the game and shares out artifacts among their members.
-- The Optimizer has a Tidy up tab (beta): which artifacts are worth keeping and why. Lock or unlock them together in the game, or mark artifacts to keep or discard.
-- Right-click an artifact to lock, unlock, star, unstar or find it in the game.
+- The Optimizer (beta) has Party and Tidy up tabs; right-click an artifact to lock, star or find it in the game.
 
 ### Changed
 
-- The Optimizer's Potential tab now lists the artifacts worth leveling for each character, with the chance of an upgrade, the average gain and the EXP needed; an artifact's value to each character moved to Tidy up.
-- The Optimizer can pin an artifact to a character, which stays when the rest are picked anew; setting the priority shows constellations and, if you like, characters you do not own.
-- In the Optimizer, Everyone gives artifacts a character has next to no use for to those lower in the list who do.
-- A build in the Optimizer can list several artifact sets; the best 4-piece set or 2 + 2 pair among them is picked.
-- Reworked the default builds of every character in the Optimizer.
-- If you had picked another of the default builds in the Optimizer, please pick it again.
+- A build in the Optimizer (beta) can list several artifact sets, and the Potential tab now lists the artifacts worth leveling.
+- Reworked the default builds of every character in the Optimizer; if you had picked another of the default builds, please pick it again.
 
 ### Removed
 
@@ -30,15 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- When the default set could not be made up, the Optimizer could turn to a build meant for something else, or one with the wrong main stats.
-- Ganyu's damage left out the CRIT Rate of Blizzard Strayer and Cryo Resonance.
-- In a low window, the artifact details on the right of the Optimizer were cut off.
-- The Optimizer did not mark an artifact's unactivated substats.
-- Finding, locking and equipping artifacts in the game could remove their stars.
-- Finding, locking and unlocking artifacts in the game stopped at those made with a Sanctifying Elixir.
 - On some PCs where the default reading method does not work, auto sync kept asking to enter the game again; it now suggests Npcap.
-- Ticking a character far down the Optimizer's list of characters pushed the whole window's content out of view.
-- Once a character far down the list had a build of its own, the Optimizer's Builds tab could be scrolled far past its end.
+- Finding, locking and equipping artifacts in the game could remove their stars, and stopped at artifacts made with a Sanctifying Elixir.
+- Fixed several display and calculation problems in the Optimizer.
 
 ## [0.8.3] - 2026-12-23
 

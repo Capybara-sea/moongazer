@@ -227,16 +227,24 @@ fn capture(way: Way, stop: &AtomicBool, up: &Up) {
     WIFI_FRAMES_SEEN.store(false, Ordering::Relaxed);
     DUPLICATES_DROPPED.store(0, Ordering::Relaxed);
     let mut missed_told = MISSED_WRITES.load(Ordering::Relaxed);
-    let mut backend = match backend::create_capture(compatible, narrow, etw, npcap) {
-        Ok(backend) => backend,
+    let created = backend::create_capture(compatible, narrow, etw, npcap);
+    let (mut backend, without_pktmon) = match created {
+        Ok(created) => created,
         Err(err) => {
             tracing::warn!(compatible, etw, npcap, "capture did not start");
             let _ = send(up, &Report::Failed(err.to_string()));
             return;
         }
     };
-    tracing::info!(compatible, narrow, etw, npcap, "capture started");
-    if send(up, &Report::Started).is_err() {
+    tracing::info!(
+        compatible,
+        narrow,
+        etw,
+        npcap,
+        without_pktmon,
+        "capture started"
+    );
+    if send(up, &Report::Started { without_pktmon }).is_err() {
         return;
     }
     let mut frames: u64 = 0;

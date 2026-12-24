@@ -1190,6 +1190,7 @@ export const en: Text = {
       waitingLogin: ["Game started", "Waiting to enter Teyvat"],
       relogin: ["This login was not read", "Return to the title screen and enter again"],
       outdated: ["Login data has not been read yet", "Click to see why"],
+      useNpcap: ["Almost no game data received", "Click to see why"],
       look: "Click to view",
       entered: "Entered Teyvat",
       reading: "Reading account data",
@@ -1240,6 +1241,8 @@ export const en: Text = {
       updateFailed: "The update failed to install and auto sync stopped. You can turn it on again.",
       npcapMissing:
         "The reading method is Npcap, but it is not installed. Install it in Settings, or choose another method.",
+      useNpcap:
+        "The default reading method does not work on this PC, and the fallback received almost no game data. If you have already entered Teyvat, change the reading method to Npcap in Settings, then return to the title screen and enter again.",
     },
     leftOut: {
       characters: (n: number) => `${n} ${plural(n, "character", "characters")}`,
@@ -1633,6 +1636,7 @@ export const en: Text = {
     syncRelogin: "Log in to the game again",
     syncOutdated: "Moongazer needs an update",
     syncNoLogin: "Login data has not been read yet",
+    syncUseNpcap: "Almost no game data received",
     syncReview: "A snapshot needs review",
     syncReviewBody: (when: string) =>
       `The snapshot auto sync saved at ${when} has fewer items than the previous one. Keep or delete it on Overview.`,

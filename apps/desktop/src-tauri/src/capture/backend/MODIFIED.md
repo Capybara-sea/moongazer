@@ -46,7 +46,9 @@ is ours: it loads wpcap.dll at run time instead of linking the `pcap` crate.
   gone.
 - Not upstream: when `PktmonBackend::new(false)` fails (a PC without
   PktMonApi.dll), it tries `RawSocketBackend` before giving up, logging a
-  warning for each; if that fails too, pktmon's error is returned.
+  warning for each; if that fails too, pktmon's error is returned. The ETW
+  path taken at once (`etw`) does the same. `create_capture` also returns
+  whether raw sockets capture for this reason.
 - Not upstream: `create_capture` takes `narrow` too and passes it to
   `PktmonBackend::new` for the real-time stream (`false` for the ETW
   fallback). `WIFI_FRAMES_SEEN` is added next to `MERGED_DATAGRAMS_SEEN`.

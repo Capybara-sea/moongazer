@@ -43,6 +43,7 @@ const PROBLEM_KINDS = [
   "switchedToCompatible",
   "updateFailed",
   "npcapMissing",
+  "useNpcap",
 ] as const
 export type CaptureProblem =
   | { kind: (typeof PROBLEM_KINDS)[number] }

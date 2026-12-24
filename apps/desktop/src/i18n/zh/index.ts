@@ -1128,6 +1128,7 @@ export const zh = {
       waitingLogin: ["游戏已启动", "等待进入提瓦特"],
       relogin: ["未读取到本次登录", "返回标题界面并重新进入"],
       outdated: ["尚未读取到登录数据", "点击查看原因"],
+      useNpcap: ["几乎未收到游戏数据", "点击查看原因"],
       look: "点击查看",
       entered: "已进入提瓦特",
       reading: "正在读取账号数据",
@@ -1172,6 +1173,8 @@ export const zh = {
       switchedToCompatible: "同步助手已切换读取方式，未读取到本次登录。请返回标题界面并重新进入。",
       updateFailed: "更新安装失败，自动同步已停止，可重新开启。",
       npcapMissing: "读取方式为 Npcap，但尚未安装。请在设置中安装，或更换读取方式。",
+      useNpcap:
+        "此电脑无法使用默认的读取方式，备用方式几乎未收到游戏数据。如已进入提瓦特，请在设置中将读取方式改为 Npcap，再返回标题界面并重新进入。",
     },
     leftOut: {
       characters: (n: number) => `角色 ${n} 个`,
@@ -1539,6 +1542,7 @@ export const zh = {
     syncRelogin: "需要重新登录游戏",
     syncOutdated: "望月需要更新",
     syncNoLogin: "尚未读取到登录数据",
+    syncUseNpcap: "几乎未收到游戏数据",
     syncReview: "有一份快照待确认",
     syncReviewBody: (when: string) =>
       `自动同步于 ${when} 保存的快照数量少于上一份，请在总览中选择保留或删除。`,

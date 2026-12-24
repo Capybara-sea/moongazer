@@ -219,7 +219,7 @@ export function AddCard({
       label={t.add}
       characterKeys={characterKeys}
       onPick={onPick}
-      className="h-full min-h-[104px] w-full min-w-0 flex-col gap-1 rounded-[12px] border border-(--field-border) border-dashed font-normal text-[13px] text-muted hover:text-foreground"
+      className="btn-own-bg h-full min-h-[104px] w-full min-w-0 flex-col gap-1 rounded-[12px] border border-(--field-border) border-dashed font-normal text-[13px] text-muted transition-colors duration-200 hover:text-foreground motion-reduce:transition-none"
     >
       <Plus aria-hidden className="size-4" />
       {t.add}

@@ -229,7 +229,7 @@ export const useWishStore = create<WishState>((set, get) => ({
       }
     } catch (error) {
       if (request === uidRequest) {
-        const message = text.withReason(text.hutao.uidsFailed, toBackendError(error).message)
+        const message = text.withReason(text.wishes.uidsFailed, toBackendError(error).message)
         set({ notice: { kind: "error", message } })
       }
     }

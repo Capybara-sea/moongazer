@@ -39,7 +39,6 @@ type Props = {
   value: string
   options: readonly SelectOption[]
   onChange: (value: string) => void
-  isDisabled?: boolean
   /**
    * The list exactly as wide as the frame, long labels cut short, for selects lined up in a grid.
    * Otherwise a long label widens it past the frame, and it moves left once measured.
@@ -61,7 +60,6 @@ export function LabeledSelect({
   value,
   options,
   onChange,
-  isDisabled,
   fitList = false,
   size = "md",
   className,
@@ -71,7 +69,6 @@ export function LabeledSelect({
   return (
     <Select
       aria-label={label}
-      isDisabled={isDisabled}
       value={value}
       isOpen={hold.isOpen}
       onOpenChange={hold.onOpenChange}

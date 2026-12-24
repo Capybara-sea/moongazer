@@ -273,8 +273,8 @@ impl Storage {
             .map(Some)
     }
 
-    /// Hold from the start of a wish import, including any asynchronous
-    /// cloud restore, through its final local database write.
+    /// Hold from the start of a wish import through its final local database
+    /// write.
     pub async fn begin_wish_import(&self) -> RwLockReadGuard<'_, ()> {
         self.wish_imports.read().await
     }
@@ -733,7 +733,7 @@ mod tests {
     }
 
     #[test]
-    fn delete_wish_archive_refuses_a_restore_waiting_for_its_rows() {
+    fn delete_wish_archive_refuses_an_import_waiting_for_its_rows() {
         use std::sync::Arc;
         use tokio::sync::oneshot;
 

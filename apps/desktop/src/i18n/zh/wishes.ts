@@ -43,6 +43,8 @@ export const wishes = {
   noAccount: "请先导入或同步账号数据。祈愿记录按账号保存，望月需要先识别此账号。",
   noUid: "此快照不含 UID，无法保存祈愿记录。",
   loadFailed: "读取祈愿记录失败",
+  uidsFailed: "无法读取已导入的账号列表",
+  rankWarning: "部分祈愿物品的星级未知，保底统计与预测可能有偏差。",
   pools: {
     character: "角色活动",
     weapon: "武器活动",
@@ -342,6 +344,7 @@ export const wishes = {
     allPools: "全部",
     allScope: "全部卡池",
     star: (rank: number) => ["", "一星", "二星", "三星", "四星", "五星"][rank] ?? "",
+    unknownRank: "未知星级",
     search: "搜索角色或武器",
     columns: { time: "时间", item: "物品", pity: "第几抽", banner: "卡池" },
     foot: (count: number) => `共 ${n(count)} 条 · 每页 50 条`,

@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reworked the default builds of every character in the Optimizer.
 - If you had picked another of the default builds in the Optimizer, please pick it again.
 
+### Removed
+
+- Removed importing from a third-party tool's database, restoring wishes from the cloud, and the challenge history on the overview; wish records and planner goals already imported stay.
+
 ### Fixed
 
 - When the default set could not be made up, the Optimizer could turn to a build meant for something else, or one with the wrong main stats.

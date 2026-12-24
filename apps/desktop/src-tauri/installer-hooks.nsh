@@ -79,12 +79,6 @@ LangString ^Name 2052 "望月"
   !insertmacro MOONGAZER_DELETE_EXE
 !macroend
 
-; Register the callback per user, not as an administrator. The fixed argument
-; and the independently quoted executable/URL keep protocol launches separate
-; from other CLI modes. Do not displace an unrelated handler.
-!define MOONGAZER_PROTOCOL_KEY "Software\Classes\moongazer"
-!define MOONGAZER_PROTOCOL_COMMAND '"$INSTDIR\${MAINBINARYNAME}.exe" --oauth-callback "%1"'
-
 !macro NSIS_HOOK_POSTINSTALL
   ; Where this identifier is installed, for the app to find its data
   ; (src/data_location.rs). The template's default value of this key is shared
@@ -98,42 +92,18 @@ LangString ^Name 2052 "望月"
   ${AndIf} ${FileExists} "$PROGRAMFILES64\Moongazer App\${BUNDLEID}\*.*"
     ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --refresh-app ${BUNDLEID}'
   ${EndIf}
-  ; RegOpenKeyEx distinguishes a missing class from an unreadable key. ReadRegStr
-  ; alone also reports missing/overlong commands as errors: neither is ownership.
-  System::Call 'advapi32::RegOpenKeyExW(p 0x80000000, w "moongazer", i 0, i 0x20019, *p .R9) i .R7'
-  ${If} $R7 = 0
-    System::Call 'advapi32::RegCloseKey(p R9)'
-    StrCpy $R7 0
-    ClearErrors
-    ReadRegStr $R8 HKCR "moongazer\shell\open\command" ""
-    ${IfNot} ${Errors}
-    ${AndIf} $R8 == '${MOONGAZER_PROTOCOL_COMMAND}'
-      StrCpy $R7 1
-    ${EndIf}
-  ${ElseIf} $R7 = 2
-    ; Recheck ownership if another per-user registration appeared after the lookup.
-    System::Call 'advapi32::RegCreateKeyExW(p 0x80000001, w "${MOONGAZER_PROTOCOL_KEY}", i 0, p 0, i 0, i 0x20006, p 0, *p .R9, *i .R8) i .R7'
-    ${If} $R7 = 0
-      System::Call 'advapi32::RegCloseKey(p R9)'
-      StrCpy $R7 $R8
-    ${Else}
-      StrCpy $R7 0
-    ${EndIf}
-  ${Else}
-    StrCpy $R7 0
-  ${EndIf}
-  ${If} $R7 = 1
-    WriteRegStr HKCU "${MOONGAZER_PROTOCOL_KEY}" "MoongazerManagedProtocol" "moongazer-v1"
-    WriteRegStr HKCU "${MOONGAZER_PROTOCOL_KEY}" "" "URL:Moongazer Protocol"
-    WriteRegStr HKCU "${MOONGAZER_PROTOCOL_KEY}\shell\open\command" "" '${MOONGAZER_PROTOCOL_COMMAND}'
-    WriteRegStr HKCU "${MOONGAZER_PROTOCOL_KEY}" "URL Protocol" ""
-  ${EndIf}
   ClearErrors
 !macroend
 
 ; Starting with Windows (src/startup.rs), unless another copy took it over.
 !define MOONGAZER_RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 !define MOONGAZER_APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+
+; The moongazer: link scheme earlier versions registered for this user, as
+; they wrote it for this install. Uninstalling removes it; another program's
+; handler of that name stays.
+!define MOONGAZER_PROTOCOL_KEY "Software\Classes\moongazer"
+!define MOONGAZER_PROTOCOL_COMMAND '"$INSTDIR\${MAINBINARYNAME}.exe" --oauth-callback "%1"'
 
 !macro NSIS_HOOK_POSTUNINSTALL
   ${If} $UpdateMode <> 1

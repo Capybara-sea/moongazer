@@ -373,6 +373,16 @@ fn install_portable(app: &AppHandle, package: &[u8]) -> Result<(), UpdateError> 
     Ok(())
 }
 
+/// Tauri's updater reuses its managed startup arguments when it relaunches
+/// the app. An app the user restarts shows its window even if Windows
+/// started it.
+pub fn restart_env(mut env: tauri::Env) -> tauri::Env {
+    if crate::startup::launched(&env.args_os) {
+        env.args_os.truncate(1);
+    }
+    env
+}
+
 /// Starts the program again with `args` and exits this one; stays when the
 /// new one cannot be started.
 pub fn relaunch(app: &AppHandle, args: &[OsString]) -> std::io::Result<()> {
@@ -435,5 +445,12 @@ mod tests {
         assert!(!is_test_build("io.github.capybara-sea.moongazer"));
         assert!(is_test_build("io.github.capybara-sea.moongazer.v02test"));
         assert!(!is_test_build("io.github.capybara-sea.moongazer.dev"));
+    }
+
+    #[test]
+    fn an_updater_restart_shows_the_window() {
+        let mut env = tauri::Env::default();
+        env.args_os = ["App.exe", "--autostart"].map(Into::into).to_vec();
+        assert_eq!(restart_env(env).args_os, [std::ffi::OsStr::new("App.exe")]);
     }
 }

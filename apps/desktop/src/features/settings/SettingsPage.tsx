@@ -26,7 +26,6 @@ import { useWishStore } from "@/stores/wishStore"
 import { CaptureMethodRows } from "./CaptureMethod"
 import { ElevationSettings } from "./ElevationSettings"
 import { GuideSettings } from "./GuideSettings"
-import { HutaoImportRow } from "./HutaoImport"
 import { LauncherSettings } from "./LauncherSettings"
 import { Section } from "./parts"
 import {
@@ -194,7 +193,6 @@ function DataPanel() {
   return (
     <Section title={text.settings.data}>
       <Row title={text.settings.snapshots} hint={text.settings.snapshotsHint} />
-      <HutaoImportRow />
       <IconPrefetchRow />
       <Row
         title={text.settings.dataDir}

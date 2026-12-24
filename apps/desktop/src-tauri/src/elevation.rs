@@ -161,7 +161,7 @@ pub fn hand_off(identifier: &str) -> Option<i32> {
         _ if replacing => args.first().is_some_and(|arg| arg == crate::startup::FLAG),
         [] => false,
         [flag] if flag == crate::startup::FLAG => true,
-        // A link the app was opened with goes to it, which the task cannot carry.
+        // The task carries no other arguments.
         _ => return None,
     };
     let grant = Grant::for_user(identifier)?;

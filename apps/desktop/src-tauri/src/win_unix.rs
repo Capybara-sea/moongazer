@@ -169,10 +169,6 @@ pub fn set_webview_visible(_window: &tauri::WebviewWindow, _visible: bool) {}
 pub mod credentials {
     use std::io;
 
-    pub fn read(_target: &str) -> io::Result<Option<Vec<u8>>> {
-        Err(io::ErrorKind::Unsupported.into())
-    }
-
     pub fn list(_prefix: &str) -> io::Result<Vec<(String, Vec<u8>)>> {
         Err(io::ErrorKind::Unsupported.into())
     }

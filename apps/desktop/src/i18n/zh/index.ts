@@ -21,7 +21,6 @@ import {
   spincrystalPage,
 } from "./collection"
 import { faq } from "./faq"
-import { hutao } from "./hutao"
 import { ingame } from "./ingame"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
@@ -446,7 +445,6 @@ export const zh = {
   upgrade,
   welcome,
   wishes,
-  hutao,
   faq,
   collections: {
     title: "收集",

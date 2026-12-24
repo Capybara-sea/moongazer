@@ -137,7 +137,7 @@ export function FullRecords({ pool, name, records, shown, onPool, onClose }: Pro
                       )}
                       size="sm"
                     >
-                      {rank === 0 ? text.hutao.unknownRank : t.full.star(rank)}
+                      {rank === 0 ? t.full.unknownRank : t.full.star(rank)}
                     </FilterChip>
                   ),
                 )}

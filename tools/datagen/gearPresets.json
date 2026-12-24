@@ -1980,6 +1980,37 @@
         "def": 50,
         "mastery": 100
       }
+    },
+    {
+      "id": "mg-Illuga-Mixed",
+      "set": "Mixed",
+      "sets": [
+        "AubadeOfMorningstarAndMoon",
+        "FlowerOfParadiseLost",
+        "GildedDreams",
+        "Instructor",
+        "NightOfTheSkysUnveiling",
+        "WanderersTroupe"
+      ],
+      "pieces": 2,
+      "tags": ["support", "off-field"],
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas", "critRate_"]
+      },
+      "erFloor": 180,
+      "erFloorAt": [
+        {
+          "constellation": 1,
+          "erFloor": 140
+        }
+      ],
+      "weights": {
+        "cpct": 75,
+        "def": 50,
+        "mastery": 100
+      }
     }
   ],
   "Ineffa": [
@@ -2483,6 +2514,23 @@
   ],
   "Kirara": [
     {
+      "id": "mg-Kirara-Mixed",
+      "set": "Mixed",
+      "sets": ["TenacityOfTheMillelith", "VourukashasGlow"],
+      "pieces": 2,
+      "tags": ["support", "off-field"],
+      "entry": "护盾最大吸收量",
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 120,
+      "weights": {
+        "hp": 100
+      }
+    },
+    {
       "id": "mg-Kirara-DeepwoodMemories",
       "set": "DeepwoodMemories",
       "tags": ["support", "off-field"],
@@ -2753,6 +2801,27 @@
     {
       "id": "mg-Layla-TenacityOfTheMillelith",
       "set": "TenacityOfTheMillelith",
+      "tags": ["support", "off-field"],
+      "mains": {
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "erFloor": 130,
+      "erFloorAt": [
+        {
+          "constellation": 2
+        }
+      ],
+      "weights": {
+        "hp": 100
+      }
+    },
+    {
+      "id": "mg-Layla-Mixed",
+      "set": "Mixed",
+      "sets": ["TenacityOfTheMillelith", "VourukashasGlow"],
+      "pieces": 2,
       "tags": ["support", "off-field"],
       "mains": {
         "sands": ["hp_", "enerRech_"],
@@ -3085,6 +3154,37 @@
         "cpct": 100,
         "mastery": 100
       }
+    },
+    {
+      "id": "mg-Mitya-Mixed",
+      "set": "Mixed",
+      "sets": [
+        "AubadeOfMorningstarAndMoon",
+        "FlowerOfParadiseLost",
+        "GildedDreams",
+        "Instructor",
+        "NightOfTheSkysUnveiling",
+        "WanderersTroupe"
+      ],
+      "pieces": 2,
+      "tags": ["damage", "on-field"],
+      "mains": {
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas", "critDMG_", "critRate_"]
+      },
+      "erFloor": 120,
+      "erFloorAt": [
+        {
+          "constellation": 1
+        }
+      ],
+      "weights": {
+        "cdmg": 100,
+        "cpct": 100,
+        "mastery": 100,
+        "recharge": 50
+      }
     }
   ],
   "Mona": [
@@ -3354,12 +3454,47 @@
         "atk": 100,
         "recharge": 50
       }
+    },
+    {
+      "id": "mg-Nicole-Mixed",
+      "set": "Mixed",
+      "sets": [
+        "ADayCarvedFromRisingWinds",
+        "BraveHeart",
+        "DisenchantmentInDeepShadow",
+        "EchoesOfAnOffering",
+        "EpochalAdvent",
+        "FragmentOfHarmonicWhimsy",
+        "GladiatorsFinale",
+        "HeartOfTheFurnace",
+        "NighttimeWhispersInTheEchoingWoods",
+        "ResolutionOfSojourner",
+        "ScarletProof",
+        "ShimenawasReminiscence",
+        "UnfinishedReverie",
+        "VermillionHereafter"
+      ],
+      "pieces": 2,
+      "tags": ["support", "off-field"],
+      "entry": "weights",
+      "mains": {
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 140,
+      "weights": {
+        "atk": 100,
+        "recharge": 50
+      }
     }
   ],
   "Nilou": [
     {
       "id": "mg-Nilou-VourukashasGlow",
       "set": "VourukashasGlow",
+      "sets": ["TenacityOfTheMillelith", "VourukashasGlow"],
+      "pieces": 2,
       "tags": ["support", "off-field"],
       "mains": {
         "sands": ["hp_"],
@@ -3979,6 +4114,37 @@
       "weights": {
         "atk": 100
       }
+    },
+    {
+      "id": "mg-Shenhe-Mixed",
+      "set": "Mixed",
+      "sets": [
+        "ADayCarvedFromRisingWinds",
+        "BraveHeart",
+        "DisenchantmentInDeepShadow",
+        "EchoesOfAnOffering",
+        "EpochalAdvent",
+        "FragmentOfHarmonicWhimsy",
+        "GladiatorsFinale",
+        "HeartOfTheFurnace",
+        "NighttimeWhispersInTheEchoingWoods",
+        "ResolutionOfSojourner",
+        "ScarletProof",
+        "ShimenawasReminiscence",
+        "UnfinishedReverie",
+        "VermillionHereafter"
+      ],
+      "pieces": 2,
+      "tags": ["support", "off-field"],
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 180,
+      "weights": {
+        "atk": 100
+      }
     }
   ],
   "ShikanoinHeizou": [
@@ -4214,6 +4380,40 @@
       "weights": {
         "mastery": 100
       }
+    },
+    {
+      "id": "mg-Thoma-Mixed",
+      "set": "Mixed",
+      "sets": [
+        "CelestialGift",
+        "EmblemOfSeveredFate",
+        "EmpyreanSojourn",
+        "Scholar",
+        "SilkenMoonsSerenade",
+        "TenacityOfTheMillelith",
+        "TheExile",
+        "VourukashasGlow"
+      ],
+      "pieces": 2,
+      "tags": ["support", "off-field"],
+      "entry": "E基础护盾量",
+      "mains": {
+        "sands": ["enerRech_", "hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_", "critRate_"]
+      },
+      "erFloor": 210,
+      "erFloorAt": [
+        {
+          "constellation": 4,
+          "erFloor": 170
+        }
+      ],
+      "weights": {
+        "hp": 100,
+        "recharge": 100,
+        "cpct": 30
+      }
     }
   ],
   "Tighnari": [
@@ -4431,6 +4631,44 @@
         "atk": 100,
         "recharge": 75
       }
+    },
+    {
+      "id": "mg-Valeriy-Mixed",
+      "set": "Mixed",
+      "sets": [
+        "ADayCarvedFromRisingWinds",
+        "BraveHeart",
+        "DisenchantmentInDeepShadow",
+        "EchoesOfAnOffering",
+        "EpochalAdvent",
+        "FragmentOfHarmonicWhimsy",
+        "GladiatorsFinale",
+        "HeartOfTheFurnace",
+        "NighttimeWhispersInTheEchoingWoods",
+        "ResolutionOfSojourner",
+        "ScarletProof",
+        "ShimenawasReminiscence",
+        "UnfinishedReverie",
+        "VermillionHereafter"
+      ],
+      "pieces": 2,
+      "tags": ["support", "off-field"],
+      "entry": "星超导反应伤害增加",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 135,
+      "erFloorAt": [
+        {
+          "constellation": 1
+        }
+      ],
+      "weights": {
+        "atk": 100,
+        "recharge": 75
+      }
     }
   ],
   "Varesa": [
@@ -4624,6 +4862,21 @@
       "weights": {
         "hp": 100
       }
+    },
+    {
+      "id": "mg-Vodyanitsa-Mixed",
+      "set": "Mixed",
+      "sets": ["TenacityOfTheMillelith", "VourukashasGlow"],
+      "pieces": 2,
+      "tags": ["support", "off-field"],
+      "mains": {
+        "sands": ["hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "weights": {
+        "hp": 100
+      }
     }
   ],
   "Wanderer": [
@@ -4768,6 +5021,45 @@
     {
       "id": "mg-Xianyun-SongOfDaysPast",
       "set": "SongOfDaysPast",
+      "tags": ["support", "off-field"],
+      "entry": "仙力助推下落攻击伤害提升值",
+      "mains": {
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"]
+      },
+      "erFloor": 160,
+      "weights": {
+        "atk": 100,
+        "recharge": 75
+      }
+    },
+    {
+      "id": "mg-Xianyun-Mixed",
+      "set": "Mixed",
+      "sets": [
+        "ADayCarvedFromRisingWinds",
+        "BraveHeart",
+        "CelestialGift",
+        "DisenchantmentInDeepShadow",
+        "EchoesOfAnOffering",
+        "EmblemOfSeveredFate",
+        "EmpyreanSojourn",
+        "EpochalAdvent",
+        "FragmentOfHarmonicWhimsy",
+        "GladiatorsFinale",
+        "HeartOfTheFurnace",
+        "NighttimeWhispersInTheEchoingWoods",
+        "ResolutionOfSojourner",
+        "ScarletProof",
+        "Scholar",
+        "ShimenawasReminiscence",
+        "SilkenMoonsSerenade",
+        "TheExile",
+        "UnfinishedReverie",
+        "VermillionHereafter"
+      ],
+      "pieces": 2,
       "tags": ["support", "off-field"],
       "entry": "仙力助推下落攻击伤害提升值",
       "mains": {
@@ -5277,6 +5569,21 @@
     {
       "id": "mg-Zhongli-TenacityOfTheMillelith",
       "set": "TenacityOfTheMillelith",
+      "tags": ["support", "off-field"],
+      "mains": {
+        "sands": ["hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"]
+      },
+      "weights": {
+        "hp": 100
+      }
+    },
+    {
+      "id": "mg-Zhongli-Mixed",
+      "set": "Mixed",
+      "sets": ["TenacityOfTheMillelith", "VourukashasGlow"],
+      "pieces": 2,
       "tags": ["support", "off-field"],
       "mains": {
         "sands": ["hp_"],

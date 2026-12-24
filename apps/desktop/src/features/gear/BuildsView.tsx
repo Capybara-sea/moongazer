@@ -68,7 +68,10 @@ export function BuildsView(props: GearProps) {
       characterKeys={keys}
       statuses={STATUSES}
       marks={marks}
-      render={character => <Builds key={character.key} {...props} character={character} />}
+      render={character => (
+        // One per account's character: a confirmation left open is never answered for another's.
+        <Builds key={`${props.owner} ${character.key}`} {...props} character={character} />
+      )}
     />
   )
 }
@@ -82,6 +85,7 @@ function Builds(props: GearProps & { character: Character }) {
   // The build asked about is the one deleted, whichever is in use when the answer comes; what
   // kind it is stays in the dialog while that fades out.
   const [asking, setAsking] = useState({ open: false, id: "", restorable: false })
+  const [restoring, setRestoring] = useState(false)
   const builds = buildsOf(gear, key)
   const by = pickedBy(gear, key)
   const used = builds.find(({ id }) => id === by)
@@ -142,7 +146,7 @@ function Builds(props: GearProps & { character: Character }) {
             const restorable = presetBuilds(key).some(({ id }) => id === by)
             setAsking({ open: true, id: by, restorable })
           }}
-          onRestore={Object.hasOwn(gear.builds, key) ? restore : undefined}
+          onRestore={Object.hasOwn(gear.builds, key) ? () => setRestoring(true) : undefined}
         />
         {member && (
           <StatsCompare
@@ -164,6 +168,17 @@ function Builds(props: GearProps & { character: Character }) {
         }}
       >
         {asking.restorable ? t.deleteRestorable : t.deleteBody}
+      </ConfirmDelete>
+      <ConfirmDelete
+        open={restoring}
+        title={t.restoreTitle}
+        action={t.restore}
+        onAnswer={yes => {
+          setRestoring(false)
+          if (yes && restoring) restore()
+        }}
+      >
+        {t.restoreBody}
       </ConfirmDelete>
     </>
   )

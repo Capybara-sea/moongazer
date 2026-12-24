@@ -939,6 +939,9 @@ export const en: Text = {
       editor: "Edit build",
       fixed: (by: string) => `${by} is in use. Select a build to edit it.`,
       restore: "Restore defaults",
+      restoreTitle: "Restore the default builds?",
+      restoreBody:
+        "The builds you added for this character and your changes to its default builds will be deleted. This cannot be undone.",
       delete: "Delete build",
       deleteTitle: "Delete this build?",
       deleteBody: "This cannot be undone.",
@@ -1249,7 +1252,7 @@ export const en: Text = {
   confirmDelete: {
     cancel: "Cancel",
     delete: "Delete",
-    deleteIn: (seconds: number) => `Delete (${seconds})`,
+    countdown: (action: string, seconds: number) => `${action} (${seconds})`,
   },
   sync: {
     title: "Auto sync",

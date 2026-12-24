@@ -882,6 +882,8 @@ export const zh = {
       editor: "编辑方案",
       fixed: (by: string) => `正在使用“${by}”，选择方案后可编辑。`,
       restore: "恢复默认",
+      restoreTitle: "恢复默认方案？",
+      restoreBody: "将删除为该角色新建的方案和对默认方案的修改，删除后无法恢复。",
       delete: "删除方案",
       deleteTitle: "删除此方案？",
       deleteBody: "删除后无法恢复。",
@@ -1181,7 +1183,7 @@ export const zh = {
   confirmDelete: {
     cancel: "取消",
     delete: "删除",
-    deleteIn: (seconds: number) => `删除（${seconds}）`,
+    countdown: (action: string, seconds: number) => `${action}（${seconds}）`,
   },
   sync: {
     title: "自动同步",

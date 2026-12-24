@@ -31,9 +31,15 @@ export function PieceBrief({ artifact, children }: { artifact: Artifact; childre
           </Tip>
         </span>
         <span className="tabular flex flex-wrap gap-x-2 text-[12px] text-muted">
-          {[...substats, ...unactivatedSubstats].map(({ key, value }) => (
+          {substats.map(({ key, value }) => (
             <span key={key} className="whitespace-nowrap">
               {statShort(key, true)} {formatStat(key, value)}
+            </span>
+          ))}
+          {unactivatedSubstats.map(({ key, value }) => (
+            <span key={`pending-${key}`} className="whitespace-nowrap opacity-60">
+              {statShort(key, true)}
+              {text.artifacts.pending} {formatStat(key, value)}
             </span>
           ))}
         </span>

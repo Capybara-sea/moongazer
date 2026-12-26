@@ -46,7 +46,7 @@ type AccountState = {
   /** Parsed exports by snapshot id. */
   entries: Entries
   inventory?: LiveInventory
-  receiveArtifacts: (uid: number, batch: Batch) => void
+  receiveArtifacts: (uid: number, batch: Batch, history: readonly Batch[]) => void
   /**
    * The snapshot the account pages show: the current one (the chosen one, or
    * the account's newest whose export is kept) once its export is read, until
@@ -94,13 +94,13 @@ export const useAccountStore = create<AccountState>((set, get) => ({
   shownAccount: null,
   shownSelected: null,
 
-  receiveArtifacts(uid, batch) {
+  receiveArtifacts(uid, batch, history) {
     const { shown, shownSelected, selectedId, entries, inventory } = get()
     if (!shown || shownSelected !== null || selectedId !== null) return
     const entry = entries[shown.id]
     if (entry?.status !== "ready") return
-    const next = updateInventory(shown, entry.account.artifacts, inventory, uid, batch)
-    if (next) set({ inventory: next })
+    const next = updateInventory(shown, entry.account.artifacts, inventory, uid, batch, history)
+    if (next !== inventory) set({ inventory: next })
   },
 
   select(id) {

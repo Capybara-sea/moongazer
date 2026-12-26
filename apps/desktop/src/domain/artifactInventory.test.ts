@@ -58,7 +58,7 @@ it("publishes drops, rolls and deletions together and composes two updates befor
   expect(second?.items[1]?.lock).toBe(true)
   expect(first?.items[1]?.lock).toBe(false)
   expect(bag[0]?.level).toBe(0)
-  expect(updateInventory(snapshot, bag, second, 1, batch)).toBeUndefined()
+  expect(updateInventory(snapshot, bag, second, 1, batch)).toBe(second)
 })
 it("never patches a different session, an old snapshot or an unkeyed item", () => {
   expect(updateInventory(snapshot, bag, undefined, 2, batch)).toBeUndefined()
@@ -74,4 +74,30 @@ it("never patches a different session, an old snapshot or an unkeyed item", () =
   }
   expect(updateInventory(snapshot, [base, base], undefined, 1, batch)).toBeUndefined()
   expect(updateInventory(snapshot, [flower], undefined, 1, batch)).toBeUndefined()
+})
+
+it("waits for a complete snapshot after missing a roll during a reconnect", () => {
+  const lock = { ...batch, at: 102, changes: [change("seed", "lock", true)] }
+  expect(updateInventory(snapshot, bag, undefined, 1, lock, [batch])).toBeUndefined()
+  const updated = [{ ...base, level: 4 }]
+  const next = updateInventory({ ...snapshot, takenAt: 101 }, updated, undefined, 1, lock, [batch])
+  expect(next?.items[0]?.level).toBe(4)
+  expect(next?.items[0]?.lock).toBe(true)
+})
+
+it("discards an incomplete overlay until the snapshot covers every rejected edit", () => {
+  const first = updateInventory(snapshot, bag, undefined, 1, batch)
+  const bad = { ...batch, at: 102, changes: [change("missing", "level", 8)] }
+  const rejected = updateInventory(snapshot, bag, first, 1, bad, [batch])
+  expect(rejected).toBeUndefined()
+  const lock = { ...batch, at: 103, changes: [change("new", "lock", true)] }
+  const history = [batch, bad]
+  const items = first?.items ?? []
+  const behind = { ...snapshot, takenAt: 101 }
+  expect(updateInventory(behind, items, rejected, 1, lock, history)).toBeUndefined()
+  const current = { ...snapshot, takenAt: 103 }
+  const later = { ...lock, at: 105 }
+  const other = { ...lock, at: 104, session: 20 }
+  const next = updateInventory(current, items, undefined, 1, later, [...history, lock, other])
+  expect(next?.items[1]?.lock).toBe(true)
 })

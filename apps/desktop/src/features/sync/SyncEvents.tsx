@@ -51,7 +51,7 @@ export function SyncEvents() {
         const capture = useCaptureStore.getState()
         const live = liveUid(capture.status)
         if (live && capture.status?.entered)
-          useAccountStore.getState().receiveArtifacts(live, batch)
+          useAccountStore.getState().receiveArtifacts(live, batch, capture.batches)
         capture.addBatch(batch)
       }),
       onCaptureChangesCleared(() => {

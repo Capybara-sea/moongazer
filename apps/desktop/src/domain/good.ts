@@ -84,7 +84,7 @@ function isSlot(value: unknown): value is SlotKey {
   return SLOTS.some(slot => slot === value)
 }
 
-function substats(value: unknown): Substat[] {
+export function substats(value: unknown): Substat[] {
   return (list(value) ?? []).flatMap(item => {
     const key = str(record(item)?.key)
     const amount = num(record(item)?.value)

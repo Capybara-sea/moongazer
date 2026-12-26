@@ -113,6 +113,38 @@ export async function sets(g: Game): Promise<Row<ArtifactSet>[]> {
   })
 }
 
+/** The enhancement title names the individual piece, not its set. The codex
+ * repeats the same names at each rarity and omits slots for single-piece sets. */
+export async function artifactPieces(g: Game, sets: Map<string, number>) {
+  const keys = new Map([...sets].map(([key, id]) => [id, key]))
+  const items = new Map(
+    (await g.table("ReliquaryExcelConfigData.json")).map(row => [row.id, row.nameTextMapHash]),
+  )
+  const fields = {
+    flower: "flowerId",
+    plume: "leatherId",
+    sands: "sandId",
+    goblet: "cupId",
+    circlet: "capId",
+  }
+  const pieces: Record<string, Record<string, string>> = {}
+  for (const row of await g.table("ReliquaryCodexExcelConfigData.json")) {
+    const key = keys.get(num(row, "suitId"))
+    if (!key) continue
+    const names = pieces[key] ?? {}
+    for (const [slot, field] of Object.entries(fields)) {
+      if (!row[field]) continue
+      const name = g.text(items.get(row[field]))
+      if (!name || (names[slot] && names[slot] !== name))
+        throw new Error(`missing or inconsistent piece name for ${key} ${slot}`)
+      names[slot] = name
+    }
+    if (!names.circlet) throw new Error(`missing circlet for ${key}`)
+    pieces[key] = names
+  }
+  return pieces
+}
+
 /** Weapons by id; the passive's refinements come from the weapon's first skill affix. */
 export async function weapons(g: Game): Promise<Row<Weapon>[]> {
   const effects = await affixes(g)

@@ -15,6 +15,7 @@ import {
   spincrystalPage,
 } from "./collection"
 import { faq } from "./faq"
+import { games } from "./games"
 import { ingame } from "./ingame"
 import { loadouts } from "./loadouts"
 import { planner } from "./planner"
@@ -461,6 +462,7 @@ export const en: Text = {
   cookingPage,
   questPage,
   planner,
+  games,
   loadouts,
   ingame,
   tasks,

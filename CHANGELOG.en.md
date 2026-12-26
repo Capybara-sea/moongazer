@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Estimate Drive Disc enhancement and farming gains for Agents and see recommendations in Zenless Zone Zero.
+- Watch local exports for updates, filter equipment and export pull records.
+- Switch to Honkai: Star Rail or Zenless Zone Zero to import characters, equipment and pull records from local files.
+
 ## [0.8.4] - 2026-12-24
 
 ### Added

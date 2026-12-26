@@ -31,6 +31,7 @@ import { WINDOWS } from "@/lib/platform"
 import { navigate, type PageKey, usePage } from "@/lib/route"
 import { useAccountStore } from "@/stores/accountStore"
 import { useUpdateStore } from "@/stores/updateStore"
+import { GameMenu, GamePicker } from "./GameMenu"
 import { PAGES } from "./route"
 import { SidePanel } from "./SidePanel"
 
@@ -51,6 +52,7 @@ const NAV_ICONS = {
 
 /** How many pages stay mounted: the current one and the last ones visited. */
 const KEEP_PAGES = 3
+const SECTIONS = [...PAGES, { key: "hsr" as const }, { key: "zzz" as const }]
 
 /** How long the outgoing page stays on screen: its transition in index.css. */
 const LEAVE_MS = 420
@@ -58,7 +60,7 @@ const LEAVE_MS = 420
 type Props = { pages: Record<PageKey, ReactNode> }
 
 function pageIndex(page: PageKey) {
-  return PAGES.findIndex(p => p.key === page)
+  return SECTIONS.findIndex(p => p.key === page)
 }
 
 /**
@@ -70,6 +72,7 @@ function pageIndex(page: PageKey) {
  */
 export function AppShell({ pages }: Props) {
   const page = usePage()
+  const game = page === "hsr" || page === "zzz" ? page : undefined
   const index = pageIndex(page)
   // Mounted during render, not in an effect, so a first visit shows in the
   // same frame as the switch.
@@ -108,10 +111,11 @@ export function AppShell({ pages }: Props) {
           aria-label={text.nav.label}
           className="glass flex w-44 flex-none flex-col overflow-y-auto border-border border-r bg-surface px-2 py-3 [--glass-shadow:none]"
         >
-          <SideMenu page={page} />
+          <GamePicker game={game} />
+          {game ? <GameMenu game={game} /> : <SideMenu page={page} />}
           <span className="min-h-4 flex-1" />
-          <SidePanel />
-          {WINDOWS && <GameLaunchButton />}
+          {!game && <SidePanel />}
+          {!game && WINDOWS && <GameLaunchButton />}
         </nav>
         {/* Each page scrolls on its own and main clips, so a page sliding in
             never makes main overflow and flash a scrollbar. */}
@@ -122,7 +126,7 @@ export function AppShell({ pages }: Props) {
           )}
         >
           <RollReset value={rollReset}>
-            {PAGES.map(p =>
+            {SECTIONS.map(p =>
               mounted.includes(p.key) ? (
                 <section
                   key={p.key}
@@ -143,7 +147,7 @@ export function AppShell({ pages }: Props) {
               ) : null,
             )}
           </RollReset>
-          <SyncShade />
+          {!game && <SyncShade />}
         </main>
       </div>
     </div>

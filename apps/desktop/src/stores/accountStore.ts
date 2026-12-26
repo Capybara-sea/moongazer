@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { type Account, parseAccount } from "@/domain/account"
 import { type AccountGroup, groupAccounts, latestKept, newestAccount } from "@/domain/accounts"
+import { type LiveInventory, updateInventory } from "@/domain/artifactInventory"
 import { setTraveler } from "@/domain/names"
 import { text } from "@/i18n"
 import { getSnapshotExport, type Snapshot, toBackendError } from "@/lib/backend"
+import type { Batch } from "@/lib/backend/sync"
 import { readStored, writeStored } from "@/lib/storage"
 import { useSnapshotStore } from "./snapshotStore"
 
@@ -43,6 +45,8 @@ type AccountState = {
   selectedId: number | null
   /** Parsed exports by snapshot id. */
   entries: Entries
+  inventory?: LiveInventory
+  receiveArtifacts: (uid: number, batch: Batch, history: readonly Batch[]) => void
   /**
    * The snapshot the account pages show: the current one (the chosen one, or
    * the account's newest whose export is kept) once its export is read, until
@@ -60,8 +64,8 @@ type AccountState = {
   /** A login settled: the pages go to its account, or follow until its first snapshot is listed. */
   selectLogin: (uid: number | null) => void
   /**
-   * Reads a snapshot's export once. The head row that comes every 15 s while
-   * playing is read with the window hidden too: the reminders go by it.
+   * Reads a snapshot's export once. Live head rows are also read with the
+   * window hidden so reminders and artifact alerts see the latest data.
    */
   load: (id: number) => Promise<void>
 }
@@ -89,6 +93,15 @@ export const useAccountStore = create<AccountState>((set, get) => ({
   shown: null,
   shownAccount: null,
   shownSelected: null,
+
+  receiveArtifacts(uid, batch, history) {
+    const { shown, shownSelected, selectedId, entries, inventory } = get()
+    if (!shown || shownSelected !== null || selectedId !== null) return
+    const entry = entries[shown.id]
+    if (entry?.status !== "ready") return
+    const next = updateInventory(shown, entry.account.artifacts, inventory, uid, batch, history)
+    if (next !== inventory) set({ inventory: next })
+  },
 
   select(id) {
     set({ selectedId: id })
@@ -151,8 +164,7 @@ function currentOf(snapshots: readonly Snapshot[], selectedId: number | null) {
 /**
  * What the pages show next: the current snapshot once it can be shown; until
  * then the one shown before while that still can, so the pages do not empty
- * while a new head row (one every 15 s while playing) or another account's
- * snapshot is read.
+ * while a new head row or another account's snapshot is read.
  */
 export function nextShown(
   current: Snapshot | undefined,
@@ -275,6 +287,13 @@ function follow() {
     shown,
     shownAccount: moved ? (group?.token ?? null) : state.shownAccount,
     shownSelected: moved ? selectedId : state.shownSelected,
+    inventory:
+      shown &&
+      selectedId === null &&
+      state.inventory?.session === shown.session &&
+      state.inventory.at > shown.takenAt
+        ? state.inventory
+        : undefined,
     entries: moved ? withoutUnlisted(state.entries, snapshots) : state.entries,
   }
   if ((Object.keys(next) as (keyof typeof next)[]).some(key => next[key] !== state[key])) {
@@ -318,9 +337,16 @@ export function useCurrentSnapshot() {
 export function useCurrentAccount() {
   const current = useCurrentSnapshot()
   const { snapshot, entry } = current
+  const inventory = useAccountStore(s => s.inventory)
+  const saved = snapshot?.hasRaw && entry?.status === "ready" ? entry.account : undefined
+  const account = useMemo(
+    () => (inventory && saved ? { ...saved, artifacts: inventory.items } : saved),
+    [saved, inventory],
+  )
   return {
     ...current,
-    account: snapshot?.hasRaw && entry?.status === "ready" ? entry.account : undefined,
+    account,
+    artifactsAt: inventory?.at ?? snapshot?.takenAt,
   }
 }
 
@@ -376,8 +402,8 @@ type Newest = { token: number; snapshot: Snapshot; account: Account }
 
 /**
  * An account's newest snapshot whose export is kept, whatever the pages show,
- * with its account once read. While a newer one is read (a head row every
- * 15 s while playing), the one read before stays, as the pages keep theirs.
+ * with its account once read. While a newer one is read, the one read before
+ * stays, as the pages keep theirs.
  */
 export function useNewestAccount(group: AccountGroup) {
   const newest = latestKept(group)

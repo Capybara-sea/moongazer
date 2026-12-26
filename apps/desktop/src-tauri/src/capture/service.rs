@@ -266,11 +266,11 @@ enum Event {
 }
 
 /// What changed between two exports of a login, and when the later one was
-/// read (its own timestamp, unix ms). At most one every 15 s, and only when
-/// something changed.
+/// read (its own timestamp, unix ms). Only sent when something changed.
 #[derive(Clone, Debug, Serialize)]
 pub struct Batch {
     pub at: i64,
+    pub session: Option<i64>,
     pub changes: Vec<Change>,
 }
 
@@ -1461,12 +1461,11 @@ impl Supervisor {
         // with it. So do those of one a save overtook (rare): the save stored
         // their changes in its own batch, without them.
         chain.causes.append(&mut exported.causes);
+        let mut new_head = None;
         let unsaved = match self.append(at, &export, &changes) {
             Appended::Stored(batch) => {
                 let storage = self.app.state::<snapshots::Storage>();
-                if let Some(head) = storage.set_live(batch, json) {
-                    let _ = self.app.emit(HEAD_EVENT, head);
-                }
+                new_head = storage.set_live(batch, json);
                 true
             }
             Appended::Gone => {
@@ -1483,7 +1482,11 @@ impl Supervisor {
             // The next batch counts these changes again.
             Appended::Failed => return,
         };
+        // Let the UI apply the small inventory delta before fetching the full export.
         self.show(at, changes);
+        if let Some(head) = new_head {
+            let _ = self.app.emit(HEAD_EVENT, head);
+        }
         if let Some(chain) = &mut self.chain {
             chain.last = export.value;
             chain.last_at = at;
@@ -1639,7 +1642,11 @@ impl Supervisor {
 
     /// Lists a batch in the panel.
     fn show(&mut self, at: i64, changes: Vec<Change>) {
-        let batch = Batch { at, changes };
+        let batch = Batch {
+            at,
+            session: self.chain.as_ref().and_then(|chain| chain.session),
+            changes,
+        };
         let _ = self.app.emit(CHANGE_EVENT, &batch);
         self.batches
             .lock()

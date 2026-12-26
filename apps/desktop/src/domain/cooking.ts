@@ -6,7 +6,9 @@
  * far an account has cooked each, and which special dishes its archive has.
  */
 
+import { gameClient } from "@/domain/gameClient"
 import { collection as data } from "@/domain/gameData"
+import { fitsPicks } from "@/lib/picks"
 import type { Account } from "./account"
 import { lookup } from "./names"
 
@@ -39,7 +41,14 @@ export type RecipeInfo = {
   sources: RecipeSource[]
   /** The character who may make a special dish of it, the dish's material key and codex id. */
   special?: { character: string; dish: string; codex: number }
+  /** The last day it can be had (YYYY-MM-DD), for a time-limited one. */
+  until?: string
+  /** The only servers it is given on. */
+  region?: Server
 }
+
+/** The China servers or the global ones. */
+export type Server = "cn" | "global"
 
 /** As the generated file has it, its kinds and types still plain strings. */
 type RawSource = {
@@ -50,7 +59,11 @@ type RawSource = {
   type?: string
   quest?: string
 }
-type RawRecipe = Omit<RecipeInfo, "type" | "sources"> & { type: string; sources: RawSource[] }
+type RawRecipe = Omit<RecipeInfo, "type" | "sources" | "region"> & {
+  type: string
+  sources: RawSource[]
+  region?: string
+}
 
 const table: { recipes: RawRecipe[] } = data
 
@@ -68,7 +81,8 @@ function source(raw: RawSource): RecipeSource[] {
 /** The generated recipes; one of a type this build does not know is left out. */
 export const RECIPES: RecipeInfo[] = table.recipes.flatMap(raw => {
   const type = RECIPE_TYPES.find(t => t === raw.type)
-  return type ? [{ ...raw, type, sources: raw.sources.flatMap(source) }] : []
+  const region = raw.region === "cn" || raw.region === "global" ? raw.region : undefined
+  return type ? [{ ...raw, type, sources: raw.sources.flatMap(source), region }] : []
 })
 export const SPECIAL_DISHES = RECIPES.filter(r => r.special).length
 
@@ -84,63 +98,111 @@ export type RecipeRow = {
   specialHad?: boolean
   /** The account has the special dish's character. */
   specialOwned?: boolean
+  /** Not learned, and past its last day. */
+  ended: boolean
+  /** Not learned, and not given on the account's servers. */
+  otherServer: boolean
 }
 
+/** Which recipes the account can no longer learn are listed and counted. */
+export type RecipesShown = { ended: boolean; otherServer: boolean }
+
 export type CookingView = {
+  /** The recipes listed and counted. */
   rows: RecipeRow[]
+  /** The recipes left out as the account can no longer learn them. */
+  hidden: number
   learned: number
   mastered: number
   /** Undefined when the snapshot has no archive. */
   specialsHad?: number
 }
 
-/** Undefined when the snapshot has no recipe list. */
-export function cookingView(account: Account): CookingView | undefined {
+/**
+ * Undefined when the snapshot has no recipe list. `today` is the local date (YYYY-MM-DD); a
+ * recipe is had until the end of its last day.
+ */
+export function cookingView(
+  account: Account,
+  shown: RecipesShown,
+  today = localDate(new Date()),
+): CookingView | undefined {
   const levels = account.collections?.recipeLevels
   if (!levels) return undefined
   const codex = account.collections?.codex
   const owned = new Set(account.characters.map(c => c.key))
-  const rows = RECIPES.map((info): RecipeRow => {
+  const server = gameClient(account.player?.uid ?? null)
+  const all = RECIPES.map((info): RecipeRow => {
     const level = levels.get(info.id)
     const special = info.special
+    const unlearned = level === undefined
     return {
       info,
       level,
-      status: level === undefined ? "unlearned" : level >= info.most ? "mastered" : "learning",
+      status: unlearned ? "unlearned" : level >= info.most ? "mastered" : "learning",
       specialHad: special && codex ? codex.has(special.codex) : undefined,
       specialOwned: special ? owned.has(special.character) : undefined,
+      ended: unlearned && info.until !== undefined && info.until < today,
+      otherServer:
+        unlearned && info.region !== undefined && server !== undefined && info.region !== server,
     }
   })
+  const rows = all.filter(r => (shown.ended || !r.ended) && (shown.otherServer || !r.otherServer))
   return {
     rows,
+    hidden: all.length - rows.length,
     learned: rows.filter(r => r.status !== "unlearned").length,
     mastered: rows.filter(r => r.status === "mastered").length,
-    specialsHad: codex && rows.filter(r => r.specialHad).length,
+    specialsHad: codex && all.filter(r => r.specialHad).length,
   }
 }
 
-/**
- * The recipes the list shows for a type (null for every type), a status and a search in the
- * dish's name, and in its special dish's while special dishes show; special dishes are rows
- * under them, not counted.
- */
+function localDate(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+/** Where a recipe's special dish stands: had in the archive, not, or its character not owned. */
+export type SpecialStatus = "had" | "notHad" | "notOwned" | "notRead"
+
+/** Undefined for a recipe without a special dish. */
+export function specialStatus(row: RecipeRow): SpecialStatus | undefined {
+  if (!row.info.special) return undefined
+  if (row.specialHad === undefined) return "notRead"
+  return row.specialHad ? "had" : row.specialOwned ? "notHad" : "notOwned"
+}
+
+/** What the special dish column's filter picks: "any" for every recipe with one. */
+export type SpecialFilter = "any" | Exclude<SpecialStatus, "notRead">
+
+/** The table's column filters, each empty for all. */
+export type RecipeFilters = {
+  type: readonly RecipeType[]
+  status: readonly RecipeStatus[]
+  /** The dish's stars. */
+  rarity: readonly number[]
+  special: readonly SpecialFilter[]
+}
+
+/** The recipes the column filters and a search in the dish's name or its special dish's keep. */
 export function listedRecipes(
   view: CookingView,
-  type: RecipeType | null,
-  filter: "all" | RecipeStatus,
+  { type, status, rarity, special }: RecipeFilters,
   query = "",
-  specials = true,
 ): RecipeRow[] {
   const q = query.trim().toLowerCase()
   const named = (info: RecipeInfo) =>
     info.name.toLowerCase().includes(q) ||
-    (specials &&
-      info.special !== undefined &&
+    (info.special !== undefined &&
       lookup("materials", info.special.dish).name.toLowerCase().includes(q))
   return view.rows.filter(
     r =>
-      (type === null || r.info.type === type) &&
-      (filter === "all" || r.status === filter) &&
+      fitsPicks(type, v => v === r.info.type) &&
+      fitsPicks(status, v => v === r.status) &&
+      fitsPicks(rarity, v => v === r.info.rarity) &&
+      fitsPicks(special, v =>
+        v === "any" ? r.info.special !== undefined : v === specialStatus(r),
+      ) &&
       (q === "" || named(r.info)),
   )
 }

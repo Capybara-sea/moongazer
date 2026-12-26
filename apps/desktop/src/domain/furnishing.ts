@@ -24,9 +24,13 @@ export type FurnishingSetInfo = {
 export type FurnishingInfo = {
   name: string
   rarity: number
+  /** Its types' ids, the main one first. */
+  types: number[]
   icon?: string
   source?: string[]
   recipe?: Record<string, number>
+  /** No blueprint teaches the recipe. */
+  untaught?: boolean
   /** What Tubby sells one, or its blueprint, for in Realm Currency. */
   price?: number
   blueprintPrice?: number
@@ -40,12 +44,24 @@ type Table = {
 
 const table: Table = data
 
+/** Every furnishing a player can have, by id. */
+export const FURNISHINGS: ReadonlyMap<number, FurnishingInfo> = new Map(
+  Object.entries(table.furnishings).map(([id, info]) => [Number(id), info]),
+)
 export const FURNISHING_SETS = table.furnishingSets
 export const COMPANION_PRIMOGEMS = table.companionPrimogems
 export const COMPANION_TOTAL = FURNISHING_SETS.reduce((sum, s) => sum + s.companions.length, 0)
 
 export function furnishingInfo(id: number): FurnishingInfo | undefined {
-  return table.furnishings[id]
+  return FURNISHINGS.get(id)
+}
+
+/**
+ * Whether a blueprint teaches making it: the game has recipes for a few that none does, which can
+ * only be bought or given.
+ */
+export function hasBlueprint(info: FurnishingInfo) {
+  return info.recipe !== undefined && !info.untaught
 }
 
 /** How a furnishing is come by: made from a learned blueprint, from one not learned, or bought. */
@@ -106,7 +122,11 @@ export function furnishingView(account: Account): FurnishingView {
     const units = info.units.flatMap(([id = 0, need = 0]): UnitRow[] => {
       const unit = furnishingInfo(id)
       if (!unit) return []
-      const getting: Getting = !unit.recipe ? "buy" : blueprints.has(id) ? "craft" : "blueprint"
+      const getting: Getting = !hasBlueprint(unit)
+        ? "buy"
+        : blueprints.has(id)
+          ? "craft"
+          : "blueprint"
       if (!bag) return [{ id, info: unit, need, getting }]
       const have = bag.get(id) ?? 0
       return [{ id, info: unit, need, getting, have, short: Math.max(0, need - have) }]

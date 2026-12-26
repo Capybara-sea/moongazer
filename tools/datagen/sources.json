@@ -1,17 +1,27 @@
 {
   "snapMetadata": {
-    "repo": "SnapHutaoRemasteringProject/Snap.Metadata",
+    "repo": "wangdage12/Snap.Metadata",
     "branch": "main",
-    "commit": "5acafba64ecff932bd4130bb9d546b9c5f434dac"
+    "commit": "7062fb2ea82b035645d1d5342ec34ccd76ce300d"
   },
   "genshinOptimizer": {
     "repo": "frzyc/genshin-optimizer",
     "branch": "master",
-    "commit": "f52264cbbf7248ab4e055adc1e96af879ea93036"
+    "commit": "39eccbe92791c5ca4f43d52dbfc91c93378f6bd0"
   },
   "animeGameData": {
     "repo": "DimbreathBot/AnimeGameData",
     "branch": "main",
-    "commit": "a311cd77d7dafbd2bedc7d3cac4e986c6125b586"
+    "commit": "6e217d1791464f5ed4b1d821aa4ab61018dbb3ce",
+    "version": "7.3"
+  },
+  "miaoPlugin": {
+    "repo": "yoimiya-kokomi/miao-plugin",
+    "branch": "master",
+    "commit": "e7fa3fef6d102775e63d7824dfdaf0fef70ebe91"
+  },
+  "gearPresets": {
+    "version": "bf5da421171db0dbc08da70a44e1fedf5ea36a01e7f19a533db8e07b4b5391a7",
+    "updatedAt": "2026-12-24T14:39:37Z"
   }
 }

@@ -93,7 +93,7 @@ export function MessageCenter() {
           </Popover.Dialog>
         </Popover.Content>
       </Popover>
-      <span aria-hidden className="mx-1.5 my-[9px] w-px bg-(--separator)" />
+      <span aria-hidden className="mx-1.5 my-2 w-px bg-(--separator)" />
     </div>
   )
 }
@@ -105,16 +105,16 @@ function MessageList() {
   const groups = messageGroups(messages, now)
   return (
     <>
-      <div className="flex h-11 flex-none items-center justify-between border-(--separator) border-b pr-2.5 pl-4">
+      <div className="flex h-11 flex-none items-center justify-between border-(--separator) border-b pr-2 pl-4">
         <span className="font-semibold text-[14px]">{t.title}</span>
         {messages.length > 0 && (
-          <button
-            type="button"
-            onClick={() => useMessageStore.getState().clear()}
-            className="h-[26px] cursor-pointer rounded-[6px] px-2 text-[12px] text-muted hover:bg-surface-secondary"
+          <Button
+            variant="ghost"
+            onPress={() => useMessageStore.getState().clear()}
+            className="btn-s text-muted hover:text-foreground"
           >
             {t.clear}
-          </button>
+          </Button>
         )}
       </div>
       {messages.length === 0 ? (
@@ -126,7 +126,7 @@ function MessageList() {
         <div className="min-h-0 flex-1 overflow-y-auto pb-1.5">
           {groups.map(group => (
             <section key={group.label} aria-label={group.label}>
-              <h3 className="px-4 pt-2.5 pb-0.5 font-normal text-[11px] text-muted tracking-[0.04em]">
+              <h3 className="px-4 pt-2 pb-0.5 font-normal text-[11px] text-muted tracking-[0.04em]">
                 {group.label}
               </h3>
               {group.messages.map(message => (
@@ -156,7 +156,7 @@ function Item({ message, fresh, now }: { message: Message; fresh: boolean; now: 
           useMessageStore.getState().setOpen(false)
           openTarget(message.page, message.account)
         }}
-        className="flex w-full cursor-pointer gap-2.5 rounded-[8px] p-2 text-left hover:bg-surface-secondary"
+        className="flex w-full cursor-pointer gap-2 rounded-[8px] p-2 text-left hover:bg-surface-secondary"
       >
         <span
           aria-hidden

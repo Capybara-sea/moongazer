@@ -4,9 +4,10 @@
 import { Button } from "@heroui/react"
 import { useState } from "react"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import type { Account } from "@/domain/account"
 import { isNewest } from "@/domain/accounts"
-import { lastDailyReset, serverDay } from "@/domain/gameTime"
+import { CHINA, lastDailyReset, serverDay } from "@/domain/gameTime"
 import { TodoCard } from "@/features/tasks/TodoCard"
 import { useTaskBoard } from "@/features/tasks/useTaskBoard"
 import { text } from "@/i18n"
@@ -17,11 +18,11 @@ import { useSnapshotStore } from "@/stores/snapshotStore"
 import { AccountCard } from "./AccountCard"
 import { AnecdoteCard } from "./AnecdoteCard"
 import { ChallengeCard } from "./ChallengeCard"
-import { ChallengeHistory } from "./ChallengeHistory"
 import { CollectionGrid } from "./CollectionGrid"
 import { ConfirmImport } from "./ConfirmImport"
 import { CountTiles } from "./CountTiles"
 import { DailyCard } from "./DailyCard"
+import { ExportMenu } from "./ExportMenu"
 import { useEmptyBody } from "./emptyBody"
 import { HarvestControls, HarvestPanel } from "./Harvest"
 import { ImportButton } from "./ImportButton"
@@ -66,7 +67,7 @@ export function OverviewPage() {
   const latest =
     snapshot !== undefined && list !== undefined && isNewest(snapshot, list, selected ?? null)
 
-  const today = serverDay(lastDailyReset(useNow()))
+  const today = serverDay(lastDailyReset(useNow(), CHINA), CHINA)
   const [harvestDay, setHarvestDay] = useState<string | null>(null)
   const [showHarvest, setShowHarvest] = useState(false)
   const newest = list?.[0]
@@ -128,22 +129,21 @@ function Header({
   harvest: Parameters<typeof HarvestControls>[0]
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-col">
-        <h1 className="font-semibold text-[20px] leading-[1.3]">{text.overview.title}</h1>
-        {snapshot && list && (
-          <span className="text-[12px] text-muted">
-            {text.overview.source(sourceLabel(snapshot), list.filter(s => !isHead(s)).length)}
-          </span>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <HarvestControls {...harvest} />
-        <ChallengeHistory uid={snapshot?.uid ?? null} />
-        <SnapshotPicker />
-        <ImportButton />
-      </div>
-    </div>
+    <PageHeader
+      title={text.overview.title}
+      sub={
+        snapshot &&
+        list &&
+        text.overview.source(sourceLabel(snapshot), list.filter(s => !isHead(s)).length)
+      }
+      slot={
+        <>
+          <HarvestControls {...harvest} />
+          <SnapshotPicker />
+          <ImportButton menu={<ExportMenu snapshot={snapshot} />} />
+        </>
+      }
+    />
   )
 }
 

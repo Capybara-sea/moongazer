@@ -6,12 +6,11 @@ import { Clock } from "lucide-react"
 import { type CSSProperties, type ReactNode, useMemo } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
-import { Tag } from "@/components/Tag"
-import type { Tag as PullTag } from "@/domain/wishes"
+import { useTip } from "@/components/Tip"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
-import { TAG_TONES } from "./items"
+import { markText, PullMark } from "./PullTag"
 import type { CardPull } from "./poolCards"
 
 const a = text.wishes.archive
@@ -83,12 +82,13 @@ export function WishBars({
                 count={row.pity}
                 edge={row.id === oldest}
                 scale={scale}
-                tag={row.tag}
+                mark={<PullMark pull={row} />}
+                note={markText(row)}
                 leading={
                   <GameIcon
                     icon={row.icon}
                     label={row.name}
-                    className={cn("size-[26px] rounded-[7px] text-[10px]", iconTone(rank))}
+                    className={cn("size-[26px] rounded-[6px] text-[10px]", iconTone(rank))}
                   />
                 }
               />
@@ -112,7 +112,8 @@ function BarRow({
   edge,
   scale,
   current = false,
-  tag,
+  mark,
+  note,
   leading,
 }: {
   name: string
@@ -121,22 +122,21 @@ function BarRow({
   edge: boolean
   scale: number
   current?: boolean
-  tag?: PullTag
+  mark?: ReactNode
+  /** The mark in words, for the tip, which is the row's: a tip inside it would not open. */
+  note?: string
   leading: ReactNode
 }) {
+  const tip = useTip<HTMLDivElement>(note && date ? `${note}\n${date}` : date)
   return (
-    <div className="wish-bars-row" data-current={current || undefined} title={date}>
+    <div {...tip.props} className="wish-bars-row" data-current={current || undefined}>
       <span className="wish-bars-icon" aria-hidden="true">
         {leading}
       </span>
       <div className="wish-bars-detail">
         <div className="wish-bars-name">
           <strong>{name}</strong>
-          {tag && (
-            <Tag small {...TAG_TONES[tag]}>
-              {text.wishes.tags[tag]}
-            </Tag>
-          )}
+          {mark}
         </div>
         <span className="wish-bars-track" aria-hidden="true">
           <i style={{ width: `${((count ?? 0) / scale) * 100}%` }} />
@@ -149,11 +149,12 @@ function BarRow({
           <>
             {edge && "≥"}
             {formatNumber(count)}
-            <span className="sr-only"> {text.wishes.row.pulls}</span>
+            <span className="sr-only"> {text.wishes.row.pulls(count)}</span>
           </>
         )}
       </span>
       {date && <span className="sr-only">{date}</span>}
+      {tip.bubble}
     </div>
   )
 }

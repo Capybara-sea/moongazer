@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import type { Account } from "@/domain/account"
 import { convertShort } from "@/domain/convert"
-import { characterData } from "@/domain/names"
+import { characterData, weaponData } from "@/domain/names"
 import {
   type Card,
   type CustomGoal,
@@ -94,6 +94,30 @@ describe("a weapon's card", () => {
     const custom = (goal: CustomWeaponGoal) => moraNote(cardOf(goal, ["RaidenShogun"]))
     expect(custom({ ...newblade, type: "polearm" })).toBe(halved)
     expect(custom(newblade)).toBeUndefined()
+  })
+})
+
+describe("a card's edit button", () => {
+  const newcomer: CustomGoal = {
+    id: "n",
+    kind: "custom",
+    name: "Newcomer",
+    rarity: 5,
+    slots: {},
+    to: { stage: TOP, talents: { auto: 0, skill: 0, burst: 0 } },
+  }
+  const label = (goal: Goal) =>
+    /aria-label="([^"]*)"[^>]*><svg[^>]*lucide-pencil/.exec(render(cardOf(goal)))?.[1]
+
+  it("is on every card, switched off too, and names the goal", () => {
+    const name = weaponData(sword.key).name
+    expect(label(sword)).toBe(t.editLabel(name))
+    expect(label({ ...sword, off: true })).toBe(t.editLabel(name))
+  })
+
+  it("says a custom goal's materials can be changed", () => {
+    expect(label(newcomer)).toBe(t.editCustomLabel("Newcomer"))
+    expect(label(newblade)).toBe(t.editCustomLabel("Newblade"))
   })
 })
 
@@ -246,6 +270,22 @@ describe("the summary", () => {
       <SummaryPanel totals={byKey(total("HurricaneSeed", 2, 0), total("DvalinsPlume", 2, 0))} />,
     )
     expect(html.indexOf(t.weeklyBoss)).toBeLessThan(html.indexOf(t.worldBoss))
+  })
+})
+
+describe("today's panel", () => {
+  const panel = (allOpen?: number) =>
+    renderToStaticMarkup(<TodayPanel totals={new Map()} day={{ weekday: 0, allOpen }} />)
+
+  it("says every domain is open in place of the weekdays while they are", () => {
+    const open = panel(Date.UTC(2026, 0, 1))
+    expect(open).toContain(t.allOpen)
+    expect(open).toContain(t.abundance)
+    expect(open).not.toContain("<ol")
+    const usual = panel()
+    expect(usual).not.toContain(t.allOpen)
+    expect(usual).not.toContain(t.abundance)
+    expect(usual).toContain("<ol")
   })
 })
 

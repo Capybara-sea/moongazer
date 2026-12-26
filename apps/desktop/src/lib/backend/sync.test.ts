@@ -8,7 +8,6 @@ import {
   parseBatches,
   parseCaptureStatus,
   parseChanges,
-  parseSyncGrant,
   parseSyncSettings,
   parseTimeline,
 } from "./sync"
@@ -107,26 +106,19 @@ describe("auto sync responses", () => {
   })
 
   it("reads the sync settings", () => {
-    const settings = { autoStart: false, wishAutoRead: true, grant: true }
-    expect(
-      parseSyncSettings({ ...settings, captureMethod: "npcap", npcapInstalled: false }),
-    ).toEqual({ ...settings, captureMethod: "npcap", npcapInstalled: false })
-    expect(() =>
-      parseSyncSettings({ ...settings, captureMethod: "pcap", npcapInstalled: false }),
-    ).toThrow(BackendError)
+    const settings = {
+      autoStart: false,
+      wishAutoRead: true,
+      captureMethod: "npcap",
+      npcapInstalled: false,
+      npcapAdminOnly: false,
+    }
+    expect(parseSyncSettings(settings)).toEqual(settings)
+    expect(() => parseSyncSettings({ ...settings, captureMethod: "pcap" })).toThrow(BackendError)
+    expect(() => parseSyncSettings({ ...settings, npcapAdminOnly: undefined })).toThrow(
+      BackendError,
+    )
     expect(() => parseSyncSettings({ autoStart: "yes" })).toThrow(BackendError)
     expect(() => parseSyncSettings({ autoStart: false, wishAutoRead: true })).toThrow(BackendError)
-  })
-
-  it("reads how the sync helper's grant stands", () => {
-    expect(parseSyncGrant({ available: true, state: "outdated" })).toEqual({
-      available: true,
-      state: "outdated",
-    })
-    expect(parseSyncGrant({ available: false, state: null })).toEqual({
-      available: false,
-      state: null,
-    })
-    expect(() => parseSyncGrant({ available: true, state: "granted" })).toThrow(BackendError)
   })
 })

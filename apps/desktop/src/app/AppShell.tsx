@@ -11,18 +11,23 @@ import {
   LayoutDashboard,
   Library,
   Settings,
+  Shirt,
   Sparkles,
   Sword,
   Users,
 } from "lucide-react"
 import { Activity, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { RollReset } from "@/components/RollingNumber"
+import { Tag } from "@/components/Tag"
+import { GameLaunchButton } from "@/features/launcher/GameLaunchButton"
 import { MessageCenter } from "@/features/messages/MessageCenter"
 import { SyncShade } from "@/features/sync/SyncCard"
+import { StaleDot } from "@/features/wishes/StaleWishes"
 import { text } from "@/i18n"
 import { setWindowTitle } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { motionAllowed } from "@/lib/motion"
+import { WINDOWS } from "@/lib/platform"
 import { navigate, type PageKey, usePage } from "@/lib/route"
 import { useAccountStore } from "@/stores/accountStore"
 import { useUpdateStore } from "@/stores/updateStore"
@@ -39,6 +44,7 @@ const NAV_ICONS = {
   collection: Library,
   wishes: Sparkles,
   planner: ClipboardList,
+  gear: Shirt,
   settings: Settings,
   about: Info,
 } as const
@@ -105,6 +111,7 @@ export function AppShell({ pages }: Props) {
           <SideMenu page={page} />
           <span className="min-h-4 flex-1" />
           <SidePanel />
+          {WINDOWS && <GameLaunchButton />}
         </nav>
         {/* Each page scrolls on its own and main clips, so a page sliding in
             never makes main overflow and flash a scrollbar. */}
@@ -152,7 +159,12 @@ function SideMenu({ page }: { page: PageKey }) {
   const [highlight, setHighlight] = useState<{ top: number; height: number } | null>(null)
   useLayoutEffect(() => {
     const item = items.current.get(page)
-    if (item) setHighlight({ top: item.offsetTop, height: item.offsetHeight })
+    if (!item) return
+    const measure = () => setHighlight({ top: item.offsetTop, height: item.offsetHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(item)
+    return () => observer.disconnect()
   }, [page])
 
   return (
@@ -184,14 +196,20 @@ function SideMenu({ page }: { page: PageKey }) {
               onClick={() => navigate(p.key)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex h-9 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-[6px] px-3 text-left text-sm transition-colors",
+                "relative flex h-7 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[6px] px-3 text-left text-sm transition-colors motion-reduce:transition-none [@media(min-height:650px)]:h-8 [@media(min-height:740px)]:h-9",
                 active
-                  ? "font-medium text-foreground"
+                  ? "font-normal text-foreground"
                   : "text-muted hover:bg-default/60 hover:text-foreground",
               )}
             >
               <Icon size={17} aria-hidden />
               {p.label}
+              {p.tag && (
+                <Tag small tone="warn" className="ml-auto">
+                  {p.tag}
+                </Tag>
+              )}
+              {p.key === "wishes" && <StaleDot />}
             </button>
           </div>
         )
@@ -237,7 +255,7 @@ function TitleBar() {
         </span>
         {/* Under the dev server, or in a test build, so neither is taken for a release. */}
         {(import.meta.env.DEV || testBuild) && (
-          <span className="pointer-events-none rounded-[5px] border border-(--warn) px-1.5 text-(--warn) text-[11px] leading-4">
+          <span className="pointer-events-none rounded-[6px] border border-(--warn) px-1.5 text-(--warn) text-[10px] leading-4">
             {import.meta.env.DEV ? text.devBuild : text.testBuild}
           </span>
         )}

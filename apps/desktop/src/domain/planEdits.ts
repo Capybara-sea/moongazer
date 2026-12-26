@@ -2,14 +2,14 @@
 // Copyright (c) 2026 Capybara_sea
 
 /**
- * Changes to a plan past a goal's own targets: moving a goal or a summary
- * group, switching a goal off, and turning a custom goal into the released
+ * Changes to a plan past a goal's own targets: moving, switching off and
+ * deleting goals, moving a summary group, and turning a custom goal into the released
  * character's or weapon's.
  */
 
 import type { Account } from "@/domain/account"
 import { weaponData } from "@/domain/names"
-import { type Goal, type Plan, type WeaponPick, weaponPlanned } from "@/domain/plan"
+import { type Card, type Goal, type Plan, type WeaponPick, weaponPlanned } from "@/domain/plan"
 import { compareStages, isPlannable, stages, weaponCaps } from "@/domain/planner"
 
 /** The plan with the goal at `from` moved to `to`; as it was when either is out of range. */
@@ -17,6 +17,21 @@ export function moveGoal(plan: Plan, from: number, to: number): Plan {
   const goal = plan.goals[from]
   if (goal === undefined || from === to || to < 0 || to >= plan.goals.length) return plan
   return { ...plan, goals: plan.goals.toSpliced(from, 1).toSpliced(to, 0, goal) }
+}
+
+/**
+ * The plan with the goal at `from` of those `shown` (ids, in the plan's order) moved to `to`:
+ * right by the goal shown there, so every other goal keeps its place among the rest. As it was
+ * when either is out of range.
+ */
+export function moveShownGoal(
+  plan: Plan,
+  shown: readonly string[],
+  from: number,
+  to: number,
+): Plan {
+  const at = (index: number) => plan.goals.findIndex(goal => goal.id === shown[index])
+  return moveGoal(plan, at(from), at(to))
 }
 
 /**
@@ -43,12 +58,33 @@ export function moveSummaryGroup(
   return { ...plan, summaryOrder: order }
 }
 
-/** The plan with a goal switched off, or back on. */
-export function setGoalOff(plan: Plan, id: string, off: boolean): Plan {
+/** The plan with the goals `ids` first or last, each side in the order it had. */
+export function moveGoals(plan: Plan, ids: ReadonlySet<string>, to: "first" | "last"): Plan {
+  const picked = plan.goals.filter(goal => ids.has(goal.id))
+  const rest = plan.goals.filter(goal => !ids.has(goal.id))
+  return { ...plan, goals: to === "first" ? [...picked, ...rest] : [...rest, ...picked] }
+}
+
+/** The plan with the goals `ids` switched off, or back on. */
+export function setGoalsOff(plan: Plan, ids: ReadonlySet<string>, off: boolean): Plan {
   const goals = plan.goals.map(
-    (goal): Goal => (goal.id === id ? { ...goal, off: off || undefined } : goal),
+    (goal): Goal => (ids.has(goal.id) ? { ...goal, off: off || undefined } : goal),
   )
   return { ...plan, goals }
+}
+
+/** The plan without the goals `ids`. */
+export function removeGoals(plan: Plan, ids: ReadonlySet<string>): Plan {
+  return { ...plan, goals: plan.goals.filter(goal => !ids.has(goal.id)) }
+}
+
+/**
+ * The plan without the goals `asked` about that `cards` still have as completed: a sync since
+ * may have changed some.
+ */
+export function removeDone(plan: Plan, cards: readonly Card[], asked: ReadonlySet<string>): Plan {
+  const done = cards.filter(card => card.done && asked.has(card.goal.id))
+  return removeGoals(plan, new Set(done.map(card => card.goal.id)))
 }
 
 /**

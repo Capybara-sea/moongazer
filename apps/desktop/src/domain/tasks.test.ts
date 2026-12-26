@@ -102,8 +102,8 @@ describe("events", () => {
           start: cst(11, 18, 10),
           end: cst(11, 25, 4),
           counters: [
-            { progress: 1, total: 1, claimed: true },
-            { progress: 2, total: 5, claimed: false },
+            { id: 1, progress: 1, total: 1, claimed: true },
+            { id: 2, progress: 2, total: 5, claimed: false },
           ],
         },
         { id: 5002, start: cst(11, 21, 4), end: cst(12, 1, 4) },
@@ -131,8 +131,28 @@ describe("events", () => {
     expect(rows[2]?.auto).toBe("manual")
   })
 
+  it("leaves out the counters that have no reward", () => {
+    const [counter] = activity(2052).noReward
+    if (counter === undefined) throw new Error("2052 has no counter without a reward")
+    const source = account({
+      events: [
+        {
+          id: 2052,
+          start: cst(11, 19, 10),
+          end: cst(12, 1, 4),
+          counters: [
+            { id: counter, progress: 1680, total: 1680, claimed: false },
+            { id: counter + 1, progress: 240, total: 240, claimed: true },
+          ],
+        },
+      ],
+    })
+    const row = taskRows(source, EMPTY_TASKS, NOW).find(r => r.id === "event:2052")
+    expect(row).toMatchObject({ progress: { claimed: 1, total: 1 }, auto: "done" })
+  })
+
   it("counts an event done once every reward tier is claimed, unless judging is off", () => {
-    const tier = { progress: 5, total: 5, claimed: true }
+    const tier = { id: 1, progress: 5, total: 5, claimed: true }
     const source = account({
       events: [{ id: 5352, start: cst(11, 19, 10), end: cst(12, 1, 4), counters: [tier, tier] }],
     })

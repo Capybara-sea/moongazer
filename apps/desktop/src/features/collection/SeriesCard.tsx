@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { toast } from "@heroui/react"
-import { Check, Search } from "lucide-react"
+import { Check } from "lucide-react"
 import { GameIcon } from "@/components/GameIcon"
 import { Tag, tagClass } from "@/components/Tag"
-import { Tip, useTip } from "@/components/Tip"
+import { Tip } from "@/components/Tip"
 import type { AchievementRow, AchievementSeries } from "@/domain/achievements"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
-import { openVideoSearch, toBackendError } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { formatDateTime, formatNumber } from "@/lib/format"
+import { GuideSearch } from "./GuideSearch"
 
 const t = text.achievementPage
 const PRIMOGEM = lookup("materials", "Primogem")
@@ -63,7 +62,7 @@ function Tier({ row, lead, quest, goalName, version }: TierProps) {
   return (
     <div
       className={cn(
-        "grid grid-cols-[26px_52px_minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-3",
+        "grid grid-cols-[26px_52px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3",
         !lead && "border-(--separator) border-t",
       )}
     >
@@ -85,7 +84,7 @@ function Tier({ row, lead, quest, goalName, version }: TierProps) {
           row.done ? "bg-accent text-(--on-accent)" : "text-(--accent-text)",
         )}
       >
-        <GameIcon icon={PRIMOGEM.icon} label={PRIMOGEM.name} className="size-3.5 text-[9px]" />
+        <GameIcon icon={PRIMOGEM.icon} label={PRIMOGEM.name} className="size-3.5 text-[10px]" />
         {info.primogems}
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -100,7 +99,7 @@ function Tier({ row, lead, quest, goalName, version }: TierProps) {
               {version}
             </Tip>
           )}
-          {lead && <SearchButton title={info.title} />}
+          {lead && <GuideSearch kind="achievement" title={info.title} />}
         </span>
         <span className="text-[13px] text-muted">{info.desc}</span>
       </span>
@@ -109,31 +108,5 @@ function Tier({ row, lead, quest, goalName, version }: TierProps) {
         {row.done && row.at !== undefined && <span>{formatDateTime(row.at)}</span>}
       </span>
     </div>
-  )
-}
-
-/** Opens a video search for the achievement in the browser. */
-function SearchButton({ title }: { title: string }) {
-  const label = t.searchVideo(title)
-  const tip = useTip<HTMLButtonElement>(label)
-  return (
-    <button
-      {...tip.props}
-      type="button"
-      aria-label={label}
-      onClick={() => {
-        openVideoSearch(t.searchKeyword(title)).catch((error: unknown) => {
-          toast(t.searchFailed, {
-            description: toBackendError(error).message,
-            variant: "danger",
-            timeout: 0,
-          })
-        })
-      }}
-      className="flex size-5 flex-none cursor-pointer items-center justify-center self-center rounded-[5px] text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground motion-reduce:transition-none"
-    >
-      <Search size={13} aria-hidden />
-      {tip.bubble}
-    </button>
   )
 }

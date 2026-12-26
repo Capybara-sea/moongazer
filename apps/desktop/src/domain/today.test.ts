@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest"
 import type { Account } from "@/domain/account"
 import { wishes } from "@/domain/gameData"
-import { gameDay, gameDayStart } from "@/domain/gameTime"
+import { CHINA, gameDay, gameDayStart } from "@/domain/gameTime"
 import {
   type CharacterGoal,
   type Goal,
@@ -75,23 +75,23 @@ describe("domainDay", () => {
   // The banner table grows with each game version, so the phase is picked from it.
   const opened = wishes.banners.filter(b => b.type === 301).at(-1)?.from
   if (opened === undefined) throw new Error("the table lacks wishes")
-  const until = gameDayStart(gameDay(opened) + 7)
+  const until = gameDayStart(gameDay(opened, CHINA) + 7, CHINA)
 
   it("opens every domain from a wish phase's opening to the reset seven game days on", () => {
-    expect(domainDay(opened).allOpen).toBe(until)
-    expect(domainDay(until - 1).allOpen).toBe(until)
-    expect(domainDay(until).allOpen).toBeUndefined()
-    expect(domainDay(opened - 1).allOpen).not.toBe(until)
+    expect(domainDay(opened, CHINA).allOpen).toBe(until)
+    expect(domainDay(until - 1, CHINA).allOpen).toBe(until)
+    expect(domainDay(until, CHINA).allOpen).toBeUndefined()
+    expect(domainDay(opened - 1, CHINA).allOpen).not.toBe(until)
   })
 
   it("counts tomorrow as open when a phase opens after tomorrow's reset", () => {
     // A version's first phase opens at 06:00, after the 04:00 reset.
     const update = wishes.banners.filter(b => b.type === 301 && b.phase === 1).at(-1)?.from
     if (update === undefined) throw new Error("the table lacks first phases")
-    const eve = gameDayStart(gameDay(update) - 1) + 8 * 3_600_000
-    expect(tomorrowDay(eve).allOpen).toBe(gameDayStart(gameDay(update) + 7))
+    const eve = gameDayStart(gameDay(update, CHINA) - 1, CHINA) + 8 * 3_600_000
+    expect(tomorrowDay(eve, CHINA).allOpen).toBe(gameDayStart(gameDay(update, CHINA) + 7, CHINA))
     // On the window's last day, tomorrow is a plain weekday again.
-    expect(tomorrowDay(until - 3_600_000).allOpen).toBeUndefined()
+    expect(tomorrowDay(until - 3_600_000, CHINA).allOpen).toBeUndefined()
   })
 })
 
@@ -124,11 +124,9 @@ describe("upgrade rows", () => {
     ])
     const [row] = rows([goal()], account([ayaka(80, 5)]), bag)
     expect(row?.card.goal.id).toBe("a")
-    expect(row?.target).toEqual({
-      kind: "ascend",
-      from: { level: 80, cap: 80 },
-      to: { level: 80, cap: 90 },
-    })
+    expect(row?.targets).toEqual([
+      { kind: "ascend", from: { level: 80, phase: 5 }, to: { level: 80, phase: 6 } },
+    ])
     expect(row?.recipes).toEqual([
       { kind: "combine", inputs: [["ShivadaJadeChunk", 9]], output: ["ShivadaJadeGemstone", 3] },
     ])
@@ -140,15 +138,13 @@ describe("upgrade rows", () => {
       ["Mora", 10_000_000],
     ])
     const [row] = rows([goal()], account([ayaka(80, 6)]), bag)
-    expect(row?.target).toEqual({
-      kind: "level",
-      from: { level: 80, cap: 90 },
-      to: { level: 90, cap: 90 },
-    })
+    expect(row?.targets).toEqual([
+      { kind: "level", from: { level: 80, phase: 6 }, to: { level: 90, phase: 6 } },
+    ])
     expect(row?.recipes).toEqual([])
   })
 
-  it("name a talent's next level, combined only past what the bag holds for the step", () => {
+  it("name a talent as far as it goes, combined only past what the bag holds for it", () => {
     const bag = new Map([
       ["PhilosophiesOfElegance", 1],
       ["GuideToElegance", 9],
@@ -157,7 +153,7 @@ describe("upgrade rows", () => {
       ["Mora", 10_000_000],
     ])
     const [row] = rows([goal(8)], account([ayaka(90, 6)]), bag)
-    expect(row?.target).toEqual({ kind: "talent", talent: "skill", from: 6, to: 7 })
+    expect(row?.targets).toEqual([{ kind: "talent", talent: "skill", from: 6, to: 7 }])
     expect(row?.recipes).toEqual([
       { kind: "combine", inputs: [["GuideToElegance", 9]], output: ["PhilosophiesOfElegance", 3] },
     ])
@@ -167,6 +163,25 @@ describe("upgrade rows", () => {
       new Map([...bag, ["PhilosophiesOfElegance", 4]]),
     )
     expect(direct?.recipes).toEqual([])
+  })
+
+  it("name the level and then the talents, combined for all of them", () => {
+    const bag = new Map([
+      ["HerosWit", 400],
+      ["PhilosophiesOfElegance", 1],
+      ["GuideToElegance", 9],
+      ["BloodjadeBranch", 2],
+      ["FamedHandguard", 10],
+      ["Mora", 10_000_000],
+    ])
+    const [row] = rows([goal(8)], account([ayaka(80, 6)]), bag)
+    expect(row?.targets).toEqual([
+      { kind: "level", from: { level: 80, phase: 6 }, to: { level: 90, phase: 6 } },
+      { kind: "talent", talent: "skill", from: 6, to: 7 },
+    ])
+    expect(row?.recipes).toEqual([
+      { kind: "combine", inputs: [["GuideToElegance", 9]], output: ["PhilosophiesOfElegance", 3] },
+    ])
   })
 
   it("name what must be converted for a step, past what combining makes", () => {
@@ -182,7 +197,7 @@ describe("upgrade rows", () => {
     ])
     const plan = { goals: [goal()], focus: "important" as const, convert: ["gem" as const] }
     const [row] = upgradeRows(planCards(plan, account([ayaka(80, 5)]), plannerBag(bag)))
-    expect(row?.target).toMatchObject({ kind: "ascend", to: { level: 80, cap: 90 } })
+    expect(row?.targets).toMatchObject([{ kind: "ascend", to: { level: 80, phase: 6 } }])
     const [combined, converted] = row?.recipes ?? []
     expect(combined).toEqual({
       kind: "combine",
@@ -216,10 +231,8 @@ describe("upgrade rows", () => {
     ])
     const list = rows(goals, account([]), bag)
     expect(list.map(row => row.card.goal.id)).toEqual(["1", "3", "5", "6", "7"])
-    expect(list[0]?.target).toEqual({
-      kind: "level",
-      from: { level: 1, cap: 20 },
-      to: { level: 20, cap: 20 },
-    })
+    expect(list[0]?.targets).toEqual([
+      { kind: "level", from: { level: 1, phase: 0 }, to: { level: 20, phase: 0 } },
+    ])
   })
 })

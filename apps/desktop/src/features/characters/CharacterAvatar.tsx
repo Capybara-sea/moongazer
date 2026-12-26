@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { ElementIcon } from "@/components/ElementIcon"
 import { GameIcon } from "@/components/GameIcon"
-import { ELEMENT_ICONS } from "@/domain/elements"
 import { characterData } from "@/domain/names"
-import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { ELEMENT_TINT } from "./elementStyles"
 
@@ -14,16 +13,16 @@ import { ELEMENT_TINT } from "./elementStyles"
  */
 const SIZES = {
   card: {
-    box: "size-[52px] rounded-[12px] text-[18px]",
+    box: "size-[52px] rounded-[12px] text-[16px]",
     badge: "size-[22px]",
     icon: "size-[14px]",
   },
   rail: {
-    box: "size-[54px] rounded-[12px] text-[18px]",
+    box: "size-[54px] rounded-[12px] text-[16px]",
     badge: "size-[18px]",
     icon: "size-3",
   },
-  hero: { box: "size-24 rounded-[20px] text-[32px]", badge: "size-8", icon: "size-[18px]" },
+  hero: { box: "size-24 rounded-[16px] text-[32px]", badge: "size-8", icon: "size-[18px]" },
 } as const
 
 type Props = { characterKey: string; size: keyof typeof SIZES; className?: string }
@@ -50,12 +49,7 @@ export function CharacterAvatar({ characterKey, size, className }: Props) {
             sizes.badge,
           )}
         >
-          <GameIcon
-            icon={ELEMENT_ICONS[data.element]}
-            label={text.game.elementLong(text.game.elements[data.element])}
-            className={cn("text-[9px]", sizes.icon)}
-            glyph
-          />
+          <ElementIcon element={data.element} className={cn("text-[10px]", sizes.icon)} />
         </span>
       )}
     </span>

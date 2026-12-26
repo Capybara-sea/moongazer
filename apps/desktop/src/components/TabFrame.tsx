@@ -13,11 +13,12 @@ const ENTER_MS = 400
 
 /**
  * The parts of a panel that move: its children, except one holding glass,
- * where its children without glass and its glass panels move instead (RULES 5:
- * nothing above a glass panel fades or blurs). The same in controls.css.
+ * where its glass panels and its other parts move instead, however deep they
+ * lie (RULES 5: nothing above a glass panel fades or blurs). A panel moves
+ * whole with the glass in it. The same in controls.css.
  */
 const PARTS =
-  ":scope > :not(:has(.glass)), :scope > :has(.glass) > :not(:has(.glass)), :scope > :has(.glass) .glass"
+  ":scope > :is(.glass, :not(:has(.glass))), :scope :not(.glass, .glass *):has(.glass) > :is(.glass, :not(:has(.glass)))"
 
 type Props<T extends string> = {
   value: T

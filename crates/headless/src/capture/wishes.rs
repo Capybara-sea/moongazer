@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use storage::Wish;
+use storage::{LiveWish, Wish};
 use teyvatme_core::wish::Banner;
 use teyvatme_core::wish::api::{
     ApiRecord, FetchError, HttpError, HttpGet, HttpReply, LogClient, Pacing, Sleeper,
@@ -146,6 +146,7 @@ pub struct Reader {
     on: bool,
     /// A read is running on its thread.
     busy: Arc<AtomicBool>,
+    cancelled: Arc<AtomicBool>,
     /// The next read goes through every page, not only to the records stored.
     all: bool,
     /// The key of a link pasted in, kept apart from the game's: a game login
@@ -207,6 +208,7 @@ impl Reader {
             items: None,
             on,
             busy: Arc::default(),
+            cancelled: Arc::default(),
             all: false,
             link: Arc::default(),
         }
@@ -281,6 +283,30 @@ impl Reader {
     }
 
     /// A new login, or sync stopped: the key goes, and a read under way stops.
+    pub fn made(&self, host: &Host, wishes: &[LiveWish], uid: Option<u32>) {
+        let Some(uid) = uid.map(u64::from) else {
+            return;
+        };
+        let mut db = host.db();
+        let mut stored = false;
+        for wish in wishes {
+            match db.add_live_wish(uid, wish) {
+                Ok(()) => stored = true,
+                Err(error) => tracing::warn!(%error, "saving a live wish failed"),
+            }
+        }
+        drop(db);
+        if stored {
+            host.emit("wishes-live", uid);
+        }
+    }
+
+    pub fn cancel(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+        self.schedule.clear();
+        self.all = false;
+    }
+
     pub fn new_login(&self) {
         self.hub.new_login();
     }
@@ -318,6 +344,8 @@ impl Reader {
         let uid = key.uid();
         self.busy.store(true, Ordering::Release);
         let busy = self.busy.clone();
+        self.cancelled.store(false, Ordering::Release);
+        let cancelled = self.cancelled.clone();
         let host = host.clone();
         let items = self.items.clone();
         let login = self.receivers.login_rx.clone();
@@ -327,7 +355,9 @@ impl Reader {
             .name("moongazer-wishes".to_owned())
             .spawn(move || {
                 let started = *login.borrow();
-                let stopped = || !from_link && *login.borrow() != started;
+                let stopped = || {
+                    cancelled.load(Ordering::Acquire) || (!from_link && *login.borrow() != started)
+                };
                 let end = match tokio::runtime::Builder::new_current_thread()
                     .enable_all()
                     .build()

@@ -343,6 +343,27 @@ export async function getSnapshotExport(id: number): Promise<unknown> {
   throw protocolError("snapshot export")
 }
 
+/**
+ * Saves a snapshot as a plain GOOD file where the user picks: where, and how
+ * many of each it lists; null when they cancel. Fails with `notKept` once
+ * only the snapshot's summary is kept.
+ */
+export async function exportGoodFile(id: number, fileName: string) {
+  const value = await call("export_good_file", { id, fileName })
+  if (value === null) return null
+  if (
+    isRecord(value) &&
+    typeof value.path === "string" &&
+    isNumber(value.characters) &&
+    isNumber(value.weapons) &&
+    isNumber(value.artifacts)
+  ) {
+    const { path, characters, weapons, artifacts } = value
+    return { path, characters, weapons, artifacts }
+  }
+  throw protocolError("GOOD export")
+}
+
 /** Clears a snapshot's review mark. */
 export async function keepSnapshot(id: number) {
   await call("keep_snapshot", { id })
@@ -352,9 +373,15 @@ export async function deleteSnapshot(id: number) {
   await call("delete_snapshot", { id })
 }
 
-/** Deletes an account's snapshots, timelines, planner and tasks; `null` is no account's. */
-export async function deleteAccount(uid: number | null) {
-  await call("delete_account", { uid })
+/**
+ * Deletes an account: all its snapshots and `snapshots`, those without a UID the list shows
+ * under it, with their timelines, and its wishes, planner and tasks; `null` is no account's.
+ * False, deleting nothing, while wishes are read or imported.
+ */
+export async function deleteAccount(uid: number | null, snapshots: number[]) {
+  const deleted = await call("delete_account", { uid, snapshots })
+  if (typeof deleted === "boolean") return deleted
+  throw protocolError("deleted account")
 }
 
 /** Where the data is; only the installed build can move it. */
@@ -408,9 +435,21 @@ export async function openGroupChat() {
   await call("open_group_chat")
 }
 
-/** A video search for `keyword`, Bilibili's or in English YouTube's; fixed on the Rust side. */
-export async function openVideoSearch(keyword: string) {
-  await call("open_video_search", { keyword })
+/** The QQ channel's page; its address is fixed on the Rust side. */
+export async function openChannel() {
+  await call("open_channel")
+}
+
+export const GUIDE_SITES = ["bilibili", "youtube", "miyoushe", "hoyolab"] as const
+export type GuideSite = (typeof GUIDE_SITES)[number]
+
+/** Search addresses and their query parameters are fixed on the Rust side. */
+export async function openGuideSearch(site: GuideSite, keyword: string) {
+  await call("open_guide_search", { site, keyword })
+}
+
+export async function openSpincrystalMap(markerId: number) {
+  await call("open_spincrystal_map", { markerId })
 }
 
 /** The Bilibili page the anecdotes guide comes from; its address is fixed on the Rust side. */
@@ -437,6 +476,36 @@ export async function getPlannerData(uid: number): Promise<unknown> {
 
 export async function savePlannerData(uid: number, data: unknown) {
   await call("save_planner_data", { uid, data: JSON.stringify(data) })
+}
+
+/** The account's artifact builds as saved, parsed but not checked; null before the first save. */
+export async function getGearData(uid: number): Promise<unknown> {
+  const value = await call("gear_data", { uid })
+  if (value === null) return null
+  if (typeof value !== "string") throw protocolError("gear data")
+  try {
+    return JSON.parse(value) as unknown
+  } catch {
+    throw protocolError("gear data")
+  }
+}
+
+export async function saveGearData(uid: number, data: unknown) {
+  await call("save_gear_data", { uid, data: JSON.stringify(data) })
+}
+
+/** Asks for a plan file: its text, unchecked; null when the user cancels. */
+export async function readPlanFile(): Promise<string | null> {
+  const value = await call("read_plan_file")
+  if (isNullableString(value)) return value
+  throw protocolError("plan file")
+}
+
+/** Saves a plan file where the user picks: its path, or null when they cancel. */
+export async function exportPlanFile(data: string, fileName: string): Promise<string | null> {
+  const value = await call("export_plan_file", { data, fileName })
+  if (isNullableString(value)) return value
+  throw protocolError("plan export")
 }
 
 /** The account's tasks as saved, unparsed; null before the first save. */

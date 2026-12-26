@@ -2,13 +2,13 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Button } from "@heroui/react"
+import { ROW_BUTTON, Row, Segments } from "@/components/SettingRow"
 import { Switch } from "@/components/Switch"
 import { text } from "@/i18n"
 import { type SourceProbe, UPDATE_ROUTES } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
 import { useUpdateStore } from "@/stores/updateStore"
-import { ROW_BUTTON, Row, Segments } from "./parts"
 
 const t = text.settings
 
@@ -62,27 +62,22 @@ export function probeLine(probe: SourceProbe) {
 export function UpdateProbeRow() {
   const { running, probes, error } = useUpdateStore(s => s.test)
   return (
-    <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-sm">{t.probe}</span>
-        <span className="text-[12px] text-muted">{t.probeHint}</span>
-        {probes?.map(p => (
-          <span
-            key={p.source}
-            className={cn(
-              "select-text text-[12px] tabular-nums",
-              p.speed === null ? "text-(--err)" : "text-muted",
-            )}
-          >
-            {probeLine(p)}
+    <Row
+      title={t.probe}
+      hint={t.probeHint}
+      detail={
+        probes?.length ? (
+          <span className="flex select-text flex-col gap-0.5">
+            {probes.map(p => (
+              <span key={p.source} className={cn(p.speed === null && "text-(--err)")}>
+                {probeLine(p)}
+              </span>
+            ))}
           </span>
-        ))}
-        {error && (
-          <span className="select-text text-[12px] text-(--err)">
-            {text.withReason(t.probeError, error)}
-          </span>
-        )}
-      </div>
+        ) : null
+      }
+      error={error && text.withReason(t.probeError, error)}
+    >
       <Button
         variant="outline"
         isDisabled={running}
@@ -91,6 +86,6 @@ export function UpdateProbeRow() {
       >
         {running ? t.probing : t.probeButton}
       </Button>
-    </div>
+    </Row>
   )
 }

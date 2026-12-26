@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { ChevronRight } from "lucide-react"
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useId, useState } from "react"
+import { CardHeader } from "@/components/CardHeader"
 import { Fold } from "@/components/Fold"
 import { Panel } from "@/components/Panel"
 import data from "@/generated/notices.json"
@@ -15,7 +16,7 @@ import {
   loadFrontend,
   withFrontend,
 } from "./licenses"
-import { SubpageNav } from "./subpages"
+import { SubpageNav, useOpenAtTop } from "./subpages"
 
 const notices: { groups: LicenseGroup[]; texts: Record<string, string> } = data
 
@@ -55,11 +56,7 @@ function useFrontend() {
  * source in the program. An entry shows its texts only once it is opened.
  */
 export function LicensesPage() {
-  const root = useRef<HTMLDivElement>(null)
-  // The page would otherwise open at About's scroll position.
-  useLayoutEffect(() => {
-    root.current?.scrollIntoView({ block: "start" })
-  }, [])
+  const root = useOpenAtTop()
   const frontend = useFrontend()
   const loaded = frontend.status === "loaded" ? frontend : null
   const texts = loaded ? { ...notices.texts, ...loaded.texts } : notices.texts
@@ -70,7 +67,7 @@ export function LicensesPage() {
       <SubpageNav title={text.licenses.title} />
       <Panel aria-label={text.licenses.own}>
         <div className="flex flex-col gap-0.5">
-          <h2 className="font-semibold text-[15px]">{text.licenses.own}</h2>
+          <h2 className="font-semibold text-[16px]">{text.licenses.own}</h2>
           <span className="text-[12px] text-muted">{text.licenses.ownBody}</span>
         </div>
         <ul>
@@ -81,12 +78,14 @@ export function LicensesPage() {
         const title = text.licenses.groups[group.id] ?? group.id
         return (
           <Panel key={group.id} aria-label={title} className="gap-0 pt-4 pb-1.5">
-            <div className="flex items-baseline gap-2 pb-2">
-              <h2 className="font-semibold text-[15px]">{title}</h2>
-              <span className="tabular text-[12px] text-muted">
-                {text.licenses.count(group.entries.length)}
-              </span>
-            </div>
+            <CardHeader
+              title={title}
+              lead={
+                <span className="tabular text-[12px] text-muted">
+                  {text.licenses.count(group.entries.length)}
+                </span>
+              }
+            />
             {group.id === "frontend" && <FrontendNote state={frontend} />}
             <ul>
               {group.entries.map(entry => (
@@ -138,7 +137,7 @@ function LicenseRow({ entry, texts }: RowProps) {
             open && "rotate-90",
           )}
         />
-        <span className="min-w-0 break-words font-medium text-[13px]">{entry.name}</span>
+        <span className="min-w-0 break-words font-normal text-[13px]">{entry.name}</span>
         {entry.version && (
           <span className="tabular flex-none text-[12px] text-muted">{entry.version}</span>
         )}
@@ -146,7 +145,7 @@ function LicenseRow({ entry, texts }: RowProps) {
           {entry.license ?? text.licenses.noLicense}
         </span>
       </button>
-      <Fold open={open} id={id} className="flex flex-col gap-2 pt-0.5 pb-3 pl-5.5 text-[12px]">
+      <Fold open={open} id={id} className="flex flex-col gap-2 pt-0.5 pb-3 pl-6 text-[12px]">
         <EntryBody entry={entry} texts={texts} />
       </Fold>
     </li>
@@ -162,7 +161,7 @@ function EntryBody({ entry, texts }: RowProps) {
       {entry.expression && <p className="text-muted">{text.licenses.declared(entry.expression)}</p>}
       {entry.note && <p className="select-text text-muted">{entry.note}</p>}
       {entry.links && entry.links.length > 0 && (
-        <ul className="select-text break-all font-mono text-[11.5px] text-muted">
+        <ul className="select-text break-all font-mono text-[12px] text-muted">
           {entry.links.map(link => (
             <li key={link}>{link}</li>
           ))}
@@ -171,7 +170,7 @@ function EntryBody({ entry, texts }: RowProps) {
       {entry.texts.map(key => (
         <pre
           key={key}
-          className="glass-inset max-h-80 select-text overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface-secondary px-3 py-2.5 font-mono text-[11.5px] leading-relaxed"
+          className="glass-inset max-h-80 select-text overflow-auto whitespace-pre-wrap break-words rounded-[12px] bg-surface-secondary px-3 py-2 font-mono text-[12px] leading-relaxed"
         >
           {texts[key] ?? key}
         </pre>

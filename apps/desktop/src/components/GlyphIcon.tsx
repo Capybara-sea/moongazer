@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { cn } from "@/lib/cn"
+import { iconUrl } from "@/lib/iconUrl"
 
 type Props = {
   /** The game's icon name of a white glyph, e.g. UI_BtnIcon_RelicType1. */
@@ -16,7 +17,7 @@ type Props = {
  * icon loads, or when no host has it: the text beside it still names it.
  */
 export function GlyphIcon({ icon, className }: Props) {
-  const url = `url("http://icon.localhost/${icon}")`
+  const url = `url("${iconUrl(icon)}")`
   return (
     <span
       aria-hidden

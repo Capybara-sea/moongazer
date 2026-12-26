@@ -16,6 +16,7 @@ import { DEFAULTS } from "@/domain/planDefaults"
 import { defaultOrder, plannerBag } from "@/domain/planner"
 import { text } from "@/i18n"
 import {
+  batchGoals,
   characterOptions,
   customGoal,
   NO_FILTERS,
@@ -87,6 +88,54 @@ describe("new goals", () => {
       slots: {},
       to: TOP,
     })
+  })
+})
+
+describe("several picked together", () => {
+  const arm = (key: string, location: string) => ({
+    key,
+    level: 1,
+    ascension: 0,
+    refinement: 1,
+    location,
+    lock: false,
+  })
+  const account = {
+    ...EMPTY,
+    weapons: [arm("StaffOfHoma", "HuTao"), arm("DullBlade", "Traveler")],
+  }
+  const keys = (plan: Plan, ids: string[], withWeapon: boolean) => {
+    const options = characterOptions(account, plan)
+    const picked = ids.map(id => option(options, id))
+    const goals = batchGoals(account, plan, picked, { withWeapon, boost: false })
+    expect(new Set(goals.map(goal => goal.id)).size).toBe(goals.length)
+    return goals.map(goal => "key" in goal && goal.key)
+  }
+
+  it("go in as picked, each character's weapon after it and no weapon twice", () => {
+    const ids = ["TravelerAnemo", "HuTao", "TravelerGeo", "Ganyu"]
+    expect(keys(EMPTY_PLAN, ids, false)).toEqual(ids)
+    expect(keys(EMPTY_PLAN, ids, true)).toEqual([
+      "TravelerAnemo",
+      "DullBlade",
+      "HuTao",
+      "StaffOfHoma",
+      "TravelerGeo",
+      "Ganyu",
+    ])
+  })
+
+  it("leave out a weapon planned already", () => {
+    const weapon = wieldedWeapon(account, EMPTY_PLAN, "HuTao")
+    if (!weapon) throw new Error("no weapon")
+    const plan = { ...EMPTY_PLAN, goals: [{ ...weapon, id: "w" }] }
+    expect(keys(plan, ["HuTao"], true)).toEqual(["HuTao"])
+  })
+
+  it("take the EXP boost the dialog was set to", () => {
+    const picked = weaponOptions(account, EMPTY_PLAN).slice(0, 2)
+    const goals = batchGoals(account, EMPTY_PLAN, picked, { withWeapon: false, boost: true })
+    expect(goals).toMatchObject([{ expBoost: true }, { expBoost: true }])
   })
 })
 
@@ -202,6 +251,16 @@ describe("the picker", () => {
     expect(html).not.toContain(t.addCustom.weapon)
     expect(html).not.toContain(weaponData("StaffOfHoma").name)
     expect(html).not.toContain("title=")
+  })
+
+  it("leaves out a weapon planned before it was owned", () => {
+    const homa = { key: "StaffOfHoma", level: 1, ascension: 0, refinement: 1, lock: false }
+    const unowned = option(weaponOptions(EMPTY, EMPTY_PLAN), "StaffOfHoma").goal()
+    const plan: Plan = { ...EMPTY_PLAN, goals: [{ ...unowned, id: "w" }] }
+    const account = { ...EMPTY, weapons: [{ ...homa, location: "HuTao", guid: "1" }] }
+    const shown = shownOptions(weaponOptions(account, plan), "", NO_FILTERS)
+    expect(shown.some(o => o.name === weaponData("StaffOfHoma").name)).toBe(false)
+    expect(wieldedWeapon(account, plan, "HuTao")).toBeUndefined()
   })
 
   it("lists owned ones first, the highest level first, then the rest by rarity", () => {

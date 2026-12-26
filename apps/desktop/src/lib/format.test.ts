@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { text } from "@/i18n"
 import {
   formatAmount,
+  formatAmountFine,
   formatAmounts,
   formatDate,
   formatDateTime,
   formatDelta,
   formatDuration,
+  formatElapsed,
   formatMonthDay,
   formatNumber,
   formatTime,
@@ -28,6 +30,14 @@ afterEach(() => setNumberStyle("wan"))
 const now = new Date(2026, 10, 17, 12, 0).getTime()
 const at = (month: number, day: number, hour: number, minute = 0, year = 2026) =>
   new Date(year, month - 1, day, hour, minute).getTime()
+
+it("shows elapsed game time without negative values or a midnight rollover", () => {
+  expect(formatElapsed(-500)).toBe("00:00:00")
+  expect(formatElapsed(59_999)).toBe("00:00:59")
+  expect(formatElapsed(60_000)).toBe("00:01:00")
+  expect(formatElapsed(3_661_500)).toBe("01:01:01")
+  expect(formatElapsed(100 * 3_600_000)).toBe("100:00:00")
+})
 
 describe("formatWhen", () => {
   it("counts minutes and hours within a day", () => {
@@ -81,6 +91,20 @@ describe("formatNumber", () => {
     expect(formatNumber(1_234_567)).toBe("1,234,567")
     expect(formatNumber(-3_280)).toBe("-3,280")
     expect(formatNumber(1_234.6)).toBe("1,235")
+  })
+})
+
+describe("formatAmountFine", () => {
+  const { units } = text.number
+
+  it("writes millions and up down to the ten thousand", () => {
+    expect(formatAmountFine(644_800)).toBe("645K")
+    expect(formatAmountFine(104_532_123)).toBe("104.53M")
+    expect(formatAmountFine(1_045_321_234)).toBe("1.0453B")
+    setNumberStyle("wan")
+    expect(formatAmountFine(104_532_123)).toBe(`1.0453${units.hundredMillion}`)
+    expect(formatAmountFine(100_000_000)).toBe(`1${units.hundredMillion}`)
+    expect(formatAmountFine(12_345_678)).toBe(`1,235${units.tenThousand}`)
   })
 })
 

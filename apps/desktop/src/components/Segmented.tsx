@@ -14,6 +14,8 @@ type Props<T extends string> = {
   /** `from` is the picked button's bounding box. */
   onPick: (value: T, from: DOMRect) => void
   disabled?: boolean
+  /** Its outer height: 36, or "s" for 28, for a form in a card. */
+  size?: "md" | "s"
   className?: string
 } & (
   | { mode?: "radio" }
@@ -34,7 +36,7 @@ export function tabIds(idBase: string, value: string) {
  * picked one. A setting's choice by default, or tabs.
  */
 export function Segmented<T extends string>(props: Props<T>) {
-  const { label, value, options, onPick, disabled, className } = props
+  const { label, value, options, onPick, disabled, size, className } = props
   const picked = options.findIndex(option => option.value === value)
   const { group, box } = useSelectionBox<HTMLDivElement>(
     picked,
@@ -49,18 +51,11 @@ export function Segmented<T extends string>(props: Props<T>) {
       aria-label={label}
       aria-disabled={disabled || undefined}
       className={cn(
-        "mg-segments relative flex flex-none gap-0.5 rounded-[9px] bg-surface-secondary p-0.5",
+        "mg-segments relative flex flex-none gap-0.5 rounded-[8px] bg-surface-secondary p-0.5",
         disabled && "opacity-50",
         className,
       )}
     >
-      {box && (
-        <span
-          aria-hidden
-          className="mg-selection absolute inset-y-0.5 left-0 rounded-[7px] bg-(--segment) shadow-(--seg-shadow)"
-          style={{ width: box.width, translate: `${box.x}px 0` }}
-        />
-      )}
       {options.map((option, index) => {
         const on = option.value === value
         const ids = tabs === undefined ? undefined : tabIds(tabs, option.value)
@@ -69,6 +64,7 @@ export function Segmented<T extends string>(props: Props<T>) {
           <button
             key={option.value}
             data-item
+            data-picked={on || undefined}
             type="button"
             disabled={disabled}
             role={ids ? "tab" : "radio"}
@@ -80,7 +76,8 @@ export function Segmented<T extends string>(props: Props<T>) {
             onKeyDown={arrowPick}
             onClick={e => onPick(option.value, e.currentTarget.getBoundingClientRect())}
             className={cn(
-              "relative h-8 cursor-pointer rounded-[7px] px-3 text-[13px] transition-colors duration-200 ease-[ease] disabled:cursor-default focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
+              "relative cursor-pointer rounded-[6px] transition-colors duration-200 ease-[ease] disabled:cursor-default focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
+              size === "s" ? "h-6 px-2.5 text-[12px]" : "h-8 px-3 text-[13px]",
               on ? "font-semibold text-foreground" : "text-muted enabled:hover:text-foreground",
             )}
           >
@@ -88,6 +85,13 @@ export function Segmented<T extends string>(props: Props<T>) {
           </button>
         )
       })}
+      {box && (
+        <span
+          aria-hidden
+          className="mg-selection absolute inset-y-0.5 left-0 rounded-[6px] bg-(--segment) shadow-(--seg-shadow)"
+          style={{ width: box.width, translate: `${box.x}px 0` }}
+        />
+      )}
     </div>
   )
 }

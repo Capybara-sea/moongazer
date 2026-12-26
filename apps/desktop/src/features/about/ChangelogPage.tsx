@@ -1,34 +1,34 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useLayoutEffect, useRef } from "react"
+import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
 import { Tag } from "@/components/Tag"
 import { text } from "@/i18n"
 import { useUpdateStore } from "@/stores/updateStore"
 import { APP_CHANGELOG, type ChangelogSection } from "./changelog"
-import { SubpageNav } from "./subpages"
+import { SubpageNav, useOpenAtTop } from "./subpages"
 
 const t = text.changelog
 
 /** Every released version's changes, newest first, from the Chinese changelog built in. */
 export function ChangelogPage() {
-  const root = useRef<HTMLDivElement>(null)
-  // The page would otherwise open at About's scroll position.
-  useLayoutEffect(() => {
-    root.current?.scrollIntoView({ block: "start" })
-  }, [])
+  const root = useOpenAtTop()
   const current = useUpdateStore(s => s.info?.version)
   return (
     <div ref={root} className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <SubpageNav title={t.title} />
       {APP_CHANGELOG.map(entry => (
         <Panel key={entry.version} aria-label={entry.version}>
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            <h2 className="tabular font-semibold text-[15px]">{entry.version}</h2>
-            <span className="tabular text-[12px] text-muted">{entry.date}</span>
-            {entry.version === current && <Tag tone="accent">{t.current}</Tag>}
-          </div>
+          <CardHeader
+            title={entry.version}
+            lead={
+              <>
+                <span className="tabular text-[12px] text-muted">{entry.date}</span>
+                {entry.version === current && <Tag tone="accent">{t.current}</Tag>}
+              </>
+            }
+          />
           <ChangelogSections sections={entry.sections} />
         </Panel>
       ))}

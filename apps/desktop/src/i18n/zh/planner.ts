@@ -9,17 +9,17 @@ const GROUP_DAYS = ["周一/周四", "周二/周五", "周三/周六"]
 
 export const planner = {
   title: "规划",
-  subtitle: (time: string, goals: number, off: number) =>
-    `背包 ${time} · ${n(goals)} 个目标${off > 0 ? `（${n(off)} 个已停用）` : ""} · 规划按账号分别保存`,
-  live: "实时",
+  bagAt: (when: string) => `背包 ${when}`,
+  goals: (goals: number, off: number) =>
+    `${n(goals)} 个目标${off > 0 ? `（${n(off)} 个已停用）` : ""}`,
   settings: "设置",
   settingsLabel: "规划设置",
   focusLabel: "优先顺序",
   focus: { important: "按重要度", ready: "按材料够" },
   focusDetail: [
-    "等级到了目标，才会推荐升天赋。",
-    "按重要度：只推荐 ① 号天赋，① 到了目标再轮到 ②；材料不够就先等着。",
-    "按材料够：哪个天赋下一级的材料够了就推荐哪个，按 ①②③ 排。",
+    "等级达到目标后，才推荐提升天赋。",
+    "按重要度：仅推荐 ①，达到目标后再推荐 ②；材料不足时不推荐。",
+    "按材料够：推荐下一级材料已足够的天赋，按 ①②③ 排序。",
   ],
   newCharacter: "新增角色",
   newWeapon: "新增武器",
@@ -35,6 +35,51 @@ export const planner = {
     weekly: "不足时，用同一周本多余的其他素材转换补足，消耗异梦溶媒。",
   },
   defaultsHint: "仅对之后新增的目标生效，不影响已有目标。",
+  manage: "管理",
+  views: { cards: "卡片", compact: "紧凑" },
+  select: {
+    start: "批量管理",
+    startDetail: "移动、停用或删除多个目标",
+    bar: "批量管理",
+    goal: (name: string) => `选择 ${name}`,
+    count: (count: number) => `已选 ${n(count)} 个`,
+    all: "全选",
+    none: "取消全选",
+    first: "移到最前",
+    last: "移到最后",
+    off: "停用",
+    on: "启用",
+    remove: "删除",
+    removeTitle: (count: number) => `删除所选的 ${n(count)} 个目标？`,
+    removeBody: "删除后无法恢复。",
+    done: "完成",
+  },
+  file: {
+    export: "导出规划",
+    exportDetail: "保存为文件，可导入其他账号",
+    exported: (goals: number) => `已导出 ${n(goals)} 个目标`,
+    exportFailed: "导出规划失败",
+    reveal: "打开所在文件夹",
+    import: "导入规划",
+    importDetail: "从望月导出的规划文件导入到当前账号",
+    importFailed: "导入规划失败",
+    problems: {
+      damaged: "文件已损坏，无法读取。现有规划未更改。",
+      notPlan: "此文件不是望月的规划文件。",
+      newer: "此文件由更新版本的望月导出，请先更新望月。",
+    },
+    added: "新增目标",
+    known: "已在规划中",
+    skipped: "跳过",
+    skippedDetail: "无法识别，或当前版本的数据中没有",
+    overwrite: "用文件中的目标覆盖已在规划中的目标",
+    withSettings: "同时导入规划设置",
+    confirm: "导入",
+    imported: (added: number, updated: number) =>
+      updated > 0
+        ? `已导入：新增 ${n(added)} 个目标，覆盖 ${n(updated)} 个`
+        : `已导入：新增 ${n(added)} 个目标`,
+  },
   addCharacter: "添加角色",
   addWeapon: "添加武器",
   noAccount: "请先导入或同步账号数据",
@@ -43,10 +88,17 @@ export const planner = {
   noUidDetail: "规划按 UID 分别保存，导出文件不含 UID 时无法使用规划。",
   loadFailed: "读取规划失败",
   saveFailed: "保存规划失败，最近的更改尚未保存",
-  empty: "暂无目标",
-  emptyDetail: "点击上方的“添加角色”或“添加武器”。",
+  completed: {
+    title: (count: number) => `已完成 ${n(count)} 个`,
+    all: "所有目标均已完成。",
+    remove: "全部移除",
+    removeTitle: (count: number) => `删除已完成的 ${n(count)} 个目标？`,
+  },
+  empty: "暂无目标，点击上方的“添加角色”或“添加武器”",
   tags: {
     unowned: "未拥有",
+    /** An owned character's base talent levels on the pick tile: "天赋 10/10/10". */
+    talentLine: (auto: number, skill: number, burst: number) => `天赋 ${auto}/${skill}/${burst}`,
     otherElement: "其他元素",
     missing: "背包中未找到",
     custom: "自定义",
@@ -54,12 +106,17 @@ export const planner = {
   otherElementTip: "导出数据仅含旅行者当前元素的天赋，其他元素的天赋按 1 级计算",
   off: "停用",
   offLabel: (name: string) => `停用 ${name}`,
+  edit: "修改目标",
+  editLabel: (name: string) => `修改目标：${name}`,
+  editCustom: "修改目标和材料",
+  editCustomLabel: (name: string) => `修改目标和材料：${name}`,
   remove: "删除目标",
   removeLabel: (name: string) => `删除目标：${name}`,
   removeAsk: "删除此目标？删除后无法恢复。",
   removeYes: "删除",
   cancel: "取消",
   expBoost: "活动武器经验 ×1.5",
+  pickMany: "多选",
   onlyUnmaxed: "仅显示未满级",
   onlyEquipped: "仅显示已装备",
   withWeapon: "同时添加装备的武器",
@@ -89,8 +146,8 @@ export const planner = {
   inBag: (bag: string, mora = false) => (mora ? `背包共有 ${bag}` : `背包共有 ${bag} 个`),
   sharedBag: (bag: string, taken: string, mora = false) =>
     mora
-      ? `背包共有 ${bag}，排在前面的目标已分走 ${taken}`
-      : `背包共有 ${bag} 个，排在前面的目标已分走 ${taken} 个`,
+      ? `背包共有 ${bag}，靠前的目标已占用 ${taken}`
+      : `背包共有 ${bag} 个，靠前的目标已占用 ${taken} 个`,
   /** `by` is what made it up, as "合成" or "合成、转换"; no `left` once it is enough. */
   afterRecipes: (by: string, left?: string) =>
     left === undefined ? `${by}后已足够` : `${by}后还需 ${left} 个`,
@@ -112,19 +169,70 @@ export const planner = {
     talent: "可升天赋",
     short: (kinds: number) => `缺 ${n(kinds)} 种`,
   },
+  /** The same in the compact cards, where English has room for fewer words. */
+  compactStatus: {
+    off: "已停用",
+    done: "已达成",
+    complete: "材料已齐",
+    ascend: "可突破",
+    level: "可升级",
+    talent: "可升天赋",
+    short: (kinds: number) => `缺 ${n(kinds)} 种`,
+  },
   openToday: (what: string) => `${what} 今天开放`,
   openOn: (what: string, group: number) => `${what} ${GROUP_DAYS[group] ?? ""}`,
   books: "天赋书",
   daysUnknown: (what: string) => `${what} 未知`,
   unknownKinds: (kinds: number) => `${n(kinds)} 种未知`,
   weaponMaterials: "武器素材",
-  abundance: "「盛材移涌」期间所有秘境都开放，以游戏为准",
+  allOpen: "天赋和武器秘境全部开放",
+  abundance: "「盛材移涌」期间",
+  until: (time: string) => `至 ${time}`,
+  abundanceUntil: (time: string) => `「盛材移涌」期间，天赋和武器秘境全部开放，至 ${time}`,
   today: (weekday: number) => `今天 · 周${WEEKDAYS[weekday] ?? ""}`,
   weekdays: WEEKDAYS,
   todayHint: "今天开放的秘境中不足的材料",
   todayNone: "今天开放的秘境中无不足的材料",
   sunday: "周日所有秘境都开放",
-  firstWeek: (until: string) => `祈愿开启首周，已解锁的天赋和武器秘境全天开放，至 ${until}`,
+  resin: {
+    /** The settings' section on what the estimate counts. */
+    title: "体力估算计入",
+    domain: "秘境（天赋书、武器突破素材）",
+    countLabel: (name: string) => `体力估算计入${name}`,
+    countHint: "仅已开启的项目计入体力和天数，其附带的摩拉可抵扣所需摩拉。",
+    /** "About", before the resin icon and how much. */
+    about: "~",
+    /** In the icon's place while it has no image. */
+    unit: "体力",
+    /** `weeks` when a weekly boss, claimed once a week, takes longer than the resin. */
+    days: (days: number, weeks?: number) =>
+      days === 0
+        ? "当前体力已足够"
+        : weeks === undefined
+          ? `~${n(days)} 天`
+          : `~${n(days)} 天（周本需 ${n(weeks)} 周）`,
+    /** After "about" and the resin. */
+    shortDays: (days: number) => `${n(days)} 天`,
+    runs: (runs: number) => `~${n(runs)} 次`,
+    cardNote: "未减去当前体力和浓缩树脂",
+    /** `**…**` marks bold and `[warn]…[/]` warning yellow (components/MarkedText). */
+    how: {
+      drops: (worldLevel?: number) =>
+        worldLevel === undefined
+          ? "[warn]未读取到世界等级[/]，按 9 级的平均掉落估算，实际会有浮动。"
+          : `按世界等级 ${worldLevel} 的平均掉落估算，实际会有浮动。`,
+      days: "天数按每天 180 体力计算，已减去当前体力和浓缩树脂；每个周本每周计一次。",
+      weekly: (drops: number) => [
+        `周本每次平均掉落 ${n(drops)} 个，分属 3 种素材，所缺的素材每次仅约 **[warn]${n(drops)} ÷ 3 ≈ ${n(Math.round((drops / 3) * 10) / 10)} 个[/]**，因此周数较多。`,
+        `开启**“转换周本素材”**后，3 种可互相转换，每次按 ${n(drops)} 个计算。`,
+      ],
+      excluded: "【未计入】区域特产、怪物掉落、武器经验、元素宝石、智识之冕和未知材料。",
+      ignored: "【未考虑】秘境开放日、双倍活动。",
+      cards: "各卡片单独估算，相加后可能与总数略有出入。",
+      skipped: (names: string) => `已在规划设置中关闭：${names}。`,
+      items: (names: string, days: string) => `${names} 未计入，约抵 ${days} 天。`,
+    },
+  },
   listSeparator: "、",
   clauseSeparator: "，",
   summary: "汇总",
@@ -136,18 +244,19 @@ export const planner = {
   editOrderHint: "拖动调整顺序",
   resetOrder: "恢复默认",
   talentNeeds: (phase: number) => `需突破 ${phase} 次`,
-  keep: "不升",
+  keep: "保持当前等级",
+  add: "添加",
   done: "完成",
   addTitle: { character: "添加角色", weapon: "添加武器" },
   addCustom: { character: "自定义角色", weapon: "自定义武器" },
   customName: { character: "新角色", weapon: "新武器" },
-  replace: { character: "替换为真角色", weapon: "替换为真武器" },
+  replace: { character: "替换为正式角色", weapon: "替换为正式武器" },
   name: "名称",
   rarity: "星级",
   weaponType: "武器类型",
   slots: {
     common: "通用素材",
-    specialty: "地域特产",
+    specialty: "区域特产",
     boss: "Boss 素材",
     gem: "元素宝石",
     book: "天赋书",
@@ -163,6 +272,6 @@ export const planner = {
   unowned: "未拥有",
   wielder: (name: string) => `${name} 装备中`,
   unequipped: "未装备",
-  noMatch: "无匹配结果",
+  noMatch: "无符合条件的角色或武器",
   close: "关闭",
 }

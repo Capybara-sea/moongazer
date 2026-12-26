@@ -18,7 +18,7 @@ type Props = {
  */
 export function DoneBadge({ inline = false, label }: Props) {
   const className = cn(
-    "size-3.5 flex-none items-center justify-center rounded-full bg-(--ok) text-(--on-accent)",
+    "size-3.5 flex-none items-center justify-center rounded-full bg-(--ok-fill) text-(--on-accent)",
     inline
       ? "inline-flex align-[-2px]"
       : "absolute -right-0.5 -bottom-0.5 flex shadow-[0_0_0_2px_var(--surface)]",

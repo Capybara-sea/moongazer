@@ -6,6 +6,274 @@
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-24
+
+### 新增
+
+- 祈愿的分享截图可以直接复制到剪贴板。
+- 配装（实验性）新增“队伍”和“整理”，右键点圣遗物可以在游戏中加锁、加星标或定位。
+
+### 变更
+
+- 配装（实验性）的方案可以勾选多套圣遗物套装，“潜力”改为列出值得强化的圣遗物。
+- 重新整理配装里所有角色的默认方案；选用过其他默认方案的，需要重新选择一次。
+
+### 移除
+
+- 移除从第三方工具的数据库导入数据、从云端恢复祈愿记录，以及总览的“挑战历史”；已导入的祈愿记录和养成项目仍然保留。
+
+### 修复
+
+- 修复部分电脑无法使用默认的读取方式时，自动同步反复提示重新进入游戏；现在会建议改用 Npcap。
+- 修复在游戏中定位、加锁和换上圣遗物时星标可能丢失，以及遇到用祝圣之霜制作的圣遗物时停下。
+- 修复配装的若干显示和计算问题。
+
+## [0.8.3] - 2026-12-23
+
+### 新增
+
+- 角色详情新增米游社和 HoYoLAB 攻略入口。
+
+### 变更
+
+- 部分数据改为实时更新，不再跟随望月版本更新。
+- 重构配装（实验性）。
+
+### 修复
+
+- 修复配装时，未一起换装的角色身上的圣遗物可能被分给别人。
+
+## [0.8.2] - 2026-12-22
+
+### 修复
+
+- 用过“在游戏中换上”的玩家，请检查自己的武器是否被解锁！
+- 用过“在游戏中换上”的玩家，请检查自己的武器是否被解锁！
+- 用过“在游戏中换上”的玩家，请检查自己的武器是否被解锁！
+- 用过在游戏中加锁、解锁或定位圣遗物的，也请检查圣遗物的锁定状态。此版本不会自动恢复已改变的锁定状态。
+- 修复在游戏中换装、定位圣遗物中断时，锁定状态可能被改变。
+- 修复部分电脑上在游戏中换装、加锁时，因等不到游戏回应而停止。
+- 补全瑞幸联动料理的获取途径。
+
+## [0.8.1] - 2026-12-21
+
+### 变更
+
+- 配装（实验性）改进：改为按角色的实际伤害挑选圣遗物。
+- 游戏内操作结束后，自动切回望月。
+- 名称显示不全时，鼠标停留可查看全名。
+
+### 修复
+
+- 修复在游戏中操作圣遗物时，背包反复开关。
+- 修复只卸下圣遗物时，自动同步不更新。
+- 修复多处文字折行、遮挡和英文文案。
+
+## [0.8.0] - 2026-12-21
+
+### 新增
+
+- 新增“配装”页（实验性）：为所有角色挑选圣遗物，可在游戏中自动换上。
+- 可在游戏中批量加锁、解锁圣遗物，并定位胚子。需以管理员身份运行望月。
+- 设置新增“每次启动都以管理员身份运行”。
+- 角色页显示好感进度和预计满级天数。
+- 背包页可查看物品走势、关注物品。
+- 祈愿记录可手动修改捕获明光。
+- 旋曜玉帛可打开空荧酒馆地图点位；攻略搜索可选择来源。
+- 任务页标出所需好感等级；圣遗物页可按获得时间排序。
+
+### 变更
+
+- 界面整体翻新。
+- 摆设套装和摆设图鉴合为一页。
+- 新安装的望月把数据存放在安装目录的 app-data。
+- 自动同步需要管理员权限时，望月整体以管理员身份重启。
+
+### 移除
+
+- 移除“仅确认一次管理员权限”，已开启的会自动改为“每次启动都以管理员身份运行”。
+
+### 修复
+
+- 修复规划中 90 级以上的角色消失。
+- 修复几处掉落来源、旅闻触发方式、摆设图鉴筛选和界面错位。
+
+## [0.7.1] - 2026-12-18
+
+### 新增
+
+- 角色页可按圣遗物评分排序。
+- 角色页可按套装筛选。
+- 从望月启动原神可设为只确认一次管理员权限，默认关闭，在“设置 › 游戏启动”中开启。
+- 任务页可仅显示互斥任务中已选的、仅显示已拥有所需角色的，也可一键显示全部概要；桑多涅的茶会归为一组。
+- 武器、圣遗物页新增筛选和排序选项。
+
+### 变更
+
+- 表头筛选支持多选。
+- 读取方式为 Npcap 时，开启自动同步不再需要管理员权限。
+- Program Files 文件夹可能被其他程序更改时（例如移至其他磁盘），开启同步时每次均需确认，设置页会说明原因。
+- 调整了部分界面文案，用词更正式。
+
+### 修复
+
+- 修复便携版缺少 `portable` 文件时，自动更新会把望月安装到 C 盘。缺少此文件的便携版，本次请手动下载 zip，仅替换 `Moongazer.exe`。
+- 修复部分祈愿档案无法删除。
+- 修复部分网络下冰元素图标无法显示，并重绘了元素图标。
+- 修复打开望月时自动开启同步，管理员权限确认有时不在最前面。
+- 修复游戏更新后数据包过旧时，自动同步不提示“望月需要更新”。
+- 修复跨盘更改数据位置被打断后，再打开望月看起来数据全没了。
+- 修复自动同步可能存下读到一半的快照、换号瞬间的快照记到上一个号，以及过早提示连接中断。
+- 修复删除账号后部分规划、待办、祈愿可能回来，且没删往期挑战记录。
+- 修复祈愿预测里同一角色加两次时重复计算。
+- 修复记录有缺口时，连续歪的第二个五星被标成大保底。
+- 修复重启更新失败后要重新下载，点了也没有反应。
+- 修复新版本的图标要等望月下个版本才重新下载。
+- 修复切换角色和子页后滚动位置不对，以及其他一些界面小问题。
+- 修复美服、欧服账号的每日、每周、每月刷新，以及深渊、剧诗、幽境危战的时间按国服计算。
+- 修复杀毒软件等程序正在读取望月的文件时，安装或自动更新一直提示“无法终止 Moongazer”。
+
+## [0.7.0] - 2026-12-17
+
+### 新增
+
+- 支持导出 GOOD 格式的文件。
+- 祈愿记录可导出为分享截图。
+- 关于页新增 QQ 频道入口。
+
+### 变更
+
+- 简化各页页头。
+- 祈愿的“UP”改为金色，“捕获明光”改为粉蓝色。
+- 规划中已完成的目标单独放在一栏。
+- 角色卡片的圣遗物评分移到武器一行。
+
+### 修复
+
+- 修复任务页将部分无法接取的任务计为未完成。
+- 任务页不再列出“伴月纪闻”中每周重复的任务。
+- 修复周本减半显示成 4 次。
+
+## [0.6.9] - 2026-12-17
+
+### 新增
+
+- 任务页可展开查看缺少的任务，并新增视频搜索、相关成就等。
+- 收集新增“钓鱼兑换”页。
+- 规划估算所需的体力和天数。
+- 开启“读取祈愿记录”后，抽取的祈愿会立即显示，并可自动更新为官方记录。
+- 幽境危战显示当期和下期的敌人。
+
+### 变更
+
+- 任务页将更多系列任务归在一起。
+- 祈愿卡片的五星仅标出“UP”和“捕获明光”。
+- 抽卡链接在失效前会一直保留。
+- 自动同步改用 Teyvat.me Capture v1.18.13。
+
+### 修复
+
+- 修复“夜空中的月亮”被计为未完成。
+- 修复学习摆设图纸后不会立即更新。
+- 修复幽境危战的剩余天数和最佳记录有误。
+- 修复自定义角色缺少两种周本素材。
+- 修复多次联机后，其他玩家世界的神像、传送点和首领被记为自己的。
+
+## [0.6.8] - 2026-12-16
+
+### 新增
+
+- 收录 7.3 上半的祈愿。
+- 成就页新增版本筛选。
+- 读取祈愿记录时，官方接口响应慢会给出提示，并可取消。
+
+### 修复
+
+- 修复游戏中途漏读后不再更新的问题。
+- 修复规划中抽到的武器仍显示未拥有。
+- 修复没有记录的颂愿卡池未被隐藏。
+- 修复读取祈愿记录时关闭通知后反复弹出。
+
+## [0.6.7] - 2026-12-16
+
+### 新增
+
+- 收录 7.3 版本的游戏内容。
+- 新增从望月启动原神，可由 Starward 统计游戏时长。
+- 新增收集“摆设图鉴”页。
+- 角色页新增圣遗物评分和祈愿记录，可直接加入规划。
+- 规划新增修改目标、导出导入、批量操作和紧凑视图。
+
+### 变更
+
+- 角色页部分重构。
+- 角色属性与游戏内的面板一致。
+- 规划点“添加”后才加入目标。
+- 「盛材移涌」期间，规划显示秘境全部开放。
+- 任务页默认隐藏未完成任务的简介。
+- 月谕圣牌交换站更换地址。
+- 界面操作更流畅，部分样式优化。
+- 自动同步改用 Teyvat.me Capture v1.18.11。
+
+### 修复
+
+- 修复首页活动预告的开始时间和时间轴的文字重叠。
+- 修复任务页的部分任务和进度统计。
+- 修复摆设套装页部分摆设的获取方式。
+- 修复设置页未写明管理员授权失败的原因。
+- 修复英文界面下角色页的文字重叠。
+
+## [0.6.6] - 2026-12-15
+
+### 新增
+
+- 新增收集“任务”页。
+
+### 变更
+
+- 修改了收集页卡片的顺序。
+- 收集页部分重构。
+- 祈愿页部分界面优化。
+- 视觉统一。
+
+### 修复
+
+- 修复部分动效。
+
+## [0.6.5] - 2026-12-14
+
+### 变更
+
+- 规划的“可升级”在等级后面接着列出材料够升的天赋，天赋也写到能升到的最高级，不再等等级到目标才推荐。
+- 收集各页的表格统一样式，摆设套装列表加上表头，点表头可排序，部分列可筛选；料理的类型和状态、旋曜玉帛的状态筛选移到表头。
+
+### 修复
+
+- 学会食谱、做菜、往尘歌壶放入旋曜玉帛后，料理页和旋曜玉帛页马上更新，不用再重新登录。
+- 总览的幽境危战剩余时间改为按游戏给的本期实际结束时间，和待办一致。
+- 卡池历史每格里的上半、下半也改为新的在左，和版本从右往左的顺序一致。
+- 月谕圣牌页的卡片每行水平居中，最后不满的一行不再靠左。
+
+## [0.6.4] - 2026-12-12
+
+### 新增
+
+- 支持在 Linux 上自行编译运行（社区贡献）。
+- 料理页可隐藏已过截止日期或当前服务器无法获得的食谱，隐藏后不计入统计。
+
+### 变更
+
+- 规划添加角色时，已拥有的角色显示天赋等级。
+- 料理页的特色料理改为在料理行内显示，并标出对应角色；过长的获取途径可悬停查看全文。
+- 规划的“可升级”显示材料足够时能连续升到的最高等级（含突破），不再只到下一个突破上限。
+
+### 修复
+
+- 总览的摩拉超过 1 亿时显示到万位，不再一直显示“1亿”。
+- 活动里只计数、没有奖励的项目不再算进待办进度，全域镇卫等活动领完奖励后不再停在 39/40 这样的进度。
+
+## [0.6.3] - 2026-12-12
+
 ### 新增
 
 - 祈愿新增“祈愿总结”页，列出抽到过的角色和武器及次数，悬停或点开可查看每次抽到的时间。
@@ -29,6 +297,7 @@
 - 导入其他工具（如 paimon.moe 转换）的祈愿记录后，再从游戏读取不再重复。
 - 祈愿预测的多目标可以添加自定义武器。
 - 隐藏 UID 改为保留首位和末三位；点击眼睛图标会同步切换所有位置，祈愿导入时的 UID 也跟随设置；左下角账号卡的 UID 不再显示不全。
+- 提前下载全部图标不再每次停在同一个进度、总也下载不完。
 
 ## [0.6.2] - 2026-12-10
 
@@ -444,33 +713,47 @@
 - 设置页、明暗主题、界面动效；游戏图标在第一次显示时下载。
 - 关于页：帮助与反馈、致谢和第三方许可。
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...HEAD
-[0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2
-[0.6.1]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...v0.6.1
-[0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0
-[0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
-[0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
-[0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
-[0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4
-[0.5.3]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...v0.5.3
-[0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2
-[0.5.1]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...v0.5.1
-[0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
-[0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
-[0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
-[0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6
-[0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5
-[0.4.4]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...v0.4.4
-[0.4.3]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...v0.4.3
-[0.4.2]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...v0.4.2
-[0.4.1]: https://github.com/Capybara-sea/moongazer/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/Capybara-sea/moongazer/compare/v0.3.5...v0.4.0
-[0.3.5]: https://github.com/Capybara-sea/moongazer/compare/v0.3.4...v0.3.5
-[0.3.4]: https://github.com/Capybara-sea/moongazer/compare/v0.3.3...v0.3.4
-[0.3.3]: https://github.com/Capybara-sea/moongazer/compare/v0.3.2...v0.3.3
-[0.3.2]: https://github.com/Capybara-sea/moongazer/compare/v0.3.1...v0.3.2
-[0.3.1]: https://github.com/Capybara-sea/moongazer/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/Capybara-sea/moongazer/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/Capybara-sea/moongazer/compare/v0.1.1...v0.2.0
-[0.1.1]: https://github.com/Capybara-sea/moongazer/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/Capybara-sea/moongazer/releases/tag/v0.1.0
+[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.4...HEAD
+[0.8.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.3...v0.8.4
+[0.8.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.2...v0.8.3
+[0.8.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.1...v0.8.2
+[0.8.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.9...v0.7.0
+[0.6.9]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.8...v0.6.9
+[0.6.8]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.7...v0.6.8
+[0.6.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.6...v0.6.7
+[0.6.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.5...v0.6.6
+[0.6.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.4...v0.6.5
+[0.6.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.3...v0.6.4
+[0.6.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.2...v0.6.3
+[0.6.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.7...v0.6.0
+[0.5.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.6...v0.5.7
+[0.5.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.5...v0.5.6
+[0.5.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.4...v0.5.5
+[0.5.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.3...v0.5.4
+[0.5.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.8...v0.5.0
+[0.4.8]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.7...v0.4.8
+[0.4.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.6...v0.4.7
+[0.4.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.5...v0.4.6
+[0.4.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.4...v0.4.5
+[0.4.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.5...v0.4.0
+[0.3.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/Moongazer-Project/Moongazer/releases/tag/v0.1.0

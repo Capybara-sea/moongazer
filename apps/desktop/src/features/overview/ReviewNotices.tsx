@@ -55,7 +55,7 @@ function ReviewNotice({ snapshot, previous, takes }: NoticeProps) {
     <Panel aria-label={text.messages.syncReview} className="flex-row gap-3">
       <TriangleAlert aria-hidden className="mt-0.5 size-[18px] flex-none text-(--warn)" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px]">
-        <h2 className="font-semibold text-[15px]">{text.messages.syncReview}</h2>
+        <h2 className="font-semibold text-[16px]">{text.messages.syncReview}</h2>
         <p>{text.review.body(when)}</p>
         <ul className="list-disc pl-5">
           {reviewReasons(snapshot, previous).map(reason => (
@@ -69,7 +69,7 @@ function ReviewNotice({ snapshot, previous, takes }: NoticeProps) {
             isDisabled={busy}
             onPress={() => void answer(true)}
             size="sm"
-            className="px-3.5 font-medium text-[13px]"
+            className="px-3 font-normal text-[13px]"
           >
             {text.review.keep}
           </Button>
@@ -78,7 +78,7 @@ function ReviewNotice({ snapshot, previous, takes }: NoticeProps) {
             isDisabled={busy}
             onPress={() => setConfirming(true)}
             size="sm"
-            className="px-3.5 font-medium text-[13px]"
+            className="px-3 font-normal text-[13px]"
           >
             {text.review.delete}
           </Button>

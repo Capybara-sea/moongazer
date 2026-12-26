@@ -2,10 +2,11 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useEffect } from "react"
+import { ROW_BUTTON, Row, Segments } from "@/components/SettingRow"
 import { Switch } from "@/components/Switch"
 import type { WishRecord } from "@/domain/wishes"
 import { ExportMenu, ImportButton } from "@/features/wishes/ImportExport"
-import { NoticeBar } from "@/features/wishes/RecordsView"
+import { RecordsNotice } from "@/features/wishes/RecordsView"
 import { useWishAccount } from "@/features/wishes/wishAccount"
 import { LANG_NAMES, type Lang, lang, text } from "@/i18n"
 import { formatNumber, shownUid } from "@/lib/format"
@@ -15,7 +16,6 @@ import { useIconStore } from "@/stores/iconStore"
 import { useMessageStore } from "@/stores/messageStore"
 import { useStartupStore } from "@/stores/startupStore"
 import { useWishStore } from "@/stores/wishStore"
-import { ROW_BUTTON, Row, Segments } from "./parts"
 
 /** The settings both the settings page and the welcome guide show, each saved as it changes. */
 
@@ -123,7 +123,6 @@ export function AutoStartRow() {
   )
 }
 
-/** Starting the sync helper without the elevation prompt; read again after each start or stop. */
 export function GrantRow() {
   const grant = useCaptureStore(s => s.grant)
   const info = useCaptureStore(s => s.grantInfo)
@@ -207,7 +206,7 @@ export function WishFilesRow() {
           </div>
         )}
       </Row>
-      {uid !== null && <NoticeBar uid={uid} />}
+      {uid !== null && <RecordsNotice uid={uid} />}
     </>
   )
 }

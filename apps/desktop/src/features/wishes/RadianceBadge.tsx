@@ -4,22 +4,21 @@
 import { Button, Popover } from "@heroui/react"
 import { Sparkles, X } from "lucide-react"
 import { useState } from "react"
-import { RADIANCE_LIMIT } from "@/domain/wishes"
 import { text } from "@/i18n"
-import type { presentRadiance } from "./archivePresentation"
+import { type Radiance, radianceCount } from "./archivePresentation"
 
-export function RadianceBadge({ value }: { value: ReturnType<typeof presentRadiance> }) {
+export function RadianceBadge({ value }: { value: Radiance }) {
   const t = text.wishes.archive
   const title = text.wishes.tags.radiance
   const [open, setOpen] = useState(false)
-  const count = value.counter === undefined ? undefined : `${value.counter}/${RADIANCE_LIMIT}`
+  const count = radianceCount(value)
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Button
         size="sm"
         variant="ghost"
-        className="pool-head-tag"
-        data-tone="gold"
+        className="pool-head-tag btn-own-bg"
+        data-tone="fate"
         aria-label={`${title} · ${count ?? t.pending}`}
       >
         <Sparkles aria-hidden size={13} />
@@ -57,7 +56,7 @@ export function RadianceBadge({ value }: { value: ReturnType<typeof presentRadia
               ],
               [t.nextFive, value.chance === undefined ? t.unknown : `${value.chance * 100}%`],
             ].map(([label, content]) => (
-              <div key={label} className="rounded-[7px] bg-surface-secondary p-1.5">
+              <div key={label} className="rounded-[6px] bg-surface-secondary p-1.5">
                 <dt className="whitespace-nowrap text-[11px] text-muted">
                   {label === t.nextFive ? (
                     <>

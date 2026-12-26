@@ -150,7 +150,8 @@ async fn fetch(http: &Http, url: &reqwest::Url) -> Result<Vec<Value>, &'static s
             Ok(response) if response.status().is_server_error() => "failed",
             Ok(response) if !response.status().is_success() => return Err("failed"),
             Ok(response) => {
-                let answer: Answer = response.json().await.map_err(|_| "failed")?;
+                let bytes = response.bytes().await.map_err(|_| "failed")?;
+                let answer: Answer = serde_json::from_slice(&bytes).map_err(|_| "failed")?;
                 match answer.retcode {
                     0 => return answer.data.map(|data| data.list).ok_or("failed"),
                     RETCODE_EXPIRED => return Err("expired"),

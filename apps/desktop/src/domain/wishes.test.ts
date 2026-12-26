@@ -8,11 +8,16 @@ import {
   bannerPulls,
   featuredHistory,
   isStandard,
+  itemIdOf,
   itemOf,
+  itemPulls,
+  lastFeatured,
   latestVersion,
   misfiledIds,
   pullsByPool,
   RADIANCE_FROM,
+  radianceEdit,
+  radianceLock,
   rankOf,
   summarize,
   summarizeAll,
@@ -103,6 +108,89 @@ describe("wish pools", () => {
     expect(summary.radiance).toBe(1)
   })
 
+  it("goes by the game on Capturing Radiance, over the counter and a guarantee", () => {
+    for (const by of ["game", "marked"] as const) {
+      const radiant = wishes(0, 5, featured).map(r => ({ ...r, radiance: by }))
+      for (const before of [[], wishes(0, 5, standard)]) {
+        const pulls = pullsByPool([...before, ...radiant]).character
+        expect(pulls.at(-1)?.tag).toBe("radiance")
+        const summary = summarize("character", pulls)
+        expect([summary.radiance, summary.guaranteed]).toEqual([1, false])
+        expect(
+          pullsByPool([...before, ...radiant, ...wishes(0, 5, standard)]).character.at(-1)?.tag,
+        ).toBe("lost")
+      }
+    }
+  })
+
+  it("lets the user change Capturing Radiance on a character five-star since 5.0, and take it back", () => {
+    const records = [
+      ...wishes(0, 5, featured),
+      ...wishes(0, 5, standard),
+      ...wishes(0, 5, featured),
+      ...wishes(0, 5, featured, 302),
+    ]
+    const edits = (list: WishRecord[]) => {
+      const pulls = pullsByPool(list)
+      return [...pulls.character, ...pulls.weapon]
+        .filter(p => p.rank === 5)
+        .map(p => [p.tag, radianceEdit(p)])
+    }
+    expect(edits(records)).toEqual([
+      ["won", "mark"],
+      ["lost", undefined],
+      ["guaranteed", undefined],
+      ["won", undefined],
+    ])
+    const by = (radiance: "game" | "marked" | "unmarked") =>
+      records.map((r, i) => (i === 0 ? { ...r, radiance } : r))
+    expect(edits(by("marked"))[0]).toEqual(["radiance", "restore"])
+    expect(edits(by("unmarked"))[0]).toEqual(["won", "restore"])
+    expect(edits(by("game"))[0]).toEqual(["radiance", undefined])
+    const old = wishes(0, 5, featured).map(r => ({ ...r, time: RADIANCE_FROM - 1 }))
+    const live = wishes(0, 5, featured).map(r => ({ ...r, live: true as const }))
+    expect([...edits(old), ...edits(live)]).toEqual([
+      ["won", undefined],
+      ["won", undefined],
+    ])
+  })
+
+  it("says why a character UP five-star's Capturing Radiance cannot be changed", () => {
+    const records = [
+      ...wishes(0, 5, standard),
+      ...wishes(0, 5, featured),
+      ...wishes(0, 5, featured),
+      ...wishes(0, 5, featured, 302),
+    ]
+    const old = wishes(0, 5, featured).map(r => ({ ...r, time: RADIANCE_FROM - 1 }))
+    const live = wishes(0, 5, featured).map(r => ({ ...r, live: true as const }))
+    const locks = (list: WishRecord[]) => {
+      const pulls = pullsByPool(list)
+      return [...pulls.character, ...pulls.weapon].filter(p => p.rank === 5).map(radianceLock)
+    }
+    expect(locks(records)).toEqual([undefined, "guaranteed", undefined, undefined])
+    expect([...locks(old), ...locks(live)]).toEqual(["early", "live"])
+    const game = records.map((r, i) => (i === 1 ? { ...r, radiance: "game" as const } : r))
+    expect(locks(game)[1]).toBeUndefined()
+  })
+
+  it("lets the user say the counter's Capturing Radiance was a plain won 50/50", () => {
+    const records = [
+      ...wishes(0, 5, standard),
+      ...wishes(0, 5, featured),
+      ...wishes(0, 5, standard),
+      ...wishes(0, 5, featured),
+      ...wishes(0, 5, featured),
+    ]
+    const last = (list: WishRecord[]) => pullsByPool(list).character.at(-1)
+    const counted = last(records)
+    if (!counted) throw new Error("no pull")
+    expect([counted.tag, radianceEdit(counted)]).toEqual(["radiance", "unmark"])
+    const unmarked = records.map((r, i) => (i === 4 ? { ...r, radiance: "unmarked" as const } : r))
+    expect(last(unmarked)?.tag).toBe("won")
+    expect(summarize("character", pullsByPool(unmarked).character).radiance).toBe(2)
+  })
+
   it("a won 50/50 takes 1 off the counter, not below 0", () => {
     const records = [
       ...wishes(0, 5, standard),
@@ -115,6 +203,17 @@ describe("wish pools", () => {
     expect(summary.guaranteed).toBe(true)
     const wins = [...wishes(0, 5, featured), ...wishes(0, 5, featured)]
     expect(summarize("character", pullsByPool(wins).character).radiance).toBe(0)
+  })
+
+  it("tags a standard five-star after a lost one as lost, not guaranteed (records missing)", () => {
+    const records = [...wishes(9, 5, standard), ...wishes(9, 5, standard)]
+    const pulls = pullsByPool(records).character
+    expect(pulls.flatMap(p => (p.tag ? [p.tag] : []))).toEqual(["lost", "lost"])
+    const summary = summarize("character", pulls)
+    expect(summary.guaranteed).toBe(true)
+    expect(summary.averageUp).toBeUndefined()
+    const next = pullsByPool([...records, ...wishes(9, 5, featured)]).character
+    expect(next.at(-1)?.tag).toBe("guaranteed")
   })
 
   it("counts the other banner's featured five-star as won when an export wrote it as 301", () => {
@@ -157,6 +256,7 @@ describe("wish pools", () => {
     ]
     expect(misfiledIds(records)).toEqual(records.slice(1, 11).map(r => r.id))
     expect(misfiledIds(wishes(9, 5, featured))).toEqual([])
+    expect(misfiledIds(records.map(r => ({ ...r, live: true as const })))).toEqual([])
   })
 
   it("lists every pool, the novice wish counting wishes made", () => {
@@ -172,6 +272,38 @@ describe("wish pools", () => {
     expect(own?.pulls).toBe(31)
     expect(own?.carried).toBe(31)
     expect(own?.gotUp).toBe(false)
+  })
+
+  it("counts a banner's four-stars by item, the featured first", () => {
+    const up4 = banner.up4[0] ?? 0
+    const records = [...wishes(3, 4, 11401), ...wishes(3, 4, up4), ...wishes(3, 4, 11401)]
+    const own = bannerPulls(records).find(b => b.banner === banner)
+    expect(own?.fours).toBe(3)
+    expect(own?.fourItems.map(i => [i.itemId, i.count, i.up])).toEqual([
+      [up4, 1, true],
+      [11401, 2, false],
+    ])
+  })
+})
+
+describe("one item's pulls", () => {
+  it("lists them newest first with their pity, across pools", () => {
+    const id = itemIdOf("characters", "Xiangling")
+    if (id === undefined) throw new Error("no item id for Xiangling")
+    const records = [...wishes(3, 4, id), ...wishes(5, 4, 11401), ...wishes(2, 4, id, 200)].map(
+      (record, index) => ({ ...record, id: String(index + 1), time: index }),
+    )
+    const pulls = itemPulls(records, id)
+    expect(pulls.map(pull => pull.pool)).toEqual(["standard", "character"])
+    expect(pulls.every(pull => pull.itemId === id)).toBe(true)
+    expect(itemPulls(records, 0)).toEqual([])
+  })
+
+  it("has no item for characters wishes do not give, and knows the last banner", () => {
+    expect(itemIdOf("characters", "TravelerAnemo")).toBeUndefined()
+    const banner = BANNERS.findLast(b => b.type !== 500 && b.up5.length > 0)
+    expect(lastFeatured(banner?.up5[0] ?? 0)?.version).toBe(banner?.version)
+    expect(lastFeatured(0)).toBeUndefined()
   })
 })
 

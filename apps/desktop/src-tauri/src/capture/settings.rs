@@ -20,6 +20,8 @@ pub struct SyncSettings {
     grant: bool,
     capture_method: Method,
     npcap_installed: bool,
+    /// Npcap captures only with administrator rights on this PC.
+    npcap_admin_only: bool,
 }
 
 fn read_method(storage: &Storage) -> Method {
@@ -37,6 +39,7 @@ pub fn sync_settings(storage: State<'_, Storage>) -> SyncSettings {
         grant: storage.setting(SYNC_GRANT).as_deref() != Some("false"),
         capture_method: read_method(&storage),
         npcap_installed: moongazer_headless::npcap_installed(),
+        npcap_admin_only: moongazer_headless::npcap_admin_only(),
     }
 }
 

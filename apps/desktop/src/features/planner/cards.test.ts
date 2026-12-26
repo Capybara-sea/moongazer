@@ -17,7 +17,7 @@ import {
 } from "@/domain/planner"
 import { text } from "@/i18n"
 import { formatNumber } from "@/lib/format"
-import { cardStatus } from "./GoalCard"
+import { cardStatus } from "./CardFooter"
 import {
   amountTip,
   bagHolds,

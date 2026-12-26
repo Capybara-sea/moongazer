@@ -6,9 +6,10 @@ import { useMemo, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { SearchBox } from "@/components/SearchBox"
 import type { Account } from "@/domain/account"
-import type { Plan } from "@/domain/plan"
+import type { Goal, Plan } from "@/domain/plan"
 import { text } from "@/i18n"
 import {
+  batchGoals,
   characterOptions,
   customGoal,
   type Filters,
@@ -31,22 +32,25 @@ type Props = {
   account: Account
   plan: Plan
   onClose: () => void
-  /** `weapon`: the one the character wields, added after it. */
-  onAdd: (goal: NewGoal, weapon?: NewGoal) => void
+  /** `weapon`: the one the character wields, to go after it. */
+  onPick: (goal: NewGoal, weapon?: NewGoal) => void
+  /** Several picked together, which go in as they are. */
+  onPickMany: (goals: Goal[]) => void
 }
 
 /**
  * Tiles of the account's characters or weapons first, the highest level first,
- * then the game's others, to pick one; one not out yet heads them, and planned
- * ones are left out. A
- * custom goal keeps its EXP boost when it turns into a real one, so the boost
+ * then the game's others, to pick one or several; one not out yet heads them,
+ * and planned ones are left out. A custom goal keeps its EXP boost when it turns into a real one, so the boost
  * is offered only for a new weapon.
  */
-export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
+export function AddGoal({ adding, account, plan, onClose, onPick, onPickMany }: Props) {
   const [query, setQuery] = useState("")
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [boost, setBoost] = useState(false)
   const [withWeapon, setWithWeapon] = useState(true)
+  /** The ids picked so far, in order; null while one is picked at a time. */
+  const [many, setMany] = useState<ReadonlySet<string> | null>(null)
   // The last one stays rendered while the dialog fades out.
   const [shown, setShown] = useState(adding)
   if (adding && adding !== shown) setShown(adding)
@@ -61,6 +65,14 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
     setFilters(NO_FILTERS)
     setBoost(false)
     setWithWeapon(true)
+    setMany(null)
+  }
+  // Auto sync may have taken some away since.
+  const picked = [...(many ?? [])].flatMap(id => options.find(o => o.id === id) ?? [])
+  const toggle = (id: string) => {
+    const next = new Set(many)
+    if (!next.delete(id)) next.add(id)
+    setMany(next)
   }
   const pick = (goal: NewGoal) => {
     reset()
@@ -68,7 +80,7 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
       withWeapon && !replacing && goal.kind === "character"
         ? wieldedWeapon(account, plan, goal.key)
         : undefined
-    onAdd(withExpBoost(goal, boost), weapon)
+    onPick(withExpBoost(goal, boost), weapon)
   }
   return (
     <AlertDialog
@@ -83,10 +95,20 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
         <AlertDialog.Container>
           {/* A fixed size, with the grid's height in GoalPicker, so searching does not move it. */}
           <AlertDialog.Dialog className="w-[720px] max-w-full">
-            <AlertDialog.Header>
+            <AlertDialog.Header className="flex-row items-center justify-between">
               <AlertDialog.Heading>
                 {kind && (replacing ? t.replace[kind] : t.addTitle[kind])}
               </AlertDialog.Heading>
+              {!replacing && (
+                // The body's gray, as the checkboxes there.
+                <div className="text-muted">
+                  <CheckboxField
+                    checked={many !== null}
+                    label={t.pickMany}
+                    onChange={on => setMany(on ? new Set() : null)}
+                  />
+                </div>
+              )}
             </AlertDialog.Header>
             <AlertDialog.Body className="flex flex-col gap-3">
               {kind && (
@@ -136,16 +158,42 @@ export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
                             setFilters(NO_FILTERS)
                           }
                     }
-                    onCustom={replacing ? undefined : () => pick(customGoal(kind, plan.defaults))}
-                    onPick={option => pick(option.goal())}
+                    // A custom one is filled in by hand, so it is added by itself.
+                    onCustom={
+                      replacing || many ? undefined : () => pick(customGoal(kind, plan.defaults))
+                    }
+                    picked={many ?? undefined}
+                    onPick={option => (many ? toggle(option.id) : pick(option.goal()))}
                   />
                 </>
               )}
             </AlertDialog.Body>
             <AlertDialog.Footer>
-              <Button slot="close" variant="secondary">
-                {t.close}
-              </Button>
+              {many ? (
+                <>
+                  <span role="status" className="flex-1 self-center text-[13px] text-muted tabular">
+                    {t.select.count(picked.length)}
+                  </span>
+                  <Button slot="close" variant="tertiary">
+                    {t.cancel}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    isDisabled={picked.length === 0}
+                    onPress={() => {
+                      const goals = batchGoals(account, plan, picked, { withWeapon, boost })
+                      reset()
+                      onPickMany(goals)
+                    }}
+                  >
+                    {t.add}
+                  </Button>
+                </>
+              ) : (
+                <Button slot="close" variant="tertiary">
+                  {t.close}
+                </Button>
+              )}
             </AlertDialog.Footer>
           </AlertDialog.Dialog>
         </AlertDialog.Container>

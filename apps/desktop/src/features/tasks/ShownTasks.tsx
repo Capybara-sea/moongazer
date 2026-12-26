@@ -107,7 +107,7 @@ export function ShownTasks({ prefs, onChange, custom, editable, onEdit }: Props)
   )
 }
 
-const HEADING = "font-medium text-[12px] text-muted"
+const HEADING = "font-normal text-[12px] text-muted"
 
 type SectionProps = { title: string; className?: string; children: ReactNode }
 

@@ -26,6 +26,6 @@ describe("activities", () => {
     const challenge = activity(5269)
     expect(challenge.type).toBe("LEY_LINE_CHALLENGE")
     expect(challenge.name).toEqual(expect.any(String))
-    expect(activity(99_999_999)).toEqual({ name: null, type: null, group: "limited" })
+    expect(activity(99_999_999)).toEqual({ name: null, type: null, noReward: [], group: "limited" })
   })
 })

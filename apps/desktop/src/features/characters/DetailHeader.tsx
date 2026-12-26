@@ -1,73 +1,45 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import type { ReactNode } from "react"
+import { BackRow } from "@/components/BackRow"
 import { text } from "@/i18n"
-import { cn } from "@/lib/cn"
 import { navigate } from "@/lib/route"
 import type { Neighbors } from "./detail"
 
+const t = text.characterDetail
+
 /**
- * The way back to the list and the character's name on the left, its place
- * in the list and the previous and next buttons on the right. Without a name
- * only the way back shows.
+ * The way back to the list, and on the right the character's place in the list with the
+ * previous and next buttons. Without an order only the way back shows.
  */
-export function DetailHeader({ name, order }: { name?: string; order?: Neighbors }) {
+export function DetailHeader({ order }: { order?: Neighbors }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <nav aria-label={text.characterDetail.where} className="flex items-center gap-1.5 text-sm">
-        <button
-          type="button"
-          onClick={() => navigate("characters")}
-          className="flex h-8 cursor-pointer items-center gap-1 rounded-[8px] pr-2 pl-1 text-muted transition-colors duration-150 hover:bg-default/60 hover:text-foreground motion-reduce:transition-none"
-        >
-          <ChevronLeft aria-hidden className="size-4" />
-          {text.characterDetail.back}
-        </button>
-        {name !== undefined && (
-          <>
-            <span aria-hidden className="text-muted">
-              /
-            </span>
-            <span aria-current="page" className="font-semibold">
-              {name}
-            </span>
-          </>
-        )}
-      </nav>
+    <BackRow label={t.back} onPress={() => navigate("characters")}>
       {order && (
         <div className="flex items-center gap-2">
           <span className="tabular text-[12px] text-muted">
-            {text.characterDetail.position(order.at, order.total)}
+            {t.position(order.at, order.total)}
           </span>
-          <StepButton to={order.previous} className="pr-2.5 pl-1.5">
-            <ChevronLeft aria-hidden className="size-[15px]" />
-            {text.characterDetail.previous}
-          </StepButton>
-          <StepButton to={order.next} className="pr-1.5 pl-2.5">
-            {text.characterDetail.next}
-            <ChevronRight aria-hidden className="size-[15px]" />
-          </StepButton>
+          <Button
+            variant="outline"
+            onPress={() => navigate("characters", order.previous)}
+            className="btn-s min-w-0 gap-0.5 pr-2 pl-1.5"
+          >
+            <ChevronLeft aria-hidden />
+            {t.previous}
+          </Button>
+          <Button
+            variant="outline"
+            onPress={() => navigate("characters", order.next)}
+            className="btn-s min-w-0 gap-0.5 pr-1.5 pl-2"
+          >
+            {t.next}
+            <ChevronRight aria-hidden />
+          </Button>
         </div>
       )}
-    </div>
-  )
-}
-
-type StepProps = { to: string; className: string; children: ReactNode }
-
-function StepButton({ to, className, children }: StepProps) {
-  return (
-    <button
-      type="button"
-      onClick={() => navigate("characters", to)}
-      className={cn(
-        "flex h-8 cursor-pointer items-center gap-1 rounded-[8px] border border-border bg-surface text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none",
-        className,
-      )}
-    >
-      {children}
-    </button>
+    </BackRow>
   )
 }

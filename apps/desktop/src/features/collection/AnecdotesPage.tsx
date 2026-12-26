@@ -3,14 +3,13 @@
 
 import { ChevronDown, CircleHelp } from "lucide-react"
 import { useMemo } from "react"
-import { Bar } from "@/components/Bar"
 import { CheckboxField } from "@/components/CheckboxField"
 import { EmptyState } from "@/components/EmptyState"
-import { FilterChip } from "@/components/FilterChip"
+import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
-import { Panel } from "@/components/Panel"
-import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
+import { ShownCount } from "@/components/ShownCount"
+import { StatTile } from "@/components/StatTile"
 import {
   ANECDOTE_AREAS,
   ANECDOTE_REWARD,
@@ -21,76 +20,86 @@ import {
   anecdoteView,
   hasAnecdoteIn,
   PER_DAY,
+  visibleRows,
 } from "@/domain/anecdotes"
 import { text } from "@/i18n"
-import { cn } from "@/lib/cn"
-import { formatDateTime, formatMonthDay, formatNumber, formatTime } from "@/lib/format"
+import { formatMonthDay, formatTime } from "@/lib/format"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useAnecdoteListStore } from "@/stores/anecdoteListStore"
 import { AnecdoteBody } from "./AnecdoteBody"
 import { AnecdoteRules } from "./AnecdoteRules"
-import { AccountNotices, BackLink, InfoPopover } from "./parts"
+import { AccountNotices, InfoPopover, PageHead, progressText } from "./parts"
 
 const t = text.anecdotePage
+/** The area select's value for every area. */
+const ALL = "all"
 
 /**
  * The anecdotes by character: what is recorded, the seals, how many days the
- * rest take at least, and what each one left says to look for. Back link,
- * header, notices, stats, areas and body are the page root's children, so
- * they rise in one after another.
+ * rest take at least, and what each one left says to look for. Header, notices,
+ * toolbar and body are the page root's children, so they rise in one after
+ * another. Where the characters and the anecdotes sit side by side, the page
+ * fills the window and they scroll each on its own, as the achievements do.
  */
 export function AnecdotesPage() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const view = useMemo(() => (account ? anecdoteView(account) : undefined), [account])
   const lastWish = account?.anecdotes?.lastWish
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
-      <BackLink />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6 min-[1060px]:h-full">
+      <PageHead
+        back
+        title={t.title}
+        extra={
+          <>
             {view && <LaumaChip hasLauma={view.hasLauma} />}
             <AnecdoteRules />
-          </div>
-          {view && snapshot && (
-            <span className="text-[12px] text-muted tabular">
-              {[
-                t.summary(view.total, view.hidden),
-                view.hasLauma ? t.hasLauma : t.noLauma,
-                ...(lastWish
-                  ? [t.lastWish(`${formatMonthDay(lastWish)} ${formatTime(lastWish)}`)]
-                  : []),
-                text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-              ].join(" · ")}
-            </span>
-          )}
-        </div>
-        {view && <Toolbar />}
-      </div>
+          </>
+        }
+        line={
+          view && [
+            t.summary(view.total, view.hidden),
+            ...(lastWish
+              ? [t.lastWish(`${formatMonthDay(lastWish)} ${formatTime(lastWish)}`)]
+              : []),
+          ]
+        }
+      >
+        {view && <Stats view={view} />}
+      </PageHead>
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
       {view?.seals.reward?.full && (
         <Notice tone="warn" title={t.full(view.seals.reward.target, ANECDOTE_REWARD.primogems)} />
       )}
-      {view && <Stats view={view} />}
-      {view && <Areas view={view} />}
+      {view && <Toolbar view={view} />}
       {view && <AnecdoteBody view={view} />}
     </div>
   )
 }
 
-function Toolbar() {
+function Toolbar({ view }: { view: AnecdoteView }) {
   const onlyTodo = useAnecdoteListStore(s => s.onlyTodo)
   const onlyHidden = useAnecdoteListStore(s => s.onlyHidden)
+  const area = useAnecdoteListStore(s => s.area)
+  const character = useAnecdoteListStore(s => s.character)
   const query = useAnecdoteListStore(s => s.query)
   const { setOnlyTodo, setOnlyHidden, setQuery } = useAnecdoteListStore.getState()
+  const shown = useMemo(
+    () =>
+      visibleRows(view.rows, { onlyTodo, onlyHidden, area, character, query }).filter(
+        r => r.status !== "absent",
+      ).length,
+    [view, onlyTodo, onlyHidden, area, character, query],
+  )
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex flex-wrap items-center justify-end gap-3">
+      <SearchBox value={query} label={t.search} onChange={setQuery} />
+      <Areas view={view} />
       <CheckboxField checked={onlyTodo} label={t.onlyTodo} onChange={setOnlyTodo} />
       <CheckboxField checked={onlyHidden} label={t.onlyHidden} onChange={setOnlyHidden} />
-      <SearchBox value={query} label={t.search} onChange={setQuery} />
+      <ShownCount shown={shown} total={view.total} format={t.shown} />
     </div>
   )
 }
@@ -103,15 +112,13 @@ function LaumaChip({ hasLauma }: { hasLauma: boolean }) {
   const chip = hasLauma ? t.laumaChip.yes : t.laumaChip.no
   return (
     <InfoPopover
+      pill
       label={t.laumaLabel(chip)}
-      triggerClassName={cn(
-        "btn-own-bg h-[26px] min-w-0 gap-1.5 rounded-full border px-2.5 font-normal text-[12px] text-foreground",
-        hasLauma ? "border-(--ok) bg-(--ok)/12" : "border-(--warn) bg-(--warn)/12",
-      )}
+      triggerClassName={hasLauma ? "before:border-(--ok)" : "before:border-(--warn)"}
       trigger={
         <>
           {chip}
-          <ChevronDown size={13} aria-hidden />
+          <ChevronDown aria-hidden />
         </>
       }
     >
@@ -128,75 +135,44 @@ function LaumaChip({ hasLauma }: { hasLauma: boolean }) {
   )
 }
 
+/** The recorded, the seals and the fastest estimate; what each comes from shows on hover. */
 function Stats({ view }: { view: AnecdoteView }) {
   const { seals, fastest } = view
   const reward = seals.reward
   return (
-    <Panel
-      aria-label={t.stats}
-      className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4 p-4"
-    >
-      <Stat
+    <>
+      <StatTile
         label={t.done}
         value={view.recorded}
         of={view.total}
         bar={view.total > 0 ? view.recorded / view.total : 0}
-        line={t.doneLine(view.waiting, view.unmet)}
+        tip={t.doneLine(view.waiting, view.unmet)}
       />
-      <Stat
-        label={t.seals}
-        value={seals.earned}
+      <StatTile
+        label={reward?.full ? <span className="text-(--warn)">{t.seals}</span> : t.seals}
+        value={seals.earned ?? text.number.missing}
         of={seals.total}
         bar={seals.earned !== undefined && seals.total > 0 ? seals.earned / seals.total : 0}
         gold
-        line={
+        tip={
           reward
             ? reward.full
               ? t.sealsFull(reward.progress, reward.target)
               : t.sealsLine(reward.progress, reward.target, ANECDOTE_REWARD.primogems)
             : t.sealsNotRead
         }
-        warn={reward?.full}
       />
-      <div className="flex flex-col gap-1.5">
-        <span className="flex items-center gap-1.5 text-[12px] text-muted">
-          {t.fastest}
-          <HowPopover view={view} />
-        </span>
-        <span className="font-semibold text-[20px] tabular">
-          {fastest.days > 0 ? t.fastestValue(fastest.days) : t.fastestDone}
-        </span>
-        <span className="text-[12px] text-muted tabular">
-          {t.fastestLine(fastest.hidden, fastest.normal)}
-        </span>
-      </div>
-    </Panel>
-  )
-}
-
-type StatProps = {
-  label: string
-  value: number | undefined
-  of: number
-  bar: number
-  line: string
-  gold?: boolean
-  warn?: boolean
-}
-
-function Stat({ label, value, of, bar, line, gold, warn }: StatProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-semibold text-[20px] tabular">
-        {value === undefined ? text.number.missing : <RollingNumber value={value} />}{" "}
-        <span className="font-normal text-[14px] text-muted">/ {formatNumber(of)}</span>
-      </span>
-      <Bar value={bar} tone={gold ? "gold" : "accent"} className="h-1.5" />
-      <span className={cn("text-[12px] tabular", warn ? "text-(--warn)" : "text-muted")}>
-        {line}
-      </span>
-    </div>
+      <StatTile
+        label={
+          <span className="flex items-center gap-1">
+            {t.fastest}
+            <HowPopover view={view} />
+          </span>
+        }
+        value={fastest.days > 0 ? t.fastestValue(fastest.days) : t.fastestDone}
+        tip={t.fastestLine(fastest.hidden, fastest.normal)}
+      />
+    </>
   )
 }
 
@@ -254,55 +230,38 @@ function HowPopover({ view }: { view: AnecdoteView }) {
 }
 
 /**
- * Every area with its recorded and total, greyed until the account unlocks its page. Picking
- * one lets go of a character who has no anecdote there.
+ * The area select, each area with its recorded and total. Picking one lets go of a character who
+ * has no anecdote there.
  */
 function Areas({ view }: { view: AnecdoteView }) {
   const area = useAnecdoteListStore(s => s.area)
   const character = useAnecdoteListStore(s => s.character)
   const { setArea, setCharacter } = useAnecdoteListStore.getState()
-  const pick = (id: number | null) => {
+  const pick = (value: string) => {
+    const id = ANECDOTE_AREAS.find(a => String(a.id) === value)?.id ?? null
     setArea(id)
     if (id !== null && character !== null && !hasAnecdoteIn(view.rows, character, id)) {
       setCharacter(null)
     }
   }
-  // An export that lists no unlocked area greys none.
-  const unlocked = view.unlockedAreas.size > 0 ? view.unlockedAreas : null
   const counted = view.rows.filter(r => r.status !== "absent")
-  const chips = [
-    { id: null, name: text.anecdotePage.allAreas, rows: counted },
-    ...ANECDOTE_AREAS.map(a => ({ ...a, rows: counted.filter(r => r.info.area === a.id) })),
+  const options = [
+    { value: ALL, label: t.allAreas },
+    ...ANECDOTE_AREAS.map(({ id, name }) => {
+      const rows = counted.filter(r => r.info.area === id)
+      return {
+        value: String(id),
+        label: name,
+        hint: progressText(rows.filter(r => r.recorded).length, rows.length),
+      }
+    }),
   ]
   return (
-    <fieldset aria-label={t.areas} className="flex flex-wrap gap-1.5">
-      {chips.map(chip => {
-        const done = chip.rows.filter(r => r.recorded).length
-        const total = chip.rows.length
-        const locked = chip.id !== null && unlocked !== null && !unlocked.has(chip.id)
-        return (
-          <FilterChip
-            key={chip.id ?? "all"}
-            pressed={area === chip.id}
-            onPress={() => pick(chip.id)}
-            className={cn(locked && area !== chip.id && "opacity-50")}
-          >
-            {chip.name}
-            <span
-              className={cn(
-                "font-normal text-[12px] tabular",
-                area === chip.id
-                  ? "text-accent-foreground/92"
-                  : done === total && total > 0
-                    ? "text-(--ok)"
-                    : "text-muted",
-              )}
-            >
-              {formatNumber(done)}/{formatNumber(total)}
-            </span>
-          </FilterChip>
-        )
-      })}
-    </fieldset>
+    <LabeledSelect
+      label={t.areas}
+      value={area === null ? ALL : String(area)}
+      options={options}
+      onChange={pick}
+    />
   )
 }

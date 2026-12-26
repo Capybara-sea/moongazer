@@ -14,13 +14,15 @@ pub struct Text {
     pub tray_quit: &'static str,
     pub sync: Sync,
     pub pick_data_dir: &'static str,
-    pub pick_hutao_dir: &'static str,
-    pub hutao_restart_login: &'static str,
     pub move_data_failed: &'static str,
+    pub move_data_under_way: &'static str,
     pub fatal_error: &'static str,
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub webview2_ask: &'static str,
     /// `{version}` is the runtime's version.
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub webview2_outdated: &'static str,
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub webview2_manual: &'static str,
     /// `{dir}` is the portable build's data folder.
     pub portable_unwritable: &'static str,
@@ -39,7 +41,6 @@ pub struct Sync {
 }
 
 const ZH: Text = Text {
-    hutao_restart_login: "胡桃通行证登录已结束。请回到设置，重新开始恢复祈愿备份。",
     app_name: "望月",
     test_build: "测试版",
     tray_open: "打开望月",
@@ -55,8 +56,8 @@ const ZH: Text = Text {
         interrupted_short: "连接中断",
     },
     pick_data_dir: "选择数据位置",
-    pick_hutao_dir: "选择存有 Snap Hutao 的 Userdata.db 的文件夹",
     move_data_failed: "更改数据位置失败，本次仍使用原位置。\n\n错误信息：",
+    move_data_under_way: "望月正在更改数据位置，请等完成后再打开。",
     fatal_error: "程序发生错误，即将关闭。\n\n\
         请尝试重新打开；如果问题反复出现，请重新安装或下载最新版本。\n\n错误信息：",
     webview2_ask: "此电脑缺少 Microsoft Edge WebView2 运行时\
@@ -77,7 +78,6 @@ const ZH: Text = Text {
 };
 
 const EN: Text = Text {
-    hutao_restart_login: "The Hutao Passport sign-in has ended. Return to Settings and start wish restoration again.",
     app_name: "Moongazer",
     test_build: "Test build",
     tray_open: "Open Moongazer",
@@ -93,9 +93,10 @@ const EN: Text = Text {
         interrupted_short: "Connection lost",
     },
     pick_data_dir: "Choose data location",
-    pick_hutao_dir: "Choose the folder containing Snap Hutao's Userdata.db",
     move_data_failed: "Could not change the data location; the current location is used \
         for now.\n\nError:",
+    move_data_under_way: "Moongazer is changing its data location. Open it again once that \
+        is done.",
     fatal_error: "An error occurred and the app will close.\n\n\
         Try opening it again. If the problem keeps occurring, reinstall or download the \
         latest version.\n\nError:",

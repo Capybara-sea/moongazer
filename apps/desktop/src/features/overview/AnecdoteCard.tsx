@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronRight } from "lucide-react"
 import { useMemo } from "react"
 import { Bar } from "@/components/Bar"
 import { CardHeader } from "@/components/CardHeader"
+import { EmptyLine } from "@/components/EmptyState"
+import { LinkButton } from "@/components/LinkButton"
 import { Panel } from "@/components/Panel"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
@@ -21,16 +22,12 @@ export function AnecdoteCard({ account }: { account: Account }) {
   const anecdotes = account.anecdotes
   const view = useMemo(() => anecdoteView(account), [account])
   return (
-    <Panel aria-label={text.anecdotes.title} className="gap-2.5">
+    <Panel aria-label={text.anecdotes.title} className="gap-2">
       <CardHeader title={text.anecdotes.title}>
-        <button
-          type="button"
-          onClick={() => navigate("collection", PARTS.anecdotes)}
-          className="flex h-7 cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
-        >
-          {text.anecdotes.open}
-          <ChevronRight aria-hidden className="size-4" />
-        </button>
+        <LinkButton
+          label={text.anecdotes.open}
+          onPress={() => navigate("collection", PARTS.anecdotes)}
+        />
       </CardHeader>
       <div className="flex flex-wrap items-center gap-7">
         {anecdotes && view ? (
@@ -40,7 +37,7 @@ export function AnecdoteCard({ account }: { account: Account }) {
             <LastWish at={anecdotes.lastWish} />
           </>
         ) : (
-          <span className="text-[13px] text-muted">{text.snapshot.notRead}</span>
+          <EmptyLine className="p-0">{text.snapshot.notRead}</EmptyLine>
         )}
       </div>
     </Panel>
@@ -73,7 +70,7 @@ function Seals({ claimed, progress, target, full }: Props) {
           <span className="text-[13px] text-muted">{text.anecdotes.seals}</span>
           {full && <Tag tone="gold">{text.anecdotes.claimable}</Tag>}
         </span>
-        <span className="tabular font-semibold text-[15px]">
+        <span className="tabular font-semibold text-[16px]">
           {progress} / {target}
         </span>
       </div>
@@ -104,11 +101,11 @@ function LastWish({ at }: { at: number | undefined }) {
     <div className="flex min-w-0 flex-[0_1_200px] flex-col gap-1.5">
       <span className="text-[13px] text-muted">{text.anecdotes.lastWish}</span>
       {at ? (
-        <Tip className="tabular font-semibold text-[15px]" content={formatDateTime(at)}>
+        <Tip className="tabular font-semibold text-[16px]" content={formatDateTime(at)}>
           {`${formatMonthDay(at)} ${formatTime(at)}`}
         </Tip>
       ) : (
-        <span className="font-semibold text-[15px] text-muted">{text.anecdotes.never}</span>
+        <span className="font-semibold text-[16px] text-muted">{text.anecdotes.never}</span>
       )}
       <span className="text-[11px] text-muted">{text.anecdotes.lastWishNote}</span>
     </div>

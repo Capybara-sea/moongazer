@@ -3,8 +3,10 @@
 
 import { ChevronRight } from "lucide-react"
 import { useEffect, useId, useMemo, useState } from "react"
+import { CardHeader } from "@/components/CardHeader"
 import { LabeledList } from "@/components/Delta"
 import { Fold } from "@/components/Fold"
+import { LinkButton } from "@/components/LinkButton"
 import { Panel } from "@/components/Panel"
 import { Tag } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
@@ -23,8 +25,6 @@ const t = text.overview
 const FIRST_ROWS = 8
 /** Seconds of a session's timeline shown before "all" is pressed. */
 const FIRST_SECONDS = 20
-const MORE =
-  "h-7 cursor-pointer rounded-[8px] px-2 text-(--accent-text) text-[13px] hover:bg-default/60"
 
 /** The source auto sync writes into its exports (src-tauri/src/capture/decoder.rs). */
 const SYNC_SOURCE = "Moongazer"
@@ -71,15 +71,16 @@ export function RecentSnapshots({ snapshots }: { snapshots: Snapshot[] }) {
   const items = useMemo(() => historyItems(snapshots), [snapshots])
   const shown = all ? items : items.slice(0, FIRST_ROWS)
   return (
-    <Panel aria-label={t.recent} className="gap-0 px-4 pt-3.5 pb-1.5">
-      <div className="flex items-center justify-between gap-2 pb-2">
-        <h2 className="font-semibold text-[15px]">{t.recent}</h2>
+    <Panel aria-label={t.recent} className="gap-0 px-4 pt-3 pb-1.5">
+      <CardHeader title={t.recent}>
         {items.length > FIRST_ROWS && (
-          <button type="button" onClick={() => setAll(!all)} className={MORE}>
-            {all ? t.showLess : t.showAll}
-          </button>
+          <LinkButton
+            label={all ? t.showLess : t.showAll}
+            arrow={false}
+            onPress={() => setAll(!all)}
+          />
         )}
-      </div>
+      </CardHeader>
       {shown.map(item =>
         item.kind === "session" ? (
           <SessionRow key={`session:${item.session}`} item={item} now={now} />
@@ -101,7 +102,7 @@ type RowProps = { snapshot: Snapshot; older: Snapshot[]; now: number }
 function SnapshotRow({ snapshot, older, now }: RowProps) {
   const change = describeChange(snapshot, older)
   return (
-    <div data-rise className="flex flex-col gap-1 border-(--separator) border-t py-2.5">
+    <div data-rise className="flex flex-col gap-1 border-(--separator) border-t py-2">
       <div className="flex items-center justify-between gap-2">
         <Tip className="font-semibold text-[13px]" content={formatDateTime(snapshot.takenAt)}>
           {formatWhen(snapshot.takenAt, now)}
@@ -133,7 +134,7 @@ function SessionRow({ item, now }: { item: SessionItem; now: number }) {
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
-        className="flex cursor-pointer flex-col gap-1 py-2.5 text-left"
+        className="flex cursor-pointer flex-col gap-1 py-2 text-left"
       >
         <span className="flex w-full items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -209,19 +210,19 @@ function Timeline({ id, session, version }: TimelineProps) {
   const rows = state.status === "ready" ? state.rows : []
   const shown = all ? rows : rows.slice(0, FIRST_SECONDS)
   return (
-    <div id={id} className="mb-2.5 flex flex-col gap-1.5">
-      <ul className="glass-inset flex flex-col gap-1.5 rounded-[10px] bg-surface-secondary px-3 py-2.5 text-[12px]">
+    <div id={id} className="mb-2 flex flex-col gap-1.5">
+      <ul className="glass-inset flex flex-col gap-1.5 rounded-[12px] bg-surface-secondary px-3 py-2 text-[12px]">
         {state.status === "loading" && <li className="text-muted">{t.timelineLoading}</li>}
         {state.status === "failed" && (
           <li className="select-text text-(--err)">
-            {t.timelineFailed}: {state.message}
+            {text.withReason(t.timelineFailed, state.message)}
           </li>
         )}
         {state.status === "ready" && rows.length === 0 && (
           <li className="text-muted">{state.stored ? t.timelineUnnamed : t.timelineEmpty}</li>
         )}
         {shown.map(row => (
-          <li key={row.second} data-rise className="flex items-baseline gap-2.5 tabular">
+          <li key={row.second} data-rise className="flex items-baseline gap-2 tabular">
             <span className="flex-none text-muted">{row.time}</span>
             <span className="min-w-0">
               <LabeledList items={row.lines} />
@@ -230,9 +231,13 @@ function Timeline({ id, session, version }: TimelineProps) {
         ))}
       </ul>
       {rows.length > FIRST_SECONDS && (
-        <button type="button" onClick={() => setAll(!all)} className={cn(MORE, "self-start")}>
-          {all ? t.showLess : t.showAll}
-        </button>
+        <div className="flex">
+          <LinkButton
+            label={all ? t.showLess : t.showAll}
+            arrow={false}
+            onPress={() => setAll(!all)}
+          />
+        </div>
       )}
     </div>
   )

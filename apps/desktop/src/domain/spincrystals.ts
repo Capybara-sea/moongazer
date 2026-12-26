@@ -7,6 +7,7 @@
  */
 
 import { collection as data } from "@/domain/gameData"
+import { fitsPicks } from "@/lib/picks"
 import type { Account } from "./account"
 
 export type SpincrystalInfo = {
@@ -31,18 +32,28 @@ export const SPINCRYSTAL_AREAS = Object.entries(table.spincrystalAreas).map(([id
 /** Placed in the realm, in the bag, or not had. */
 export type SpincrystalStatus = "placed" | "bag" | "none"
 
+export type SpincrystalRow = {
+  info: SpincrystalInfo
+  status: SpincrystalStatus
+  markers: readonly number[]
+}
+
 export type SpincrystalView = {
-  rows: { info: SpincrystalInfo; status: SpincrystalStatus }[]
+  rows: SpincrystalRow[]
   placed: number
   bag: number
   /** The realm's list was read; an account that has placed none has no list. */
   realmRead: boolean
 }
 
-export function spincrystalView(account: Account): SpincrystalView {
+export function spincrystalView(
+  account: Account,
+  locations: Record<string, readonly number[]> = {},
+): SpincrystalView {
   const placed = account.collections?.spincrystals
   const rows = SPINCRYSTALS.map(info => ({
     info,
+    markers: locations[info.id] ?? [],
     status: (placed?.has(info.id)
       ? "placed"
       : (account.materials.get(info.key) ?? 0) > 0
@@ -58,13 +69,13 @@ export function spincrystalView(account: Account): SpincrystalView {
 }
 
 /**
- * The rows the table shows for an area (null for every area), a status, and a search in the
- * number, the song title and where it is found.
+ * The rows the table shows for the areas and the statuses (none for all), and
+ * a search in the number, the song title and where it is found.
  */
 export function listedSpincrystals(
   view: SpincrystalView,
-  area: number | null,
-  filter: "all" | SpincrystalStatus,
+  areas: readonly number[],
+  statuses: readonly SpincrystalStatus[],
   query = "",
 ) {
   const q = query.trim().toLowerCase()
@@ -72,8 +83,8 @@ export function listedSpincrystals(
     [info.label, info.song, info.hint].some(field => field?.toLowerCase().includes(q))
   return view.rows.filter(
     r =>
-      (area === null || r.info.area === area) &&
-      (filter === "all" || r.status === filter) &&
+      fitsPicks(areas, a => a === r.info.area) &&
+      fitsPicks(statuses, s => s === r.status) &&
       (q === "" || found(r.info)),
   )
 }

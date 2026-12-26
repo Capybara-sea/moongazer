@@ -232,7 +232,7 @@ function Item({ id, settings, editable, onChange }: ItemProps) {
     control = <span className="text-muted">{t.ready[id]}</span>
   }
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-(--separator) border-t py-2.5 first:border-t-0">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-(--separator) border-t py-2 first:border-t-0">
       <Switch
         checked={on}
         label={name}
@@ -240,8 +240,8 @@ function Item({ id, settings, editable, onChange }: ItemProps) {
         onChange={next => onChange(s => withReminder(s, id, { ...s[id], on: next }))}
       />
       <div className="min-w-32 flex-1">
-        <div className="font-medium">{name}</div>
-        {condition && <div className="text-[11.5px] text-muted leading-snug">{condition}</div>}
+        <div className="font-normal">{name}</div>
+        {condition && <div className="text-[12px] text-muted leading-snug">{condition}</div>}
       </div>
       <div className="ml-auto flex flex-none items-center gap-1.5">{control}</div>
     </li>

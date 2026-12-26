@@ -3,12 +3,13 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
 import { Segmented } from "@/components/Segmented"
+import { useSnapshotTime } from "@/components/SnapshotLine"
 import { TabFrame } from "@/components/TabFrame"
 import { summarizeAll } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDate, formatDateTime } from "@/lib/format"
 import { navigate, useRoute } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useWishStore } from "@/stores/wishStore"
@@ -16,22 +17,23 @@ import { BannersView } from "./BannersView"
 import { EmptyWishes } from "./EmptyWishes"
 import { HistoryView } from "./HistoryView"
 import { fateOf } from "./items"
-import { AutoReadLine, NoticeBar, RecordsView } from "./RecordsView"
+import { DOT, ReadStatus, RecordsNotice, RecordsView } from "./RecordsView"
+import { StaleNotice } from "./StaleWishes"
 import { SummaryView } from "./SummaryView"
 import { WishCalc } from "./WishCalc"
 import { useWishAccount } from "./wishAccount"
 
 const t = text.wishes
 const ID_BASE = "wishes-view"
-const VIEWS = ["records", "summary", "predict", "banners", "history"] as const
+const VIEWS = ["records", "summary", "banners", "history", "predict"] as const
 type View = (typeof VIEWS)[number]
 
 const isView = (value: string | undefined): value is View => VIEWS.some(v => v === value)
 
 /**
  * The shown account's wish history at #/wishes/<view>: its records by pool,
- * the characters and weapons they hold, what the bag's wishes likely bring, the past event banners, and every
- * banner's featured items. The page stays mounted while others are shown, so
+ * the characters and weapons they hold, the past event banners, every
+ * banner's featured items, and what the bag's wishes likely bring. The page stays mounted while others are shown, so
  * it keeps its own view rather than reading the route of whatever page is in
  * front.
  */
@@ -56,20 +58,9 @@ export function WishesPage() {
   }, [uid])
   const ready = status === "ready" && storeUid === uid && uid !== null
   const pools = useMemo(() => summarizeAll(ready ? records : []), [ready, records])
-  const first = records[0]
-  const last = records.at(-1)
-  const subtitle =
-    ready && first && last && name
-      ? t.subtitle(name, records.length, formatDate(first.time), formatDate(last.time))
-      : name
-  const line =
-    view === "records" || view === "summary"
-      ? subtitle
-      : view === "predict"
-        ? snapshot && account
-          ? t.calc.sub(formatDateTime(snapshot.takenAt))
-          : t.calc.noBag
-        : t[view].subtitle
+  // Whose records they are, when the side menu's account does not say it.
+  const owner = uid !== current.snapshot?.uid && name
+  const bagTime = useSnapshotTime(snapshot)
   const hasRecords = ready && records.length > 0
   const hasUnknownRanks = ready && records.some(record => record.rank === 0)
 
@@ -81,36 +72,60 @@ export function WishesPage() {
         (view === "history" || (view === "records" && hasRecords)) && "h-full",
       )}
     >
-      {/* The same header in every view, with the title giving way, so the views never move;
-          a view's own buttons are in the view. */}
-      <header className="flex items-center gap-5">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="truncate font-semibold text-[20px] leading-[1.3]">{t.views[view]}</h1>
-          {subtitle && (
-            <div className="flex min-w-0 items-center gap-2.5 overflow-hidden whitespace-nowrap text-[12px] text-muted">
-              <span className="truncate tabular">{line}</span>
-              {view === "records" && snapshot && uid !== null && (
+      {/* The same title in every view; the header's slot holds the tabs, so a view's own buttons
+          are in the view. */}
+      <PageHeader
+        title={t.nav}
+        sub={
+          uid !== null && (
+            <div className="flex min-w-0 items-center overflow-hidden whitespace-nowrap">
+              {(view === "records" || view === "summary") && (
                 <>
-                  <span aria-hidden className="h-3 w-px flex-none bg-(--separator)" />
-                  <AutoReadLine uid={uid} />
+                  {owner && <span className="truncate">{owner}</span>}
+                  {owner && ready && DOT}
+                  {ready && <span className="flex-none">{t.count(records.length)}</span>}
+                  {view === "records" && ready && snapshot && <ReadStatus uid={uid} />}
                 </>
               )}
+              {view === "predict" && (
+                <span className="truncate">
+                  {!account ? (
+                    t.calc.noBag
+                  ) : (
+                    <>
+                      {bagTime && (
+                        <span className={cn(bagTime.old && "text-(--warn)")}>
+                          {t.calc.bag(bagTime.at, bagTime.old)}
+                        </span>
+                      )}
+                      {bagTime && " · "}
+                      {t.calc.shared}
+                    </>
+                  )}
+                </span>
+              )}
+              {(view === "banners" || view === "history") && (
+                <span className="truncate">{t[view].subtitle}</span>
+              )}
             </div>
-          )}
-        </div>
-        <Segmented
-          mode="tab"
-          idBase={ID_BASE}
-          label={t.viewLabel}
-          value={view}
-          options={VIEWS.map(v => ({ value: v, label: t.views[v] }))}
-          onPick={v => navigate("wishes", v === "records" ? undefined : v)}
-        />
-      </header>
+          )
+        }
+        slot={
+          <Segmented
+            mode="tab"
+            idBase={ID_BASE}
+            label={t.viewLabel}
+            value={view}
+            options={VIEWS.map(v => ({ value: v, label: t.views[v] }))}
+            onPick={v => navigate("wishes", v === "records" ? undefined : v)}
+          />
+        }
+      />
       {uid === null && <Notice title={current.snapshot ? t.noUid : t.noAccount} />}
       {status === "failed" && storeUid === uid && (
         <Notice tone="err" title={t.loadFailed} detail={error ?? ""} />
       )}
+      {ready && uid !== null && <StaleNotice uid={uid} />}
       <TabFrame
         value={view}
         order={VIEWS}
@@ -122,11 +137,11 @@ export function WishesPage() {
         render={shown => (
           <>
             {hasUnknownRanks && (shown === "records" || shown === "predict") && (
-              <Notice tone="warn" title={text.hutao.rankWarning} />
+              <Notice tone="warn" title={t.rankWarning} />
             )}
             {shown === "records" && ready && !hasRecords && uid !== null && (
               <>
-                <NoticeBar uid={uid} />
+                <RecordsNotice uid={uid} />
                 <EmptyWishes uid={uid} />
               </>
             )}

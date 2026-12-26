@@ -9,7 +9,7 @@
  */
 
 import { planner as data, wishes } from "@/domain/gameData"
-import { gameDay, gameDayStart, gameWeekday, nextDailyReset } from "@/domain/gameTime"
+import { gameDay, gameDayStart, gameWeekday, nextDailyReset, type Zone } from "@/domain/gameTime"
 
 export type Talent = "auto" | "skill" | "burst"
 export const TALENTS: readonly Talent[] = ["auto", "skill", "burst"]
@@ -89,6 +89,17 @@ export function stages(caps: readonly number[]): Stage[] {
 
 export function compareStages(a: Stage, b: Stage) {
   return a.phase - b.phase || a.level - b.level
+}
+
+/** `stage`, or the last of `caps` when past it, as a character raised to 95 or 100 is. */
+export function withinCaps(stage: Stage, caps: readonly number[]): Stage {
+  const top = stages(caps).at(-1)
+  return top && compareStages(stage, top) > 0 ? top : stage
+}
+
+/** "95/95": a level and the cap it is under; past the last cap, a level is its own cap. */
+export function levelOfCap(stage: Stage, caps: readonly number[]) {
+  return `${stage.level}/${Math.max(stage.level, caps[stage.phase] ?? 0)}`
 }
 
 /** Ascended and not yet levelled past the old cap, which the game shows as 80/90. */
@@ -394,11 +405,11 @@ const PHASES = [...new Set(wishes.banners.filter(b => b.type === 301).map(b => b
  * daily reset seven game days on. The notes give a version's first phase as
  * the example; the second is alike, as seen in 7.2's.
  */
-export function domainDay(at: number): DomainDay {
+export function domainDay(at: number, zone: Zone): DomainDay {
   const opened = PHASES.findLast(from => from <= at)
-  const until = opened === undefined ? undefined : gameDayStart(gameDay(opened) + 7)
+  const until = opened === undefined ? undefined : gameDayStart(gameDay(opened, zone) + 7, zone)
   return {
-    weekday: gameWeekday(at),
+    weekday: gameWeekday(at, zone),
     allOpen: until !== undefined && at < until ? until : undefined,
   }
 }
@@ -407,8 +418,8 @@ export function domainDay(at: number): DomainDay {
  * The domains' next game day, taken at its last moment: a phase opens after
  * the reset (06:00, or 18:00), and its domains are open from then on.
  */
-export function tomorrowDay(now: number): DomainDay {
-  return domainDay(nextDailyReset(nextDailyReset(now)) - 1)
+export function tomorrowDay(now: number, zone: Zone): DomainDay {
+  return domainDay(nextDailyReset(nextDailyReset(now, zone), zone) - 1, zone)
 }
 
 /** Whether a material of `group` drops on `day`: every one does on Sunday and while all are open. */

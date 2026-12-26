@@ -33,9 +33,10 @@ use serde::Serialize;
 mod daily_history;
 pub use daily_history::game_day_start;
 mod imports;
+mod live_wishes;
 mod wishes;
 
-pub use imports::{ChallengeSeasons, Imported, PlannerGoals, planner_key};
+pub use live_wishes::{LiveItem, LiveWish, RadianceMark};
 pub use wishes::{UgcWish, Wish, wish_read_at_key};
 
 pub const FULL_SNAPSHOTS: u32 = 100;
@@ -54,6 +55,7 @@ const MIGRATIONS: &[Migration] = &[
     wishes::drop_wish_details,
     imports::create_challenge_seasons,
     wishes::create_ugc_wishes,
+    live_wishes::create_live_wishes,
 ];
 
 fn create_snapshots(tx: &Transaction<'_>) -> Result<()> {
@@ -314,6 +316,19 @@ pub enum Session {
     New,
     /// The session of this login snapshot.
     Of(i64),
+}
+
+/// A snapshot's kept export, as stored.
+pub struct KeptExport {
+    pub id: i64,
+    pub taken_at: i64,
+    deflated: Vec<u8>,
+}
+
+impl KeptExport {
+    pub fn inflate(&self) -> Result<Vec<u8>> {
+        decompress(&self.deflated)
+    }
 }
 
 /// What rebuilding a head row's export takes: a kept export of its session,
@@ -813,6 +828,30 @@ impl Db {
         daily_history::restore(&self.conn, id)
     }
 
+    /// The exports of the snapshots `ids` that are still kept, oldest first,
+    /// deflated: inflated one at a time, a hundred of them never sit in
+    /// memory at once.
+    pub fn kept_exports(&self, ids: &[i64]) -> Result<Vec<KeptExport>> {
+        let mut select = self
+            .conn
+            .prepare("SELECT taken_at, raw FROM snapshots WHERE id = ?1 AND raw IS NOT NULL")?;
+        let mut kept = Vec::new();
+        for &id in ids {
+            let row = select
+                .query_row([id], |row| {
+                    Ok(KeptExport {
+                        id,
+                        taken_at: row.get(0)?,
+                        deflated: row.get(1)?,
+                    })
+                })
+                .optional()?;
+            kept.extend(row);
+        }
+        kept.sort_unstable_by_key(|export| (export.taken_at, export.id));
+        Ok(kept)
+    }
+
     /// Keeps a snapshot marked for review: the mark goes.
     pub fn keep(&self, id: i64) -> Result<()> {
         self.conn
@@ -847,17 +886,32 @@ impl Db {
     }
 
     /// Deletes an account: every snapshot of `uid` (of no account when
-    /// `None`), the batches of their sessions, its wishes, and the settings
-    /// `settings` names. How many snapshots went.
-    pub fn delete_account(&mut self, uid: Option<u64>, settings: &[String]) -> Result<usize> {
+    /// `None`), and `snapshots`, those without a UID the list shows under it;
+    /// the batches of their sessions, the wishes and challenge records of
+    /// `uid`, and the settings `settings` names. How many snapshots went.
+    pub fn delete_account(
+        &mut self,
+        uid: Option<u64>,
+        snapshots: &[i64],
+        settings: &[String],
+    ) -> Result<usize> {
         let tx = self.conn.transaction()?;
         tx.execute(
             "DELETE FROM batches WHERE session IN (SELECT id FROM snapshots WHERE uid IS ?1)",
             params![uid],
         )?;
-        let gone = tx.execute("DELETE FROM snapshots WHERE uid IS ?1", params![uid])?;
+        let mut gone = tx.execute("DELETE FROM snapshots WHERE uid IS ?1", params![uid])?;
+        for id in snapshots {
+            tx.execute("DELETE FROM batches WHERE session = ?1", [id])?;
+            gone += tx.execute("DELETE FROM snapshots WHERE id = ?1", [id])?;
+        }
         tx.execute("DELETE FROM wishes WHERE uid IS ?1", params![uid])?;
         tx.execute("DELETE FROM ugc_wishes WHERE uid IS ?1", params![uid])?;
+        tx.execute("DELETE FROM live_wishes WHERE uid IS ?1", params![uid])?;
+        tx.execute(
+            "DELETE FROM challenge_seasons WHERE uid IS ?1",
+            params![uid],
+        )?;
         for key in settings {
             tx.execute("DELETE FROM settings WHERE key = ?1", [key])?;
         }

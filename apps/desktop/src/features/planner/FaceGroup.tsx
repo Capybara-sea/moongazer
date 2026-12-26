@@ -3,6 +3,7 @@
 
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { UNKNOWN_ICON } from "@/domain/customCharacter"
 import { characterData, weaponData } from "@/domain/names"
 import type { Goal } from "@/domain/plan"
 import { text } from "@/i18n"
@@ -21,10 +22,16 @@ export type Face = {
   placeholder?: string
 }
 
-/** A goal's icon: a custom goal has none and shows "?". */
+/** A goal's icon: a custom goal has the game's question mark. */
 export function goalFace(goal: Goal): Face {
   if (goal.kind === "custom" || goal.kind === "customWeapon") {
-    return { key: goal.id, label: goal.name, tone: iconTone(goal.rarity), placeholder: "?" }
+    return {
+      key: goal.id,
+      icon: UNKNOWN_ICON,
+      label: goal.name,
+      tone: iconTone(goal.rarity),
+      placeholder: "?",
+    }
   }
   const data = goal.kind === "weapon" ? weaponData(goal.key) : characterData(goal.key)
   return { key: goal.id, icon: data.icon, label: data.name, tone: iconTone(data.rarity) }
@@ -52,13 +59,13 @@ export function FaceGroup({ label, faces, max }: Props) {
             label={face.label}
             placeholder={face.placeholder}
             className={cn(
-              "-ml-1.5 size-7 rounded-[7px] text-[11px] ring-2 ring-(--overlay) first:ml-0",
+              "-ml-1.5 size-7 rounded-[6px] text-[11px] ring-2 ring-(--overlay) first:ml-0",
               face.tone ?? "border border-border bg-(--overlay)",
             )}
           />
         ))}
         {rest > 0 && (
-          <span className="-ml-1.5 flex h-7 min-w-7 flex-none items-center justify-center rounded-[7px] border border-border bg-(--overlay) px-1.5 font-semibold text-[11px] text-muted tabular ring-2 ring-(--overlay)">
+          <span className="-ml-1.5 flex h-7 min-w-7 flex-none items-center justify-center rounded-[6px] border border-border bg-(--overlay) px-1.5 font-semibold text-[11px] text-muted tabular ring-2 ring-(--overlay)">
             {t.moreFaces(rest)}
           </span>
         )}

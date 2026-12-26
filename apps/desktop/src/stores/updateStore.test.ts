@@ -65,4 +65,34 @@ describe("a downloaded update", () => {
     expect(installUpdate).not.toHaveBeenCalled()
     expect(useUpdateStore.getState()).toMatchObject({ status: "error", failed: "download" })
   })
+
+  it("is restarting from the click on, and a second click does nothing", async () => {
+    let found: (update: null) => void = () => {}
+    vi.mocked(checkUpdate).mockReturnValueOnce(new Promise(resolve => (found = resolve)))
+    const first = useUpdateStore.getState().install()
+    expect(useUpdateStore.getState().status).toBe("restarting")
+    await useUpdateStore.getState().install()
+    found(null)
+    await first
+    expect(checkUpdate).toHaveBeenCalledOnce()
+    expect(installUpdate).toHaveBeenCalledOnce()
+  })
+
+  it("can be installed again after the install fails, without downloading again", async () => {
+    vi.mocked(installUpdate).mockRejectedValueOnce(new Error("busy"))
+    await useUpdateStore.getState().install()
+    expect(useUpdateStore.getState()).toMatchObject({ status: "error", failed: "install" })
+    await useUpdateStore.getState().install()
+    expect(downloadUpdate).not.toHaveBeenCalled()
+    expect(installUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  it("is not installed while a check or a download is under way", async () => {
+    for (const status of ["checking", "downloading"] as const) {
+      useUpdateStore.setState({ status })
+      await useUpdateStore.getState().install()
+    }
+    expect(checkUpdate).not.toHaveBeenCalled()
+    expect(installUpdate).not.toHaveBeenCalled()
+  })
 })

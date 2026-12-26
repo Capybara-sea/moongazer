@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { toast } from "@heroui/react"
-import { Check, CirclePlay } from "lucide-react"
+import { Check } from "lucide-react"
 import { useMemo, useState } from "react"
 import { DoneBadge } from "@/components/DoneBadge"
 import { ClearFilters, EmptyLine, EmptyState } from "@/components/EmptyState"
@@ -25,9 +25,11 @@ import {
 } from "@/domain/anecdotes"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
-import { openTravelersTales, openVideoSearch, toBackendError } from "@/lib/backend"
+import { openTravelersTales, toBackendError } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { useAnecdoteListStore } from "@/stores/anecdoteListStore"
+import { GuideSearch } from "./GuideSearch"
+import { PeekButton } from "./PeekButton"
 
 const t = text.anecdotePage
 const AREA_NAMES = new Map(ANECDOTE_AREAS.map(a => [a.id, a.name]))
@@ -57,27 +59,33 @@ export function AnecdoteBody({ view }: { view: AnecdoteView }) {
   // A section is that character's in the picked area anyway, as its header counts.
   const sectionDone = emptyMeansDone({ onlyTodo, onlyHidden, area: null, character: null, query })
   const { reset } = useAnecdoteListStore.getState()
+  // From 1060 px wide the two sit side by side, each scrolling on its own, as the achievements'.
   return (
-    <div className="flex flex-wrap items-start gap-4">
-      <Characters groups={groups} />
-      <section aria-label={t.entries} className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
-        {sections.length === 0 ? (
-          <EmptyState action={done ? undefined : <ClearFilters onPress={reset} />}>
-            {done ? t.none : t.noMatch}
-          </EmptyState>
-        ) : (
-          sections.map(s => (
-            <Section
-              key={s.group.character}
-              group={s.group}
-              rows={s.rows}
-              large={character !== null}
-              done={sectionDone}
-            />
-          ))
-        )}
-        <Source />
-      </section>
+    <div className="min-[1060px]:min-h-0 min-[1060px]:flex-1">
+      <div className="flex flex-wrap items-start gap-4 min-[1060px]:h-full min-[1060px]:flex-nowrap">
+        <Characters groups={groups} />
+        <section
+          aria-label={t.entries}
+          className="flex min-w-0 flex-[999_1_520px] flex-col gap-3 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto min-[1060px]:pr-1 min-[1060px]:[scrollbar-gutter:stable]"
+        >
+          {sections.length === 0 ? (
+            <EmptyState action={done ? undefined : <ClearFilters onPress={reset} />}>
+              {done ? t.none : t.noMatch}
+            </EmptyState>
+          ) : (
+            sections.map(s => (
+              <Section
+                key={s.group.character}
+                group={s.group}
+                rows={s.rows}
+                large={character !== null}
+                done={sectionDone}
+              />
+            ))
+          )}
+          <Source />
+        </section>
+      </div>
     </div>
   )
 }
@@ -89,7 +97,7 @@ function Avatar({ character, className }: { character: string; className: string
     <GameIcon
       icon={icon}
       label={name}
-      className={cn("rounded-[10px] border border-border bg-surface-secondary", className)}
+      className={cn("rounded-[12px] border border-border bg-surface-secondary", className)}
     />
   )
 }
@@ -104,7 +112,7 @@ function Characters({ groups }: { groups: CharacterGroup[] }) {
   return (
     <aside
       aria-label={t.characters}
-      className="glass flex max-w-[288px] flex-[1_1_260px] flex-col gap-2 rounded-[14px] border border-border bg-surface p-2.5"
+      className="glass flex max-w-[288px] flex-[1_1_260px] flex-col gap-2 rounded-[16px] border border-border bg-surface p-2 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto"
     >
       <button
         type="button"
@@ -129,7 +137,7 @@ function Characters({ groups }: { groups: CharacterGroup[] }) {
                 aria-pressed={on}
                 onClick={() => setCharacter(on ? null : g.character)}
                 className={cn(
-                  "relative flex cursor-pointer flex-col items-center gap-0.5 rounded-[10px] border px-0.5 py-1.5 transition-colors duration-150 motion-reduce:transition-none",
+                  "relative flex cursor-pointer flex-col items-center gap-0.5 rounded-[12px] border px-0.5 py-1.5 transition-colors duration-150 motion-reduce:transition-none",
                   on
                     ? "border-accent bg-(--accent-soft)"
                     : "border-transparent hover:bg-default/60",
@@ -166,14 +174,14 @@ function Section({ group, rows, large, done }: SectionProps) {
     [...new Set(group.rows.map(r => r.info.area))].map(id => AREA_NAMES.get(id) ?? String(id)),
   )
   return (
-    <div className="glass flex flex-col rounded-[14px] border border-border bg-surface">
-      <div className="flex items-center gap-2.5 px-3.5 py-3">
+    <div className="glass flex flex-col rounded-[16px] border border-border bg-surface">
+      <div className="flex items-center gap-2 px-3 py-3">
         <Avatar
           character={group.character}
-          className={large ? "size-14 text-[18px]" : "size-8 text-[15px]"}
+          className={large ? "size-14 text-[16px]" : "size-8 text-[16px]"}
         />
         <span className="flex flex-col">
-          <span className={cn("font-semibold", large ? "text-[18px]" : "text-[15px]")}>
+          <span className={cn("font-semibold", large ? "text-[16px]" : "text-[16px]")}>
             {characterName(group.character)}
           </span>
           <span className="text-[12px] text-muted tabular">
@@ -186,7 +194,7 @@ function Section({ group, rows, large, done }: SectionProps) {
           action={
             done ? undefined : <ClearFilters onPress={useAnecdoteListStore.getState().reset} />
           }
-          className="border-(--separator) border-t px-3.5"
+          className="border-(--separator) border-t px-3"
         >
           {done ? t.none : t.noMatch}
         </EmptyLine>
@@ -244,7 +252,7 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
     ...(unmet && info.unsure ? [{ text: t.unsure(info.unsure), warn: true }] : []),
   ].filter(tip => tip.text)
   return (
-    <div className="grid grid-cols-[22px_minmax(0,1fr)_auto] gap-x-2.5 gap-y-1 border-(--separator) border-t px-3.5 py-3">
+    <div className="grid grid-cols-[22px_minmax(0,1fr)_auto] gap-x-2 gap-y-1 border-(--separator) border-t px-3 py-3">
       <span
         role="img"
         aria-label={t.status[status]}
@@ -265,18 +273,17 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
         {line}
       </span>
       {!row.recorded && !absent ? (
-        <button
-          type="button"
-          onClick={() => setPeek(!peek)}
-          className="cursor-pointer self-start whitespace-nowrap text-(--accent-text) text-[12px] hover:underline"
-        >
-          {peek ? t.unpeek : t.peek}
-        </button>
+        <PeekButton
+          shown={peek}
+          name={info.title}
+          onToggle={() => setPeek(!peek)}
+          className="self-start"
+        />
       ) : (
         <span />
       )}
       {tips.length > 0 && (
-        <div className="col-span-2 col-start-2 mt-1 flex items-center gap-3 rounded-[8px] border border-border bg-surface-secondary px-2.5 py-1.5 text-[12px]">
+        <div className="col-span-2 col-start-2 mt-1 flex items-center gap-3 rounded-[8px] border border-border bg-surface-secondary px-3 py-1.5 text-[12px]">
           <ul aria-label={t.tips} className="flex min-w-0 flex-1 flex-col gap-0.5">
             {tips.map(tip => (
               <li key={tip.text} className={tip.warn ? "text-(--warn)" : "text-muted"}>
@@ -290,37 +297,10 @@ export function AnecdoteItem({ row }: { row: AnecdoteRow }) {
               </li>
             ))}
           </ul>
-          <VideoGuide title={info.title} />
+          <GuideSearch kind="anecdote" title={info.title} />
         </div>
       )}
     </div>
-  )
-}
-
-/** Opens a video search for the anecdote: the guide author's videos on Bilibili in Chinese. */
-function VideoGuide({ title }: { title: string }) {
-  const label = t.videoLabel(title)
-  const tip = useTip<HTMLButtonElement>(label)
-  return (
-    <button
-      {...tip.props}
-      type="button"
-      aria-label={label}
-      onClick={() => {
-        openVideoSearch(t.videoKeyword(title)).catch((error: unknown) => {
-          toast(t.openFailed, {
-            description: toBackendError(error).message,
-            variant: "danger",
-            timeout: 0,
-          })
-        })
-      }}
-      className="flex flex-none cursor-pointer items-center gap-1 whitespace-nowrap text-(--accent-text) hover:underline"
-    >
-      <CirclePlay size={13} aria-hidden />
-      {t.video}
-      {tip.bubble}
-    </button>
   )
 }
 

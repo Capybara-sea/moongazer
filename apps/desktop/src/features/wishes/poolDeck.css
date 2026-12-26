@@ -5,6 +5,7 @@
  * The wish pools as a stack of cards (PoolDeck): the cards in view side by
  * side, the rest stacked behind at both ends, smaller and dimmed. A card's
  * place, size, dimming, opacity and stacking come from PoolDeck as it moves.
+ * Only sharePen gives .pool-deck a theme of its own.
  */
 .pool-deck {
   --deck-base: #f4f7fd;
@@ -15,7 +16,8 @@
   --deck-dim: rgb(232 238 249);
   --deck-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
-.dark .pool-deck {
+.pool-deck.dark,
+.dark .pool-deck:not(.light) {
   --deck-base: #1c2846;
   --deck-track: #212e57;
   --deck-gold: #c99a3c;
@@ -71,7 +73,7 @@
   pointer-events: none;
 }
 /* Behind the front ones the cards are solid: only the front ones blur what is under them. */
-.pool-deck .pool-deck__slot.is-side > .glass {
+.pool-deck .pool-deck__slot.is-side > * > .glass {
   backdrop-filter: none;
   background: var(--deck-base);
 }
@@ -88,10 +90,16 @@
   cursor: grabbing;
 }
 
+.pool-deck__arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+}
 .pool-deck__arrow {
   position: absolute;
   top: 50%;
-  z-index: 200;
+  pointer-events: auto;
   display: grid;
   place-items: center;
   width: 40px;
@@ -104,21 +112,25 @@
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
   cursor: pointer;
   opacity: 0.85;
-  transition:
-    background-color 0.2s,
-    scale 0.2s,
-    opacity 0.2s;
 }
 .pool-deck__arrow:hover {
   opacity: 1;
   background: var(--default);
 }
-.pool-deck__arrow:active {
-  scale: 0.94;
-}
 .pool-deck__stage.is-dragging .pool-deck__arrow {
   opacity: 0;
   pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) .pool-deck__arrow {
+    transition:
+      background-color 0.2s,
+      scale 0.2s,
+      opacity 0.2s;
+  }
+  :root:not([data-reduce-motion="true"]) .pool-deck__arrow:active {
+    scale: 0.94;
+  }
 }
 
 /* A pity bar: the label and number drawn twice, over the track and over the fill. */
@@ -158,6 +170,26 @@
 .pool-deck__pbox > span {
   position: relative;
   color: var(--muted);
+}
+
+/*
+ * The dimming is the slot's, outside the card that comes in and drops back
+ * with the page (index.css), so it follows the card: alone it shows as a dark
+ * block while the card is faded out.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) [data-page] .pool-deck__slot::after {
+    animation: deck-dim-in 480ms var(--ease-out-soft) var(--rise-delay, 0ms) backwards;
+  }
+  :root:not([data-reduce-motion="true"]) [data-page][data-leaving] .pool-deck__slot::after {
+    opacity: 0;
+    transition: opacity 420ms ease-in;
+  }
+}
+@keyframes deck-dim-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

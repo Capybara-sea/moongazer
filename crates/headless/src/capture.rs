@@ -11,6 +11,8 @@ mod backend;
 mod carry;
 #[path = "../../../apps/desktop/src-tauri/src/capture/causes.rs"]
 mod causes;
+#[path = "../../../apps/desktop/src-tauri/src/capture/collections.rs"]
+mod collections;
 #[path = "../../../apps/desktop/src-tauri/src/capture/commissions.rs"]
 mod commissions;
 #[path = "../../../apps/desktop/src-tauri/src/capture/decoder.rs"]
@@ -19,27 +21,30 @@ mod decoder;
 mod events;
 #[path = "../../../apps/desktop/src-tauri/src/capture/expeditions.rs"]
 mod expeditions;
+#[path = "../../../apps/desktop/src-tauri/src/capture/formulas.rs"]
+mod formulas;
 #[path = "../../../apps/desktop/src-tauri/src/capture/furnishings.rs"]
 mod furnishings;
-#[path = "../../../apps/desktop/src-tauri/src/capture/grant.rs"]
 pub(crate) mod grant;
-#[path = "../../../apps/desktop/src-tauri/src/capture/helper.rs"]
 pub mod helper;
 #[path = "../../../apps/desktop/src-tauri/src/capture/ipc.rs"]
 mod ipc;
-#[path = "../../../apps/desktop/src-tauri/src/capture/link.rs"]
 mod link;
 #[path = "../../../apps/desktop/src-tauri/src/capture/pack.rs"]
 pub(crate) mod pack;
 pub(crate) mod service;
 #[path = "../../../apps/desktop/src-tauri/src/capture/settle.rs"]
 mod settle;
+#[path = "../../../apps/desktop/src-tauri/src/capture/stall.rs"]
+mod stall;
+#[path = "../../../apps/desktop/src-tauri/src/capture/takeoff.rs"]
+mod takeoff;
 mod ugc_wishes;
 mod wishes;
 #[path = "../../../apps/desktop/src-tauri/src/capture/worker.rs"]
 mod worker;
 
-pub use backend::npcap_installed;
+pub use backend::{npcap_admin_only, npcap_installed};
 pub use wishes::ItemIds;
 
 use std::fs;
@@ -73,6 +78,7 @@ pub(crate) fn pack(dir: &Path) -> anyhow::Result<Pack> {
     let game_data = fs::read(dir.join("game_data.gz"))?;
     let cities = fs::read(dir.join("commission-cities.json"))?;
     let rewards = fs::read(dir.join("commission-rewards.json"))?;
+    let formulas = fs::read(dir.join("formula-items.json"))?;
     let names = fs::read(dir.join("item-names.json")).or_else(|err| {
         if err.kind() != std::io::ErrorKind::NotFound {
             return Err(err);
@@ -86,6 +92,7 @@ pub(crate) fn pack(dir: &Path) -> anyhow::Result<Pack> {
         game_data: &game_data,
         commission_cities: &cities,
         commission_rewards: &rewards,
+        formula_items: &formulas,
         item_names: &names,
     })
 }
@@ -148,7 +155,7 @@ pub fn run(
                 return Err("capture_overloaded");
             }
             match receive.recv_timeout(Duration::from_millis(100)) {
-                Ok(Some(Report::Started)) if !ready => {
+                Ok(Some(Report::Started { .. })) if !ready => {
                     ready = true;
                     updates.send(Update::Ready).map_err(|_| "cancelled")?;
                 }

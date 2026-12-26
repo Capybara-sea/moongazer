@@ -82,6 +82,28 @@ describe("furnishingView", () => {
     expect(view.craftable).toBeGreaterThanOrEqual(1)
   })
 
+  it("buys what Tubby sells and no blueprint teaches, though the game has a recipe", () => {
+    const untaught = ([id = 0]: number[]) => furnishingInfo(id)?.untaught
+    const set = FURNISHING_SETS.find(s => s.units.some(untaught))
+    const [id = 0, need = 0] = set?.units.find(untaught) ?? []
+    const price = furnishingInfo(id)?.price ?? 0
+    expect(furnishingInfo(id)?.recipe).toBeDefined()
+    expect(price).toBeGreaterThan(0)
+    // The bag holds the rest of the set, so only this one is lacking.
+    const rest = set?.units.filter(([unit]) => unit !== id) ?? []
+    const view = furnishingView(
+      account({
+        gi_collections: { furnishingSets: [set?.id], blueprints: [] },
+        mg_furnishings: Object.fromEntries(rest.map(([unit = 0, count = 0]) => [unit, count])),
+      }),
+    )
+    const row = view.rows.find(r => r.info.id === set?.id)
+    expect(row?.units.find(u => u.id === id)?.getting).toBe("buy")
+    expect(row?.short).toEqual({ kinds: 1, pieces: need, buy: 1, blueprint: 0 })
+    expect(row?.coins).toEqual({ cost: price * need, other: 0 })
+    expect(row?.materials).toEqual([])
+  })
+
   it("holds the bag's Realm Currency, not the realm's", () => {
     const gi_tasks = { realm: { value: 450, limit: 2_400 } }
     const held = furnishingView(account({ gi_tasks, materials: { RealmCurrency: 7_000 } }))
@@ -126,7 +148,7 @@ describe("byCharacter", () => {
 describe("setsNeed", () => {
   const unit = (id: number, need: number, have: number): UnitRow => ({
     id,
-    info: { name: "", rarity: 1 },
+    info: { name: "", rarity: 1, types: [] },
     need,
     getting: "craft",
     have,
@@ -159,7 +181,7 @@ describe("setsNeed", () => {
     const made = (id: number, need: number, have: number, getting: UnitRow["getting"]) => ({
       ...unit(id, need, have),
       getting,
-      info: { name: "", rarity: 1, recipe: { FakeWood: 2, FakeDye: 1 } },
+      info: { name: "", rarity: 1, types: [], recipe: { FakeWood: 2, FakeDye: 1 } },
     })
     const rows = [row([made(1, 3, 1, "craft"), made(2, 1, 1, "craft"), made(3, 4, 0, "blueprint")])]
     const bag = new Map([
@@ -176,7 +198,7 @@ describe("setsNeed", () => {
     const sold = (id: number, need: number, have: number, getting: UnitRow["getting"]) => ({
       ...unit(id, need, have),
       getting,
-      info: { name: "", rarity: 1, price: 20, blueprintPrice: 100 },
+      info: { name: "", rarity: 1, types: [], price: 20, blueprintPrice: 100 },
     })
     const rows = [
       row([

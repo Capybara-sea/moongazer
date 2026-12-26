@@ -338,6 +338,23 @@ fn each_account_keeps_the_export_of_its_newest_snapshots() {
 }
 
 #[test]
+fn kept_exports_are_those_still_kept_oldest_first() {
+    let mut db = Db::open_in_memory().unwrap();
+    let total = i64::from(FULL_SNAPSHOTS) + 1;
+    for n in (1..=total).rev() {
+        saved(import(&mut db, &export_text(n, 1, 1), Check::Ask));
+    }
+    let mut ids: Vec<i64> = db.list().unwrap().iter().map(|s| s.id).collect();
+    ids.push(9999);
+    let kept = db.kept_exports(&ids).unwrap();
+    assert_eq!(kept.len(), usize::try_from(FULL_SNAPSHOTS).unwrap());
+    assert!(kept.windows(2).all(|w| w[0].taken_at < w[1].taken_at));
+    assert_eq!(kept.first().map(|k| k.taken_at), Some(2));
+    let first = kept.first().unwrap();
+    assert_eq!(first.inflate().unwrap(), db.raw(first.id).unwrap().unwrap());
+}
+
+#[test]
 fn old_snapshots_keep_their_summary_but_not_their_export() {
     let mut db = Db::open_in_memory().unwrap();
     let total = i64::from(FULL_SNAPSHOTS) + 2;
@@ -777,8 +794,36 @@ fn deleting_an_account_takes_its_snapshots_batches_and_settings_only() {
         db.add_ugc_wishes(uid, &[test_ugc_wish(5)]).unwrap();
     }
 
+    for uid in [1_u64, 2] {
+        db.conn
+            .execute(
+                "INSERT INTO challenge_seasons (uid, kind, season, source, updated_at, data)
+                 VALUES (?1, 'abyss', 2, 'test', 1, '{}')",
+                [uid],
+            )
+            .unwrap();
+    }
+    let seasons = |db: &Db, uid: u64| {
+        db.conn
+            .query_row(
+                "SELECT COUNT(*) FROM challenge_seasons WHERE uid = ?1",
+                [uid],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap()
+    };
+    let ids = |db: &Db, uid: Option<u64>| {
+        db.list()
+            .unwrap()
+            .iter()
+            .filter(|s| s.id > 0 && s.uid == uid)
+            .map(|s| s.id)
+            .collect::<Vec<_>>()
+    };
+
     let keys = ["planner:1".to_owned(), "tasks:1".to_owned()];
-    assert_eq!(db.delete_account(Some(1), &keys).unwrap(), 2);
+    // Every snapshot of the UID, those saved after the list was read too.
+    assert_eq!(db.delete_account(Some(1), &[], &keys).unwrap(), 2);
     let uids = |db: &Db| {
         db.list()
             .unwrap()
@@ -798,10 +843,13 @@ fn deleting_an_account_takes_its_snapshots_batches_and_settings_only() {
     assert_eq!(db.wish_count(2).unwrap(), 1);
     assert!(db.ugc_wishes(1).unwrap().is_empty());
     assert_eq!(db.ugc_wishes(2).unwrap().len(), 1);
+    assert_eq!(seasons(&db, 1), 0);
+    assert_eq!(seasons(&db, 2), 1);
 
-    // The snapshots of no account go on their own.
-    assert_eq!(db.delete_account(None, &[]).unwrap(), 1);
-    assert_eq!(uids(&db), [Some(2), Some(2)]);
+    // One without a UID goes with the account the list shows it under.
+    let none = ids(&db, None);
+    assert_eq!(db.delete_account(Some(2), &none, &[]).unwrap(), 3);
+    assert!(uids(&db).is_empty());
 }
 
 fn test_wish(id: u64) -> Wish {
@@ -844,6 +892,27 @@ fn a_v9_database_upgrades_with_its_wishes_and_no_miliastra_wishes() {
     assert_eq!(db.wishes(1).unwrap(), [test_wish(1)]);
     assert!(db.ugc_wishes(1).unwrap().is_empty());
     assert_eq!(db.add_ugc_wishes(1, &[test_ugc_wish(1)]).unwrap(), 1);
+}
+
+#[test]
+fn a_v10_database_upgrades_empty_or_with_wishes_and_no_live_ones() {
+    for rows in [false, true] {
+        let dir = TempDir::new(&format!("v10-{rows}"));
+        let path = dir.0.join("moongazer.db");
+        let conn = old_database(&path, 10);
+        if rows {
+            conn.execute(
+                "INSERT INTO wishes VALUES (1, 1, 200, 11301, '', '', 1000)",
+                [],
+            )
+            .unwrap();
+        }
+        drop(conn);
+        let db = Db::open(&path).unwrap();
+        assert_eq!(db.wish_count(1).unwrap(), usize::from(rows));
+        assert!(db.radiance_marks(1).unwrap().is_empty());
+        assert!(db.live_wishes(1).unwrap().is_empty());
+    }
 }
 
 #[test]

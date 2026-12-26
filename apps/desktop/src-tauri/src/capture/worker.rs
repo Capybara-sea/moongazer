@@ -10,11 +10,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
+use storage::LiveWish;
 use teyvatme_core::decode::KeyReport;
 use teyvatme_core::delta::{self, Keyed};
 use teyvatme_core::wish::hub::WishEvent;
 
-use super::decoder::{Decoder, Exported};
+use super::decoder::{Decoder, Exported, GameEvent};
 use super::now_ms;
 use super::settle::Settle;
 
@@ -61,6 +62,9 @@ pub enum Output {
     ChineseClient(bool),
     /// The capture delivers only this PC's sends.
     OneWay,
+    /// The login went on without its later messages being readable (`true`),
+    /// or they are again.
+    Unreadable(bool),
     /// The login's data has settled: its first snapshot.
     Settled(Exported),
     /// The connection a settled login was read from ended: its export, kept
@@ -78,6 +82,10 @@ pub enum Output {
     Idle,
     /// Wish history messages, with the login's UID when known.
     Wish(Vec<WishEvent>, Option<u32>),
+    /// Wishes made, with the login's UID when known.
+    LiveWishes(Vec<LiveWish>, Option<u32>),
+    /// Gear changes the game confirmed.
+    Game(Vec<GameEvent>),
 }
 
 /// Shared with the supervisor: when commands under the session key last
@@ -174,6 +182,7 @@ fn decode_session(
     let mut first_frame = Some(first_frame);
     let mut settle = Settle::default();
     let mut key = decoder.key();
+    let mut unreadable = false;
     // Whether this login has settled: batches come only after.
     let mut settled = false;
     // The last export a save took. Settled and Ended do not count: the
@@ -221,6 +230,15 @@ fn decode_session(
                 if !fed.wish.is_empty() {
                     out(Output::Wish(std::mem::take(&mut fed.wish), decoder.uid()));
                 }
+                if !fed.live.is_empty() {
+                    out(Output::LiveWishes(
+                        std::mem::take(&mut fed.live),
+                        decoder.uid(),
+                    ));
+                }
+                if !fed.game.is_empty() {
+                    out(Output::Game(std::mem::take(&mut fed.game)));
+                }
                 if fed.one_way {
                     out(Output::OneWay);
                 }
@@ -228,6 +246,10 @@ fn decode_session(
                 if report != key {
                     key = report;
                     out(Output::Key(report));
+                }
+                if decoder.unreadable() != unreadable {
+                    unreadable = !unreadable;
+                    out(Output::Unreadable(unreadable));
                 }
                 if fed.session_traffic {
                     clocks.session_traffic.store(at_ms, Ordering::Relaxed);
@@ -247,6 +269,12 @@ fn decode_session(
                 only_if_changed,
                 reply,
             }) => {
+                // A login still coming in may lack whole sections (all the
+                // achievements, say): nothing is saved before it settles.
+                if !settled {
+                    let _ = reply.send(None);
+                    continue;
+                }
                 let mut exported = decoder.export_keyed(now_ms()).unwrap_or_else(|_| {
                     out(Output::ExportFailed);
                     None

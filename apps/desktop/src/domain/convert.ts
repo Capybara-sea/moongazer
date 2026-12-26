@@ -19,12 +19,13 @@ export type ConvertKind = (typeof CONVERT_KINDS)[number]
 type Group = { kind: ConvertKind; cost: string; count: number; members: string[] }
 
 const groups = new Map<string, Group>()
-/** A material each cost item converts, for listing it with what it converts. */
+/** A material each cost item converts, for listing it with what it converts: the first will do. */
 const paidFor = new Map<string, string>()
 for (const kind of CONVERT_KINDS) {
   for (const group of data.convert[kind]) {
     for (const member of group.members) groups.set(member, { ...group, kind })
-    if (group.members[0] !== undefined) paidFor.set(group.cost, group.members[0])
+    if (group.members[0] !== undefined && !paidFor.has(group.cost))
+      paidFor.set(group.cost, group.members[0])
   }
 }
 

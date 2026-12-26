@@ -2,21 +2,21 @@
 // Copyright (c) 2026 Capybara_sea
 
 /**
- * The seven elements in the game's order, with the icons the game uses for
- * them. Their colors are the --el-* variables in index.css.
+ * The seven elements in the game's order, with the game's white glyph for
+ * each. Their colors are the --el-* variables in index.css.
  */
 
 export const ELEMENTS = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"] as const
 export type Element = (typeof ELEMENTS)[number]
 
 export const ELEMENT_ICONS: Record<Element, string> = {
-  pyro: "UI_Buff_Element_Fire",
-  hydro: "UI_Buff_Element_Water",
-  anemo: "UI_Buff_Element_Wind",
-  electro: "UI_Buff_Element_Electric",
-  dendro: "UI_Buff_Element_Grass",
-  cryo: "UI_Buff_Element_Ice",
-  geo: "UI_Buff_Element_Rock",
+  pyro: "UI_Icon_Element_Fire",
+  hydro: "UI_Icon_Element_Water",
+  anemo: "UI_Icon_Element_Wind",
+  electro: "UI_Icon_Element_Electric",
+  dendro: "UI_Icon_Element_Grass",
+  cryo: "UI_Icon_Element_Ice",
+  geo: "UI_Icon_Element_Rock",
 }
 
 export function isElement(value: unknown): value is Element {

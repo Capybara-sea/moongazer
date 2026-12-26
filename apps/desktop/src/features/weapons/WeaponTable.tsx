@@ -4,6 +4,7 @@
 import { Lock } from "lucide-react"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
+import { Tip } from "@/components/Tip"
 import { WeaponTooltip } from "@/components/WeaponTooltip"
 import { levelCap } from "@/domain/builds"
 import { text } from "@/i18n"
@@ -26,12 +27,10 @@ export function WeaponTable({ rows }: { rows: readonly WeaponRow[] }) {
   return (
     <section
       aria-label={t.list}
-      className="glass overflow-x-auto rounded-[14px] border border-border bg-surface"
+      className="glass overflow-x-auto rounded-[16px] border border-border bg-surface"
     >
       <div className="min-w-[760px]">
-        <div
-          className={cn(GRID, "border-(--separator) border-b px-4 py-2.5 text-[12px] text-muted")}
-        >
+        <div className={cn(GRID, "border-(--separator) border-b px-4 py-2 text-[12px] text-muted")}>
           {COLUMNS.map(column => (
             <span key={column}>{t.columns[column]}</span>
           ))}
@@ -51,7 +50,7 @@ function Row({ row }: { row: WeaponRow }) {
       data-rise
       className={cn(GRID, "items-center border-(--separator) border-b px-4 py-2 text-[13px]")}
     >
-      <span className="flex min-w-0 items-center gap-2.5">
+      <span className="flex min-w-0 items-center gap-2">
         {/* Hidden: the name next to it says the same. */}
         <span aria-hidden className="contents">
           <WeaponTooltip weaponKey={weapon.key} refinement={weapon.refinement}>
@@ -62,7 +61,9 @@ function Row({ row }: { row: WeaponRow }) {
             />
           </WeaponTooltip>
         </span>
-        <span className="truncate font-medium">{row.name}</span>
+        <Tip whenCut content={row.name} className="truncate font-normal">
+          {row.name}
+        </Tip>
       </span>
       <span className="text-muted">{row.type && text.game.weaponTypes[row.type]}</span>
       <span
@@ -78,9 +79,13 @@ function Row({ row }: { row: WeaponRow }) {
         <span className="text-muted">{t.levelCap(levelCap(weapon.ascension))}</span>
       </span>
       <span className="tabular">{text.characters.refinement(weapon.refinement)}</span>
-      <span className={cn("min-w-0 truncate", !row.wielder && "text-muted")}>
+      <Tip
+        whenCut
+        content={row.wielder?.name}
+        className={cn("min-w-0 truncate", !row.wielder && "text-muted")}
+      >
         {row.wielder?.name ?? t.unequipped}
-      </span>
+      </Tip>
       <span className="flex text-muted">
         {weapon.lock && <Lock role="img" aria-label={t.locked} className="size-[15px]" />}
       </span>

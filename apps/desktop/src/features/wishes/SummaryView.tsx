@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Fragment, useMemo, useState } from "react"
+import { EmptyState } from "@/components/EmptyState"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { Segmented } from "@/components/Segmented"
-import { Tag } from "@/components/Tag"
 import { useTip } from "@/components/Tip"
 import {
   bannerOf,
@@ -18,7 +18,7 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDate, formatNumber, formatTimeWithSeconds } from "@/lib/format"
-import { itemView, TAG_TONES } from "./items"
+import { itemView } from "./items"
 import { SummaryPulls } from "./SummaryPulls"
 
 const t = text.wishes.summary
@@ -76,7 +76,7 @@ export function SummaryView({ records }: { records: readonly WishRecord[] }) {
       {groups.length ? (
         groups.map(([rank, entries]) => (
           <section key={rank} className="flex flex-col gap-2">
-            <h2 className="flex items-baseline gap-2 font-semibold text-[15px]">
+            <h2 className="flex items-baseline gap-2 font-semibold text-[16px]">
               {rank ? text.wishes.full.star(rank) : text.wishes.archive.unknown}
               <span className="font-normal text-[12px] text-muted tabular">
                 {t.group(
@@ -99,7 +99,7 @@ export function SummaryView({ records }: { records: readonly WishRecord[] }) {
           </section>
         ))
       ) : (
-        <p className="py-3 text-[13px] text-muted">{t.empty}</p>
+        <EmptyState>{t.empty}</EmptyState>
       )}
       <SummaryPulls
         pulls={open === null ? null : (byItem.get(open) ?? null)}
@@ -120,13 +120,13 @@ function Item({ entry: { record, count }, pulls, onOpen }: ItemProps) {
         type="button"
         {...tip.props}
         onClick={onOpen}
-        className="flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[10px] focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2"
+        className="flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2"
       >
         <span className="relative w-full">
           <GameIcon
             icon={icon}
             label={name}
-            className={cn("aspect-square w-full rounded-[10px] text-[13px]", iconTone(record.rank))}
+            className={cn("aspect-square w-full rounded-[12px] text-[13px]", iconTone(record.rank))}
           />
           {/* The count on the icon's corner, as the game marks a stack. */}
           <b className="absolute right-0 bottom-0 min-w-6 rounded-tl-[8px] rounded-br-[10px] bg-[rgb(0_0_0/0.62)] px-1.5 text-center font-semibold text-[13px] text-white leading-5 tabular">
@@ -144,9 +144,9 @@ function Item({ entry: { record, count }, pulls, onOpen }: ItemProps) {
 function PullsTip({ name, pulls }: { name: string; pulls: readonly Pull[] }) {
   return (
     <span className="flex flex-col gap-0.5">
-      <span className="font-medium">{name}</span>
-      {/* Columns line up across the rows: time, banner, pity, tag. */}
-      <span className="grid grid-cols-[auto_auto_auto_auto] items-center gap-x-2.5 gap-y-0.5 text-[12px] tabular">
+      <span className="font-normal">{name}</span>
+      {/* Columns line up across the rows: time, banner, pity. */}
+      <span className="grid grid-cols-[auto_auto_auto] items-center gap-x-2 gap-y-0.5 text-[12px] tabular">
         {pulls.slice(0, SHOWN).map(pull => (
           <Fragment key={pull.id}>
             <span className="text-muted">
@@ -154,13 +154,6 @@ function PullsTip({ name, pulls }: { name: string; pulls: readonly Pull[] }) {
             </span>
             <span>{bannerOf(pull)?.name || text.wishes.pools[pull.pool]}</span>
             <span className="text-right">{pull.rank >= 4 && t.pity(pull.pity)}</span>
-            <span>
-              {pull.tag === "lost" && (
-                <Tag small {...TAG_TONES.lost}>
-                  {text.wishes.tags.lost}
-                </Tag>
-              )}
-            </span>
           </Fragment>
         ))}
       </span>

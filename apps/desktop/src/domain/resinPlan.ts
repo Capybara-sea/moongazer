@@ -9,8 +9,8 @@
  */
 
 import type { Account } from "@/domain/account"
-import { gameDay, gameDayStart } from "@/domain/gameTime"
-import { STYGIAN_SEASONS, type StygianSeason } from "@/domain/overviewData"
+import { CHINA, gameDay, gameDayStart, serverZone, type Zone } from "@/domain/gameTime"
+import { type StygianSeason, stygianSeasons } from "@/domain/overviewData"
 
 const BURST_DAYS = 10
 /** The Adventure Rank the burst needs. */
@@ -27,16 +27,19 @@ export type BurstMode = (typeof BURST_MODES)[number]
 
 export type Burst = { season: number; start: number; end: number }
 
-/** A season's burst: its first ten game days; none when its start is not known. */
-export function burstOf({ season, begin }: StygianSeason): Burst | undefined {
-  return begin === undefined
-    ? undefined
-    : { season, start: begin, end: gameDayStart(gameDay(begin) + BURST_DAYS) }
+/** A season's burst: its first ten game days on the server `zone`. */
+export function burstOf({ season, begin }: StygianSeason, zone: Zone): Burst {
+  return { season, start: begin, end: gameDayStart(gameDay(begin, zone) + BURST_DAYS, zone) }
 }
 
-const BURSTS = STYGIAN_SEASONS.flatMap(season => burstOf(season) ?? []).sort(
-  (a, b) => a.start - b.start,
-)
+/** The bursts on the server `zone`, in order. */
+function burstsOn(zone: Zone) {
+  return stygianSeasons(zone)
+    .map(season => burstOf(season, zone))
+    .sort((a, b) => a.start - b.start)
+}
+
+const BURSTS = burstsOn(CHINA)
 
 /** The burst running at `now`, if one is. */
 export function currentBurst(now: number, bursts: readonly Burst[] = BURSTS) {
@@ -46,7 +49,9 @@ export function currentBurst(now: number, bursts: readonly Burst[] = BURSTS) {
 /** The burst running at `now`, when the account can take part in it. */
 export function burstFor(account: Account, now: number) {
   const ar = account.player?.ar
-  return ar !== undefined && ar >= BURST_AR ? currentBurst(now) : undefined
+  if (ar === undefined || ar < BURST_AR) return undefined
+  const zone = serverZone(account.player?.uid)
+  return currentBurst(now, zone === CHINA ? BURSTS : burstsOn(zone))
 }
 
 export type ResinState = {
@@ -66,7 +71,8 @@ export function resinState(account: Account, now: number): ResinState {
   const running = events?.some(e => e.id === TRAINING_EVENT && e.start <= now && now < e.end)
   const spent = tasks?.resinSpent
   // What was spent on an earlier game day is today's 0.
-  const today = spent && gameDay(spent.at) === gameDay(now) ? spent.value : 0
+  const zone = serverZone(account.player?.uid)
+  const today = spent && gameDay(spent.at, zone) === gameDay(now, zone) ? spent.value : 0
   return {
     items,
     training: running && spent ? { spent: today, goal: TRAINING_GOAL } : undefined,

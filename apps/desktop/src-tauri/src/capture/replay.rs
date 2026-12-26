@@ -3,8 +3,8 @@
 
 //! The regression test: a recorded login must decode to the same export
 //! Teyvat.me Capture makes of it, but for the anecdotes recorded while
-//! playing and the commissions the progress notify told, and must leave no
-//! UID in the log.
+//! playing, the commissions the progress notify told and the artifacts taken
+//! off, and must leave no UID in the log.
 //!
 //! It needs a real login, so it is ignored unless asked for:
 //!
@@ -109,6 +109,51 @@ fn a_recorded_login_is_a_burst_and_the_title_screen_is_not() {
     }
 }
 
+/// A packet the capture missed while playing costs no more than a short wait.
+#[test]
+#[ignore = "needs a recorded login in $MOONGAZER_REGRESSION"]
+fn a_packet_missed_while_playing_does_not_end_the_reading() {
+    for dir in recordings() {
+        let path = dir.join("login.pcapng");
+        let name = name_of(&dir);
+        let whole = read_after(&path, None);
+        // The first datagram with messages past the login's data.
+        let missed = *whole.first().expect("the recording goes on after a login");
+        let read = read_after(&path, Some(missed));
+        println!(
+            "{name}: {} datagrams with messages after the login, {} with one missed",
+            whole.len(),
+            read.len()
+        );
+        assert!(read.last() >= whole.last(), "{name} stopped reading");
+    }
+}
+
+/// The frames that brought messages from the server once the login's bag and
+/// characters were in, the frame `missed` left out.
+fn read_after(path: &Path, missed: Option<u64>) -> Vec<u64> {
+    let mut decoder = Decoder::new(Pack::built_in().unwrap());
+    let mut recording = Recording::open(path).unwrap();
+    let (mut number, mut read) = (0, Vec::new());
+    while let Some(frame) = recording.next_frame().unwrap() {
+        number += 1;
+        let at_ms = frame.timestamp_ns.expect("the recording has timestamps") / 1_000_000;
+        if missed == Some(number) {
+            continue;
+        }
+        let login = decoder.login_parts();
+        if let Some(data) = recording::as_ethernet(frame.link_type, frame.data)
+            && decoder.feed(data, at_ms).received
+            && login.items
+            && login.characters
+        {
+            read.push(number);
+        }
+    }
+    assert!(!decoder.unreadable());
+    read
+}
+
 /// Replays one recording and compares its export with Capture's; false when
 /// they differ beyond what is intended.
 fn matches_the_reference(dir: &Path) -> bool {
@@ -199,6 +244,13 @@ fn matches_the_reference(dir: &Path) -> bool {
     if !furnishings.is_null() {
         reference[FURNISHINGS_KEY] = furnishings.clone();
     }
+    let taken_off = take_off(&ours, &mut reference);
+    println!("artifacts taken off while playing: {taken_off}");
+    // Fewer when one was put on again.
+    assert!(
+        taken_off <= decoder.taken_off,
+        "more artifacts off than the game said"
+    );
     let mut differing = BTreeMap::new();
     differences(
         String::new(),
@@ -243,6 +295,29 @@ fn matches_the_reference(dir: &Path) -> bool {
         println!("identical to the reference otherwise");
     }
     differing.is_empty()
+}
+
+/// Leaves the artifacts nobody wears in ours unworn in the reference too, and
+/// counts them: Capture does not read an artifact taken off (see takeoff.rs).
+fn take_off(ours: &Value, reference: &mut Value) -> usize {
+    let unworn: BTreeSet<&str> = ours["artifacts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|artifact| artifact["location"] == "")
+        .filter_map(|artifact| artifact["gi_guid"].as_str())
+        .collect();
+    let mut taken_off = 0;
+    for artifact in reference["artifacts"].as_array_mut().into_iter().flatten() {
+        let ours_unworn = artifact["gi_guid"]
+            .as_str()
+            .is_some_and(|guid| unworn.contains(guid));
+        if ours_unworn && artifact["location"] != "" {
+            artifact["location"] = "".into();
+            taken_off += 1;
+        }
+    }
+    taken_off
 }
 
 /// What a recorded anecdote moves: its state and finish count, and the

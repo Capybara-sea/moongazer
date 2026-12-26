@@ -99,6 +99,21 @@ export function liveUid(status: CaptureStatus | null) {
 }
 
 /**
+ * The time a page header gives for the snapshot it shows, and whether that is an older one. Null for
+ * the newest while auto sync reads its account (`live`): the side menu says then how fresh it is.
+ */
+export function shownTime(
+  snapshot: Snapshot,
+  list: readonly Snapshot[],
+  selectedId: number | null,
+  live: number | null,
+) {
+  const old = !isNewest(snapshot, list, selectedId)
+  if (!old && live !== null && snapshot.uid === live) return null
+  return { at: formatDateTime(snapshot.takenAt), old }
+}
+
+/**
  * When a snapshot was read; a head row is "live" while playing, else the last
  * sync. With `live`, the account's newest snapshot while auto sync reads it,
  * before its first head row too.

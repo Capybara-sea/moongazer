@@ -156,7 +156,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => {
       const failed = (error: unknown) => set({ loadError: toBackendError(error).message })
       await getAppInfo().then(info => set({ version: info.version }), failed)
       await getSyncSettings().then(
-        settings => set({ autoStart: settings.autoStart, grant: settings.grant }),
+        settings => set({ autoStart: settings.autoStart, grant: settings.grant ?? true }),
         failed,
       )
       await getCaptureStatus().then(status => {

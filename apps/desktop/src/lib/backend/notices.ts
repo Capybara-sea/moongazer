@@ -4,6 +4,7 @@
 /** The game's event notices, read from the in-game announcement board. */
 
 import { call, isNullableNumber, isNumber, isRecord, protocolError } from "@/lib/backend/shared"
+import { protocolUrl } from "@/lib/protocolUrl"
 
 /** The board's server names. */
 export type Region = "cn_gf01" | "os_usa" | "os_euro" | "os_asia" | "os_cht"
@@ -28,7 +29,7 @@ export type GameNotice = {
 export type NoticeList = { notices: GameNotice[]; fetchedAt: number | null; failed: boolean }
 
 /** A banner's or picture's address under the backend's notice protocol. */
-export const noticeImage = (file: string) => `http://notice.localhost/${encodeURIComponent(file)}`
+export const noticeImage = (file: string) => protocolUrl("notice", encodeURIComponent(file))
 
 const isStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(v => typeof v === "string")

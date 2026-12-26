@@ -6,7 +6,7 @@ import { formatStat, levelCap } from "@/domain/builds"
 import type { Element } from "@/domain/elements"
 import type { Character } from "@/domain/good"
 import { BASE_STATS, type CharacterStats, OTHER_STATS, type OtherStatKey } from "@/domain/stats"
-import { visibleCharacters } from "./order"
+import { type ListInfos, visibleCharacters } from "./order"
 
 type ListOptions = Parameters<typeof visibleCharacters>[1]
 
@@ -15,16 +15,20 @@ type ListOptions = Parameters<typeof visibleCharacters>[1]
  * or every character in the same sort when the filter hides the one shown,
  * so its position and its neighbors still mean something.
  */
-export function detailOrder(characters: readonly Character[], options: ListOptions, key: string) {
-  const visible = visibleCharacters(characters, options)
+export function detailOrder(
+  characters: readonly Character[],
+  options: ListOptions,
+  infos: ListInfos,
+  key: string,
+) {
+  const visible = visibleCharacters(characters, options, infos)
   return visible.some(c => c.key === key)
     ? visible
-    : visibleCharacters(characters, {
-        element: null,
-        rarity: null,
-        query: "",
-        sort: options.sort,
-      })
+    : visibleCharacters(
+        characters,
+        { element: null, rarity: null, set: null, query: "", sort: options.sort },
+        infos,
+      )
 }
 
 export type Neighbors = { at: number; total: number; previous: string; next: string }

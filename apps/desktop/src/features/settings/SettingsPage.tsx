@@ -4,6 +4,8 @@
 import { Button } from "@heroui/react"
 import { FolderInput, FolderOpen, RotateCcw } from "lucide-react"
 import { useEffect, useState } from "react"
+import { PageHeader } from "@/components/PageHeader"
+import { ROW_BUTTON, Row, Segments } from "@/components/SettingRow"
 import { Switch } from "@/components/Switch"
 import { lang, text } from "@/i18n"
 import {
@@ -15,13 +17,16 @@ import {
   toBackendError,
 } from "@/lib/backend"
 import type { NumberStyle } from "@/lib/format"
+import { WINDOWS } from "@/lib/platform"
 import { useRoute } from "@/lib/route"
 import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
 import { CoreSection } from "./CoreSection"
-import { HutaoImportRow } from "./HutaoImport"
-import { ROW_BUTTON, Row, Section, Segments } from "./parts"
+import { ElevationSettings } from "./ElevationSettings"
+import { GuideSettings } from "./GuideSettings"
+import { LauncherSettings } from "./LauncherSettings"
+import { Section } from "./parts"
 import {
   CloseWindowRow,
   IconPrefetchRow,
@@ -62,14 +67,17 @@ function useJump() {
 export function SettingsPage() {
   useJump()
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4.5 p-6">
-      <h1 className="font-semibold text-[20px] leading-[1.3]">{text.settings.title}</h1>
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
+      <PageHeader title={text.settings.title} />
       <GeneralPanel />
       <AppearancePanel />
+      <GuideSettings />
+      {WINDOWS && <LauncherSettings />}
       <CoreSection />
+      {WINDOWS && <ElevationSettings />}
       <WishSection />
       <DataPanel />
-      <UpdatesPanel />
+      {WINDOWS && <UpdatesPanel />}
     </div>
   )
 }
@@ -102,7 +110,7 @@ function GeneralPanel() {
   return (
     <Section title={text.settings.general}>
       <LanguageRow />
-      <StartupRows />
+      {WINDOWS && <StartupRows />}
       <CloseWindowRow />
       <NotifyRow />
     </Section>
@@ -155,15 +163,13 @@ function DataPanel() {
   return (
     <Section title={text.settings.data}>
       <Row title={text.settings.snapshots} hint={text.settings.snapshotsHint} />
-      <HutaoImportRow />
       <IconPrefetchRow />
-      <div className="flex items-center justify-between gap-6 border-(--separator) border-t py-3.5">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium text-sm">{text.settings.dataDir}</span>
-          {data && <span className="select-text break-all font-mono text-[12px]">{data.dir}</span>}
-          <span className="text-[12px] text-muted">{text.settings.dataDirHint}</span>
-          {error && <span className="select-text text-[12px] text-(--err)">{error}</span>}
-        </div>
+      <Row
+        title={text.settings.dataDir}
+        path={data?.dir}
+        hint={data && !data.movable ? text.settings.dataDirFixedHint : text.settings.dataDirHint}
+        error={error}
+      >
         <div className="flex flex-none gap-2">
           {data?.movable && !data.isDefault && (
             <Button variant="outline" onPress={() => void change(true)} className={ROW_BUTTON}>
@@ -191,7 +197,7 @@ function DataPanel() {
             {text.settings.openDir}
           </Button>
         </div>
-      </div>
+      </Row>
     </Section>
   )
 }

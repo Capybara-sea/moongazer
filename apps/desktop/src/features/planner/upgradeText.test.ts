@@ -7,15 +7,20 @@ import { targetText } from "./upgradeText"
 
 const p = text.planner
 const u = text.upgrade
+const CAPS = [20, 40, 50, 60, 70, 80, 90]
 
 describe("the upgrade panel", () => {
-  it("names ascending, levelling and talent steps from where they start", () => {
-    const from = { level: 80, cap: 80 }
-    const to = { level: 80, cap: 90 }
-    expect(targetText({ kind: "ascend", from, to })).toBe(u.ascend("80/80", "80/90"))
-    const levelled = { kind: "level", from: to, to: { level: 90, cap: 90 } } as const
-    expect(targetText(levelled)).toBe(u.level("80/90", "90/90"))
-    expect(targetText({ kind: "talent", talent: "skill", from: 8, to: 9 })).toBe(
+  it("names ascending, levelling and talent steps from where they start, as cards do", () => {
+    const at80 = { level: 80, phase: 5 }
+    const ascended = { level: 80, phase: 6 }
+    expect(targetText({ kind: "ascend", from: at80, to: ascended }, CAPS)).toBe(
+      u.ascend("80", "80★"),
+    )
+    const start = { level: 1, phase: 0 }
+    expect(targetText({ kind: "level", from: start, to: ascended }, CAPS)).toBe(u.level("1", "80★"))
+    const top = { level: 90, phase: 6 }
+    expect(targetText({ kind: "level", from: start, to: top }, CAPS)).toBe(u.level("1", "90"))
+    expect(targetText({ kind: "talent", talent: "skill", from: 8, to: 9 }, CAPS)).toBe(
       p.talentTitle(p.talents.skill, 8, 9),
     )
   })

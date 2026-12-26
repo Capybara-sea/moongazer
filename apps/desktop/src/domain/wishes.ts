@@ -22,7 +22,23 @@ export type WishRecord = {
   time: number
   /** As the source wrote it, kept only for a record without an item id. */
   name: string
+  /** Seen as it was made, without an official record yet; the id is the page's own. */
+  live?: true
+  /**
+   * Who said whether it was won by Capturing Radiance, over the counter: the
+   * game, of its wish (one or ten items), or the user, that it was or was not.
+   */
+  radiance?: "game" | "marked" | "unmarked"
 }
+
+const DAY = 86_400_000
+/** An account's wishes seen as they were made that wait for their official records. */
+export type WaitingWishes = { count: number; oldest: number }
+/** Waiting this long, the user is told to update the records, and again at the second. */
+export const WAITING_STALE = 7 * DAY
+export const WAITING_LAST_CALL = 150 * DAY
+/** The game's history goes back about six months: what is older gets no record any more. */
+export const HISTORY_KEPT = 180 * DAY
 
 export const POOLS = ["character", "weapon", "chronicled", "standard", "novice"] as const
 export type PoolKey = (typeof POOLS)[number]
@@ -95,6 +111,12 @@ export function itemOf(
   return { kind: item.startsWith("c:") ? "characters" : "weapons", key: item.slice(2) }
 }
 
+/** The item id of a character or weapon by its GOOD key; undefined for one no record can name. */
+export function itemIdOf(kind: "characters" | "weapons", key: string) {
+  const item = `${kind === "characters" ? "c" : "w"}:${key}`
+  return ITEM_IDS.find(id => ITEMS[id] === item)
+}
+
 export const isStandard = (itemId: number) => STANDARD.has(itemId)
 
 const RARITIES: Record<"characters" | "weapons", Record<string, { rarity?: number }>> = names
@@ -133,15 +155,16 @@ export function bannerOf(record: WishRecord): Banner | undefined {
 /**
  * The ids of records typed 301 that were wished on the character event's
  * second banner (400): a five-star featured only there, and the rest of its
- * wish, whose records share its time. The others cannot be told apart.
+ * wish, whose records share its time. The others cannot be told apart. One seen
+ * as it was made has its banner from the game.
  */
 export function misfiledIds(records: readonly WishRecord[]): string[] {
   const times = new Set(
     records
-      .filter(r => r.gachaType === 301 && r.rank === 5 && bannerOf(r)?.type === 400)
+      .filter(r => !r.live && r.gachaType === 301 && r.rank === 5 && bannerOf(r)?.type === 400)
       .map(r => r.time),
   )
-  return records.filter(r => r.gachaType === 301 && times.has(r.time)).map(r => r.id)
+  return records.filter(r => !r.live && r.gachaType === 301 && times.has(r.time)).map(r => r.id)
 }
 
 /** A record in its pool, with its place in the pity counts. */
@@ -218,11 +241,17 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
         // history in at one made-up time.
         const up = !isStandard(record.itemId) || !!bannerOf(record)?.up5.includes(record.itemId)
         const counted = pool === "character" && record.time >= RADIANCE_FROM
-        if (guaranteed[pool]) {
+        // What the game or the user said goes over what the records before add up to.
+        const said = pool === "character" && up ? record.radiance : undefined
+        const radiant = said === "game" || said === "marked"
+        // A standard one after a guarantee means records are missing in between: it was lost.
+        if (guaranteed[pool] && up && !radiant) {
           pull.tag = "guaranteed"
-          guaranteed[pool] = !up
+          guaranteed[pool] = false
         } else if (up) {
-          pull.tag = counted && radiance >= RADIANCE_LIMIT ? "radiance" : "won"
+          const byCounter = counted && radiance >= RADIANCE_LIMIT && said !== "unmarked"
+          pull.tag = radiant || byCounter ? "radiance" : "won"
+          guaranteed[pool] = false
           if (counted) radiance = nextRadiance(radiance, pull.tag)
         } else {
           pull.tag = "lost"
@@ -234,6 +263,39 @@ export function pullsByPool(records: readonly WishRecord[]): Record<PoolKey, Pul
     pulls[pool].push(pull)
   }
   return pulls
+}
+
+export type RadianceEdit = "mark" | "unmark" | "restore"
+
+/**
+ * What the user may do about a five-star's Capturing Radiance: mark a won
+ * 50/50 as won by it, mark one the counter gave it as not, or take their word
+ * back. Character event since 5.0, with an official record; the game's word stays.
+ */
+export function radianceEdit(pull: Pull): RadianceEdit | undefined {
+  if (pull.live || pull.pool !== "character" || pull.time < RADIANCE_FROM) return undefined
+  if (pull.radiance === "marked" || pull.radiance === "unmarked") return "restore"
+  if (pull.radiance === "game") return undefined
+  if (pull.tag === "won") return "mark"
+  if (pull.tag === "radiance") return "unmark"
+  return undefined
+}
+
+export type RadianceLock = "early" | "guaranteed" | "live"
+
+/**
+ * Why a character event UP five-star's Capturing Radiance cannot be changed:
+ * before 5.0, a guarantee (never Radiance), or no official record yet. None
+ * when it can, for the game's own mark (its tip says so) and for other pools.
+ */
+export function radianceLock(pull: Pull): RadianceLock | undefined {
+  const up = pull.tag !== undefined && pull.tag !== "lost"
+  if (pull.pool !== "character" || !up || pull.radiance === "game" || radianceEdit(pull)) {
+    return undefined
+  }
+  if (pull.time < RADIANCE_FROM) return "early"
+  if (pull.tag === "guaranteed") return "guaranteed"
+  return pull.live ? "live" : undefined
 }
 
 export function summarize(key: PoolKey, pulls: readonly Pull[]): PoolSummary {
@@ -294,11 +356,32 @@ export type BannerPulls = {
   banner: Banner
   pulls: number
   fours: number
+  /** The four-stars got, one entry an item: featured first, then by count, then newest. */
+  fourItems: { itemId: number; name: string; count: number; up: boolean }[]
   /** Newest first. */
   fives: Pull[]
   /** The pity carried to the next banner when it gave no five-star. */
   carried: number
   gotUp: boolean
+}
+
+/** A banner's four-stars by item, those in `up4` marked featured. */
+function fourItems(pulls: readonly Pull[], up4: readonly number[]): BannerPulls["fourItems"] {
+  const items = new Map<number, BannerPulls["fourItems"][number] & { last: number }>()
+  for (const [index, pull] of pulls.entries()) {
+    if (pull.rank !== 4) continue
+    const item = items.get(pull.itemId)
+    if (item) {
+      item.count++
+      item.last = index
+    } else {
+      const up = up4.includes(pull.itemId)
+      items.set(pull.itemId, { itemId: pull.itemId, name: pull.name, count: 1, up, last: index })
+    }
+  }
+  return [...items.values()]
+    .sort((a, b) => Number(b.up) - Number(a.up) || b.count - a.count || b.last - a.last)
+    .map(({ itemId, name, count, up }) => ({ itemId, name, count, up }))
 }
 
 /**
@@ -324,6 +407,8 @@ export function bannerPulls(records: readonly WishRecord[]): BannerPulls[] {
       banner,
       pulls: mine.length,
       fours: mine.filter(pull => pull.rank === 4).length,
+      // The chronicled wish features nearly every four-star: none is marked there.
+      fourItems: fourItems(mine, pool === "chronicled" ? [] : banner.up4),
       fives: fives.toReversed(),
       carried,
       gotUp: fives.some(pull => banner.up5.includes(pull.itemId)),
@@ -381,6 +466,22 @@ export function featuredHistory(): Featured[] {
     }
   }
   return [...byItem.values()]
+}
+
+/** The version and half an item was last featured in, the chronicled wish aside; undefined if never. */
+export function lastFeatured(itemId: number): { version: string; half: 0 | 1 } | undefined {
+  const banner = BANNERS.findLast(
+    b => b.type !== 500 && (b.up5.includes(itemId) || b.up4.includes(itemId)),
+  )
+  return banner && { version: banner.version, half: banner.phase >= 2 ? 1 : 0 }
+}
+
+/** Every pull of one item, newest first. */
+export function itemPulls(records: readonly WishRecord[], itemId: number): Pull[] {
+  return Object.values(pullsByPool(records))
+    .flat()
+    .filter(pull => pull.itemId === itemId)
+    .sort((a, b) => b.time - a.time || compareIds(b.id, a.id))
 }
 
 /** How many of each character or weapon the records hold, rarest and most first. */

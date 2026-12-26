@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
 import { Switch } from "@/components/Switch"
 import { text } from "@/i18n"
@@ -17,7 +18,7 @@ export function EmptyWishes({ uid }: { uid: number }) {
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
         <Panel>
-          <h2 className="font-semibold text-[15px]">{t.empty.autoTitle}</h2>
+          <CardHeader title={t.empty.autoTitle} />
           <ol className="flex list-decimal flex-col gap-1 pl-5 text-[13px]">
             {t.empty.steps.map(step => (
               <li key={step}>{step}</li>
@@ -38,7 +39,7 @@ export function EmptyWishes({ uid }: { uid: number }) {
           </span>
         </Panel>
         <Panel>
-          <h2 className="font-semibold text-[15px]">{t.empty.importTitle}</h2>
+          <CardHeader title={t.empty.importTitle} />
           <p className="text-[13px] leading-[1.6]">{t.empty.importBody}</p>
           <span className="mt-auto self-start">
             <ImportButton uid={uid} primary />

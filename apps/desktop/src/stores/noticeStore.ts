@@ -9,6 +9,11 @@ import { cachedNotices, fetchNotices, type GameNotice, type Region } from "@/lib
 
 /** The board is read again after this long while the app runs. */
 export const NOTICE_REFRESH = 3 * 3_600_000
+/**
+ * A read this much short of NOTICE_REFRESH old counts as due: the timer starts before the read
+ * it waits on ends, so at its next tick that read is a few moments short of the full time.
+ */
+const SLACK = 60_000
 
 type State = {
   region: Region | null
@@ -31,7 +36,11 @@ export const useNoticeStore = create<State>((set, get) => ({
   failed: false,
   load: async region => {
     const s = get()
-    if (s.region === region && s.fetchedAt !== null && Date.now() - s.fetchedAt < NOTICE_REFRESH) {
+    if (
+      s.region === region &&
+      s.fetchedAt !== null &&
+      Date.now() - s.fetchedAt < NOTICE_REFRESH - SLACK
+    ) {
       return
     }
     if (reading === region) return

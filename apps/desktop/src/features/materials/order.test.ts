@@ -6,6 +6,7 @@ import { MATERIAL_TABS, type MaterialTab, materialData } from "@/domain/names"
 import { text } from "@/i18n"
 import {
   type MaterialRow,
+  materialRow,
   materialRows,
   otherTabs,
   tabCounts,
@@ -18,6 +19,14 @@ const counts = (entries: Record<string, number>) => new Map(Object.entries(entri
 const stock = (entries: Record<string, number>) => ({ materials: counts(entries) })
 const summary = (rows: readonly MaterialRow[]) => rows.map(r => [r.key, r.count, r.change])
 const all = { onlyChanged: false, query: "" }
+
+describe("materialRow", () => {
+  it("shows an item at 0 even when it is listed nowhere", () => {
+    const row = materialRow("HerosWit", stock({ Mora: 10 }), stock({ Mora: 5 }))
+    expect([row.key, row.count, row.change]).toEqual(["HerosWit", 0, 0])
+    expect(materialRow("HerosWit", stock({ Mora: 10 }), null).change).toBeUndefined()
+  })
+})
 
 describe("materialRows", () => {
   it("lists what is held, with the change since the previous snapshot", () => {

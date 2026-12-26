@@ -5,7 +5,17 @@
 //! what auto sync needs from Windows.
 
 pub mod capture;
+pub mod credentials;
+pub mod grant;
+pub mod input;
+pub mod instance;
+pub mod screen;
+pub mod shell;
+pub mod starward;
 pub mod trust;
+
+pub use capture::ElevateError;
+
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
     ICoreWebView2_19,

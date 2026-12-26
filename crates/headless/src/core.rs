@@ -349,6 +349,10 @@ impl Core {
                 self.live.stop();
                 Reply::new("ok", Value::Null)
             }
+            Command::DesktopWishCancel => {
+                self.live.cancel_wish_read();
+                Reply::new("ok", Value::Null)
+            }
             Command::DesktopCaptureSave => {
                 self.live.save();
                 Reply::new("ok", Value::Null)
@@ -364,15 +368,15 @@ impl Core {
                 ugc,
                 local_ordinary,
                 local_ugc,
-            } => match self.live.delete_wish_archive(
-                crate::capture::service::ArchiveSelection {
+            } => match self
+                .live
+                .delete_wish_archive(crate::capture::service::ArchiveSelection {
                     uid,
                     ordinary,
                     ugc,
                     local_ordinary,
                     local_ugc,
-                },
-            ) {
+                }) {
                 Ok(result) => Reply::new("ok", json!(result)),
                 Err(error) => Reply::new("storage_error", json!(error)),
             },
@@ -406,7 +410,7 @@ impl Core {
                 let keys = uid
                     .map(|uid| vec![format!("wishes.readAt:{uid}")])
                     .unwrap_or_default();
-                db.delete_account(uid, &keys).map(|_| ())
+                db.delete_account(uid, &[], &keys).map(|_| ())
             }),
         }
     }
@@ -448,7 +452,27 @@ impl Core {
                 ])
             })
             .collect();
-        Ok(json!({"records": rows, "ugc": ugc, "readAt": read_at}))
+        let live: Vec<_> = db
+            .live_wishes(uid)?
+            .into_iter()
+            .map(|wish| {
+                json!([
+                    wish.gacha_type,
+                    wish.item_id,
+                    wish.time,
+                    wish.place,
+                    wish.radiance
+                ])
+            })
+            .collect();
+        let radiance: Vec<_> = db
+            .radiance_marks(uid)?
+            .into_iter()
+            .map(|(id, mark)| json!([id.to_string(), mark as u8]))
+            .collect();
+        Ok(
+            json!({"records": rows, "ugc": ugc, "live": live, "radiance": radiance, "readAt": read_at}),
+        )
     }
 
     fn change_snapshots(&self, change: impl FnOnce(&mut Db) -> Result<()>) -> Reply {

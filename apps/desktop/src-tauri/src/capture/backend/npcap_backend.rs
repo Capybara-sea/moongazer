@@ -118,6 +118,16 @@ pub fn installed() -> bool {
     wpcap_path().is_some_and(|path| path.is_file())
 }
 
+/// Whether Npcap was installed for administrators only. Read from where its
+/// installer writes it, not tried: opening an adapter without administrator
+/// rights then has Npcap's own helper ask for them, at every try.
+pub fn admin_only() -> bool {
+    winreg::HKLM
+        .open_subkey(r"SYSTEM\CurrentControlSet\Services\npcap\Parameters")
+        .and_then(|key| key.get_value::<u32, _>("AdminOnly"))
+        .is_ok_and(|value| value != 0)
+}
+
 /// Kept once loaded; a failure is not, so a retry after Npcap is installed
 /// loads it.
 fn wpcap() -> std::result::Result<&'static Wpcap, String> {

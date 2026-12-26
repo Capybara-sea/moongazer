@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Checking who signed a downloaded file before running it.
+//! Checking who signed an executable before running it.
 
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
@@ -20,6 +20,11 @@ use windows_sys::Win32::Security::WinTrust::{
 /// Whether `file` carries a valid Authenticode signature, trusted by
 /// Windows, whose signer's name is `signer`.
 pub fn signed_by(file: &Path, signer: &str) -> bool {
+    verified_signer(file).as_deref() == Some(signer)
+}
+
+/// Obtain the publisher once, even when multiple publisher names are accepted.
+pub fn verified_signer(file: &Path) -> Option<String> {
     let path: Vec<u16> = file.as_os_str().encode_wide().chain(Some(0)).collect();
     let mut info = WINTRUST_FILE_INFO {
         cbStruct: size_of::<WINTRUST_FILE_INFO>()
@@ -48,7 +53,11 @@ pub fn signed_by(file: &Path, signer: &str) -> bool {
             (&raw mut data).cast::<c_void>(),
         )
     } == 0;
-    let named = verified && signer_name(data.hWVTStateData).as_deref() == Some(signer);
+    let named = if verified {
+        signer_name(data.hWVTStateData)
+    } else {
+        None
+    };
     data.dwStateAction = WTD_STATEACTION_CLOSE;
     // SAFETY: closes the state the verify above opened.
     unsafe {

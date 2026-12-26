@@ -115,6 +115,7 @@ pub enum Command {
         url: String,
     },
     DesktopWishCopyLink,
+    DesktopWishCancel,
     DesktopCaptureSave,
     DesktopWishAutoRead {
         on: bool,

@@ -8,6 +8,274 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-24
+
+### Added
+
+- The wish share screenshot can be copied to the clipboard.
+- The Optimizer (beta) has Party and Tidy up tabs; right-click an artifact to lock, star or find it in the game.
+
+### Changed
+
+- A build in the Optimizer (beta) can list several artifact sets, and the Potential tab now lists the artifacts worth leveling.
+- Reworked the default builds of every character in the Optimizer; if you had picked another of the default builds, please pick it again.
+
+### Removed
+
+- Removed importing from a third-party tool's database, restoring wishes from the cloud, and the challenge history on the overview; wish records and planner goals already imported stay.
+
+### Fixed
+
+- On some PCs where the default reading method does not work, auto sync kept asking to enter the game again; it now suggests Npcap.
+- Finding, locking and equipping artifacts in the game could remove their stars, and stopped at artifacts made with a Sanctifying Elixir.
+- Fixed several display and calculation problems in the Optimizer.
+
+## [0.8.3] - 2026-12-23
+
+### Added
+
+- Character details now link to guides on Miyoushe and HoYoLAB.
+
+### Changed
+
+- Some data now updates online, without waiting for a new Moongazer version.
+- Reworked the Optimizer (beta).
+
+### Fixed
+
+- In the Optimizer, artifacts worn by a character that is not changed along with the others could go to someone else.
+
+## [0.8.2] - 2026-12-22
+
+### Fixed
+
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have equipped gear in the game through Moongazer, check whether your weapons have been unlocked!
+- If you have locked or unlocked artifacts in the game through Moongazer, or used "Find in the Inventory", check their locks too. This version does not restore locks that were already changed.
+- Fixed a lock possibly being left changed when equipping or locating artifacts in the game was interrupted.
+- Fixed equipping and locking artifacts in the game stopping on some PCs because no answer from the game was read in time.
+- The Luckin Coffee collab dish now says how to get it.
+
+## [0.8.1] - 2026-12-21
+
+### Changed
+
+- Improved the Optimizer (beta): it now picks artifacts by the character's actual damage.
+- Moongazer comes back to the front after in-game actions.
+- Hovering over a name that is cut short shows it in full.
+
+### Fixed
+
+- Fixed the Inventory opening and closing over and over during artifact actions in the game.
+- Fixed auto sync not updating when artifacts are only taken off.
+- Fixed wrapped and covered text in many places, and some English wording.
+
+## [0.8.0] - 2026-12-21
+
+### Added
+
+- New Optimizer page (beta): it picks artifacts for all your characters and can equip them in the game automatically.
+- Artifacts can be locked or unlocked in bulk in the game, and artifacts worth leveling can be located in the in-game Inventory. Moongazer has to run as administrator for this.
+- New setting "Always run as administrator".
+- The Characters page shows Friendship progress and the estimated days to the max level.
+- The Inventory page shows item trends and can pin items.
+- Capturing Radiance can be changed by hand in the wish history.
+- Spincrystals can open their spots on the Kongying Tavern map; guide searches can use a chosen source.
+- The Quests page shows the Friendship level needed; the Artifacts page can be sorted by time obtained.
+
+### Changed
+
+- Redesigned the interface.
+- Furnishing Sets and the Furnishing Archive are now one page.
+- A new installation keeps its data in the app-data folder inside the install folder.
+- When auto sync needs administrator rights, the whole of Moongazer restarts as administrator.
+
+### Removed
+
+- Removed "Ask for administrator permission only once"; where it was on, "Always run as administrator" is turned on instead.
+
+### Fixed
+
+- Fixed planner characters above level 90 disappearing.
+- Fixed some drop sources, anecdote triggers, the Furnishing Archive filters and misaligned layouts.
+
+## [0.7.1] - 2026-12-18
+
+### Added
+
+- The Characters page can sort by artifact score.
+- The Characters page can filter by artifact set.
+- Launching the game from Moongazer can ask for administrator permission only once. Off by default; turn it on under Settings › Game launch.
+- The Quests page can show only the chosen quest of a choice and only quests whose characters you have, and can show all summaries at once. Sandrone's tea parties are grouped together.
+- More filter and sort options on the Weapons and Artifacts pages.
+
+### Changed
+
+- Column filters can take several options at once.
+- Auto sync no longer needs administrator permission when it reads through Npcap.
+- When other programs can change the Program Files folder (for example after it was moved to another drive), turning sync on asks each time again, and Settings says why.
+- Reworded some interface text to be more formal.
+
+### Fixed
+
+- Fixed automatic updates installing Moongazer on drive C when the portable version's `portable` file was missing. If yours is missing, update by hand this time: download the zip and replace only `Moongazer.exe`.
+- Fixed some wish archives that could not be deleted.
+- Fixed the Cryo icon not showing on some networks, and redrew the element icons.
+- Fixed the administrator prompt sometimes opening behind other windows when sync turns on with Moongazer.
+- Fixed auto sync not saying Moongazer needs an update when its data is older than the game.
+- Fixed data that seemed lost after a move to another drive was interrupted.
+- Fixed auto sync sometimes saving a half-read snapshot, saving one under the previous account when switching accounts, and reporting a lost connection too early.
+- Fixed some plans, to-dos and wishes of a deleted account coming back, and past challenge records not being deleted with it.
+- Fixed the wish forecast counting the same character twice when added twice.
+- Fixed the second of two lost 50/50s in a row being tagged as guaranteed when records have a gap.
+- Fixed a failed restart to update needing a new download and not responding to clicks.
+- Fixed icons of a new game version not being downloaded again until the next Moongazer version.
+- Fixed the scroll position after switching characters and sub-pages, and some other small interface issues.
+- Fixed daily, weekly and monthly resets, and Spiral Abyss, Imaginarium Theater and Stygian Onslaught times, of America and Europe accounts following the China servers' time.
+- Fixed installing or updating stopping again and again because Moongazer could not be closed, while another program such as an antivirus was reading its file.
+
+## [0.7.0] - 2026-12-17
+
+### Added
+
+- Account data can be exported as a GOOD file.
+- Wish records can be saved as a screenshot to share.
+- The About page links to the QQ channel (in Chinese).
+
+### Changed
+
+- Simpler page headers.
+- In the wish records, UP is now gold and Radiance pink and blue.
+- Completed goals in the planner have a section of their own.
+- Artifact scores on character cards are now on the weapon line.
+
+### Fixed
+
+- Fixed some quests that can't be accepted counting as not completed on the Quests page.
+- The Quests page no longer lists the weekly repeats of the Selenic Chronicles.
+- Fixed weekly boss discounts showing as 4.
+
+## [0.6.9] - 2026-12-17
+
+### Added
+
+- Entries on the Quests page open to show which quests are missing, with a video search, related achievements and more.
+- A new Fishing Exchange page under Collection.
+- The planner estimates the resin and days your goals still take.
+- With "Read the wish history" on, wishes show as soon as they are made, and can turn into official records by themselves.
+- Stygian Onslaught shows the enemies of this season and the next.
+
+### Changed
+
+- The Quests page groups more world quests by their series.
+- 5-stars on the wish cards are now only marked UP or Radiance.
+- The wish history link is kept until it expires.
+- Auto sync now links Teyvat.me Capture v1.18.13.
+
+### Fixed
+
+- Fixed "The Moon Adorning the Night" counting as not completed.
+- Fixed furnishing blueprints learned in game not showing at once.
+- Fixed the days left and the best record of Stygian Onslaught.
+- Fixed two weekly boss materials missing from custom characters.
+- Fixed Statues, waypoints and bosses in other players' worlds being recorded as yours after many co-op visits.
+
+## [0.6.8] - 2026-12-16
+
+### Added
+
+- Event wishes for the first half of version 7.3.
+- A version filter on the achievements page.
+- Reading the wish history now says when the official service is slow, and can be cancelled.
+
+### Fixed
+
+- Data no longer stops updating after auto sync misses something mid-game.
+- Fixed planned weapons still showing as not owned after you get them.
+- Fixed odes without records not being hidden.
+- Fixed the notification coming back after you close it while the wish history is read.
+
+## [0.6.7] - 2026-12-16
+
+### Added
+
+- Game content for version 7.3.
+- Launch Genshin Impact from Moongazer, with playtime tracked by Starward if you use it.
+- A new Furnishing Archive page under Collection.
+- Artifact scores and wish records on the characters page, and adding a character to the planner from there.
+- Goal editing, export and import, batch actions and a compact view in the planner.
+
+### Changed
+
+- Parts of the characters page are reworked.
+- Characters' stats match the game's own panel.
+- A goal joins the plan only after you click Add.
+- The planner shows all Domains open during Overflowing Abundance.
+- The Quests page hides the summaries of quests you have not done.
+- The Lunar Arcana exchange site has a new address.
+- The interface responds more smoothly, with some style improvements.
+- Auto sync now links Teyvat.me Capture v1.18.11.
+
+### Fixed
+
+- Fixed the start times of announced events and overlapping text on the home page's timeline.
+- Fixed some quests and the progress counts on the Quests page.
+- Fixed how some furnishings on the Furnishing Sets page are obtained.
+- Fixed Settings not saying why administrator permission could not be set up.
+- Fixed overlapping text on a character's page in English.
+
+## [0.6.6] - 2026-12-15
+
+### Added
+
+- A new Quests page under Collection.
+
+### Changed
+
+- The collection overview's cards are in a new order.
+- Parts of the collection pages are reworked.
+- Parts of the wishes page are improved.
+- The interface's visual style is unified.
+
+### Fixed
+
+- Fixed some animations.
+
+## [0.6.5] - 2026-12-14
+
+### Changed
+
+- The planner's Ready to level list adds the talents the materials cover after the level, each to the highest level it reaches, instead of waiting for the level goal.
+- The collection pages' tables share one look, the furnishing set list gets column headers, and the headers sort the list, some also filtering it; the cooking type and status filters and the spincrystal status filter move into the headers.
+
+### Fixed
+
+- Learning a recipe, cooking, or placing a Radiant Spincrystal in the Serenitea Pot now updates the Cooking and Radiant Spincrystals pages right away, without logging in again.
+- The overview's Stygian Onslaught time left follows the season's real end the game gives, matching the to-do list.
+- In the banner history, each version's two halves also run newest on the left, matching the version order.
+- The Lunar Arcana cards are centered in each row, so a short last row no longer sits on the left.
+
+## [0.6.4] - 2026-12-12
+
+### Added
+
+- Can be built from source and run on Linux (community contribution).
+- The cooking page can hide recipes past their deadline or not given on the account's server, leaving them out of the counts.
+
+### Changed
+
+- When adding a character to the plan, owned characters show their talent levels.
+- On the cooking page, special dishes show within their recipe's row along with the character who makes them; long sources show in full on hover.
+- The planner's Ready to level list shows the highest level the materials reach, ascensions included, rather than stopping at the next level cap.
+
+### Fixed
+
+- Mora in the overview is written down to the ten thousand from a million (or 100 million) on, so it no longer stays at the same rounded number.
+- Event counters with no reward no longer count towards to-do progress, so events such as The Grand Defense no longer stop one short (39/40) once every reward is claimed.
+
+## [0.6.3] - 2026-12-12
+
 ### Added
 
 - A Wish summary page lists every character and weapon the wishes brought and how many times; hover or open one to see when each came.
@@ -31,6 +299,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wishes imported from other tools (such as paimon.moe converters) are no longer duplicated when wishes are read from the game.
 - Wish forecast: multiple targets can include a custom weapon.
 - A hidden UID keeps its first and last three digits; the eye icon switches it everywhere, wish imports follow the setting too, and the UID in the bottom-left account card is no longer cut off.
+- Downloading all icons ahead no longer stops at the same count every time.
 
 ## [0.6.2] - 2026-12-10
 
@@ -573,33 +842,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page with help and feedback, acknowledgments and third-party
   licenses.
 
-[unreleased]: https://github.com/Capybara-sea/moongazer/compare/v0.6.2...HEAD
-[0.6.2]: https://github.com/Capybara-sea/moongazer/compare/v0.6.1...v0.6.2
-[0.6.1]: https://github.com/Capybara-sea/moongazer/compare/v0.6.0...v0.6.1
-[0.6.0]: https://github.com/Capybara-sea/moongazer/compare/v0.5.7...v0.6.0
-[0.5.7]: https://github.com/Capybara-sea/moongazer/compare/v0.5.6...v0.5.7
-[0.5.6]: https://github.com/Capybara-sea/moongazer/compare/v0.5.5...v0.5.6
-[0.5.5]: https://github.com/Capybara-sea/moongazer/compare/v0.5.4...v0.5.5
-[0.5.4]: https://github.com/Capybara-sea/moongazer/compare/v0.5.3...v0.5.4
-[0.5.3]: https://github.com/Capybara-sea/moongazer/compare/v0.5.2...v0.5.3
-[0.5.2]: https://github.com/Capybara-sea/moongazer/compare/v0.5.1...v0.5.2
-[0.5.1]: https://github.com/Capybara-sea/moongazer/compare/v0.5.0...v0.5.1
-[0.5.0]: https://github.com/Capybara-sea/moongazer/compare/v0.4.8...v0.5.0
-[0.4.8]: https://github.com/Capybara-sea/moongazer/compare/v0.4.7...v0.4.8
-[0.4.7]: https://github.com/Capybara-sea/moongazer/compare/v0.4.6...v0.4.7
-[0.4.6]: https://github.com/Capybara-sea/moongazer/compare/v0.4.5...v0.4.6
-[0.4.5]: https://github.com/Capybara-sea/moongazer/compare/v0.4.4...v0.4.5
-[0.4.4]: https://github.com/Capybara-sea/moongazer/compare/v0.4.3...v0.4.4
-[0.4.3]: https://github.com/Capybara-sea/moongazer/compare/v0.4.2...v0.4.3
-[0.4.2]: https://github.com/Capybara-sea/moongazer/compare/v0.4.1...v0.4.2
-[0.4.1]: https://github.com/Capybara-sea/moongazer/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/Capybara-sea/moongazer/compare/v0.3.5...v0.4.0
-[0.3.5]: https://github.com/Capybara-sea/moongazer/compare/v0.3.4...v0.3.5
-[0.3.4]: https://github.com/Capybara-sea/moongazer/compare/v0.3.3...v0.3.4
-[0.3.3]: https://github.com/Capybara-sea/moongazer/compare/v0.3.2...v0.3.3
-[0.3.2]: https://github.com/Capybara-sea/moongazer/compare/v0.3.1...v0.3.2
-[0.3.1]: https://github.com/Capybara-sea/moongazer/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/Capybara-sea/moongazer/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/Capybara-sea/moongazer/compare/v0.1.1...v0.2.0
-[0.1.1]: https://github.com/Capybara-sea/moongazer/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/Capybara-sea/moongazer/releases/tag/v0.1.0
+[unreleased]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.4...HEAD
+[0.8.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.3...v0.8.4
+[0.8.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.2...v0.8.3
+[0.8.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.1...v0.8.2
+[0.8.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.9...v0.7.0
+[0.6.9]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.8...v0.6.9
+[0.6.8]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.7...v0.6.8
+[0.6.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.6...v0.6.7
+[0.6.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.5...v0.6.6
+[0.6.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.4...v0.6.5
+[0.6.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.3...v0.6.4
+[0.6.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.2...v0.6.3
+[0.6.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.7...v0.6.0
+[0.5.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.6...v0.5.7
+[0.5.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.5...v0.5.6
+[0.5.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.4...v0.5.5
+[0.5.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.3...v0.5.4
+[0.5.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.8...v0.5.0
+[0.4.8]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.7...v0.4.8
+[0.4.7]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.6...v0.4.7
+[0.4.6]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.5...v0.4.6
+[0.4.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.4...v0.4.5
+[0.4.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.5...v0.4.0
+[0.3.5]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Moongazer-Project/Moongazer/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/Moongazer-Project/Moongazer/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/Moongazer-Project/Moongazer/releases/tag/v0.1.0

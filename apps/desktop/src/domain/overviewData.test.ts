@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { describe, expect, it } from "vitest"
+import { CHINA } from "@/domain/gameTime"
 import data from "@/generated/overview.json"
 import { ELEMENTS } from "./elements"
 import {
@@ -10,6 +11,8 @@ import {
   cityExploration,
   nameCardPicture,
   profileFrameIcon,
+  STYGIAN_SEASONS,
+  stygianSeasons,
   theaterCast,
   theaterEnd,
 } from "./overviewData"
@@ -84,8 +87,24 @@ describe("CITIES", () => {
 describe("season ends", () => {
   it("are in milliseconds, and missing for a season the table does not know", () => {
     const [season, end] = Object.entries(data.theater)[0] ?? []
-    expect(theaterEnd(Number(season))).toBe(Number(end) * 1000)
-    expect(theaterEnd(-1)).toBeUndefined()
+    expect(theaterEnd(Number(season), CHINA)).toBe(Number(end) * 1000)
+    expect(theaterEnd(-1, CHINA)).toBeUndefined()
+  })
+
+  it("come at the same clock time on each server", () => {
+    const [season] = Object.keys(data.theater)
+    const china = theaterEnd(Number(season), CHINA) ?? 0
+    // America (UTC-5) is 13 hours behind China, Europe (UTC+1) 7.
+    expect(theaterEnd(Number(season), -5)).toBe(china + 13 * 3_600_000)
+    expect(theaterEnd(Number(season), 1)).toBe(china + 7 * 3_600_000)
+    const [first] = STYGIAN_SEASONS
+    const [american] = stygianSeasons(-5)
+    expect(american?.begin).toBe((first?.begin ?? 0) + 13 * 3_600_000)
+    expect(american?.next).toBe((first?.next ?? 0) + 13 * 3_600_000)
+    expect(stygianSeasons(CHINA)).toBe(STYGIAN_SEASONS)
+    const [, open] = Object.entries(data.abyss).at(-1) ?? []
+    const start = Number(open) * 1000 + 13 * 3_600_000
+    expect(abyssBlessing(start, -5)).toEqual(abyssBlessing(Number(open) * 1000, CHINA))
   })
 })
 
@@ -121,8 +140,8 @@ describe("abyssBlessing", () => {
   it("is the blessing of the period that opened at the start, in milliseconds", () => {
     const blessings: Record<string, { name: string; text: string }> = data.abyssBlessings
     const [season, open] = Object.entries(data.abyss).at(-1) ?? []
-    expect(abyssBlessing(Number(open) * 1000)).toEqual(blessings[String(season)])
-    expect(abyssBlessing(Number(open))).toBeUndefined()
+    expect(abyssBlessing(Number(open) * 1000, CHINA)).toEqual(blessings[String(season)])
+    expect(abyssBlessing(Number(open), CHINA)).toBeUndefined()
   })
 
   it("has the text without the game's markup", () => {

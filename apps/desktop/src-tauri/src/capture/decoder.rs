@@ -11,23 +11,29 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Result;
+use serde::Deserialize;
+use storage::LiveWish;
 use teyvatme_core::decode::{
     self, DataReplacement, DataVerdict, KeyReport, SnifferEvent, SnifferStats,
 };
 use teyvatme_core::delta::Keyed;
 use teyvatme_core::good::Good;
-use teyvatme_core::player_data::{ExportSettings, LoginParts, PlayerData};
+use teyvatme_core::player_data::{ExportSettings, LoginParts, LoneList, PlayerData};
 use teyvatme_core::wish::hub::{WishEvent, take_wish_events};
-use teyvatme_protocol::r#gen::protos::AvatarInfo;
+use teyvatme_protocol::r#gen::protos::{AvatarInfo, Item};
 use teyvatme_protocol::{
-    CommandMatch, ConnectionPacket, GamePacket, GameSniffer, KeyState, PacketDirection,
+    CommandMatch, ConnectionPacket, GachaWish, GamePacket, GameSniffer, KeyState, PacketDirection,
 };
 use tokio::sync::mpsc;
 
 use super::anecdotes::Book;
 use super::causes::{self, Cause, Causes};
+use super::collections::Collections;
+use super::formulas::Formulas;
 use super::furnishings::Furnishings;
 use super::pack::Pack;
+use super::stall::{self, Held, Stall};
+use super::takeoff::{self, TakeOffs};
 use super::{commissions, events, expeditions};
 
 /// What the export names as its source, in place of upstream's own name.
@@ -73,6 +79,10 @@ struct Export<'a> {
 
 pub struct Decoder {
     sniffer: GameSniffer,
+    /// What a sniffer is made with, for the one that goes on past a gap.
+    keys: HashMap<u16, Vec<u8>>,
+    game_started_ms: Option<u64>,
+    stall: Stall,
     generation: u64,
     stats: SnifferStats,
     // teyvatme-core hands its events over on a tokio channel; both ends are
@@ -89,7 +99,17 @@ pub struct Decoder {
     traveler: Option<u32>,
     /// The login's events, which a one-event update is merged into.
     events: events::Events,
+    /// The login's recipes and Pot music, kept up to date while playing.
+    collections: Collections,
+    /// The login's crafting formulas, likewise.
+    formulas: Formulas,
     furnishings: Furnishings,
+    /// How the game says a slot was left empty.
+    takeoffs: TakeOffs,
+    locks: Locks,
+    /// The artifacts read as taken off, for the replay test.
+    #[cfg(test)]
+    pub taken_off: usize,
     causes: Causes,
     /// When a client's handshake last went by (unix milliseconds).
     handshake_ms: Option<u64>,
@@ -117,12 +137,94 @@ pub struct Fed {
     /// Commands decrypted with the session key went by: the game is being
     /// read, account data or not.
     pub session_traffic: bool,
+    /// Commands from the server went by.
+    pub received: bool,
     /// The login's key was given up on while the capture delivered only this
     /// PC's sends: only the compatible capture can read such a PC.
     pub one_way: bool,
     /// Wish history messages, for reading the wish history; the wish key
     /// among them is as good as a password, and is dropped unless that is on.
     pub wish: Vec<WishEvent>,
+    /// Wishes made, as the game's replies to them told.
+    pub live: Vec<LiveWish>,
+    /// Locks and gear moves of the account's items, as the game just said:
+    /// what the in-game actions check their clicks by.
+    pub game: Vec<GameEvent>,
+}
+
+/// A change to the account's gear the game's server just confirmed.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum GameEvent {
+    /// A weapon's or an artifact's lock, now. `repeat`: it was last read so
+    /// already, so either something else about the item changed or a change
+    /// of the lock in between was not read. `starred`: an artifact's star, now;
+    /// `star_lost`: it was last read with one and has none now, as unlocking
+    /// takes the star too.
+    Locked {
+        guid: u64,
+        locked: bool,
+        repeat: bool,
+        starred: bool,
+        star_lost: bool,
+    },
+    /// Gear moved onto a character: the guids in the game's notify, the
+    /// item's and the character's among them.
+    Equipped { guids: Vec<u64> },
+}
+
+/// Guids are minted as `(uid << 32) + counter`.
+const MIN_GUID: u64 = 1 << 32;
+
+/// Each weapon's and artifact's lock and star as last read, by guid.
+#[derive(Default)]
+struct Locks(HashMap<u64, (bool, bool)>);
+
+impl Locks {
+    /// What `found` says about the gear of the account `uid` names.
+    fn read(&mut self, found: &CommandMatch, uid: impl FnOnce() -> Option<u32>) -> Vec<GameEvent> {
+        let gear = |items: &[Item]| -> Vec<(u64, (bool, bool))> {
+            items
+                .iter()
+                .filter(|item| item.has_equip())
+                .map(|item| {
+                    let equip = item.equip();
+                    (item.guid, (equip.is_locked, equip.reliquary().starred))
+                })
+                .collect()
+        };
+        match found {
+            CommandMatch::Items(items) => {
+                self.0.extend(gear(items));
+                Vec::new()
+            }
+            CommandMatch::ChangedItems(items) => {
+                let uid = uid().map(u64::from);
+                gear(items)
+                    .into_iter()
+                    .filter(|(guid, _)| uid == Some(guid >> 32))
+                    .map(|(guid, (locked, starred))| {
+                        let last = self.0.insert(guid, (locked, starred));
+                        GameEvent::Locked {
+                            guid,
+                            locked,
+                            repeat: last.is_some_and(|(last, _)| last == locked),
+                            starred,
+                            star_lost: !starred && last.is_some_and(|(_, last)| last),
+                        }
+                    })
+                    .collect()
+            }
+            CommandMatch::Flat(flat) => vec![GameEvent::Equipped {
+                guids: flat
+                    .varints
+                    .iter()
+                    .map(|(_, value)| *value)
+                    .filter(|value| *value >= MIN_GUID)
+                    .collect(),
+            }],
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// An export, with what the export left out and its keyed form (for telling
@@ -150,11 +252,18 @@ pub struct Account {
 
 impl Decoder {
     pub fn new(pack: Pack) -> Self {
-        let sniffer = GameSniffer::new().set_initial_keys(pack.keys);
+        let sniffer = GameSniffer::new().set_initial_keys(pack.keys.clone());
+        let collections = Collections::new(
+            pack.game_data.recipes().cloned().unwrap_or_default(),
+            pack.game_data.spincrystals().cloned().unwrap_or_default(),
+        );
         let (events_tx, events_rx) = mpsc::unbounded_channel();
         Self {
             generation: sniffer.session_generation(),
             sniffer,
+            keys: pack.keys,
+            game_started_ms: None,
+            stall: Stall::default(),
             stats: SnifferStats::default(),
             events_tx,
             events_rx,
@@ -165,7 +274,13 @@ impl Decoder {
             progress: commissions::Progress::new(pack.commission_rewards),
             traveler: None,
             events: events::Events::default(),
+            collections,
+            formulas: Formulas::new(pack.formula_items),
             furnishings: Furnishings::default(),
+            takeoffs: TakeOffs::default(),
+            locks: Locks::default(),
+            #[cfg(test)]
+            taken_off: 0,
             causes: Causes::default(),
             handshake_ms: None,
         }
@@ -174,6 +289,7 @@ impl Decoder {
     /// When the game process started (unix milliseconds). The search for
     /// the key of a login whose first login this capture missed starts there.
     pub fn set_game_started(&mut self, started_ms: Option<u64>) {
+        self.game_started_ms = started_ms;
         self.sniffer.set_game_started_ms(started_ms);
     }
 
@@ -185,13 +301,78 @@ impl Decoder {
         if let Some(handshake) = self.missed_handshake(&frame, direction, at_ms) {
             self.decode(handshake);
         }
+        let push = match direction {
+            Some(PacketDirection::Received) => newest_push(&frame),
+            _ => None,
+        };
         self.decode(frame);
         let mut fed = Fed::default();
         while let Ok(event) = self.events_rx.try_recv() {
             self.handle(event, at_ms, &mut fed);
         }
+        if let Some((conv, sn)) = push {
+            self.watch(conv, sn, fed.received, at_ms);
+        }
         fed.one_way = self.stats.one_way_login(self.sniffer.key_recovery_failed());
         fed
+    }
+
+    /// Notes a datagram with data from the server, and goes on past a gap
+    /// the login is stuck behind.
+    fn watch(&mut self, conv: u32, sn: u32, delivered: bool, at_ms: u64) {
+        if self.sniffer.key_state() != KeyState::Session
+            || self.sniffer.bound_conversation(PacketDirection::Received) != Some(conv)
+        {
+            return;
+        }
+        if let Some(waited) = self.stall.note(conv, sn, delivered, at_ms) {
+            let login = self.player_data.login_parts();
+            // Not while a login's data is still to come: skipping part of it
+            // would save a half-read account. Nor between a handshake and the
+            // new connection it opens, which the hand-over does not carry.
+            if login.items
+                && login.characters
+                && !self.replacement.is_pending()
+                && !self.sniffer.reset_armed()
+            {
+                self.skip_gap(waited, at_ms);
+            }
+        }
+        if delivered
+            && self.stall.check_due(at_ms)
+            && let Some(handover) = self.sniffer.handover()
+            && Held::of(&handover).is_some_and(|held| held.broken)
+        {
+            tracing::warn!("compressed messages no longer decode after a gap");
+            self.stall.set_broken();
+        }
+    }
+
+    /// Hands the connection to a new sniffer. Only one that took a connection
+    /// over skips a gap, once a few more datagrams bring nothing; until then
+    /// it holds all this one does, so nothing is lost should the gap fill.
+    fn skip_gap(&mut self, waited_ms: u64, at_ms: u64) {
+        let Some(handover) = self.sniffer.handover() else {
+            return;
+        };
+        let missing = Held::of(&handover).map(|held| held.missing());
+        let mut next = GameSniffer::new().set_initial_keys(self.keys.clone());
+        next.set_game_started_ms(self.game_started_ms);
+        if next.resume(handover) {
+            tracing::warn!(
+                missing,
+                waited_ms,
+                "the capture missed part of the server's data; going on past it"
+            );
+            self.generation = next.session_generation();
+            self.sniffer = next;
+        }
+        self.stall.skipped(at_ms);
+    }
+
+    /// The login's later messages cannot be read, or not all of them.
+    pub fn unreadable(&self) -> bool {
+        self.stall.unreadable()
     }
 
     fn decode(&mut self, frame: Vec<u8>) {
@@ -239,16 +420,17 @@ impl Decoder {
         let (commands, report) = match event {
             SnifferEvent::SessionReset => {
                 self.replacement.connection_reset();
+                self.stall = Stall::default();
                 fed.connection = true;
                 fed.reset = true;
                 return;
             }
             SnifferEvent::Packet(GamePacket::Commands(commands), report) => (commands, report),
             SnifferEvent::Packet(GamePacket::Connection(connection), _) => {
-                if matches!(
-                    connection,
-                    ConnectionPacket::HandshakeRequested | ConnectionPacket::HandshakeEstablished
-                ) {
+                // Upstream calls every other short datagram "established",
+                // the keep-alive the game sends about every 11 s among them:
+                // only the client's handshake hints at a login.
+                if matches!(connection, ConnectionPacket::HandshakeRequested) {
                     fed.connection = true;
                 }
                 return;
@@ -258,13 +440,24 @@ impl Decoder {
         if key == KeyState::Session && !commands.is_empty() {
             fed.session_traffic = true;
         }
+        fed.received |= commands.iter().any(|command| !command.sent);
         let mut classified = expeditions::classify(&commands);
         commissions::fill_in(&mut classified, &commands, &self.commission_cities);
         // Wish history messages are not account data. The client's version
-        // also says which server this is.
+        // also says which server this is, and which field of a wish's reply
+        // is Capturing Radiance.
+        decode::note_client_version(&mut self.player_data, &classified);
         for event in take_wish_events(&mut classified) {
             if let WishEvent::ClientVersion(version) = &event {
                 fed.chinese_client = Some(version.starts_with("CN"));
+            }
+            if let WishEvent::Wish(wish) = &event {
+                match live_wish(&self.player_data, wish) {
+                    Some(wish) => fed.live.push(wish),
+                    None => {
+                        tracing::info!("a wish was not read whole; left to the wish history");
+                    }
+                }
             }
             fed.wish.push(event);
         }
@@ -285,6 +478,8 @@ impl Decoder {
                     self.progress.new_login();
                     self.traveler = None;
                     self.events.new_login();
+                    self.collections.new_login();
+                    self.formulas.new_login();
                     self.furnishings.new_login();
                     self.causes.keep(false);
                     fed.new_login = true;
@@ -307,6 +502,7 @@ impl Decoder {
                 }
             }
             self.furnishings.note(&classified);
+            let learned = self.formulas.note(&classified);
             let player = &self.player_data;
             self.progress.teach(&mut classified, at_ms, || {
                 player.gi_player().and_then(|player| player.ar)
@@ -320,10 +516,61 @@ impl Decoder {
             let mut applied = Vec::new();
             for (id, found) in classified {
                 let kind = found.kind();
-                if decode::apply_commands(&mut self.player_data, vec![(id, found)]).any() {
+                if let CommandMatch::Flat(flat) = &found {
+                    self.takeoffs.learn(id, flat);
+                    if let Some((character, slot)) = self.takeoffs.read(id, flat)
+                        && takeoff::apply(&mut self.player_data, character, slot)
+                    {
+                        #[cfg(test)]
+                        {
+                            self.taken_off += 1;
+                        }
+                        fed.data = true;
+                        applied.push((id, kind));
+                        continue;
+                    }
+                }
+                let candidate = self.collections.candidate(&found);
+                let player = &self.player_data;
+                let events = self
+                    .locks
+                    .read(&found, || player.gi_player().and_then(|player| player.uid));
+                let lone = match &found {
+                    CommandMatch::Records(records) if records.lists.len() == 1 => {
+                        Some(records.clone())
+                    }
+                    _ => None,
+                };
+                let result = decode::apply_commands(&mut self.player_data, vec![(id, found)]);
+                if result.any() {
+                    // Only the account's own items change it, and a notify
+                    // upstream took for gear sets `items`.
+                    if result.items {
+                        fed.game.extend(events);
+                    }
                     fed.data = true;
                     applied.push((id, kind));
+                    if let Some(candidate) = candidate {
+                        self.collections.keep(candidate);
+                    }
+                    // Taking a list again changes nothing, and tells which
+                    // one it is.
+                    if let Some(list) = lone {
+                        match self.player_data.apply_lone_list(&list) {
+                            Some(LoneList::Blueprints | LoneList::FurnishingSets) => {
+                                self.collections.keep_blueprints(id, list);
+                            }
+                            Some(LoneList::Crafting) => self.formulas.keep(list),
+                            _ => {}
+                        }
+                    }
                 }
+            }
+            if let Some((id, list)) = learned
+                && decode::apply_commands(&mut self.player_data, vec![(id, list)]).any()
+            {
+                fed.data = true;
+                applied.push((id, causes::COLLECTIONS));
             }
             self.causes.note(at_ms, &commands, &applied, &withheld);
         }
@@ -338,7 +585,7 @@ impl Decoder {
             {
                 if book.update(&command.proto_data) {
                     changed = true;
-                    self.causes.note_book(at_ms, command);
+                    self.causes.note_own(at_ms, command, causes::BOOK);
                 }
             }
             if changed {
@@ -346,6 +593,19 @@ impl Decoder {
                 self.player_data.process_anecdotes(book.data());
                 fed.applied = true;
                 fed.data = true;
+            }
+        }
+        // Nothing upstream reads either (see collections.rs).
+        if key == KeyState::Session {
+            for (command, list) in self.collections.update(&commands) {
+                self.player_data.set_clock(at_ms / 1000);
+                if decode::apply_commands(&mut self.player_data, vec![(command.command_id, list)])
+                    .any()
+                {
+                    self.causes.note_own(at_ms, command, causes::COLLECTIONS);
+                    fed.applied = true;
+                    fed.data = true;
+                }
             }
         }
     }
@@ -396,7 +656,8 @@ impl Decoder {
         }
         // Upstream's live_export, but the keyed form only when asked: it
         // writes out and parses the whole export once more. Without
-        // `gi_chests` (upstream 1.18.8): tracker uploads only, never saved.
+        // `gi_chests` and `gi_objects`, both left out by `chests`: tracker
+        // uploads only, never saved.
         let settings = ExportSettings {
             chests: false,
             ..ExportSettings::for_tracker()
@@ -449,6 +710,12 @@ fn udp_offsets(frame: &[u8]) -> Option<(usize, usize)> {
     Some((ip_at, ip_at + usize::from(ip[0] & 0x0f) * 4))
 }
 
+/// The conversation and the newest push in a frame (see `stall::newest_push`).
+fn newest_push(frame: &[u8]) -> Option<(u32, u32)> {
+    let (_, udp_at) = udp_offsets(frame)?;
+    stall::newest_push(frame.get(udp_at + 8..)?)
+}
+
 /// The first and last words of a frame's UDP payload when it is a 20-byte
 /// connection datagram.
 fn connection_words(frame: &[u8]) -> Option<[u32; 2]> {
@@ -494,6 +761,28 @@ fn expeditions_by_character(classified: &mut [(u16, CommandMatch)]) {
     }
 }
 
+/// A wish as upstream reads it whole, with the ids the wish history gives its
+/// items; `None` when its banner, its time or an item is not known.
+fn live_wish(player_data: &PlayerData, wish: &GachaWish) -> Option<LiveWish> {
+    /// Upstream's fields are private: this is what it serializes.
+    #[derive(Deserialize)]
+    struct Read {
+        /// Unix seconds.
+        time: i64,
+        gacha_type: u32,
+        items: Vec<u32>,
+        radiance: Option<bool>,
+    }
+    let read = serde_json::to_value(player_data.live_wish(wish)?).ok()?;
+    let read: Read = serde_json::from_value(read).ok()?;
+    Some(LiveWish {
+        time: read.time * 1000,
+        gacha_type: read.gacha_type,
+        items: read.items,
+        radiance: read.radiance == Some(true),
+    })
+}
+
 /// Which twin the account's Traveler is, by character id, if `avatars` has it.
 fn twin_of(avatars: &[AvatarInfo]) -> Option<u32> {
     avatars
@@ -506,18 +795,156 @@ fn twin_of(avatars: &[AvatarInfo]) -> Option<u32> {
 pub(super) mod tests {
     use teyvatme_game_data::AnimeGameData;
     use teyvatme_protocol::Expedition;
+    use teyvatme_protocol::r#gen::protos::{Equip, Reliquary};
+    use teyvatme_protocol::test_login::{LOGIN_MS, TestLogin, client_draw, initial_keys};
 
     use super::*;
 
     pub(in crate::capture) fn decoder() -> Decoder {
+        decoder_with(HashMap::new())
+    }
+
+    fn decoder_with(keys: HashMap<u16, Vec<u8>>) -> Decoder {
         Decoder::new(Pack {
-            keys: HashMap::new(),
+            keys,
             game_data: AnimeGameData::new(),
             data_id: String::new(),
             commission_cities: HashMap::new(),
             commission_rewards: Vec::new(),
+            formula_items: HashMap::new(),
             item_names: Vec::new(),
         })
+    }
+
+    #[test]
+    fn a_lock_read_as_it_was_already_is_told_from_one_changed() {
+        const UID: u32 = 7;
+        let gear = |guid: u64, locked: bool| {
+            let mut equip = Equip::new();
+            equip.is_locked = locked;
+            let mut item = Item::new();
+            item.guid = guid;
+            item.set_equip(equip);
+            item
+        };
+        let (listed, new) = ((u64::from(UID) << 32) + 1, (u64::from(UID) << 32) + 2);
+        let mut locks = Locks::default();
+        let login = CommandMatch::Items(vec![gear(listed, true)]);
+        assert!(locks.read(&login, || Some(UID)).is_empty());
+        let mut repeats = |guid, locked| {
+            let found = CommandMatch::ChangedItems(vec![gear(guid, locked)]);
+            match locks.read(&found, || Some(UID)).as_slice() {
+                [GameEvent::Locked { repeat, .. }] => Some(*repeat),
+                _ => None,
+            }
+        };
+        // As the login's list had it, then changed, then so already.
+        assert_eq!(repeats(listed, true), Some(true));
+        assert_eq!(repeats(listed, false), Some(false));
+        assert_eq!(repeats(listed, false), Some(true));
+        // Not in the list: nothing to go by the first time.
+        assert_eq!(repeats(new, false), Some(false));
+        assert_eq!(repeats(new, false), Some(true));
+        // Another account's.
+        assert_eq!(repeats((8 << 32) + 1, false), None);
+    }
+
+    #[test]
+    fn a_star_gone_since_last_read_is_told() {
+        const UID: u32 = 7;
+        let artifact = |locked: bool, starred: bool| {
+            let mut reliquary = Reliquary::new();
+            reliquary.starred = starred;
+            let mut equip = Equip::new();
+            equip.is_locked = locked;
+            equip.set_reliquary(reliquary);
+            let mut item = Item::new();
+            item.guid = (u64::from(UID) << 32) + 1;
+            item.set_equip(equip);
+            vec![item]
+        };
+        let mut locks = Locks::default();
+        locks.read(&CommandMatch::Items(artifact(true, true)), || Some(UID));
+        let mut stars = |locked, starred| {
+            let found = CommandMatch::ChangedItems(artifact(locked, starred));
+            match locks.read(&found, || Some(UID)).as_slice() {
+                [
+                    GameEvent::Locked {
+                        starred, star_lost, ..
+                    },
+                ] => Some((*starred, *star_lost)),
+                _ => None,
+            }
+        };
+        // Unlocked, which takes the star; locked again; starred again.
+        assert_eq!(stars(false, false), Some((false, true)));
+        assert_eq!(stars(true, false), Some((false, false)));
+        assert_eq!(stars(true, true), Some((true, false)));
+    }
+
+    #[test]
+    fn a_wish_is_read_with_the_wish_historys_item_ids() {
+        let database = serde_json::json!({
+            "version": 0, "git_hash": "", "affix_map": {}, "artifact_map": {},
+            "character_map": {}, "material_map": {}, "property_map": {}, "set_map": {},
+            "skill_element_map": {}, "skill_type_map": {},
+            "tps_avatar_id_female": null, "tps_avatar_id_male": null,
+            "weapon_map": { "11301": { "name": "Test Sword", "rarity": 3 } },
+            "character_cards": { "1089": 10_000_089 },
+        });
+        let data = AnimeGameData::new_from_reader(database.to_string().as_bytes()).unwrap();
+        let mut player_data = PlayerData::new(data);
+        let wish = GachaWish {
+            gacha_type: Some(301),
+            pulls: 2,
+            items: vec![11_301, 1_089],
+            flags: vec![400],
+            sent_ms: Some(1_797_392_365_987),
+        };
+        let mut expected = LiveWish {
+            time: 1_797_392_365_000,
+            gacha_type: 301,
+            items: vec![11_301, 10_000_089],
+            radiance: false,
+        };
+        // Which field is Capturing Radiance depends on the client's version.
+        assert_eq!(live_wish(&player_data, &wish), Some(expected.clone()));
+        player_data.note_client_version("CNRELWin7.3.0_R1_S2_D3");
+        expected.radiance = true;
+        assert_eq!(live_wish(&player_data, &wish), Some(expected));
+        let unknown_banner = GachaWish {
+            gacha_type: None,
+            ..wish
+        };
+        assert_eq!(live_wish(&player_data, &unknown_banner), None);
+    }
+
+    #[test]
+    fn an_artifact_taken_off_is_read_in_its_place_among_the_messages() {
+        use takeoff::tests::{FLOWER, LUMINE, SWORD, emptied, message, player, put_on, wearer};
+        let mut decoder = decoder();
+        decoder.player_data = player();
+        let mut feed = |messages: &[teyvatme_protocol::FlatMessage]| {
+            let report = KeyReport {
+                state: KeyState::Session,
+                recovery_failed: false,
+                login_uid: None,
+            };
+            let commands = messages.iter().map(message).collect();
+            let mut fed = Fed::default();
+            let packet = SnifferEvent::Packet(GamePacket::Commands(commands), report);
+            decoder.handle(packet, LOGIN_MS, &mut fed);
+            (fed.data, wearer(&decoder.player_data, FLOWER))
+        };
+        let sword = put_on(LUMINE, 6, SWORD, 11_101);
+        let flower = put_on(LUMINE, 1, FLOWER, 81_544);
+        // Not before a whole notify told how it is laid out.
+        assert_eq!(feed(&[emptied(LUMINE, 1)]), (false, "Lumine".into()));
+        assert_eq!(feed(&[sword, emptied(LUMINE, 1)]), (true, String::new()));
+        assert_eq!(feed(&[emptied(LUMINE, 1)]), (false, String::new()));
+        // Off and on again in one packet.
+        assert_eq!(feed(std::slice::from_ref(&flower)), (true, "Lumine".into()));
+        assert_eq!(feed(&[emptied(LUMINE, 1), flower]), (true, "Lumine".into()));
     }
 
     #[test]
@@ -608,6 +1035,15 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn only_the_clients_handshake_hints_at_a_login() {
+        let mut decoder = decoder();
+        let keep_alive = udp_frame(CLIENT, SERVER, &connection([0x227, 0x2272_2727], 0));
+        assert!(!decoder.feed(keep_alive, 1_000).connection);
+        let handshake = udp_frame(CLIENT, SERVER, &connection(HANDSHAKE, 0));
+        assert!(decoder.feed(handshake, 2_000).connection);
+    }
+
+    #[test]
     fn other_connection_datagrams_bring_no_handshake() {
         let mut decoder = decoder();
         // Disconnects, and another code the game sends both ways, seen in a
@@ -634,6 +1070,178 @@ pub(super) mod tests {
                 .missed_handshake(&frame, Some(PacketDirection::Received), 1_000)
                 .is_none()
         );
+    }
+
+    /// A made-up game on the wire: a server message every 100 ms.
+    struct Play {
+        decoder: Decoder,
+        login: TestLogin,
+        at_ms: u64,
+    }
+
+    impl Play {
+        const EVERY_MS: u64 = 100;
+
+        /// Logged in, with the bag and the characters in when `read`.
+        fn logged_in(read: bool) -> Self {
+            let mut play = Self {
+                decoder: decoder_with(initial_keys()),
+                login: TestLogin::new(1_000),
+                at_ms: LOGIN_MS,
+            };
+            play.decoder.set_game_started(Some(LOGIN_MS - 60_000));
+            play.log_in(0, false);
+            if read {
+                let mut sword = Item::new();
+                sword.item_id = 11101;
+                sword.guid = 1;
+                sword.mut_equip().mut_weapon().level = 1;
+                let mut avatar = AvatarInfo::new();
+                avatar.avatar_id = TWINS[0];
+                avatar.avatar_type = OWNED;
+                play.decoder.player_data.process_items(&[sword]);
+                play.decoder.player_data.process_characters(&[avatar]);
+                play.decoder.replacement.clear();
+                let parts = play.decoder.login_parts();
+                assert!(parts.items && parts.characters);
+            }
+            play
+        }
+
+        /// The game process's login number `draw`, its handshake seen only
+        /// by the server's answer with `missed_handshake`; how often the
+        /// decoder started over.
+        fn log_in(&mut self, draw: usize, missed_handshake: bool) -> usize {
+            let seed = client_draw(LOGIN_MS, draw);
+            let mut frames = self
+                .login
+                .log_in(self.at_ms, seed, 0x1111 + draw as u64, None);
+            if missed_handshake {
+                let answer = connection(HANDSHAKE_ANSWER, 7);
+                frames[0] = udp_frame(SERVER, CLIENT, &answer);
+            }
+            let resets = frames
+                .into_iter()
+                .filter(|frame| self.decoder.feed(frame.clone(), self.at_ms).reset)
+                .count();
+            assert_eq!(self.decoder.key().state, KeyState::Session);
+            resets
+        }
+
+        /// The server's next `messages`; how many datagrams brought commands.
+        fn receive(&mut self, messages: u64) -> usize {
+            (0..messages)
+                .filter(|_| {
+                    self.at_ms += Self::EVERY_MS;
+                    let fed = self
+                        .decoder
+                        .feed(self.login.server_message(102), self.at_ms);
+                    assert!(!fed.reset && !fed.new_login && !fed.connection);
+                    fed.received
+                })
+                .count()
+        }
+
+        /// The server's next message, which the capture misses.
+        fn miss(&mut self) {
+            self.at_ms += Self::EVERY_MS;
+            self.login.server_message(102);
+        }
+    }
+
+    const STALL_MESSAGES: u64 = stall::STALLED_MS / Play::EVERY_MS;
+
+    #[test]
+    fn a_login_goes_on_past_each_gap_the_capture_left() {
+        let mut play = Play::logged_in(true);
+        assert_eq!(play.receive(20), 20);
+        for _ in 0..3 {
+            play.miss();
+            assert_eq!(play.receive(STALL_MESSAGES), 0);
+            // The new sniffer skips after a few more datagrams.
+            assert!(play.receive(10) > 0);
+            assert!(!play.decoder.unreadable());
+            assert_eq!(play.receive(100), 100);
+        }
+        let parts = play.decoder.login_parts();
+        assert!(parts.items && parts.characters, "the account is kept");
+    }
+
+    #[test]
+    fn a_late_datagram_loses_nothing() {
+        let mut play = Play::logged_in(true);
+        let late = play.login.server_message(102);
+        assert_eq!(play.receive(STALL_MESSAGES - 1), 0);
+        assert!(play.decoder.feed(late, play.at_ms).received);
+        assert_eq!(play.receive(100), 100);
+    }
+
+    #[test]
+    fn a_gap_before_the_login_is_read_is_not_skipped() {
+        let mut play = Play::logged_in(false);
+        play.miss();
+        assert_eq!(play.receive(300), 0);
+        assert!(!play.decoder.unreadable());
+        assert_eq!(play.receive(100), 0);
+        assert!(play.decoder.unreadable());
+    }
+
+    #[test]
+    fn the_next_login_is_read_after_a_gap_was_skipped() {
+        for missed_handshake in [false, true] {
+            let mut play = Play::logged_in(true);
+            play.miss();
+            play.receive(STALL_MESSAGES + 20);
+            play.at_ms += 60_000;
+            play.login = TestLogin::new(2_000);
+            assert_eq!(play.log_in(1, missed_handshake), 1, "one new connection");
+            assert!(play.decoder.replacement.is_pending());
+            assert_eq!(play.receive(50), 50);
+            // The account stays until the new login's data replaces it, and
+            // a gap before that is not skipped.
+            assert!(play.decoder.login_parts().items);
+            play.miss();
+            assert_eq!(play.receive(STALL_MESSAGES + 20), 0);
+        }
+    }
+
+    #[test]
+    fn a_login_nothing_more_comes_out_of_is_unreadable_until_the_next() {
+        let mut play = Play::logged_in(true);
+        assert_eq!(play.receive(20), 20);
+        play.miss();
+        // From here on under a key this login does not have: the same
+        // conversation, as far along.
+        play.login = TestLogin::new(1_000);
+        play.login
+            .log_in(LOGIN_MS, client_draw(LOGIN_MS, 0), 0x9999, None);
+        for _ in 0..21 {
+            play.login.server_message(102);
+        }
+        assert_eq!(play.receive(STALL_MESSAGES + 1), 0);
+        assert!(!play.decoder.unreadable());
+        assert_eq!(play.receive(STALL_MESSAGES + 1), 0);
+        assert!(play.decoder.unreadable());
+        play.at_ms += 60_000;
+        play.login = TestLogin::new(2_000);
+        assert_eq!(play.log_in(1, false), 1);
+        assert!(!play.decoder.unreadable());
+    }
+
+    #[test]
+    fn compressed_messages_lost_to_a_gap_leave_the_login_unreadable() {
+        let mut play = Play::logged_in(true);
+        play.miss();
+        play.receive(STALL_MESSAGES + 20);
+        let mut handover = serde_json::to_value(play.decoder.sniffer.handover().unwrap()).unwrap();
+        handover["lanes"][1]["decompressor_broken"] = true.into();
+        play.decoder.sniffer = GameSniffer::new();
+        let handover = serde_json::from_value(handover).unwrap();
+        assert!(play.decoder.sniffer.resume(handover));
+        assert!(!play.decoder.unreadable());
+        // Found by the check after the skip, though other messages go on.
+        assert!(play.receive(400) > 390);
+        assert!(play.decoder.unreadable());
     }
 
     #[test]

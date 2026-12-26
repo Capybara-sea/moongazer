@@ -42,11 +42,15 @@ export async function downloadIfPresent(
   return text
 }
 
-export async function latestCommit(repo: string, branch: string): Promise<string> {
+export async function latestCommit(
+  repo: string,
+  branch: string,
+): Promise<{ sha: string; message: string }> {
   const url = `https://api.github.com/repos/${repo}/commits/${branch}`
-  const sha = (await fetchText(url, { accept: "application/vnd.github.sha" }))?.trim() ?? ""
+  const latest = JSON.parse((await fetchText(url)) ?? "{}")
+  const sha = String(latest.sha)
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`unexpected commit id from ${url}`)
-  return sha
+  return { sha, message: String(latest.commit?.message) }
 }
 
 /** A large file's bytes, or `undefined` for a 404. */

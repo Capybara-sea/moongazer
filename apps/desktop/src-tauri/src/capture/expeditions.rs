@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Two expedition replies upstream leaves unread (7.2), so the export kept the old expeditions
-//! until the expedition screen was opened again:
+//! Two expedition replies upstream leaves unread (7.2), so its export keeps the old expeditions
+//! until the expedition screen is opened again:
 //!
 //! - Sending characters while others are out: the reply lists everyone out beside the requests
 //!   (7.2 command 7904, `{8: entry, 10: request}`), and upstream reads it only when the two name

@@ -109,6 +109,12 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const d = drag.current
     if (!d || d.id !== event.pointerId) return
+    // Released outside before the drag captured the pointer: no pointerup came here.
+    if (event.buttons === 0) {
+      drag.current = null
+      setDragX(null)
+      return
+    }
     const off = event.clientX - d.x
     if (!d.on) {
       if (Math.abs(off) < DRAG_START) return
@@ -146,11 +152,11 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
   let group = ""
   return (
     <div className="pool-deck flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <div
           role="toolbar"
           aria-label={t.deck.label}
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+          className="mr-auto flex min-w-0 flex-wrap items-center gap-1.5"
         >
           {cards.map((card, index) => {
             const heading = card.group !== group
@@ -159,14 +165,14 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
             return (
               <span key={card.key} className="contents">
                 {heading && (
-                  <span className={cn("mr-0.5 text-[12px] text-muted", index > 0 && "ml-2.5")}>
+                  <span className={cn("mr-0.5 text-[12px] text-muted", index > 0 && "ml-2")}>
                     {card.group === "genshin" ? t.deck.genshin : t.ugc.heading}
                   </span>
                 )}
                 <FilterChip
                   pressed={inView}
                   onPress={() => show(index)}
-                  selected="text-(--accent-text) before:border-transparent before:bg-(--accent-soft)"
+                  selected="text-(--accent-text) before:border-accent before:bg-(--accent-soft)"
                 >
                   {card.name}
                 </FilterChip>
@@ -174,11 +180,12 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
             )
           })}
         </div>
-        <span className="mr-1 text-[12px] text-muted tabular">
-          {t.deck.count(at + 1, at + shown, count)}
-        </span>
-        <span aria-hidden className="mx-1 h-5 w-px bg-(--separator)" />
-        {tools}
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <span className="text-[12px] text-muted tabular">
+            {t.deck.count(at + 1, at + shown, count)}
+          </span>
+          {tools}
+        </div>
       </div>
       <section
         ref={stage}
@@ -196,24 +203,30 @@ export function PoolDeck({ cards, onFull, tools }: Props) {
           dragX !== null && "is-dragging",
         )}
       >
-        {at > 0 && (
-          <Arrow
-            label={t.deck.prev}
-            left={Math.max(4, left - 2 * STEP - 22 - 52)}
-            onPress={() => go(at - 1)}
-          >
-            <ChevronLeft aria-hidden size={20} />
-          </Arrow>
-        )}
-        {at < last && (
-          <Arrow
-            label={t.deck.next}
-            left={Math.min(room - 44, left + shown * cardWidth + (shown - 1) * GAP + 2 * STEP + 34)}
-            onPress={() => go(at + 1)}
-          >
-            <ChevronRight aria-hidden size={20} />
-          </Arrow>
-        )}
+        {/* One layer for both, which rises with the page: the arrows keep their own hover and press. */}
+        <div className="pool-deck__arrows">
+          {at > 0 && (
+            <Arrow
+              label={t.deck.prev}
+              left={Math.max(4, left - 2 * STEP - 22 - 52)}
+              onPress={() => go(at - 1)}
+            >
+              <ChevronLeft aria-hidden size={20} />
+            </Arrow>
+          )}
+          {at < last && (
+            <Arrow
+              label={t.deck.next}
+              left={Math.min(
+                room - 44,
+                left + shown * cardWidth + (shown - 1) * GAP + 2 * STEP + 34,
+              )}
+              onPress={() => go(at + 1)}
+            >
+              <ChevronRight aria-hidden size={20} />
+            </Arrow>
+          )}
+        </div>
         {width > 0 &&
           cards.map((card, index) => {
             // Between two places as a drag or a turn goes, so the cards move, shrink and dim smoothly.

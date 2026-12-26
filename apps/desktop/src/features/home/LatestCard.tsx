@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { ChevronRight } from "lucide-react"
+import { CardHeader } from "@/components/CardHeader"
 import { LabeledList } from "@/components/Delta"
+import { LinkButton } from "@/components/LinkButton"
 import { Panel } from "@/components/Panel"
 import { StatusDot } from "@/components/StatusDot"
 import { Tip } from "@/components/Tip"
@@ -72,17 +73,9 @@ export function LatestCard({ group, newest, now }: Props) {
   const { takenAt } = row.snapshot
   return (
     <Panel aria-label={t.latest} className="min-w-0 gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-[15px]">{t.latest}</h2>
-        <button
-          type="button"
-          onClick={() => navigate("overview")}
-          className="flex h-7 cursor-pointer items-center gap-0.5 rounded-[8px] pr-1 pl-2 text-(--accent-text) text-[13px] transition-colors duration-150 hover:bg-default/60 motion-reduce:transition-none"
-        >
-          {t.openOverview}
-          <ChevronRight aria-hidden className="size-4" />
-        </button>
-      </div>
+      <CardHeader title={t.latest}>
+        <LinkButton label={t.openOverview} onPress={() => navigate("overview")} />
+      </CardHeader>
       <div className="flex items-center gap-2">
         {live ? (
           <StatusDot tone="ok" halo className="font-semibold text-[20px]">

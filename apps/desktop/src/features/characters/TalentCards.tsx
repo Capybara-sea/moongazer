@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Bar } from "@/components/Bar"
+import { CardHeader } from "@/components/CardHeader"
 import { GameIcon } from "@/components/GameIcon"
 import { HoverPreview } from "@/components/HoverPreview"
 import { Panel } from "@/components/Panel"
@@ -12,20 +13,21 @@ import { characterData, characterProfile, characterTalents, constellations } fro
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { ELEMENT_TEXT, ELEMENT_TINT } from "./elementStyles"
+import { RevealOnHover } from "./RevealOnHover"
 
-const CARD = "gap-3 px-4.5 py-4"
+const CARD = "gap-3 px-4 py-4"
 const CONSTELLATIONS = [1, 2, 3, 4, 5, 6]
 const TALENTS: readonly TalentKey[] = ["auto", "skill", "burst"]
 /** Exports cap base talent levels at 10. */
 const MAX_TALENT = 10
 const TILE =
-  "glass-inset flex min-w-0 items-center gap-2.5 rounded-[10px] bg-surface-secondary px-2 py-2"
+  "glass-inset flex min-w-0 items-center gap-2 rounded-[12px] bg-surface-secondary px-2 py-2"
 /**
  * The game's constellation and talent icons are white; the light theme inverts them. The
  * placeholder is hidden under an icon, or it shows through a faded one.
  */
 const ICON =
-  "size-8 flex-none rounded-full border text-[12px] [&:has(img)>span]:invisible [.light_&]:[&_img]:invert"
+  "size-8 flex-none rounded-full border text-[12px] [&[data-image]>span]:invisible [.light_&]:[&_img]:invert"
 const FADED = "border-border [&_img]:opacity-40"
 
 /**
@@ -36,24 +38,29 @@ export function ConstellationCard({ character }: { character: Character }) {
   const t = text.characterDetail
   const element = characterData(character.key).element
   const list = constellations(character.key)
-  const constellation = characterProfile(character.key)?.constellation
+  const profile = characterProfile(character.key)
   const active = element
     ? // The border takes the element's full color through currentColor.
       cn(ELEMENT_TINT[element], ELEMENT_TEXT[element], "border-current")
     : "border-accent bg-(--accent-soft)"
   return (
     <Panel aria-label={t.constellations} className={CARD}>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <h2 className="font-semibold text-[15px]">{t.constellations}</h2>
-          {constellation && (
-            <span className="truncate text-[13px] text-muted">{constellation}</span>
-          )}
-        </span>
+      <CardHeader
+        title={t.constellations}
+        lead={
+          profile?.constellation && (
+            <RevealOnHover
+              shown={profile.constellation}
+              revealed={profile.constellationRevealed}
+              className="min-w-0 truncate text-[13px] text-muted"
+            />
+          )
+        }
+      >
         <span className="tabular text-[12px] text-muted">
           {t.activated(character.constellation)}
         </span>
-      </div>
+      </CardHeader>
       <div className="grid grid-cols-2 gap-2">
         {CONSTELLATIONS.map(n => {
           const on = n <= character.constellation
@@ -127,7 +134,7 @@ export function TalentsCard({ character }: { character: Character }) {
   const { talents, passives } = characterTalents(character.key)
   return (
     <Panel aria-label={t.talents} className={CARD}>
-      <h2 className="font-semibold text-[15px]">{t.talents}</h2>
+      <CardHeader title={t.talents} />
       {TALENTS.map(talent => {
         const { base, total, boosted } = levels[talent]
         const maxed = base >= MAX_TALENT

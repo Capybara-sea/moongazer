@@ -22,6 +22,13 @@ export function timeLeft(end: number | undefined, now: number) {
   return text.challenges.daysLeft(Math.floor(left / DAY))
 }
 
+/** Whole days until the next period opens, or hours under a day. */
+export function timeToOpen(opens: number, now: number) {
+  const left = opens - now
+  if (left < DAY) return text.challenges.opensInHours(Math.max(1, Math.floor(left / HOUR)))
+  return text.challenges.opensInDays(Math.floor(left / DAY))
+}
+
 /**
  * The record book's entry for the running Abyss period, the one that opened
  * when the export says the period did. The book usually holds older periods

@@ -10,13 +10,11 @@ import type { Account, Player } from "@/domain/account"
 import { nameCardPicture } from "@/domain/overviewData"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
+import { iconUrl } from "@/lib/iconUrl"
 import { accountStats } from "./accountRows"
 
-const CARD = "flex-row flex-wrap items-stretch gap-4 rounded-[18px] p-4"
+const CARD = "flex-row flex-wrap items-stretch gap-4 rounded-[16px] p-4"
 const FADE = "transition-colors duration-300 ease-out motion-reduce:transition-none"
-
-/** The backend's icon:// protocol, the same path GameIcon loads from. */
-const iconUrl = (icon: string) => `http://icon.localhost/${icon}`
 
 type Row = { icon: LucideIcon; label: string; value: string }
 
@@ -45,11 +43,11 @@ export function AccountCard({ account }: { account: Account }) {
         {columns.map(rows => (
           <dl
             key={rows[0]?.label}
-            className="glass-inset flex flex-col justify-center gap-0.5 rounded-[12px] bg-surface-secondary px-3.5 py-2"
+            className="glass-inset flex flex-col justify-center gap-0.5 rounded-[12px] bg-surface-secondary px-3 py-2"
           >
             {rows.map(({ icon: Icon, label, value }) => (
-              <div key={label} className="flex h-[34px] items-center gap-2.5 text-[13px]">
-                <dt className="flex min-w-0 flex-1 items-center gap-2.5 text-muted">
+              <div key={label} className="flex h-[34px] items-center gap-2 text-[13px]">
+                <dt className="flex min-w-0 flex-1 items-center gap-2 text-muted">
                   <Icon aria-hidden className="size-4 flex-none" />
                   <span className="truncate">{label}</span>
                 </dt>
@@ -83,7 +81,7 @@ function Identity({ player }: { player: Player | undefined }) {
         "flex min-w-0 flex-[1_1_340px] items-center",
         art === undefined
           ? "gap-4 p-1"
-          : "isolate relative min-h-[132px] gap-3.5 overflow-hidden rounded-[14px] py-2.5 pr-4 pl-2",
+          : "isolate relative min-h-[132px] gap-3 overflow-hidden rounded-[16px] py-2 pr-4 pl-2",
       )}
     >
       {art !== undefined && (
@@ -114,7 +112,7 @@ function Identity({ player }: { player: Player | undefined }) {
       <div className="flex min-w-0 flex-col gap-1">
         <h2
           className={cn(
-            "truncate font-semibold text-[22px] leading-[1.3] transition-[color,text-shadow] duration-300 ease-out motion-reduce:transition-none",
+            "truncate font-semibold text-[20px] leading-[1.3] transition-[color,text-shadow] duration-300 ease-out motion-reduce:transition-none",
             onArt && "text-white [text-shadow:var(--name-card-text-shadow)]",
           )}
         >

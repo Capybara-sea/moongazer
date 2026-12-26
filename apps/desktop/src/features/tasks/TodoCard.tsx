@@ -6,11 +6,12 @@ import { Plus } from "lucide-react"
 import { type ReactNode, useId, useState } from "react"
 import { CardHeader } from "@/components/CardHeader"
 import { CheckboxField } from "@/components/CheckboxField"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { Segmented } from "@/components/Segmented"
 import { TabFrame } from "@/components/TabFrame"
 import { Tip } from "@/components/Tip"
-import { gameDay } from "@/domain/gameTime"
+import { gameDay, serverZone, type Zone } from "@/domain/gameTime"
 import { onTodo, type TaskRow } from "@/domain/tasks"
 import { text } from "@/i18n"
 import { useTodoPrefs } from "@/stores/todoPrefsStore"
@@ -62,12 +63,13 @@ export function TodoCard({ board, uid, now, bell }: Props) {
   const tabs = useId()
   const keep = (row: TaskRow) => setStay(new Set(stay).add(row.id))
   return (
-    <Panel aria-label={t.todo} className="min-w-0 flex-[2_1_560px] gap-0 px-[18px] pt-3.5 pb-2">
+    <Panel aria-label={t.todo} className="min-w-0 flex-[2_1_560px] gap-0 px-4 pt-3 pb-2">
       <CardHeader
         title={t.todo}
         lead={<Tabs idBase={tabs} tab={tab} counts={tabCounts(shown)} onChange={setTab} />}
       >
         <CheckboxField
+          size="s"
           checked={prefs.hideDone}
           label={t.hideDone}
           onChange={hideDone => {
@@ -89,7 +91,7 @@ export function TodoCard({ board, uid, now, bell }: Props) {
             isIconOnly
             aria-label={t.newTask}
             isDisabled={!editable}
-            onPress={() => setEditing({ task: newTask(now), isNew: true })}
+            onPress={() => setEditing({ task: newTask(now, serverZone(uid)), isNew: true })}
             className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
           >
             <Plus aria-hidden size={16} />
@@ -105,9 +107,9 @@ export function TodoCard({ board, uid, now, bell }: Props) {
         render={of => {
           const rows = listed(of)
           return rows.length === 0 ? (
-            <p className="py-3 text-[13px] text-muted">{emptyText(shown, of, prefs.hideDone)}</p>
+            <EmptyLine className="px-0">{emptyText(shown, of, prefs.hideDone)}</EmptyLine>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-5">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-4">
               {rows.map(row => (
                 <TaskItem
                   key={row.id}
@@ -133,7 +135,7 @@ export function TodoCard({ board, uid, now, bell }: Props) {
           )
         }}
       />
-      <CustomTaskDialog editing={editing} onClose={() => setEditing(null)} />
+      <CustomTaskDialog editing={editing} zone={serverZone(uid)} onClose={() => setEditing(null)} />
       <NoticeDialog
         notice={openedNotice ?? null}
         rows={openedRows}
@@ -153,13 +155,13 @@ export function TodoCard({ board, uid, now, bell }: Props) {
   )
 }
 
-function newTask(now: number): Editing["task"] {
+function newTask(now: number, zone: Zone): Editing["task"] {
   return {
     id: crypto.randomUUID(),
     name: "",
     repeat: "daily",
     days: 1,
-    startDay: gameDay(now),
+    startDay: gameDay(now, zone),
     anchor: "start",
     note: "",
   }

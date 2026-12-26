@@ -31,20 +31,18 @@ export function ViewToggle<T extends string>({ label, value, options, onChange }
       ref={group}
       role="radiogroup"
       aria-label={label}
-      className="mg-segments relative flex h-9 flex-none gap-0.5 rounded-[9px] border border-(--field-border) bg-(--field-background) p-0.5"
+      className="mg-segments relative flex h-9 flex-none gap-0.5 rounded-[8px] border border-(--field-border) bg-(--field-background) p-0.5"
     >
-      {box && (
-        <span
-          aria-hidden
-          className="mg-selection absolute inset-y-0.5 left-0 rounded-[7px] bg-(--accent-soft)"
-          style={{ width: box.width, translate: `${box.x}px 0` }}
-        />
-      )}
       {options.map((option, index) => {
         const Icon = option.icon
         const on = option.value === value
         return (
-          <Tip key={option.value} content={option.label} className="contents">
+          <Tip
+            key={option.value}
+            data-picked={on || undefined}
+            content={option.label}
+            className="contents"
+          >
             {/* biome-ignore lint/a11y/useSemanticElements: a button that reads as a radio, picked with the arrows (arrowPick) */}
             <button
               data-item
@@ -56,7 +54,7 @@ export function ViewToggle<T extends string>({ label, value, options, onChange }
               onKeyDown={arrowPick}
               onClick={() => onChange(option.value)}
               className={cn(
-                "relative flex w-[34px] cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-200 ease-[ease] focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
+                "relative flex w-[34px] cursor-pointer items-center justify-center rounded-[6px] transition-colors duration-200 ease-[ease] focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:-outline-offset-2 motion-reduce:transition-none",
                 on ? "text-foreground" : "text-muted hover:text-foreground",
               )}
             >
@@ -65,6 +63,13 @@ export function ViewToggle<T extends string>({ label, value, options, onChange }
           </Tip>
         )
       })}
+      {box && (
+        <span
+          aria-hidden
+          className="mg-selection absolute inset-y-0.5 left-0 rounded-[6px] bg-(--accent-soft)"
+          style={{ width: box.width, translate: `${box.x}px 0` }}
+        />
+      )}
     </div>
   )
 }

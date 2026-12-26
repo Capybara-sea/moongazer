@@ -10,6 +10,7 @@ fn main() {
     println!("cargo:rerun-if-changed=icons");
     println!("cargo::rustc-check-cfg=cfg(capture_pack)");
     println!("cargo::rustc-check-cfg=cfg(bundled_core)");
+    config_values();
     upstream_source();
     capture_pack();
     bundled_core();
@@ -35,6 +36,31 @@ fn bundled_core() {
     println!("cargo:rerun-if-changed={}", path.display());
     println!("cargo:rustc-env={KEY}={}", path.display());
     println!("cargo:rustc-cfg=bundled_core");
+}
+
+/// Passes on config values as tauri-build reads them: `tauri.conf.json`, with
+/// `TAURI_CONFIG` (`tauri build --config`) merged over it. The capture mode
+/// starts before Tauri and names its mutex after the identifier; the
+/// publisher, which names the installer's registry key, is left out of the
+/// config Tauri keeps at run time.
+fn config_values() {
+    let read = |text: &str, pointer: &str| {
+        let config: serde_json::Value = serde_json::from_str(text).ok()?;
+        config.pointer(pointer)?.as_str().map(str::to_owned)
+    };
+    let file = std::fs::read_to_string("tauri.conf.json").expect("tauri.conf.json is readable");
+    let merged = std::env::var("TAURI_CONFIG").ok();
+    for (name, pointer) in [
+        ("MOONGAZER_IDENTIFIER", "/identifier"),
+        ("MOONGAZER_PUBLISHER", "/bundle/publisher"),
+    ] {
+        let value = merged
+            .as_deref()
+            .and_then(|config| read(config, pointer))
+            .or_else(|| read(&file, pointer))
+            .expect("tauri.conf.json has the value");
+        println!("cargo:rustc-env={name}={value}");
+    }
 }
 
 /// Passes on which upstream source the capture module is linked against: the
@@ -66,6 +92,7 @@ fn capture_pack() {
         "game_data.gz",
         "commission-cities.json",
         "commission-rewards.json",
+        "formula-items.json",
         "item-names.json",
     ]
     .iter()

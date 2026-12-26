@@ -7,13 +7,16 @@
 //! game's history (`capture::wishes`).
 
 use std::collections::HashMap;
+use std::path::Path;
 
 use crate::core_service;
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
 use moongazer_headless::api::{Command, DeleteArchiveResult};
 use serde::Serialize;
 use serde_json::{Value, json};
 pub use storage::wish_read_at_key as read_at_key;
-use storage::{UgcWish, Wish};
+use storage::{RadianceMark, UgcWish, Wish};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -105,7 +108,7 @@ pub async fn delete_wish_archive(
     ordinary: Vec<String>,
     ugc: Vec<String>,
 ) -> Result<DeleteArchiveResult, SnapshotError> {
-    if uid == 0 || (ordinary.is_empty() && ugc.is_empty()) {
+    if uid == 0 {
         return Ok(DeleteArchiveResult::Changed);
     }
     let ordinary = archive_ids(ordinary)?;
@@ -153,32 +156,72 @@ pub async fn delete_wish_archive(
     }
 }
 
+struct StoredWishes {
+    wishes: Vec<Wish>,
+    ugc: Vec<UgcWish>,
+    read_at: Option<i64>,
+    live: Vec<Value>,
+    radiance: std::collections::BTreeMap<String, u8>,
+}
+
 /// The account's wishes, oldest first. Those stored without an item id get
 /// one first where the game data knows the name: records read before the
 /// reader filled them in, or from a file without them.
-async fn stored_wishes(
-    storage: &Storage,
-    uid: u64,
-) -> Result<(Vec<Wish>, Vec<UgcWish>, Option<i64>), SnapshotError> {
-    let (local, local_ugc) = storage.with_db(|db| {
+async fn stored_wishes(storage: &Storage, uid: u64) -> Result<StoredWishes, SnapshotError> {
+    let (local, local_ugc, live, marks) = storage.with_db(|db| {
         if let Some(ids) = item_ids() {
             let filled = db.fill_item_ids(uid, |item_type, name| ids.id(item_type, name))?;
             if filled > 0 {
                 tracing::info!(filled, "wish item ids filled in");
             }
         }
-        Ok((db.wishes(uid)?, db.ugc_wishes(uid)?))
+        Ok((
+            db.wishes(uid)?,
+            db.ugc_wishes(uid)?,
+            db.live_wishes(uid)?,
+            db.radiance_marks(uid)?,
+        ))
     })?;
     let mut rows: std::collections::BTreeMap<_, _> =
         local.into_iter().map(|wish| (wish.id, wish)).collect();
     let mut ugc_rows: std::collections::BTreeMap<_, _> =
         local_ugc.into_iter().map(|wish| (wish.id, wish)).collect();
+    let mut live: Vec<_> = live
+        .into_iter()
+        .map(|wish| {
+            json!([
+                wish.gacha_type,
+                wish.item_id,
+                wish.time,
+                wish.place,
+                wish.radiance
+            ])
+        })
+        .collect();
+    let mut radiance: std::collections::BTreeMap<_, _> = marks
+        .into_iter()
+        .map(|(id, mark)| (id.to_string(), mark as u8))
+        .collect();
     let mut read_at = storage
         .read_setting(&read_at_key(uid))?
         .and_then(|at| at.parse::<i64>().ok());
     match core_service::request(Command::DesktopWishRecords { uid }).await {
         Ok(mut remote) => {
             read_at = read_at.max(remote["readAt"].as_i64());
+            if let Some(records) = remote["live"].as_array_mut() {
+                live.append(records);
+            }
+            if let Ok(marks) =
+                serde_json::from_value::<Vec<(String, u8)>>(remote["radiance"].take())
+            {
+                for (id, mark) in marks {
+                    if mark == RadianceMark::Game as u8 {
+                        radiance.insert(id, mark);
+                    } else {
+                        radiance.entry(id).or_insert(mark);
+                    }
+                }
+            }
             type CoreWish = (String, u32, u32, u8, i64, String, String);
             let saved: Vec<CoreWish> = serde_json::from_value(remote["records"].take())
                 .map_err(|err| SnapshotError::Storage(err.to_string()))?;
@@ -241,22 +284,35 @@ async fn stored_wishes(
         Err(error) if core_service::offline(&error) => {}
         Err(error) => return Err(error),
     }
-    Ok((
-        rows.into_values().collect(),
-        ugc_rows.into_values().collect(),
+    live.sort_by_key(|wish| (wish[2].as_i64(), wish[0].as_u64(), wish[3].as_u64()));
+    live.dedup();
+    Ok(StoredWishes {
+        wishes: rows.into_values().collect(),
+        ugc: ugc_rows.into_values().collect(),
         read_at,
-    ))
+        live,
+        radiance,
+    })
 }
 
 /// The account's wishes, oldest first, each `[id, gacha_type, item_id,
 /// time, name]` with the id as text (it does not fit a JS number) and the
 /// name only of those without an item id; the page looks the rest up;
 /// Miliastra Wonderland's, oldest first, each `[id, op_gacha_type, item_id,
-/// time, rank, item_name]` (rank 0 when not known); and when the history
-/// was last read from the game (Unix ms).
+/// time, rank, item_name]` (rank 0 when not known); the wishes seen made that
+/// have no record yet, oldest first, each `[gacha_type, item_id, time, place,
+/// radiance]`; the ids of the records whose wish the game said had Capturing
+/// Radiance, of those the user said had it, and of those the user said had
+/// not; and when the history was last read from the game (Unix ms).
 #[tauri::command]
 pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<String, SnapshotError> {
-    let (wishes, ugc, read_at) = stored_wishes(&storage, uid).await?;
+    let StoredWishes {
+        wishes,
+        ugc,
+        read_at,
+        live,
+        radiance,
+    } = stored_wishes(&storage, uid).await?;
     let rows: Vec<Value> = wishes
         .iter()
         .map(|w| json!([w.id.to_string(), w.gacha_type, w.item_id, w.time, w.name]))
@@ -275,7 +331,49 @@ pub async fn wish_records(storage: State<'_, Storage>, uid: u64) -> Result<Strin
             ])
         })
         .collect();
-    Ok(json!({ "records": rows, "ugc": ugc, "readAt": read_at }).to_string())
+    let ids = |of: RadianceMark| -> Vec<String> {
+        radiance
+            .iter()
+            .filter(|(_, mark)| **mark == of as u8)
+            .map(|(id, _)| id.clone())
+            .collect()
+    };
+    Ok(json!({
+        "records": rows,
+        "ugc": ugc,
+        "live": live,
+        "radiance": ids(RadianceMark::Game),
+        "marked": ids(RadianceMark::Marked),
+        "unmarked": ids(RadianceMark::Unmarked),
+        "readAt": read_at
+    })
+    .to_string())
+}
+
+/// The accounts' wishes without an official record yet made from `since` on
+/// (Unix ms), each `[uid, how many, when the oldest was made]`.
+#[tauri::command]
+pub async fn waiting_wishes(
+    storage: State<'_, Storage>,
+    since: i64,
+) -> Result<Vec<(u64, usize, i64)>, SnapshotError> {
+    storage.with_db(|db| db.waiting_wishes(since))
+}
+
+/// Sets the user's word on the account's record `id` (as text): won by
+/// Capturing Radiance, not, or none (null: the counter decides). A record the
+/// game marked stays. Whether the record took it.
+#[tauri::command]
+pub async fn mark_radiance(
+    storage: State<'_, Storage>,
+    uid: u64,
+    id: String,
+    radiant: Option<bool>,
+) -> Result<bool, SnapshotError> {
+    let Ok(id) = id.parse() else {
+        return Ok(false);
+    };
+    storage.with_db(|db| db.set_radiance_mark(uid, id, radiant))
 }
 
 /// Moves the account's wishes `ids` (as text) from the character event's
@@ -295,10 +393,17 @@ pub async fn refile_wishes(
     Ok(moved)
 }
 
-/// Reads the game's wish history with the key held, every page with `all`.
+/// Reads the account's wish history with its key, every page with `all`.
 #[tauri::command]
 pub async fn refresh_wishes(all: bool) -> Result<Value, SnapshotError> {
     core_service::request(Command::DesktopWishRefresh { all }).await
+}
+
+#[tauri::command]
+pub async fn cancel_wish_read() -> Result<(), SnapshotError> {
+    core_service::request(Command::DesktopWishCancel)
+        .await
+        .map(|_| ())
 }
 
 /// Reads the wish history with the key of a link from elsewhere; false when
@@ -310,7 +415,7 @@ pub async fn read_wish_link(url: String) -> Result<bool, SnapshotError> {
         .and_then(wish_reply)
 }
 
-/// The wish history link of the key held, to copy; `None` without one.
+/// The account's wish history link, to copy; `None` without one.
 #[tauri::command]
 pub async fn wish_link() -> Result<Option<String>, SnapshotError> {
     core_service::request(Command::DesktopWishCopyLink)
@@ -320,8 +425,7 @@ pub async fn wish_link() -> Result<Option<String>, SnapshotError> {
 
 #[tauri::command]
 pub fn open_uigf() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(UIGF_PAGE, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(UIGF_PAGE).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 /// A UIGF file the user picked: its text, to import, and its accounts, to ask which.
@@ -442,15 +546,59 @@ pub async fn export_wish_file(
     lang: String,
     file_name: String,
 ) -> Result<Option<Exported>, WishFileError> {
-    let (wishes, ugc, _) = stored_wishes(&storage, uid).await?;
+    let StoredWishes { wishes, ugc, .. } = stored_wishes(&storage, uid).await?;
     let version = app.package_info().version.to_string();
     let ugc = with_ranks(ugc, &ugc_ranks);
     let json = to_uigf(uid, &wishes, &ugc, &items, &lang, now_ms() / 1000, &version);
+    let Some(path) = save_as(&app, &file_name, ("UIGF", "json"), json.as_bytes())? else {
+        return Ok(None);
+    };
+    tracing::info!(
+        records = wishes.len(),
+        ugc = ugc.len(),
+        "wish file exported"
+    );
+    Ok(Some(Exported {
+        path,
+        count: wishes.len() + ugc.len(),
+    }))
+}
+
+/// Writes the share image, a PNG in base64, where the user picks; its path,
+/// `None` when they cancel.
+#[tauri::command]
+pub async fn save_share_image(
+    app: AppHandle,
+    png: String,
+    file_name: String,
+) -> Result<Option<String>, WishFileError> {
+    let bytes = image_bytes(&png)?;
+    let path = save_as(&app, &file_name, ("PNG", "png"), &bytes)?;
+    if path.is_some() {
+        tracing::info!(bytes = bytes.len(), "share image saved");
+    }
+    Ok(path)
+}
+
+fn image_bytes(png: &str) -> Result<Vec<u8>, WishFileError> {
+    BASE64_STANDARD
+        .decode(png)
+        .map_err(|err| WishFileError::Save(err.to_string()))
+}
+
+/// Asks where to save and writes the file there; its path, `None` when the
+/// user cancels. `kind` is the filter's name and extension.
+fn save_as(
+    app: &AppHandle,
+    file_name: &str,
+    kind: (&str, &str),
+    bytes: &[u8],
+) -> Result<Option<String>, WishFileError> {
     let mut dialog = app
         .dialog()
         .file()
-        .set_file_name(&file_name)
-        .add_filter("UIGF", &["json"]);
+        .set_file_name(file_name)
+        .add_filter(kind.0, &[kind.1]);
     if let Some(window) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&window);
     }
@@ -460,22 +608,18 @@ pub async fn export_wish_file(
     let path = picked
         .into_path()
         .map_err(|err| WishFileError::Save(err.to_string()))?;
-    std::fs::write(&path, json).map_err(|err| WishFileError::Save(err.to_string()))?;
-    tracing::info!(
-        records = wishes.len(),
-        ugc = ugc.len(),
-        "wish file exported"
-    );
-    Ok(Some(Exported {
-        path: path.display().to_string(),
-        count: wishes.len() + ugc.len(),
-    }))
+    write_file(&path, bytes)?;
+    Ok(Some(path.display().to_string()))
+}
+
+fn write_file(path: &Path, bytes: &[u8]) -> Result<(), WishFileError> {
+    std::fs::write(path, bytes).map_err(|err| WishFileError::Save(err.to_string()))
 }
 
 /// Shows a file in its folder.
 #[tauri::command]
 pub fn reveal_file(path: String) -> Result<(), SnapshotError> {
-    tauri_plugin_opener::reveal_item_in_dir(path)
+    crate::shell::reveal(std::path::Path::new(&path))
         .map_err(|err| SnapshotError::OpenFolder(err.to_string()))
 }
 
@@ -898,6 +1042,8 @@ mod tests {
         assert_eq!(timezone(612_345_678), -5);
         assert_eq!(timezone(712_345_678), 1);
         assert_eq!(timezone(1_812_345_678), 8);
+        assert_eq!(timezone(1_612_345_678), -5);
+        assert_eq!(timezone(1_712_345_678), 1);
     }
 
     #[test]
@@ -1023,5 +1169,23 @@ mod tests {
         let value: Value = serde_json::from_str(&json).unwrap();
         assert_eq!(value["hk4e_ugc"][0]["list"][0]["rank_type"], "3");
         assert_eq!(value["hk4e_ugc"][0]["list"][1]["rank_type"], "");
+    }
+
+    #[test]
+    fn a_share_image_is_decoded_and_written_and_a_failure_is_a_save_error() {
+        assert_eq!(image_bytes("iVBORw==").unwrap(), b"\x89PNG");
+        assert!(matches!(
+            image_bytes("not base64"),
+            Err(WishFileError::Save(_))
+        ));
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("share.png");
+        write_file(&path, b"\x89PNG").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"\x89PNG");
+        assert!(matches!(
+            write_file(&dir.path().join("missing").join("share.png"), b""),
+            Err(WishFileError::Save(_))
+        ));
     }
 }

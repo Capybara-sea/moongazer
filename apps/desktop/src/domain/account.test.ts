@@ -307,7 +307,9 @@ describe("parseAccount on a Leyline export", () => {
     expect(collections?.tcgCards).toBe(3)
     expect(collections?.recipes).toBe(2)
     expect(collections?.blueprints).toBe(4)
+    expect(collections?.activeQuests).toEqual(new Set([6021]))
     expect(collections?.hangouts).toEqual({ claimed: 3, total: 5 })
+    expect(collections?.hangoutEndings?.get(101402)).toEqual({ claimed: 1, total: 2 })
     expect(collections?.livingBeings).toBe(5)
     expect(collections?.outfits).toBe(2)
     expect(collections?.gliders).toBe(3)
@@ -318,8 +320,34 @@ describe("parseAccount on a Leyline export", () => {
     expect(collections?.outfits).toBe(1)
     expect(collections?.gliders).toBeUndefined()
     expect(collections?.quests).toBeUndefined()
+    expect(collections?.activeQuests).toBeUndefined()
     expect(collections?.hangouts).toBeUndefined()
+    expect(collections?.hangoutEndings).toBeUndefined()
     expect(collections?.recipes).toBeUndefined()
+  })
+
+  it("reads the parties set up in the game by slot, and the one in use", () => {
+    const { parties, currentParty } = leyline({
+      gi_wardrobe: {
+        teams: {
+          10: { name: "", characters: ["HuTao", "Traveler"] },
+          2: { name: " Melt ", characters: ["Ganyu", 7, "Bennett"] },
+          3: "broken",
+          x: { name: "No slot", characters: [] },
+        },
+        currentTeam: 2,
+      },
+    })
+    expect(parties).toEqual([
+      { slot: 2, name: "Melt", characters: ["Ganyu", "Bennett"] },
+      { slot: 10, name: "", characters: ["HuTao", "Traveler"] },
+    ])
+    expect(currentParty).toBe(2)
+  })
+
+  it("has no parties where the export has none", () => {
+    expect(leyline({}).parties).toBeUndefined()
+    expect(leyline({ gi_wardrobe: { teams: [] } }).parties).toBeUndefined()
   })
 })
 

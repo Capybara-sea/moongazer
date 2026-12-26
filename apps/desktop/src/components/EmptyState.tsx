@@ -15,7 +15,7 @@ type Props = {
 /** A dashed box saying a list has nothing to show. */
 export function EmptyState({ children, action }: Props) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[14px] border border-border border-dashed px-4 py-10 text-center text-[13px] text-muted">
+    <div className="flex flex-col items-center gap-3 rounded-[16px] border border-border border-dashed px-4 py-10 text-center text-[13px] text-muted">
       <p>{children}</p>
       {action}
     </div>

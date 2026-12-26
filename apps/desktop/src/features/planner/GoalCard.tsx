@@ -5,13 +5,14 @@ import type { ReactNode } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
-import { familyOptions, isUnknown, unknownSlot } from "@/domain/customCharacter"
+import { familyOptions, unknownSlot } from "@/domain/customCharacter"
 import { weaponFamilyOptions } from "@/domain/customWeapon"
 import { characterData, materialData } from "@/domain/names"
 import {
   type Card,
   type CharacterGoal,
   type CustomGoal,
+  goalName,
   isWeaponGoal,
   type MaterialTotal,
   splitMora,
@@ -22,26 +23,45 @@ import {
   type DomainDay,
   isExp,
   type Line,
-  openGroup,
-  openOn,
+  levelOfCap,
   type Stage,
   TALENTS,
   tierOf,
   waitsToLevel,
+  withinCaps,
 } from "@/domain/planner"
+import type { ResinEstimate } from "@/domain/resinEstimate"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatMonthDay, formatTime } from "@/lib/format"
+import { CardFooter } from "./CardFooter"
 import { goalFace } from "./FaceGroup"
 import { type CardDrag, dimmed, GoalHeader, goalTitleId } from "./GoalHeader"
 import { MaterialCell } from "./MaterialCell"
 import { RankBadge } from "./RankBadge"
+import { type Selection, SelectLayer, selectedLook } from "./Selecting"
 
 const t = text.planner
 
 /** "80★" for ascended and not levelled past the old cap, as on the characters page. */
 export function stageLabel(stage: Stage, caps: readonly number[]) {
   return `${stage.level}${waitsToLevel(stage, caps) ? "★" : ""}`
+}
+
+/** The level goal as a card shows it: a character past the last cap, at 95 or 100, shows its own. */
+export function shownStage({ goal, from, caps }: Pick<Card, "goal" | "from" | "caps">) {
+  const past = compareStages(from.stage, withinCaps(from.stage, caps)) > 0
+  return past ? from.stage : isWeaponGoal(goal) ? goal.to : goal.to.stage
+}
+
+/** The whole of a card's level goal, with the caps and the ascensions left, for hover. */
+export function stageTip(card: Card) {
+  const { from, caps } = card
+  const to = shownStage(card)
+  return t.stageTitle(
+    levelOfCap(from.stage, caps),
+    levelOfCap(to, caps),
+    Math.max(0, to.phase - from.stage.phase),
+  )
 }
 
 /** The key a material sorts by: one not known yet sorts as its slot's released ones do. */
@@ -75,12 +95,17 @@ export function moraNote(card: Card) {
 
 type Props = {
   card: Card
+  resin?: ResinEstimate
   /** Outlined a moment, as the upgrade panel jumped to it. */
   flash?: boolean
   /** Every card's materials, for who else needs each. */
   totals: ReadonlyMap<string, MaterialTotal>
   day: DomainDay
   drag?: CardDrag
+  /** Given while goals are being selected, when a click anywhere picks the card. */
+  selection?: Selection
+  /** Takes the card's element, which slides as the list changes. */
+  slideRef?: (el: HTMLElement | null) => void
   onEdit: () => void
   onReplace: () => void
 }
@@ -91,9 +116,10 @@ type Props = {
  * any part but its controls; the row of goals, which opens the editor on a
  * click, counts as a part.
  */
-export function GoalCard({ card, flash, totals, day, drag, onEdit, onReplace }: Props) {
+export function GoalCard(props: Props) {
+  const { card, resin, flash, totals, day, drag, selection, slideRef, onEdit, onReplace } = props
   const { goal, from, caps, lines, stageKeys, off } = card
-  const toStage = isWeaponGoal(goal) ? goal.to : goal.to.stage
+  const toStage = shownStage(card)
   const halvedBy = moraNote(card)
   const sorted = lines.toSorted(byKind)
   const rest = sorted.filter(l => l.key !== "Mora")
@@ -112,85 +138,94 @@ export function GoalCard({ card, flash, totals, day, drag, onEdit, onReplace }: 
   return (
     <article
       {...drag?.item}
+      ref={slideRef}
       data-goal={goal.id}
       data-flash={flash || undefined}
       // Focused by the upgrade panel's jump, so the keyboard carries on from the card.
       tabIndex={-1}
       aria-labelledby={goalTitleId(goal.id)}
-      className="glass flex flex-col outline-none gap-3 rounded-[16px] border border-border bg-surface px-4.5 py-4"
-    >
-      <GoalHeader card={card} drag={drag} onReplace={onReplace} />
-      <div className={cn("flex items-center gap-3", dimmed(off))}>
-        <Avatar card={card} />
-        <button
-          type="button"
-          data-drag-handle
-          onClick={onEdit}
-          className="flex min-w-0 flex-1 cursor-pointer items-stretch gap-3 rounded-[10px] px-1 py-0.5 text-left transition-colors duration-150 hover:bg-default/40 motion-reduce:transition-none"
-        >
-          <Target
-            label={t.level}
-            tip={t.stageTitle(
-              `${from.stage.level}/${caps[from.stage.phase] ?? ""}`,
-              `${toStage.level}/${caps[toStage.phase] ?? ""}`,
-              Math.max(0, toStage.phase - from.stage.phase),
-            )}
-            from={stageLabel(from.stage, caps)}
-            to={stageLabel(toStage, caps)}
-            state={targetState(compareStages(from.stage, toStage))}
-          />
-          {isWeaponGoal(goal) && goal.expBoost && (
-            <Tip data-rise content={t.expBoostTip} className={cn(tagClass(), "self-center")}>
-              {t.expBoostTag}
-            </Tip>
-          )}
-          {!isWeaponGoal(goal) && (
-            <>
-              <span aria-hidden className="w-px self-stretch bg-border" />
-              {TALENTS.map(talent => {
-                const order = rankedOrder(goal)
-                const now = from.talents[talent]
-                const aim = goal.to.talents[talent]
-                return (
-                  <Target
-                    key={talent}
-                    label={
-                      <>
-                        {order.includes(talent) && <RankBadge rank={order.indexOf(talent)} />}
-                        {t.talents[talent]}
-                      </>
-                    }
-                    tip={t.talentTitle(t.talents[talent], now, aim)}
-                    from={String(now)}
-                    to={String(aim)}
-                    state={aim === 0 ? "off" : targetState(now - aim)}
-                  />
-                )
-              })}
-            </>
-          )}
-        </button>
-      </div>
-      {rows.map(([label, list]) =>
-        list.length === 0 ? null : (
-          <div key={label} data-rise className="flex items-start gap-2">
-            <span className="w-8 flex-none whitespace-nowrap pt-4 pl-[2.5px] text-[12px] text-muted">
-              {label}
-            </span>
-            <ul className="flex flex-wrap gap-x-1 gap-y-2">
-              {list.map(line => (
-                <MaterialCell
-                  key={line.key}
-                  line={line}
-                  goals={totals.get(line.key)?.goals ?? []}
-                  note={line === mora.ascension ? halvedBy : undefined}
-                />
-              ))}
-            </ul>
-          </div>
-        ),
+      className={cn(
+        "glass group relative flex flex-col gap-3 rounded-[16px] border border-border bg-surface px-4 py-4 outline-none",
+        selectedLook(selection),
       )}
-      <Footer card={card} day={day} />
+    >
+      <div inert={selection !== undefined} className="contents">
+        <GoalHeader
+          card={card}
+          drag={drag}
+          selection={selection}
+          onEdit={onEdit}
+          onReplace={onReplace}
+        />
+        <div className={cn("flex items-center gap-3", dimmed(off))}>
+          <Avatar card={card} />
+          <button
+            type="button"
+            data-drag-handle
+            onClick={onEdit}
+            className="flex min-w-0 flex-1 cursor-pointer items-stretch gap-3 rounded-[12px] px-1 py-0.5 text-left transition-colors duration-150 hover:bg-default/40 motion-reduce:transition-none"
+          >
+            <Target
+              label={t.level}
+              tip={stageTip(card)}
+              from={stageLabel(from.stage, caps)}
+              to={stageLabel(toStage, caps)}
+              state={targetState(compareStages(from.stage, toStage))}
+            />
+            {isWeaponGoal(goal) && goal.expBoost && (
+              <Tip data-rise content={t.expBoostTip} className={cn(tagClass(), "self-center")}>
+                {t.expBoostTag}
+              </Tip>
+            )}
+            {!isWeaponGoal(goal) && (
+              <>
+                <span aria-hidden className="w-px self-stretch bg-border" />
+                {TALENTS.map(talent => {
+                  const order = rankedOrder(goal)
+                  const now = from.talents[talent]
+                  const aim = goal.to.talents[talent]
+                  return (
+                    <Target
+                      key={talent}
+                      label={
+                        <>
+                          {order.includes(talent) && <RankBadge rank={order.indexOf(talent)} />}
+                          {t.talents[talent]}
+                        </>
+                      }
+                      tip={t.talentTitle(t.talents[talent], now, aim)}
+                      from={String(now)}
+                      to={String(aim)}
+                      state={aim === 0 ? "off" : targetState(now - aim)}
+                    />
+                  )
+                })}
+              </>
+            )}
+          </button>
+        </div>
+        {rows.map(([label, list]) =>
+          list.length === 0 ? null : (
+            <div key={label} data-rise className="flex items-start gap-2">
+              <span className="w-8 flex-none whitespace-nowrap pt-4 pl-[2.5px] text-[12px] text-muted">
+                {label}
+              </span>
+              <ul className="flex flex-wrap gap-x-1 gap-y-2">
+                {list.map(line => (
+                  <MaterialCell
+                    key={line.key}
+                    line={line}
+                    goals={totals.get(line.key)?.goals ?? []}
+                    note={line === mora.ascension ? halvedBy : undefined}
+                  />
+                ))}
+              </ul>
+            </div>
+          ),
+        )}
+        <CardFooter card={card} day={day} resin={resin} />
+      </div>
+      {selection && <SelectLayer name={goalName(goal)} selection={selection} />}
     </article>
   )
 }
@@ -210,7 +245,7 @@ function Target({ label, tip, from, to, state }: TargetProps) {
       <span className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted">
         {label}
       </span>
-      <span className="tabular whitespace-nowrap text-[17px] leading-tight">
+      <span className="tabular whitespace-nowrap text-[16px] leading-tight">
         {state === "done" ? (
           <span className="font-semibold text-(--ok)">{to}</span>
         ) : state === "off" ? (
@@ -239,68 +274,7 @@ function Avatar({ card }: { card: Card }) {
       icon={face.icon}
       label={face.label}
       placeholder={face.placeholder}
-      className={cn("size-14 rounded-[14px] text-[20px]", face.tone)}
+      className={cn("size-14 rounded-[16px] text-[20px]", face.tone)}
     />
-  )
-}
-
-/** The footer's status; none while only materials not known yet are left to tell. */
-export function cardStatus(card: Card): { label: string; tone: string } | undefined {
-  const unknown = card.lines.some(line => isUnknown(line.key))
-  const short = card.lines.filter(line => !isUnknown(line.key) && line.have < line.need).length
-  const [step] = card.steps
-  if (card.off) return { label: t.status.off, tone: "text-muted" }
-  if (card.done) return { label: t.status.done, tone: "text-(--ok)" }
-  if (short === 0 && !unknown) return { label: t.status.complete, tone: "text-(--ok)" }
-  if (step) return { label: t.status[step.kind], tone: "text-(--accent-text)" }
-  if (short > 0) return { label: t.status.short(short), tone: "text-(--err)" }
-  return undefined
-}
-
-function Footer({ card, day }: { card: Card; day: DomainDay }) {
-  const groups = new Set(
-    card.lines.flatMap(line => {
-      const group = openGroup(line.key)
-      return group === undefined || line.have >= line.need ? [] : [group]
-    }),
-  )
-  const what = isWeaponGoal(card.goal) ? t.weaponMaterials : t.books
-  const today = [...groups].some(group => openOn(group, day))
-  const days =
-    groups.size === 0
-      ? undefined
-      : today
-        ? t.openToday(what)
-        : [...groups].map(group => t.openOn(what, group)).join(" · ")
-  const unknown = card.lines.filter(line => isUnknown(line.key))
-  // The domain materials decide the days; a custom weapon's are its slot "weapon".
-  const daysUnknown = unknown.some(line => {
-    const slot = unknownSlot(line.key)
-    return slot?.of === "weapon" ? slot.slot === "weapon" : slot?.slot === "book"
-  })
-  const status = cardStatus(card)
-  // At the card's bottom, level with the footers of the cards beside it.
-  return (
-    <div className="mt-auto flex items-center gap-2 border-border border-t pt-2.5 text-[12px]">
-      {daysUnknown ? (
-        <span className="text-muted">{t.daysUnknown(what)}</span>
-      ) : (
-        days && (
-          <Tip
-            content={
-              day.allOpen === undefined
-                ? t.abundance
-                : t.firstWeek(`${formatMonthDay(day.allOpen)} ${formatTime(day.allOpen)}`)
-            }
-            className={today ? "text-(--accent-text)" : "text-muted"}
-          >
-            {days}
-          </Tip>
-        )
-      )}
-      <span className="flex-1" />
-      {unknown.length > 0 && <span className="text-muted">{t.unknownKinds(unknown.length)}</span>}
-      {status && <span className={cn("font-semibold", status.tone)}>{status.label}</span>}
-    </div>
   )
 }

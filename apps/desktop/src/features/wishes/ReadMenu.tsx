@@ -7,16 +7,17 @@ import { useState } from "react"
 import { MenuHighlight } from "@/components/MenuHighlight"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
-import { readWishLink, refreshWishes, wishLink } from "@/lib/backend/wishes"
+import { readWishLink, wishLink } from "@/lib/backend/wishes"
 import { cn } from "@/lib/cn"
 import { useWishStore } from "@/stores/wishStore"
+import { updateRecords } from "./updateRecords"
 
 const t = text.wishes.read
 
 /**
  * Reading the wish history, which happens only when asked: an update with the
- * key held, and in its menu a full update, a link from elsewhere, and copying
- * the link held.
+ * account's key, and in its menu a full update, a link from elsewhere, and
+ * copying the account's link.
  */
 export function ReadMenu({ uid }: { uid: number }) {
   const reading = useWishStore(
@@ -26,23 +27,12 @@ export function ReadMenu({ uid }: { uid: number }) {
   const [linkOpen, setLinkOpen] = useState(false)
   const update = async (all: boolean) => {
     setAsking(true)
-    try {
-      const result = await refreshWishes(all)
-      if (result !== "reading") {
-        toast(result === "off" ? t.off : t.noKey, {
-          description: result === "off" ? t.offDetail : t.noKeyDetail,
-          variant: "warning",
-        })
-      }
-    } catch (err) {
-      toast(toBackendError(err).message, { variant: "danger", timeout: 0 })
-    } finally {
-      setAsking(false)
-    }
+    await updateRecords(uid, all)
+    setAsking(false)
   }
   const copy = async () => {
     try {
-      const link = await wishLink()
+      const link = await wishLink(uid)
       if (link === null) {
         toast(t.noKey, { description: t.noKeyDetail, variant: "warning" })
         return
@@ -55,7 +45,7 @@ export function ReadMenu({ uid }: { uid: number }) {
   }
   return (
     <>
-      <ButtonGroup variant="secondary" isDisabled={asking || reading}>
+      <ButtonGroup variant="tertiary" isDisabled={asking || reading}>
         <Button onPress={() => void update(false)} className="gap-2">
           <RefreshCw
             aria-hidden
@@ -64,10 +54,10 @@ export function ReadMenu({ uid }: { uid: number }) {
           {t.update}
         </Button>
         <Dropdown>
-          <Button isIconOnly variant="secondary" isDisabled={asking || reading} aria-label={t.more}>
+          <Button isIconOnly variant="tertiary" isDisabled={asking || reading} aria-label={t.more}>
             <ChevronDown aria-hidden className="mg-chev size-4 in-aria-expanded:rotate-180" />
           </Button>
-          <Dropdown.Popover placement="bottom end" className="pop pop--menu w-[240px]">
+          <Dropdown.Popover placement="bottom end" offset={6} className="pop pop--menu w-[240px]">
             <MenuHighlight />
             <Dropdown.Menu
               aria-label={t.more}
@@ -151,7 +141,7 @@ function LinkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
                 placeholder={t.linkDialog.placeholder}
                 rows={4}
                 spellCheck={false}
-                className="mg-field resize-none break-all rounded-[9px] border bg-(--field-background) px-3 py-2 font-mono text-[12px] text-foreground"
+                className="mg-field resize-none break-all rounded-[8px] border bg-(--field-background) px-3 py-2 font-mono text-[12px] text-foreground"
               />
               {invalid && <p className="text-(--err) text-[12px]">{t.linkDialog.invalid}</p>}
             </AlertDialog.Body>

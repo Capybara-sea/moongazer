@@ -28,6 +28,7 @@ tokio = { workspace = true, features = ["rt", "time", "net"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 windows.workspace = true
+winreg = "0.56"
 windows-sys = { workspace = true, features = [
     "Wdk_System_SystemInformation", "Win32_Foundation", "Win32_Security",
     "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO",
@@ -38,6 +39,7 @@ windows-sys = { workspace = true, features = [
 
 [dev-dependencies]
 tempfile = "3.27"
+teyvatme-protocol = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

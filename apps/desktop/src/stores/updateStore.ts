@@ -77,6 +77,16 @@ const CHECK_EVERY_MS = 60 * 60 * 1000
 let timer: ReturnType<typeof setTimeout> | undefined
 
 /**
+ * Whether there is a version to put in or a download page to open: also after
+ * a failed install, since the downloaded version is still there.
+ */
+export function canInstall({ status, failed }: Pick<UpdateState, "status" | "failed">) {
+  return (
+    status === "ready" || status === "available" || (status === "error" && failed === "install")
+  )
+}
+
+/**
  * With a version downloaded, looks for a newer one and downloads it in its
  * place, so a restart puts the newest in at once rather than one release
  * after another. Whether a version is ready to install after it. `quick`:
@@ -177,8 +187,14 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
    * while auto sync is connected; or the download page opens.
    */
   async install() {
+    // Also an old toast's button: while checking or downloading there is no
+    // version to put in yet, and a restart already under way needs no second.
+    if (!canInstall(get())) return
     const put = async () => {
       if (get().info?.updatesInPlace) {
+        if (!canInstall(get())) return
+        // At once: the check for a newer version before it can take a while.
+        set({ status: "restarting", failed: null, error: null })
         if (!(await refreshReady(true))) return
         set({ status: "restarting" })
       }

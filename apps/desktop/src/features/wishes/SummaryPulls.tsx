@@ -3,14 +3,14 @@
 
 import { AlertDialog, Button } from "@heroui/react"
 import { useState } from "react"
+import { HEADER_CELL } from "@/components/ColumnHeader"
 import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
-import { Tag } from "@/components/Tag"
 import { bannerOf, type Pull } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatDate, formatTimeWithSeconds } from "@/lib/format"
-import { itemView, TAG_TONES } from "./items"
+import { itemView } from "./items"
 
 const t = text.wishes
 
@@ -32,7 +32,7 @@ export function SummaryPulls({ pulls, onClose }: Props) {
           <AlertDialog.Dialog className="max-w-[560px]">
             {shown && <Content pulls={shown} />}
             <AlertDialog.Footer>
-              <Button slot="close" variant="secondary">
+              <Button slot="close" variant="tertiary">
                 {t.full.close}
               </Button>
             </AlertDialog.Footer>
@@ -57,7 +57,7 @@ function Content({ pulls }: { pulls: readonly Pull[] }) {
           <GameIcon
             icon={icon}
             label={name}
-            className={cn("size-11 rounded-[10px] text-[13px]", iconTone(first.rank))}
+            className={cn("size-11 rounded-[8px] text-[13px]", iconTone(first.rank))}
           />
           <div className="flex min-w-0 flex-col">
             <AlertDialog.Heading>{name}</AlertDialog.Heading>
@@ -69,12 +69,12 @@ function Content({ pulls }: { pulls: readonly Pull[] }) {
         <div className="max-h-[min(470px,50vh)] overflow-y-auto rounded-[12px] border border-(--separator)">
           <table className="w-full border-collapse text-[13px] tabular">
             <thead>
-              <tr className="text-left text-[12px] text-muted">
+              <tr>
                 {columns.map(column => (
                   <th
                     key={column}
                     scope="col"
-                    className="sticky top-0 z-1 bg-overlay px-3.5 py-2 font-medium"
+                    className={cn(HEADER_CELL, "sticky top-0 z-1 bg-overlay")}
                   >
                     {t.full.columns[column]}
                   </th>
@@ -84,21 +84,12 @@ function Content({ pulls }: { pulls: readonly Pull[] }) {
             <tbody>
               {pulls.map(pull => (
                 <tr key={pull.id} className="border-(--separator) border-t">
-                  <td className="whitespace-nowrap px-3.5 py-1.5 text-muted">
+                  <td className="whitespace-nowrap px-3 py-1.5 text-muted">
                     {formatDate(pull.time)} {formatTimeWithSeconds(pull.time)}
                   </td>
-                  <td className="px-3.5 py-1.5">{bannerOf(pull)?.name || t.pools[pull.pool]}</td>
+                  <td className="px-3 py-1.5">{bannerOf(pull)?.name || t.pools[pull.pool]}</td>
                   {pull.rank >= 4 && (
-                    <td className="whitespace-nowrap px-3.5 py-1.5">
-                      <span className="flex items-center gap-2">
-                        {t.summary.pity(pull.pity)}
-                        {pull.tag === "lost" && (
-                          <Tag small {...TAG_TONES.lost}>
-                            {t.tags.lost}
-                          </Tag>
-                        )}
-                      </span>
-                    </td>
+                    <td className="whitespace-nowrap px-3 py-1.5">{t.summary.pity(pull.pity)}</td>
                   )}
                 </tr>
               ))}

@@ -33,9 +33,11 @@ export type Activity = {
   group: ActivityGroup
   /** Only in the quest group. */
   tag?: ActivityTag
+  /** Counters that only count, with no reward to claim. */
+  noReward: readonly number[]
 }
 
-const table: Record<string, { name: string; type: string }> = data.activities
+const table: Record<string, { name: string; type: string; noReward?: number[] }> = data.activities
 
 /** The standing challenges that come back each season. */
 const CHALLENGES = new Set(["LEY_LINE_CHALLENGE", "SAVE_TEYVAT", "WEEK_ACTIVE"])
@@ -63,5 +65,10 @@ export function activityGroup(type: string | null): Pick<Activity, "group" | "ta
 export function activity(id: number): Activity {
   const entry = Object.hasOwn(table, String(id)) ? table[String(id)] : undefined
   const type = entry?.type ?? null
-  return { name: entry?.name || null, type, ...activityGroup(type) }
+  return {
+    name: entry?.name || null,
+    type,
+    noReward: entry?.noReward ?? [],
+    ...activityGroup(type),
+  }
 }

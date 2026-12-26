@@ -39,10 +39,12 @@ import {
   type Need,
   START,
   type Stage,
+  type StageStep,
   type Step,
   stageStep,
   TALENTS,
   type Talent,
+  talentCap,
   weaponCaps,
   weaponNeed,
 } from "@/domain/planner"
@@ -57,7 +59,10 @@ export type CharacterGoal = GoalBase & {
   /** Set when the player reordered the talents; the default order otherwise. */
   order?: Talent[]
 }
-/** An owned weapon is told apart by the game's id, or in files without ids by its wielder. */
+/**
+ * An owned weapon is told apart by the game's id, or in files without ids by its wielder. One
+ * not owned has neither, till claimWeapons finds it a copy.
+ */
 export type WeaponGoal = GoalBase & {
   kind: "weapon"
   key: string
@@ -95,6 +100,9 @@ export type Goal = CharacterGoal | WeaponGoal | CustomGoal | CustomWeaponGoal
 /** Raise the most important talent first, or any talent the bag covers. */
 export type TalentFocus = "important" | "ready"
 export const FOCUSES = ["important", "ready"] as const
+/** What the resin estimate can leave out. */
+export const RESIN_OPTIONS = ["mora", "exp", "worldBoss", "domain"] as const
+export type ResinOption = (typeof RESIN_OPTIONS)[number]
 export type Plan = {
   goals: Goal[]
   focus: TalentFocus
@@ -103,6 +111,8 @@ export type Plan = {
   summaryOrder?: string[]
   /** The conversions the player allows the plan to count on; none when left out. */
   convert?: ConvertKind[]
+  /** What the player leaves out of the resin estimate; nothing when left out. */
+  resinSkips?: ResinOption[]
 }
 export const EMPTY_PLAN: Plan = { goals: [], focus: "important", defaults: DEFAULTS }
 
@@ -144,7 +154,10 @@ export type Card = {
   off: boolean
   lines: Line[]
   done: boolean
-  /** What can be raised next with what the card gets; empty when nothing can. */
+  /**
+   * What can be raised now with what the card gets, all of it together, the level first; empty
+   * when nothing can.
+   */
   steps: Step[]
 }
 
@@ -161,9 +174,63 @@ export function findWeapon(account: Account, goal: WeaponPick): Weapon | undefin
   return copies[goal.copy ?? 0]
 }
 
+/**
+ * An owned weapon as a goal names it. The wielder and copy find it in files
+ * without ids, such as imports.
+ */
+export function weaponPick(account: Account, weapon: Weapon): WeaponPick {
+  const { key, guid, location } = weapon
+  const copies = account.weapons.filter(w => w.key === key && w.location === location)
+  return { key, guid, wielder: location, copy: copies.indexOf(weapon) }
+}
+
+/** The account's weapons that goals are for. */
+export function plannedWeapons(goals: readonly Goal[], account: Account): Set<Weapon> {
+  return new Set(goals.flatMap(g => (g.kind === "weapon" && findWeapon(account, g)) || []))
+}
+
+/** The account's copies of a weapon not in `used`, the highest level first. */
+export function freeCopies(account: Account, key: string, used: ReadonlySet<Weapon>): Weapon[] {
+  return account.weapons
+    .filter(w => w.key === key && !used.has(w))
+    .toSorted((a, b) => b.level - a.level || b.ascension - a.ascension)
+}
+
+const isUnclaimed = (goal: Goal): goal is WeaponGoal =>
+  goal.kind === "weapon" && goal.guid === undefined && goal.wielder === undefined
+
+/**
+ * The goals with each made for a weapon not owned given a copy the account has
+ * by now: one no other goal is for, the highest level first.
+ */
+export function claimWeapons(goals: Goal[], account: Account): Goal[] {
+  if (!goals.some(isUnclaimed)) return goals
+  const used = plannedWeapons(goals, account)
+  return goals.map(goal => {
+    const [weapon] = isUnclaimed(goal) ? freeCopies(account, goal.key, used) : []
+    if (!weapon) return goal
+    used.add(weapon)
+    return { ...goal, ...weaponPick(account, weapon) }
+  })
+}
+
+/**
+ * The plan with those copies to save, so each goal stays on its own; the same
+ * plan when there are none. Copies without the game's id are left out: once
+ * one changes hands it could not be found again.
+ */
+export function withClaims(plan: Plan, account: Account): Plan {
+  const claimed = claimWeapons(plan.goals, account)
+  const goals = plan.goals.map((goal, i) => {
+    const claim = claimed[i]
+    return claim?.kind === "weapon" && claim.guid ? claim : goal
+  })
+  return goals.some((goal, i) => goal !== plan.goals[i]) ? { ...plan, goals } : plan
+}
+
 /** Whether a weapon goal is for `pick`: the same owned weapon, or the same unowned one. */
 export function weaponPlanned(plan: Plan, account: Account, pick: WeaponPick) {
-  const goals = plan.goals.filter(goal => goal.kind === "weapon")
+  const goals = claimWeapons(plan.goals, account).filter(goal => goal.kind === "weapon")
   if (pick.guid === undefined && pick.wielder === undefined) {
     return goals.some(g => g.key === pick.key && !g.guid && g.wielder === undefined)
   }
@@ -254,29 +321,71 @@ export function talentOrder(goal: CharacterGoal | CustomGoal): Talent[] {
   return goal.order ?? (goal.kind === "custom" ? [...TALENTS] : defaultOrder(goal.key))
 }
 
-/** What one step costs from where the card's item is now. */
-export function stepCost(card: Pick<Card, "goal" | "from" | "moraDiscount">, step: Step): Need {
+/** What taking `steps` in turn costs from where the card's item is now. */
+export function stepCost(
+  card: Pick<Card, "goal" | "from" | "moraDiscount">,
+  ...steps: Step[]
+): Need {
   const { goal, from, moraDiscount } = card
-  const to =
-    step.kind === "talent"
-      ? { ...from, talents: { ...from.talents, [step.talent]: step.to } }
-      : { ...from, stage: step.to }
+  const to: CharacterState = { stage: from.stage, talents: { ...from.talents } }
+  for (const step of steps) {
+    if (step.kind === "talent") to.talents[step.talent] = step.to
+    else to.stage = step.to
+  }
   return needOf(goal, from, to, moraDiscount)
 }
 
-/** `base` is where the card's costs count from: past `from` when a card before raises the level. */
+/**
+ * The furthest the level goal gets, levelling to each cap and ascending in turn, that the card's
+ * materials cover all together; an ascension alone when the level stays.
+ */
+function stageReach(card: Omit<Card, "steps">, to: Stage): StageStep | undefined {
+  const { from, caps, lines } = card
+  let reach: Stage | undefined
+  for (let step = stageStep(from.stage, to, caps); step; step = stageStep(step.to, to, caps)) {
+    if (!covers(lines, stepCost(card, step))) break
+    reach = step.to
+  }
+  return reach && { kind: reach.level === from.stage.level ? "ascend" : "level", to: reach }
+}
+
+/**
+ * The highest level up to `limit` that `talent` gets after `before`, the card's materials covering
+ * all of it.
+ */
+function talentReach(
+  card: Omit<Card, "steps">,
+  before: readonly Step[],
+  talent: Talent,
+  limit: number,
+): Step | undefined {
+  let reach: number | undefined
+  for (let level = card.from.talents[talent] + 1; level <= limit; level++) {
+    if (!covers(card.lines, stepCost(card, ...before, { kind: "talent", talent, to: level }))) break
+    reach = level
+  }
+  return reach === undefined ? undefined : { kind: "talent", talent, to: reach }
+}
+
+/**
+ * What the card can raise now, all of it together: the level as far as it goes, then the talents
+ * as far as the ascensions by then allow, in order of importance; the most important one alone
+ * when `focus` says so. `base` is where the card's costs count from: past `from` when a card
+ * before raises the level.
+ */
 function nextSteps(card: Omit<Card, "steps">, base: Stage, focus: TalentFocus): Step[] {
-  const { goal, from, caps, lines } = card
-  const covered = (step: Step) => covers(lines, stepCost(card, step))
-  const step = stageStep(from.stage, targetOf(goal, from).stage, caps)
-  if (step && compareStages(from.stage, base) < 0) return []
-  if (step) return covered(step) ? [step] : []
-  if (isWeaponGoal(goal)) return []
+  const { goal, from } = card
+  const to = targetOf(goal, from).stage
+  const stage = compareStages(from.stage, base) < 0 ? undefined : stageReach(card, to)
+  const steps: Step[] = stage ? [stage] : []
+  if (isWeaponGoal(goal)) return steps
+  const cap = talentCap((stage?.to ?? from.stage).phase)
   const open = talentOrder(goal).filter(t => from.talents[t] < goal.to.talents[t])
-  const candidates = focus === "important" ? open.slice(0, 1) : open
-  return candidates
-    .map((talent): Step => ({ kind: "talent", talent, to: from.talents[talent] + 1 }))
-    .filter(covered)
+  for (const talent of focus === "important" ? open.slice(0, 1) : open) {
+    const step = talentReach(card, steps, talent, Math.min(goal.to.talents[talent], cap))
+    if (step) steps.push(step)
+  }
+  return steps
 }
 
 /**
@@ -292,7 +401,7 @@ export function planCards(
   bag: ReadonlyMap<string, number>,
 ) {
   let traveler: Stage | undefined
-  const partial = plan.goals.map(goal => {
+  const partial = claimWeapons(plan.goals, account).map(goal => {
     const [from, standing, wielder] = startOf(account, goal)
     const to = targetOf(goal, from)
     const caps = capsOf(goal)

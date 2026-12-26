@@ -13,7 +13,7 @@ import { text } from "@/i18n"
 import { isHead, toBackendError } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { formatDateTime, maskUid } from "@/lib/format"
-import { accountName, useAccountStore } from "@/stores/accountStore"
+import { accountName, shownGroup, useAccountStore } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { syncOn, useCaptureStore } from "@/stores/captureStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
@@ -36,7 +36,7 @@ function useUidText() {
 /** The account the pages show: its name, and its UID for a line under it. */
 export function useShownAccount() {
   const accounts = useAccountStore(s => s.accounts)
-  const group = useAccountStore(s => s.group)
+  const group = useAccountStore(shownGroup)
   const names = useAccountStore(s => s.names)
   const uidText = useUidText()
   if (!group) return null
@@ -118,7 +118,7 @@ export function AccountList({ onDelete }: { onDelete: (account: AccountGroup) =>
   const uidText = useUidText()
   return (
     <div className="flex flex-col gap-0.5 p-3 pb-1.5">
-      <span className="px-2.5 pb-1 text-[11px] text-muted tracking-[0.08em]">{t.title}</span>
+      <span className="px-3 pb-1 text-[11px] text-muted tracking-[0.08em]">{t.title}</span>
       <ul aria-label={t.pick} className="flex flex-col gap-0.5">
         {accounts.map(item => {
           const name = accountName(accounts, names, item.token) ?? ""
@@ -136,7 +136,7 @@ export function AccountList({ onDelete }: { onDelete: (account: AccountGroup) =>
                   useCaptureStore.getState().setPanelOpen(false)
                 }}
                 className={cn(
-                  "flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[13px] transition-colors duration-150 motion-reduce:transition-none",
+                  "flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[8px] px-3 text-left text-[13px] transition-colors duration-150 motion-reduce:transition-none",
                   current ? "bg-(--accent-soft)" : "hover:bg-default/60",
                 )}
               >
@@ -181,7 +181,7 @@ export function AccountList({ onDelete }: { onDelete: (account: AccountGroup) =>
           )
         })}
       </ul>
-      <p className="px-2.5 pt-1 text-[11px] text-muted">{t.follows}</p>
+      <p className="px-3 pt-1 text-[11px] text-muted">{t.follows}</p>
     </div>
   )
 }
@@ -195,7 +195,9 @@ function DeleteButton({ name, syncing, onPress }: DeleteProps) {
     <button
       {...tip.props}
       type="button"
-      aria-label={t.deleteLabel(name)}
+      aria-label={
+        syncing ? text.withReason(t.deleteLabel(name), t.deleteSyncing) : t.deleteLabel(name)
+      }
       aria-disabled={syncing || undefined}
       onClick={() => {
         if (!syncing) onPress()
@@ -228,15 +230,23 @@ export function DeleteAccountDialog({
   const names = useAccountStore(s => s.names)
   const uidText = useUidText()
   const [error, setError] = useState<string | null>(null)
-  const name = account ? (accountName(accounts, names, account.token) ?? "") : ""
-  const snapshots = account?.snapshots.filter(s => !isHead(s)).length ?? 0
+  // The text stays while the dialog closes, so it doesn't shrink on the way out.
+  const [last, setLast] = useState(account)
+  if (account !== null && account !== last) setLast(account)
+  const shown = account ?? last
+  const name = shown ? (accountName(accounts, names, shown.token) ?? "") : ""
+  const snapshots = shown?.snapshots.filter(s => !isHead(s)).length ?? 0
   const close = () => {
     setError(null)
     onClose()
   }
   const remove = async (target: AccountGroup) => {
     try {
-      await useSnapshotStore.getState().removeAccount(target.uid)
+      const ids = target.snapshots.filter(s => !isHead(s)).map(s => s.id)
+      if (!(await useSnapshotStore.getState().removeAccount(target.uid, ids))) {
+        setError(t.deleteReading)
+        return
+      }
       const store = useAccountStore.getState()
       if (store.account === target.token) store.selectAccount(null)
       close()
@@ -253,7 +263,7 @@ export function DeleteAccountDialog({
         else close()
       }}
     >
-      {account && <p>{t.deleteBody(name, uidText(account), snapshots)}</p>}
+      {shown && <p>{t.deleteBody(name, uidText(shown), snapshots)}</p>}
       {error && <p className="mt-2 select-text text-(--err)">{error}</p>}
     </ConfirmDelete>
   )

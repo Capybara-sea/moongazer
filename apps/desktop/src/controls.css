@@ -68,8 +68,16 @@
     opacity: 1;
   }
 
-  /* Segmented's and ViewToggle's selection, which presses in with the picked item. */
+  /*
+   * Segmented's and ViewToggle's selection, which presses in with the picked item. It comes after
+   * the items, so that ~ reaches it without a :has() (DESIGN.md, Implementation), and lies under
+   * them.
+   */
+  .mg-segments {
+    isolation: isolate;
+  }
   .mg-segments > .mg-selection {
+    z-index: -1;
     scale: var(--mg-press);
   }
 
@@ -89,8 +97,11 @@
     box-shadow: 0 0 0 1px var(--accent);
     outline: none;
   }
-  /* A field holding something it cannot take: a red border, no ring, focused or not. */
-  .mg-field:is([aria-invalid="true"], :has([aria-invalid="true"])) {
+  /*
+   * A field holding something it cannot take: a red border, no ring, focused or not. A frame
+   * around an input takes data-invalid.
+   */
+  .mg-field:is([aria-invalid="true"], [data-invalid]) {
     border-color: var(--err);
     box-shadow: none;
   }
@@ -263,17 +274,17 @@
 
       .mg-tick::before {
         transition:
-          opacity 200ms var(--mg-ease-fill),
-          scale 200ms var(--mg-ease-fill);
+          opacity 300ms var(--mg-ease-fill),
+          scale 300ms var(--mg-ease-fill);
       }
       .mg-tick-mark {
         transition:
-          stroke-dashoffset 150ms ease-out,
-          opacity 150ms ease-out;
+          stroke-dashoffset 300ms ease-out,
+          opacity 300ms ease-out;
       }
       /* Drawn once the fill is in; taken away at once. */
       .mg-tick[data-checked] .mg-tick-mark {
-        transition-delay: 100ms;
+        transition-delay: 200ms;
       }
 
       /* Segmented's and ViewToggle's selection, and the side menu's highlight. */
@@ -288,11 +299,7 @@
           width var(--mg-spring-selection),
           --mg-press var(--mg-spring-press);
       }
-      .mg-segments:has(
-          [data-item][aria-checked="true"]:not(:disabled):active,
-          [data-item][aria-selected="true"]:not(:disabled):active
-        )
-        > .mg-selection {
+      .mg-segments > [data-picked]:not(:disabled):active ~ .mg-selection {
         --mg-press: 0.97;
       }
 
@@ -326,6 +333,33 @@
         animation: mg-val-out 400ms var(--mg-ease-soft) forwards;
       }
 
+      /* The launch button's looks (features/launcher): the fills cross-fade in
+         place, and each one's label rises in or leaves upwards like a select's value. */
+      .mg-face {
+        transition: opacity 250ms var(--mg-ease-soft);
+      }
+      .mg-face__in {
+        transition:
+          translate 400ms var(--mg-ease-soft),
+          filter 200ms var(--mg-ease-soft);
+      }
+      .mg-face.is-leaving {
+        opacity: 0;
+      }
+      .mg-face.is-leaving .mg-face__in {
+        translate: 0 -6px;
+        filter: blur(4px);
+      }
+      @starting-style {
+        .mg-face {
+          opacity: 0;
+        }
+        .mg-face__in {
+          translate: 0 6px;
+          filter: blur(4px);
+        }
+      }
+
       .mg-tip {
         animation:
           mg-fade-in var(--mg-spring-pop) backwards,
@@ -342,9 +376,10 @@
 
       /* The parts of a tab panel, as TabFrame's PARTS: blur settles before the slide. */
       :is(
-          [data-tab-panel][data-entering] > :not(:has(.glass)),
-          [data-tab-panel][data-entering] > :has(.glass) > :not(:has(.glass)),
-          [data-tab-panel][data-entering] > :has(.glass) .glass
+          [data-tab-panel][data-entering] > :is(.glass, :not(:has(.glass))),
+          [data-tab-panel][data-entering]
+            :not(.glass, .glass *):has(.glass)
+            > :is(.glass, :not(:has(.glass)))
         ) {
         --mg-b: 5px;
         animation:
@@ -352,9 +387,10 @@
           mg-blur-in 160ms var(--mg-ease-enter) backwards;
       }
       :is(
-          [data-tab-panel][data-leaving] > :not(:has(.glass)),
-          [data-tab-panel][data-leaving] > :has(.glass) > :not(:has(.glass)),
-          [data-tab-panel][data-leaving] > :has(.glass) .glass
+          [data-tab-panel][data-leaving] > :is(.glass, :not(:has(.glass))),
+          [data-tab-panel][data-leaving]
+            :not(.glass, .glass *):has(.glass)
+            > :is(.glass, :not(:has(.glass)))
         ) {
         pointer-events: none;
         animation: mg-panel-out 150ms ease-out forwards;

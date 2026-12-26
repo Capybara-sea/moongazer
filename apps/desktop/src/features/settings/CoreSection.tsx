@@ -13,7 +13,8 @@ import {
   startCore,
 } from "@/lib/backend/core"
 import { toBackendError } from "@/lib/backend/shared"
-import { ROW_BUTTON, Row, Section } from "./parts"
+import { ROW_BUTTON, Row } from "@/components/SettingRow"
+import { Section } from "./parts"
 import { CaptureMethodRows } from "./CaptureMethod"
 import { AutoStartRow, GrantRow } from "./rows"
 

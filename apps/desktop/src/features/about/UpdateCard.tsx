@@ -3,11 +3,12 @@
 
 import { Button } from "@heroui/react"
 import { RotateCw } from "lucide-react"
+import { CardHeader } from "@/components/CardHeader"
 import { Panel } from "@/components/Panel"
 import { StatusDot, type Tone } from "@/components/StatusDot"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { type UpdateStatus, useUpdateStore } from "@/stores/updateStore"
+import { canInstall, type UpdateStatus, useUpdateStore } from "@/stores/updateStore"
 import { SUBPAGES, SubpageLink } from "./subpages"
 
 const TONE: Record<UpdateStatus, Tone> = {
@@ -38,6 +39,7 @@ export function UpdateCard() {
   const progress = useUpdateStore(s => s.progress)
   const failed = useUpdateStore(s => s.failed)
   const error = useUpdateStore(s => s.error)
+  const inPlace = useUpdateStore(s => s.info?.updatesInPlace ?? false)
   const version = update?.version ?? ""
 
   const message = {
@@ -61,16 +63,13 @@ export function UpdateCard() {
 
   return (
     <Panel aria-label={text.update.title}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="font-semibold text-[15px]">{text.update.title}</h2>
-          <span className="text-[12px] text-muted">{text.update.hint}</span>
-        </div>
+      <CardHeader title={text.update.title}>
+        <span className="text-[12px] text-muted">{text.update.hint}</span>
         <SubpageLink to={SUBPAGES.changelog} label={text.changelog.title} />
-      </div>
+      </CardHeader>
       {message && <StatusDot tone={TONE[status]}>{message}</StatusDot>}
       {update?.notes && (status === "available" || status === "ready") && (
-        <p className="glass-inset whitespace-pre-wrap rounded-[10px] bg-surface-secondary px-3 py-2.5 text-[12px]">
+        <p className="glass-inset whitespace-pre-wrap rounded-[12px] bg-surface-secondary px-3 py-2 text-[12px]">
           {update.notes}
         </p>
       )}
@@ -79,7 +78,7 @@ export function UpdateCard() {
           variant="outline"
           isDisabled={busy || disabled}
           onPress={() => useUpdateStore.getState().check()}
-          className="gap-1.5 px-3.5 font-normal text-[13px]"
+          className="gap-1.5 px-3 font-normal text-[13px]"
         >
           <RotateCw
             aria-hidden
@@ -87,12 +86,12 @@ export function UpdateCard() {
           />
           {text.update.check}
         </Button>
-        {(status === "available" || status === "ready") && (
+        {canInstall({ status, failed }) && (
           <Button
             onPress={() => useUpdateStore.getState().install()}
-            className="px-3.5 font-medium text-[13px]"
+            className="px-3 font-normal text-[13px]"
           >
-            {status === "ready" ? text.update.restart : text.update.openPage}
+            {inPlace ? text.update.restart : text.update.openPage}
           </Button>
         )}
       </div>

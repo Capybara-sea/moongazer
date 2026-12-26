@@ -24,20 +24,30 @@ describe("detailOrder", () => {
   const options: Parameters<typeof detailOrder>[1] = {
     element: null,
     rarity: null,
+    set: null,
     query: "FakeHeroB",
     sort: "level",
   }
 
   it("follows the list's filter and sort while they keep the character", () => {
-    expect(keys(detailOrder(roster, options, "FakeHeroB"))).toEqual(["FakeHeroB"])
+    expect(keys(detailOrder(roster, options, new Map(), "FakeHeroB"))).toEqual(["FakeHeroB"])
   })
 
   it("falls back to every character in the same sort when the filter hides it", () => {
-    expect(keys(detailOrder(roster, options, "FakeHeroA"))).toEqual([
+    expect(keys(detailOrder(roster, options, new Map(), "FakeHeroA"))).toEqual([
       "FakeHeroB",
       "FakeHeroC",
       "FakeHeroA",
     ])
+  })
+
+  it("steps through the artifact score order, unscored characters last", () => {
+    const infos = new Map([
+      ["FakeHeroA", { mark: { total: 30, grade: "B" } }],
+      ["FakeHeroC", { mark: { total: 10, grade: "C" } }],
+    ])
+    const order = detailOrder(roster, { ...options, sort: "mark" }, infos, "FakeHeroA")
+    expect(keys(order)).toEqual(["FakeHeroA", "FakeHeroC", "FakeHeroB"])
   })
 })
 

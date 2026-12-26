@@ -2,17 +2,19 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useMemo } from "react"
+import { HEADER_CELL } from "@/components/ColumnHeader"
 import { ClearFilters, EmptyLine } from "@/components/EmptyState"
-import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
+import { LabeledSelect } from "@/components/LabeledSelect"
 import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
 import { Segmented } from "@/components/Segmented"
+import { ShownCount } from "@/components/ShownCount"
 import { Tag, tagClass } from "@/components/Tag"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
 import { featuredHistory, itemOf, latestVersion, VERSIONS } from "@/domain/wishes"
-import { text } from "@/i18n"
+import { lang, text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useDragScroll } from "@/lib/useDragScroll"
 import { type HistorySort, useWishViewsStore } from "@/stores/wishViewsStore"
@@ -22,6 +24,15 @@ const t = text.wishes.history
 const SORTS: readonly HistorySort[] = ["gap", "recent", "count"]
 /** Versions since the last time featured from which the gap shows in amber. */
 const LONG_GAP = 12
+
+/**
+ * The columns that stay as the versions scroll sideways: all three in Chinese; in English only
+ * the names with their constellations, which are too wide for the others to stop beside.
+ */
+const PINNED =
+  lang === "en"
+    ? { name: "border-r", count: "z-0", gap: "z-0", head: "z-2" }
+    : { name: "", count: "left-[164px]", gap: "left-[216px]", head: "" }
 
 /** Newest version first; a line before each major version. */
 const ORDER = VERSIONS.map((_, i) => i).toReversed()
@@ -58,7 +69,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
   } = useWishViewsStore.getState()
   const latest = VERSIONS.length - 1
   const { second } = latestVersion()
-  const rows = useMemo(() => {
+  const { rows, total } = useMemo(() => {
     const list: Row[] = featuredHistory()
       .filter(item => item.kind === kind && String(item.rank) === star)
       .map(item => {
@@ -89,7 +100,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
       count: (a, b) => b.count - a.count || b.last - a.last,
     }
     // Ones now in the standard wish go last, whatever the order.
-    return found.sort((a, b) => Number(a.gap < 0) - Number(b.gap < 0) || compare[sort](a, b))
+    found.sort((a, b) => Number(a.gap < 0) - Number(b.gap < 0) || compare[sort](a, b))
+    return { rows: found, total: list.length }
   }, [kind, star, sort, query, account, latest])
   const fill = star === "5" ? "bg-(--gold-fg)" : "bg-(--purple-fg)"
   const sticky = "sticky z-1 bg-overlay"
@@ -97,31 +109,38 @@ export function HistoryView({ account }: { account: Account | undefined }) {
   return (
     // Fills the page's height: the table scrolls on its own, and the legend stays under it.
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Segmented
-          label={t.kindLabel}
-          value={kind}
-          options={(["characters", "weapons"] as const).map(k => ({ value: k, label: t.kinds[k] }))}
-          onPick={setKind}
-        />
-        <Segmented
-          label={t.starLabel}
-          value={star}
-          options={(["5", "4"] as const).map(s => ({ value: s, label: t.stars[s] }))}
-          onPick={setStar}
-        />
-        <span className="flex-1" />
-        <SearchBox value={query} label={t.search} onChange={setQuery} />
-        <span className="text-[12px] text-muted">{t.sortLabel}</span>
-        {SORTS.map(s => (
-          <FilterChip key={s} pressed={sort === s} onPress={() => setSort(s)}>
-            {t.sorts[s]}
-          </FilterChip>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto flex flex-wrap gap-2">
+          <Segmented
+            label={t.kindLabel}
+            value={kind}
+            options={(["characters", "weapons"] as const).map(k => ({
+              value: k,
+              label: t.kinds[k],
+            }))}
+            onPick={setKind}
+          />
+          <Segmented
+            label={t.starLabel}
+            value={star}
+            options={(["5", "4"] as const).map(s => ({ value: s, label: t.stars[s] }))}
+            onPick={setStar}
+          />
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <SearchBox value={query} label={t.search} onChange={setQuery} />
+          <LabeledSelect
+            label={t.sortLabel}
+            value={sort}
+            options={SORTS.map(s => ({ value: s, label: t.sorts[s] }))}
+            onChange={value => setSort(SORTS.find(s => s === value) ?? "gap")}
+          />
+          <ShownCount shown={rows.length} total={total} format={t.shown} />
+        </div>
       </div>
       <section
         aria-label={t.table}
-        className="glass flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-[14px] border border-border bg-surface"
+        className="glass flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-[16px] border border-border bg-surface"
       >
         <div
           {...handlers}
@@ -137,17 +156,22 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                 <th
                   scope="col"
                   className={cn(
+                    HEADER_CELL,
                     sticky,
-                    "top-0 left-0 z-3 min-w-[164px] border-(--separator) border-b px-3 py-2.5 text-left font-medium text-[12px] text-muted",
+                    "top-0 left-0 z-3 min-w-[164px] border-(--separator) border-b",
+                    PINNED.name,
                   )}
                 >
-                  {t.head(t.kinds[kind], rows.length)}
+                  {t.kinds[kind]}
                 </th>
                 <th
                   scope="col"
                   className={cn(
+                    HEADER_CELL,
                     sticky,
-                    "top-0 left-[164px] z-3 min-w-[52px] border-(--separator) border-b px-1.5 py-2.5 text-right font-medium text-[12px] text-muted",
+                    "top-0 z-3 min-w-[52px] border-(--separator) border-b px-1.5 text-right",
+                    PINNED.count,
+                    PINNED.head,
                   )}
                 >
                   {t.count}
@@ -155,8 +179,11 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                 <th
                   scope="col"
                   className={cn(
+                    HEADER_CELL,
                     sticky,
-                    "top-0 left-[216px] z-3 min-w-[72px] border-(--separator) border-r border-b py-2.5 pr-3 pl-1.5 text-right font-medium text-[12px] text-muted",
+                    "top-0 z-3 min-w-[72px] border-(--separator) border-r border-b pr-3 pl-1.5 text-right",
+                    PINNED.gap,
+                    PINNED.head,
                   )}
                 >
                   {t.gap}
@@ -166,8 +193,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                     key={index}
                     scope="col"
                     className={cn(
-                      "sticky top-0 z-2 min-w-[21px] border-(--separator) border-b bg-overlay pt-2.5 pb-1.5 font-normal text-[10px]",
-                      index === latest ? "font-bold text-(--accent-text)" : "text-muted",
+                      "sticky top-0 z-2 min-w-[21px] border-(--separator) border-b bg-overlay pt-2 pb-1.5 font-normal text-[10px]",
+                      index === latest ? "font-semibold text-(--accent-text)" : "text-muted",
                       k > 0 &&
                         major(ORDER[k - 1] ?? 0) !== major(index) &&
                         "border-l border-l-border",
@@ -193,18 +220,19 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                     className={cn(
                       sticky,
                       "left-0 border-(--separator) border-b px-3 py-1 text-left font-normal",
+                      PINNED.name,
                     )}
                   >
                     <span className="flex items-center gap-2 whitespace-nowrap">
                       <GameIcon
                         icon={row.icon}
                         label={row.name}
-                        className={cn("size-7 rounded-[7px] text-[11px]", iconTone(Number(star)))}
+                        className={cn("size-7 rounded-[6px] text-[11px]", iconTone(Number(star)))}
                       />
                       <span>{row.name}</span>
                       {row.owned !== undefined && (
                         <Tip content={t.owned} className={tagClass({ tone: "accent" })}>
-                          C{row.owned}
+                          {text.characters.constellationValue(row.owned)}
                         </Tip>
                       )}
                     </span>
@@ -212,7 +240,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   <td
                     className={cn(
                       sticky,
-                      "left-[164px] border-(--separator) border-b px-1.5 py-1 text-right",
+                      "border-(--separator) border-b px-1.5 py-1 text-right",
+                      PINNED.count,
                     )}
                   >
                     {row.count}
@@ -220,7 +249,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                   <td
                     className={cn(
                       sticky,
-                      "left-[216px] whitespace-nowrap border-(--separator) border-r border-b py-1 pr-3 pl-1.5 text-right",
+                      "whitespace-nowrap border-(--separator) border-r border-b py-1 pr-3 pl-1.5 text-right",
+                      PINNED.gap,
                       row.gap < 0
                         ? "text-muted"
                         : row.gap === 0
@@ -250,7 +280,8 @@ export function HistoryView({ account }: { account: Account | undefined }) {
                       >
                         <Tip
                           content={t.cell(VERSIONS[index] ?? "", a, b, unknown, ac, bc)}
-                          className="flex justify-center gap-px"
+                          // Time runs right to left, within a version too: the first half on the right.
+                          className="flex flex-row-reverse justify-center gap-px"
                         >
                           <span
                             aria-hidden
@@ -296,15 +327,15 @@ export function HistoryView({ account }: { account: Account | undefined }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted">
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="flex gap-px">
-            <span className={cn("h-3.5 w-2 rounded-[2px]", fill)} />
             <span className="h-3.5 w-2 rounded-[2px] bg-(--separator)" />
+            <span className={cn("h-3.5 w-2 rounded-[2px]", fill)} />
           </span>
           {t.legend.first}
         </span>
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="flex gap-px">
-            <span className="h-3.5 w-2 rounded-[2px] bg-(--separator)" />
             <span className={cn("h-3.5 w-2 rounded-[2px]", fill)} />
+            <span className="h-3.5 w-2 rounded-[2px] bg-(--separator)" />
           </span>
           {t.legend.second}
         </span>
@@ -323,7 +354,7 @@ export function HistoryView({ account }: { account: Account | undefined }) {
         </span>
         {kind === "characters" && (
           <span className="flex items-center gap-1.5">
-            <Tag tone="accent">C2</Tag>
+            <Tag tone="accent">{text.characters.constellationValue(2)}</Tag>
             {t.legend.owned}
           </span>
         )}

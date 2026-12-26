@@ -28,6 +28,7 @@ use teyvatme_protocol::KeyState;
 use super::GRANT_ID;
 use super::carry::{self, Carry};
 use super::causes::Cause;
+pub use super::decoder::GameEvent;
 use super::decoder::{Account, Decoder, Exported};
 use super::grant::Grant;
 use super::ipc::{Command, Report};
@@ -50,10 +51,15 @@ pub const SAVED_EVENT: &str = "snapshots-changed";
 /// A batch was stored while playing: its head row, the export now held.
 pub const HEAD_EVENT: &str = "snapshot-head";
 
-const GAME_PROCESSES: [&str; 2] = [CHINESE_CLIENT, "GenshinImpact.exe"];
+pub const GAME_PROCESSES: [&str; 2] = [CHINESE_CLIENT, "GenshinImpact.exe"];
 const CHINESE_CLIENT: &str = "YuanShen.exe";
 
 const TICK: Duration = Duration::from_secs(1);
+/// How long a start with the app holds its elevation prompt back for the main
+/// window to come to the front, and how often it looks. Asked for behind
+/// another window, the prompt only flashes in the taskbar.
+const FRONT_WAIT: Duration = Duration::from_secs(10);
+const FRONT_CHECK: Duration = Duration::from_millis(100);
 const GAME_SCAN: Duration = Duration::from_secs(2);
 /// Retry the final snapshot after a transient storage failure.
 const PARK_RETRY: Duration = Duration::from_secs(5);
@@ -74,8 +80,7 @@ const NO_KEY_GRACE: Duration = Duration::from_secs(15);
 /// ...but only once the server sent this many frames within one burst window
 /// (see `worker`): a login's data is a few MB in thousands of frames, while a
 /// game idling at its title screen sends almost nothing. Counting all frames
-/// since the connection read as "no key" at the title screen, first right
-/// away (2026-11-18), then after a long idle (2026-11-21).
+/// since the connection would read an idle title screen as "no key".
 pub(super) const LOGIN_BURST_FRAMES: u64 = 300;
 /// How long the capture mode gets to exit after a goodbye.
 const EXIT_WAIT: Duration = Duration::from_secs(5);
@@ -93,8 +98,9 @@ const MISSED_BEFORE_LOGIN: u64 = 15_000;
 /// screen brings a few a minute.
 const RAW_WORKS_FRAMES: u64 = 100;
 /// How long the game may run with no such window before the compatible
-/// capture leaves its raw sockets: right after switching to them (the game
-/// was mid-login), and otherwise (it may sit at the title screen a while).
+/// capture leaves its raw sockets, or the panel suggests Npcap where pktmon
+/// does not start: right after switching to them (the game was mid-login),
+/// and otherwise (it may sit at the title screen a while).
 const RAW_GRACE_AFTER_SWITCH: Duration = Duration::from_secs(60);
 const RAW_GRACE: Duration = Duration::from_secs(180);
 
@@ -141,6 +147,10 @@ pub enum Server {
 pub enum Problem {
     /// The elevation prompt was answered no.
     Declined,
+    /// This Windows account cannot run the app elevated, which the reading
+    /// method takes.
+    #[cfg(windows)]
+    NoAdmin,
     /// The capture mode could not be started.
     LaunchFailed,
     /// The capture pack is missing or from another build.
@@ -153,7 +163,8 @@ pub enum Problem {
     CaptureFailed,
     /// The game was already past its login when sync started.
     AlreadyInGame,
-    /// The login's session key could not be recovered: log in again.
+    /// The login's session key could not be recovered, or its later messages
+    /// cannot be read: log in again.
     KeyLost,
     /// No key at all for the game's login: the pack is older than the game.
     PackOutdated,
@@ -166,6 +177,9 @@ pub enum Problem {
     UpdateFailed,
     /// Capturing through Npcap was picked, and it is not installed.
     NpcapMissing,
+    /// pktmon does not start on this PC, and the raw sockets in its place
+    /// bring next to nothing of the game: Npcap is left.
+    UseNpcap,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -189,27 +203,40 @@ pub struct Status {
     pub problem: Option<Problem>,
 }
 
+/// Where the sync thread answers a command that waits for it.
+type Reply<T> = Sender<T>;
+
 enum Event {
     Start(StartOptions),
     Stop,
     SaveNow,
+    /// Stores what changed since the last snapshot, then answers.
+    #[cfg(windows)]
+    SaveChanges(Sender<()>),
     /// Stops sync before the app exits or updates; answers whether the
     /// capture mode exited.
     Shutdown(Sender<bool>),
     /// Reading the wish history was turned on or off.
     WishAutoRead(bool),
-    /// The user asked for the wish history to be read, every page with `true`.
-    WishRefresh(bool, Sender<Refresh>),
+    WishCancel,
+    /// The user asked for an account's wish history to be read, every page
+    /// with `true`.
+    WishRefresh(bool, Reply<Refresh>),
     /// The user gave a wish history link to read with; answers whether it had
     /// a key.
-    WishLink(String, Sender<bool>),
-    /// The link of the key held, to copy.
-    WishCopyLink(Sender<Option<String>>),
+    WishLink(String, Reply<bool>),
+    /// The user asked for the read under way to stop.
+    /// The link of an account's key, to copy.
+    WishCopyLink(Reply<Option<String>>),
     /// Serialized with scheduled reads, including links whose UID isn't known yet.
-    DeleteWishArchive(ArchiveSelection, Sender<Result<DeleteArchiveResult, String>>),
+    DeleteWishArchive(
+        ArchiveSelection,
+        Sender<Result<DeleteArchiveResult, String>>,
+    ),
     /// Another way of capturing was picked in the settings.
     Method(Method),
     /// Npcap was just installed: a failed capture retries now.
+    #[cfg(windows)]
     NpcapInstalled,
     // The rest come from a run's own threads and name the run, so a late
     // event from a run that ended never touches the next one.
@@ -307,6 +334,18 @@ impl AutoSync {
         self.active.load(Ordering::Acquire)
     }
 
+    /// The gear changes the game confirms from now on, while the receiver
+    /// lives; an earlier receiver gets no more.
+    #[cfg(windows)]
+    /// Stores what the game changed since the last snapshot, waiting up to
+    /// `wait` for it.
+    #[cfg(windows)]
+    pub fn save_changes(&self, wait: Duration) {
+        let (done, stored) = mpsc::channel();
+        let _ = self.events.send(Event::SaveChanges(done));
+        let _ = stored.recv_timeout(wait);
+    }
+
     pub fn status(&self) -> Status {
         let mut status = self
             .status
@@ -363,6 +402,10 @@ impl AutoSync {
         let _ = self.events.send(Event::WishAutoRead(on));
     }
 
+    pub fn cancel_wish_read(&self) {
+        self.send(Event::WishCancel);
+    }
+
     pub fn refresh_wishes(&self, all: bool) -> Refresh {
         self.ask(|reply| Event::WishRefresh(all, reply))
             .unwrap_or(Refresh::NoKey)
@@ -390,8 +433,12 @@ impl AutoSync {
         self.ask(Event::WishCopyLink).flatten()
     }
 
-    /// Asks the sync thread, which answers at once.
-    fn ask<T>(&self, event: impl FnOnce(Sender<T>) -> Event) -> Option<T> {
+    /// Deletes an account on the sync thread, where wish reads start; false
+    /// while one is under way or due.
+    /// Asks the sync thread. Its answer is waited for however long the
+    /// thread is busy (an elevation prompt, say): one given up on would still
+    /// be acted on later.
+    fn ask<T>(&self, event: impl FnOnce(Reply<T>) -> Event) -> Option<T> {
         let (reply, answer) = mpsc::channel();
         self.events.send(event(reply)).ok()?;
         answer.recv_timeout(Duration::from_secs(2)).ok()
@@ -401,6 +448,7 @@ impl AutoSync {
         self.send(Event::Method(method));
     }
 
+    #[cfg(windows)]
     pub fn npcap_installed(&self) {
         self.send(Event::NpcapInstalled);
     }
@@ -417,14 +465,47 @@ enum Capture {
     Failed { retry_at: Instant },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Game {
     chinese: bool,
+    started_ms: Option<u64>,
+    #[cfg(windows)]
+    pid: u32,
+}
+
+#[cfg(windows)]
+fn sync_game(current: Option<Game>, processes: &[crate::win::capture::Running]) -> Option<Game> {
+    // Enumeration order may change. Keep the current process until it exits,
+    // then use the oldest remaining client, even if the PID has been reused.
+    processes
+        .iter()
+        .map(|p| Game {
+            chinese: p.name == CHINESE_CLIENT,
+            started_ms: p.started_ms,
+            pid: p.pid,
+        })
+        .min_by_key(|game| {
+            (
+                Some(*game) != current,
+                game.started_ms.unwrap_or(u64::MAX),
+                game.pid,
+            )
+        })
+}
+
+/// Whether a login read at `login_at` from the Chinese client, or not, is
+/// `game`'s: with two clients running, not always the followed one's.
+fn login_is_of(game: Game, login_at: Option<u64>, chinese: Option<bool>) -> bool {
+    chinese == Some(game.chinese)
+        && login_at.is_some_and(|at| game.started_ms.is_none_or(|started| at >= started))
 }
 
 /// What a running sync holds; gone when sync is off.
 struct Run {
     id: u64,
     link: Link,
+    /// The capture mode runs as administrator.
+    elevated: bool,
     decoder: Option<Sender<Input>>,
     clocks: Arc<Clocks>,
     /// A game exited. Wait one more scan to confirm and retry if saving fails.
@@ -444,12 +525,55 @@ struct Run {
     wifi: bool,
     /// Frames delivered this run.
     frames: Arc<AtomicU64>,
-    /// Since when the game has run with the raw sockets bringing few frames,
-    /// and how many frames had come by then. Kept through capture restarts:
-    /// the silence watchdog's would otherwise start it over.
-    raw_quiet_since: Option<(Instant, u64)>,
-    /// The raw sockets brought the game's frames this run.
-    raw_works: bool,
+    raw: RawSockets,
+}
+
+/// What the raw sockets brought of the game this run.
+#[derive(Default)]
+struct RawSockets {
+    /// They capture only because pktmon did not start.
+    without_pktmon: bool,
+    /// Since when their frames are counted, and how many had come by then:
+    /// anew each grace, or a trickle would add up to enough. Kept through
+    /// capture restarts: the silence watchdog's would otherwise start it over.
+    quiet_since: Option<(Instant, u64)>,
+    /// They brought the game's frames.
+    works: bool,
+    /// They had the game running for the grace and brought few of its frames.
+    starved: bool,
+}
+
+impl RawSockets {
+    /// Takes in the `frames` that came by `now`; `capturing` while the game
+    /// runs and raw sockets capture.
+    fn watch(&mut self, capturing: bool, frames: u64, now: Instant, grace: Duration) {
+        if !capturing || self.works {
+            self.quiet_since = None;
+            self.starved = false;
+            return;
+        }
+        let (since, before) = *self.quiet_since.get_or_insert((now, frames));
+        if frames.saturating_sub(before) >= RAW_WORKS_FRAMES {
+            self.works = true;
+            self.starved = false;
+        } else if now.saturating_duration_since(since) >= grace {
+            self.starved = true;
+            self.quiet_since = Some((now, frames));
+        }
+    }
+
+    /// What to say of a game not read, `found` being what its frames say.
+    /// In pktmon's place, few frames do not show a player already in the
+    /// game, and Npcap is what is left once they stay few.
+    fn judge(&self, found: Option<Problem>) -> Option<Problem> {
+        if !self.without_pktmon || self.works {
+            found
+        } else if self.starved {
+            Some(Problem::UseNpcap)
+        } else {
+            found.filter(|problem| *problem != Problem::AlreadyInGame)
+        }
+    }
 }
 
 struct Supervisor {
@@ -464,6 +588,8 @@ struct Supervisor {
     /// The id the next run gets.
     next_run: u64,
     starting: bool,
+    /// A start with the app waits for the window to be in front, until then.
+    front_by: Option<Instant>,
     interrupted: bool,
     /// The game's server when an interrupted sync ended, still shown.
     lost_server: Option<Server>,
@@ -484,6 +610,8 @@ struct Supervisor {
     key: Option<KeyReport>,
     /// When the key situation last changed.
     key_since: Instant,
+    /// The login's later messages cannot be read.
+    unreadable: bool,
     /// When a login was last seen going by.
     connection_at: Option<Instant>,
     chinese_client: Option<bool>,
@@ -521,6 +649,7 @@ impl Supervisor {
             run: None,
             next_run: 0,
             starting: false,
+            front_by: None,
             interrupted: false,
             lost_server: None,
             game: None,
@@ -528,6 +657,7 @@ impl Supervisor {
             processes: Vec::new(),
             key: None,
             key_since: Instant::now(),
+            unreadable: false,
             connection_at: None,
             chinese_client: None,
             chain: None,
@@ -558,11 +688,17 @@ impl Supervisor {
                 self.stop();
             }
             Event::SaveNow => self.save_now(),
+            #[cfg(windows)]
+            Event::SaveChanges(done) => {
+                self.save(true);
+                let _ = done.send(());
+            }
             Event::Shutdown(reply) => {
                 let exited = self.stop();
                 let _ = reply.send(exited);
             }
             Event::WishAutoRead(on) => self.wishes.set_on(on),
+            Event::WishCancel => self.wishes.cancel(),
             Event::WishRefresh(all, reply) => {
                 let _ = reply.send(self.wishes.refresh(all));
             }
@@ -584,11 +720,16 @@ impl Supervisor {
                 if self.method != method {
                     tracing::info!(?method, "capture method picked");
                     self.method = method;
-                    if self.run.is_some() {
-                        self.forget_login();
+                    match &self.run {
+                        Some(run) if !run.elevated && self.needs_elevation() => {
+                            self.replace_helper();
+                        }
+                        Some(_) => self.forget_login(),
+                        None => {}
                     }
                 }
             }
+            #[cfg(windows)]
             Event::NpcapInstalled => {
                 if let Some(run) = &mut self.run
                     && let Capture::Failed { retry_at } = &mut run.capture
@@ -672,7 +813,10 @@ impl Supervisor {
             .remember
             .then(|| Grant::for_user(GRANT_ID))
             .flatten();
-        let connected = if options.authorize {
+        let elevated = self.needs_elevation();
+        let connected = if !elevated {
+            Link::open_local(deliver)
+        } else if options.authorize {
             Link::open(None, grant.as_ref(), deliver)
         } else if let Some(grant) = &grant {
             Link::open_granted(grant, deliver)
@@ -681,16 +825,13 @@ impl Supervisor {
         };
         let mut link = match connected {
             Ok(link) => link,
-            Err(err) => {
+            Err(problem) => {
                 self.starting = false;
-                self.status.problem = Some(match err {
-                    LinkError::Declined => {
-                        tracing::info!("the elevation prompt was declined");
-                        Problem::Declined
-                    }
-                    LinkError::Failed(err) => {
-                        tracing::error!(error = %format!("{err:#}"), "starting the capture mode failed");
-                        Problem::LaunchFailed
+                self.status.problem = Some(match problem {
+                    LinkError::Declined => Problem::Declined,
+                    LinkError::Failed(error) => {
+                        tracing::warn!(%error, "starting the capture helper failed");
+                        Problem::HelperExited
                     }
                 });
                 return;
@@ -701,6 +842,7 @@ impl Supervisor {
         self.run = Some(Run {
             id,
             link,
+            elevated,
             decoder: Some(decoder),
             clocks,
             park_at: None,
@@ -713,14 +855,14 @@ impl Supervisor {
             missed_at: None,
             wifi: false,
             frames: frame_count,
-            raw_quiet_since: None,
-            raw_works: false,
+            raw: RawSockets::default(),
         });
         if started.is_err() {
             // The pipe broke already: the reader reports the closed link.
             tracing::warn!("the start command did not get through");
         }
         self.key = None;
+        self.unreadable = false;
         self.connection_at = None;
         self.game = None;
         self.raw_grace = RAW_GRACE;
@@ -742,7 +884,8 @@ impl Supervisor {
                     // scan. Check immediately, so its login can still be read.
                     let create = || {
                         let found =
-                            crate::win::capture::find_process(&GAME_PROCESSES, &mut Vec::new());
+                            crate::win::capture::find_processes(&GAME_PROCESSES, &mut Vec::new())
+                                .and_then(|games| games.into_iter().next());
                         let Some(found) = found else {
                             return Ok(None);
                         };
@@ -769,6 +912,7 @@ impl Supervisor {
     /// Stops sync on request: saves what changed since the last snapshot,
     /// then lets the capture mode go. True when it exited.
     fn stop(&mut self) -> bool {
+        self.front_by = None;
         if self.run.is_none() {
             self.interrupted = false;
             self.status.problem = None;
@@ -834,12 +978,16 @@ impl Supervisor {
             return;
         };
         match report {
-            Report::Started => {
+            Report::Started { without_pktmon } => {
                 run.capture = Capture::Running;
+                run.raw.without_pktmon = without_pktmon;
                 run.failures = 0;
                 run.frames_from_ms = now_ms();
                 run.first_frame_ms = None;
-                if self.status.problem == Some(Problem::CaptureFailed) {
+                if matches!(
+                    self.status.problem,
+                    Some(Problem::CaptureFailed | Problem::NpcapMissing)
+                ) {
                     self.status.problem = None;
                 }
             }
@@ -879,14 +1027,18 @@ impl Supervisor {
         match output {
             Output::Key(report) => {
                 // The connection time counts from this login's session key.
+                // Without it the next login is not settled yet, whatever the
+                // last one was; a batch says the last one goes on after all.
                 if report.state != KeyState::Session {
                     self.status.login_at = None;
+                    self.status.settled = false;
                 } else if self.status.login_at.is_none() {
                     self.status.login_at = Some(now_ms());
                 }
                 self.key = Some(report);
                 self.key_since = Instant::now();
             }
+            Output::Unreadable(unreadable) => self.unreadable = unreadable,
             Output::Connection => self.connection_at = Some(Instant::now()),
             // Who logged in is known again once the new login settles; its
             // session key came already.
@@ -922,6 +1074,8 @@ impl Supervisor {
                 self.host.release_idle_memory();
             }
             Output::Wish(events, uid) => self.wishes.forward(events, uid),
+            Output::LiveWishes(wishes, uid) => self.wishes.made(&self.host, &wishes, uid),
+            Output::Game(events) => self.host.emit("capture-game", events),
         }
     }
 
@@ -972,26 +1126,23 @@ impl Supervisor {
         self.forget_login();
     }
 
-    /// Whether the compatible capture's raw sockets have had the game running
-    /// for `raw_grace` and brought few of its frames.
+    /// Watches what the raw sockets bring. True when the compatible capture is
+    /// to leave them for pktmon's ETW path.
     fn raw_starved(&mut self, now: Instant) -> bool {
-        let raw = self.compatible_now() && !self.etw;
+        let compatible = self.compatible_now() && !self.etw;
         let game_running = self.game.is_some();
         let grace = self.raw_grace;
         let Some(run) = &mut self.run else {
             return false;
         };
+        // Whether raw sockets capture is known again once it started.
+        if matches!(run.capture, Capture::Starting) {
+            return false;
+        }
+        let capturing = game_running && (compatible || run.raw.without_pktmon);
         let frames = run.frames.load(Ordering::Relaxed);
-        if !raw || !game_running || run.raw_works {
-            run.raw_quiet_since = None;
-            return false;
-        }
-        let (since, before) = *run.raw_quiet_since.get_or_insert((now, frames));
-        if frames.saturating_sub(before) >= RAW_WORKS_FRAMES {
-            run.raw_works = true;
-            return false;
-        }
-        matches!(run.capture, Capture::Running) && now.saturating_duration_since(since) >= grace
+        run.raw.watch(capturing, frames, now, grace);
+        compatible && run.raw.starved && matches!(run.capture, Capture::Running)
     }
 
     /// Restarts the capture and drops the login under way, which the panel
@@ -1001,6 +1152,12 @@ impl Supervisor {
         self.connection_at = None;
         self.status.login_at = None;
         self.status.problem = Some(Problem::SwitchedToCompatible);
+        if let Some(run) = &mut self.run {
+            // The next capture, another way, says anew. Until it starts, frames
+            // from before it do not show a player already in the game.
+            run.raw.without_pktmon = false;
+            run.first_frame_ms = None;
+        }
         self.restart_capture();
     }
 
@@ -1022,7 +1179,35 @@ impl Supervisor {
         }
     }
 
+    fn needs_elevation(&self) -> bool {
+        needs_elevation(self.method, super::backend::npcap_admin_only)
+    }
+
+    /// Starts another capture mode in place of the running one, whose rights
+    /// are not what the method just picked takes. This can ask for elevation,
+    /// so only the user's own pick leads here.
+    fn replace_helper(&mut self) {
+        self.stop();
+        self.start(StartOptions {
+            authorize: false,
+            remember: true,
+            wish_auto_read: self.host.option("wishes.autoRead").as_deref() == Some("true"),
+        });
+        if self.run.is_some() {
+            self.status.problem = Some(Problem::SwitchedToCompatible);
+        }
+    }
+
+    /// Has the running capture mode capture anew. One without the rights that
+    /// takes by now (Npcap installed again, for administrators only) ends
+    /// sync instead: a retry never raises an elevation prompt, the user's
+    /// next start does.
     fn restart_capture(&mut self) {
+        if self.run.as_ref().is_some_and(|run| !run.elevated) && self.needs_elevation() {
+            self.stop();
+            self.status.problem = Some(Problem::Declined);
+            return;
+        }
         let command = self.start_command();
         if let Some(run) = &mut self.run {
             run.capture = Capture::Starting;
@@ -1388,7 +1573,7 @@ impl Supervisor {
     fn tick(&mut self) {
         self.wishes.tick(&self.host);
         let now = Instant::now();
-        if self.run.is_some() && now >= self.next_scan {
+        if (cfg!(windows) || self.run.is_some()) && now >= self.next_scan {
             self.next_scan = now + GAME_SCAN;
             self.scan_game();
         }
@@ -1399,15 +1584,11 @@ impl Supervisor {
         if self.raw_starved(now) {
             self.switch_to_etw();
         }
-        let command = self.start_command();
         let Some(run) = &mut self.run else {
             return;
         };
         match run.capture {
-            Capture::Failed { retry_at } if now >= retry_at => {
-                run.capture = Capture::Starting;
-                let _ = run.link.send(&command);
-            }
+            Capture::Failed { retry_at } if now >= retry_at => self.restart_capture(),
             Capture::Running => {
                 let last_frame = run.last_frame.load(Ordering::Relaxed);
                 let fresh = last_frame >= run.frames_from_ms;
@@ -1427,8 +1608,7 @@ impl Supervisor {
                         "no frames for a minute while the game runs; restarting capture"
                     );
                     run.silence_restarted = true;
-                    run.capture = Capture::Starting;
-                    let _ = run.link.send(&command);
+                    self.restart_capture();
                 }
             }
             Capture::Failed { .. } | Capture::Starting => {}
@@ -1436,11 +1616,14 @@ impl Supervisor {
     }
 
     fn scan_game(&mut self) {
-        let found = crate::win::capture::find_process(&GAME_PROCESSES, &mut self.processes);
+        let found = crate::win::capture::find_processes(&GAME_PROCESSES, &mut self.processes)
+            .and_then(|games| games.into_iter().next());
         match (&self.game, found) {
             (None, Some(found)) => {
                 self.game = Some(Game {
                     chinese: found.name == CHINESE_CLIENT,
+                    pid: found.pid,
+                    started_ms: found.started_ms,
                 });
                 // Also for a game started long before sync: the client seeds
                 // its key generator once per process, after this, and the key
@@ -1533,7 +1716,8 @@ impl Supervisor {
             recovery_failed: false,
             login_uid: None,
         });
-        status.entered = key.state == KeyState::Session && self.game.is_some();
+        let readable = key.state == KeyState::Session && !self.unreadable;
+        status.entered = readable && self.game.is_some();
 
         let Some(run) = &self.run else {
             status.helper = if self.interrupted && status.problem == Some(Problem::HelperExited) {
@@ -1566,18 +1750,27 @@ impl Supervisor {
         // Back at the title screen the session key is still held, but nothing
         // comes under it: the player is not in Teyvat (seen in the real test).
         status.entered &= reading;
+        // Counted from the restart, not from the last frame before it.
         let silent_again = run.silence_restarted
-            && now_ms().saturating_sub(run.last_frame.load(Ordering::Relaxed))
-                > 2 * SILENCE_LIMIT.as_millis() as u64;
+            && now_ms().saturating_sub(
+                run.last_frame
+                    .load(Ordering::Relaxed)
+                    .max(run.frames_from_ms),
+            ) > 2 * SILENCE_LIMIT.as_millis() as u64;
 
+        // Worked out anew below.
+        if status.problem == Some(Problem::UseNpcap) {
+            status.problem = None;
+        }
         // What keeps a game from being read, worked out from the timings.
-        if self.game.is_some() && key.state != KeyState::Session {
+        if self.game.is_some() && !readable {
             let seen_login = self.connection_at.is_some();
             let in_game_already = !seen_login
                 && run.first_frame_ms.is_some_and(|first| {
                     now_ms().saturating_sub(first) >= IN_WORLD_GRACE.as_millis() as u64
                 });
-            let key_lost = key.recovery_failed
+            let key_lost = self.unreadable
+                || key.recovery_failed
                 || (key.state == KeyState::Dispatch
                     && now.saturating_duration_since(self.key_since) >= KEY_RECOVERY_GRACE);
             let no_key = key.state == KeyState::None
@@ -1594,7 +1787,10 @@ impl Supervisor {
             } else {
                 None
             };
-            if found.is_some() && !matches!(status.problem, Some(Problem::SwitchedToCompatible)) {
+            let found = run.raw.judge(found);
+            if found == Some(Problem::UseNpcap)
+                || found.is_some() && !matches!(status.problem, Some(Problem::SwitchedToCompatible))
+            {
                 status.problem = found;
             }
         } else if matches!(
@@ -1609,6 +1805,14 @@ impl Supervisor {
             status.problem = None;
         }
         self.status.problem.clone_from(&status.problem);
+        // Not said yet of a move away from starved raw sockets: where pktmon
+        // does not start, they come back, and logging in again is no help.
+        if run.raw.starved
+            && matches!(run.capture, Capture::Starting)
+            && status.problem == Some(Problem::SwitchedToCompatible)
+        {
+            status.problem = self.status_shared().problem;
+        }
 
         // Still retrying after a failure counts as lost too, or the phase
         // would flip back each time a retry starts.
@@ -1629,6 +1833,24 @@ impl Supervisor {
         }
         status
     }
+}
+
+/// Whether the main window is the one the user is in.
+#[cfg(windows)]
+fn in_front(window: Option<isize>) -> bool {
+    window.is_none_or(crate::win::capture::in_front)
+}
+
+/// polkit's prompt does not depend on it.
+#[cfg(target_os = "linux")]
+fn in_front(_window: Option<isize>) -> bool {
+    true
+}
+
+/// Whether capturing with `method` takes administrator rights: all but Npcap
+/// do, and Npcap when it was installed so.
+pub fn needs_elevation(method: Method, npcap_admin_only: impl FnOnce() -> bool) -> bool {
+    method != Method::Npcap || npcap_admin_only()
 }
 
 /// Whether a login with its key at `login_at` was lost to pktmon's missed
@@ -1691,8 +1913,11 @@ fn delete_wish_archive_in_host(
         .into_iter()
         .map(|wish| wish.id)
         .collect();
-    if !archive_covers(&selection.ordinary, &core_ordinary, &selection.local_ordinary)
-        || !archive_covers(&selection.ugc, &core_ugc, &selection.local_ugc)
+    if !archive_covers(
+        &selection.ordinary,
+        &core_ordinary,
+        &selection.local_ordinary,
+    ) || !archive_covers(&selection.ugc, &core_ugc, &selection.local_ugc)
     {
         return Ok(DeleteArchiveResult::Changed);
     }
@@ -1717,6 +1942,150 @@ fn archive_covers(expected: &[u64], core_ids: &[u64], local_ids: &[u64]) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn sync_follows_the_same_process_until_exit_then_hands_over() {
+        use crate::win::capture::Running;
+        let mut clients = [
+            Running {
+                pid: 1,
+                name: CHINESE_CLIENT.into(),
+                started_ms: Some(200),
+            },
+            Running {
+                pid: 2,
+                name: GAME_PROCESSES[1].into(),
+                started_ms: Some(100),
+            },
+        ];
+        let selected = sync_game(None, &clients);
+        assert!(!selected.unwrap().chinese);
+        clients.swap(0, 1);
+        assert_eq!(sync_game(selected, &clients), selected);
+        let other = sync_game(selected, &clients[1..]);
+        assert!(other.unwrap().chinese);
+        assert_eq!(sync_game(other, &clients), other);
+        clients[1].started_ms = Some(300);
+        assert_ne!(sync_game(other, &clients[1..]), other);
+        assert_eq!(sync_game(other, &[]), None);
+    }
+
+    #[test]
+    fn a_login_goes_on_only_with_the_client_it_was_read_from() {
+        let game = Game {
+            chinese: true,
+            started_ms: Some(1_000),
+            #[cfg(windows)]
+            pid: 1,
+        };
+        assert!(login_is_of(game, Some(2_000), Some(true)));
+        // The other client's, the closed run's of the same client, none read.
+        assert!(!login_is_of(game, Some(2_000), Some(false)));
+        assert!(!login_is_of(game, Some(500), Some(true)));
+        assert!(!login_is_of(game, None, Some(true)));
+        assert!(!login_is_of(game, Some(2_000), None));
+    }
+
+    #[test]
+    fn only_npcap_open_to_everyone_captures_without_administrator_rights() {
+        assert!(!needs_elevation(Method::Npcap, || false));
+        assert!(needs_elevation(Method::Npcap, || true));
+        for method in [Method::Auto, Method::Pktmon, Method::Compatible] {
+            assert!(needs_elevation(method, || panic!("not asked")));
+        }
+    }
+
+    #[test]
+    fn few_frames_without_pktmon_suggest_npcap_and_not_a_new_login() {
+        let start = Instant::now();
+        let mut raw = RawSockets {
+            without_pktmon: true,
+            ..RawSockets::default()
+        };
+        let mut after = |seconds, frames| {
+            let now = start + Duration::from_secs(seconds);
+            raw.watch(true, frames, now, RAW_GRACE);
+            raw.judge(Some(Problem::AlreadyInGame))
+        };
+        // Frames from before the game ran do not count.
+        assert_eq!(after(0, 500), None);
+        assert_eq!(after(179, 590), None);
+        assert_eq!(after(180, 590), Some(Problem::UseNpcap));
+        // A trickle never adds up to enough.
+        assert_eq!(after(359, 680), Some(Problem::UseNpcap));
+        assert_eq!(after(360, 680), Some(Problem::UseNpcap));
+        // Enough came at once after all: the usual signs count again.
+        assert_eq!(after(370, 780), Some(Problem::AlreadyInGame));
+        assert_eq!(after(900, 780), Some(Problem::AlreadyInGame));
+    }
+
+    #[test]
+    fn raw_sockets_that_bring_the_game_do_not_suggest_npcap() {
+        let start = Instant::now();
+        let mut raw = RawSockets {
+            without_pktmon: true,
+            ..RawSockets::default()
+        };
+        raw.watch(true, 0, start, RAW_GRACE);
+        raw.watch(true, 110, start + Duration::from_secs(10), RAW_GRACE);
+        raw.watch(true, 110, start + RAW_GRACE, RAW_GRACE);
+        assert!(!raw.starved);
+        assert_eq!(raw.judge(None), None);
+    }
+
+    #[test]
+    fn with_pktmon_the_signs_stand_as_they_are() {
+        let raw = RawSockets {
+            starved: true,
+            ..RawSockets::default()
+        };
+        assert_eq!(raw.judge(None), None);
+        for problem in [
+            Problem::AlreadyInGame,
+            Problem::KeyLost,
+            Problem::PackOutdated,
+        ] {
+            assert_eq!(raw.judge(Some(problem.clone())), Some(problem));
+        }
+    }
+
+    #[test]
+    fn the_wait_starts_over_when_the_game_closes() {
+        let start = Instant::now();
+        let mut raw = RawSockets::default();
+        raw.watch(true, 0, start, RAW_GRACE);
+        raw.watch(true, 0, start + RAW_GRACE, RAW_GRACE);
+        assert!(raw.starved);
+        raw.watch(false, 4, start + RAW_GRACE, RAW_GRACE);
+        assert!(!raw.starved);
+        raw.watch(true, 4, start + RAW_GRACE * 2, RAW_GRACE);
+        assert!(!raw.starved);
+    }
+
+    #[test]
+    fn a_login_the_frames_say_was_lost_is_still_said_before_the_wait_is_over() {
+        let raw = RawSockets {
+            without_pktmon: true,
+            ..RawSockets::default()
+        };
+        for problem in [Problem::KeyLost, Problem::PackOutdated] {
+            assert_eq!(raw.judge(Some(problem.clone())), Some(problem));
+        }
+    }
+
+    #[test]
+    fn no_frames_at_all_without_pktmon_suggest_npcap_too() {
+        let start = Instant::now();
+        let mut raw = RawSockets {
+            without_pktmon: true,
+            ..RawSockets::default()
+        };
+        raw.watch(true, 0, start, RAW_GRACE);
+        assert_eq!(raw.judge(None), None);
+        raw.watch(true, 0, start + RAW_GRACE, RAW_GRACE);
+        assert_eq!(raw.judge(None), Some(Problem::UseNpcap));
+    }
 
     #[test]
     fn a_login_is_lost_to_missed_writes_only_when_unread_after_them() {

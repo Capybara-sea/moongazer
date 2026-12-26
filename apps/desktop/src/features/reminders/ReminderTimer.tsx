@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import type { Account } from "@/domain/account"
 import { type AccountGroup, latestKept } from "@/domain/accounts"
+import { serverZone } from "@/domain/gameTime"
 import { regionOf } from "@/domain/notices"
 import { CARD_REMINDERS } from "@/domain/reminderSettings"
 import { parseTasksDoc, type TasksDoc } from "@/domain/tasks"
@@ -14,7 +15,8 @@ import { useNoticeStore } from "@/stores/noticeStore"
 import { useRemindersStore } from "@/stores/remindersStore"
 import { useTasksStore } from "@/stores/tasksStore"
 import { useTodoPrefs } from "@/stores/todoPrefsStore"
-import { dueReminders, nextCheck, reminders } from "./reminders"
+import { useWishStore } from "@/stores/wishStore"
+import { dueReminders, nextCheck, reminders, wishReminders } from "./reminders"
 
 type Source = { account: Account; takenAt: number; realmSince: number }
 
@@ -31,9 +33,31 @@ export function ReminderTimer() {
   const accounts = useAccountStore(s => s.accounts)
   return accounts.map(group =>
     group.uid === null ? null : (
-      <AccountReminders key={group.token} group={group} uid={group.uid} />
+      <Fragment key={group.token}>
+        <AccountReminders group={group} uid={group.uid} />
+        <WishReminders token={group.token} uid={group.uid} />
+      </Fragment>
     ),
   )
+}
+
+/** Those of the account's wishes that wait for their official records; they have no setting. */
+function WishReminders({ token, uid }: { token: number; uid: number }) {
+  const waiting = useWishStore(s => s.waiting[uid])
+  const zone = serverZone(uid)
+  useEffect(() => {
+    if (!waiting) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const list = wishReminders(waiting, token)
+    const deliver = () => {
+      const now = Date.now()
+      for (const message of dueReminders(list, now)) useMessageStore.getState().add(message)
+      timer = setTimeout(deliver, nextCheck(list, now, zone) - now)
+    }
+    deliver()
+    return () => clearTimeout(timer)
+  }, [waiting, token, zone])
+  return null
 }
 
 /**
@@ -70,6 +94,7 @@ function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) 
   const notices = useNoticeStore(s => (s.region === regionOf(uid) ? s.notices : undefined))
 
   const { token } = group
+  const zone = serverZone(uid)
   useEffect(() => {
     if (!source || !settings) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -85,11 +110,11 @@ function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) 
         now,
       })
       for (const message of dueReminders(list, now)) useMessageStore.getState().add(message)
-      timer = setTimeout(deliver, nextCheck(list, now) - now)
+      timer = setTimeout(deliver, nextCheck(list, now, zone) - now)
     }
     deliver()
     return () => clearTimeout(timer)
-  }, [source, settings, tasks, notices, prefs.hiddenGroups, token])
+  }, [source, settings, tasks, notices, prefs.hiddenGroups, token, zone])
 
   return null
 }

@@ -5,7 +5,7 @@ import { useState } from "react"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { iconTone } from "@/components/RarityChip"
-import { familyOptions, SLOTS } from "@/domain/customCharacter"
+import { familyOptions, SLOTS, UNKNOWN_ICON } from "@/domain/customCharacter"
 import { CUSTOM_WEAPON_RARITIES, WEAPON_SLOTS, weaponFamilyOptions } from "@/domain/customWeapon"
 import { isWeaponType, WEAPON_TYPES } from "@/domain/elements"
 import { materialData } from "@/domain/names"
@@ -37,7 +37,7 @@ function withIcon({ value, label, icon, rarity, placeholder }: SlotPick) {
         <GameIcon
           icon={icon}
           label={label}
-          className={cn("size-16 flex-none rounded-[12px] text-[15px]", iconTone(rarity))}
+          className={cn("size-16 flex-none rounded-[12px] text-[16px]", iconTone(rarity))}
         />
         <span className="font-semibold">{label}</span>
       </span>
@@ -71,7 +71,11 @@ function slotOptions(families: readonly string[][]) {
     const { name, icon, rarity } = materialData(top)
     return [{ ...withIcon({ value: top, label: name, icon, rarity }), region: regionOf(top) }]
   })
-  const unknown = withIcon({ value: "", label: t.unknown, placeholder: "?" })
+  const unknown = {
+    ...withIcon({ value: "", label: t.unknown, icon: UNKNOWN_ICON, placeholder: "?" }),
+    // A larger question mark tells nothing more.
+    tip: undefined,
+  }
   if (known.some(pick => pick.region === undefined)) return [unknown, ...known]
   const order = (region?: number) => CITIES.findIndex(city => city.id === region)
   const byRegion = known
@@ -163,7 +167,7 @@ export function CustomFields({ goal, update }: Props) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="mg-field flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-[9px] border bg-(--field-background) px-2.5">
+        <label className="mg-field flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-[8px] border bg-(--field-background) px-2.5">
           <span className="flex-none text-muted">{t.name}</span>
           <input
             value={name}

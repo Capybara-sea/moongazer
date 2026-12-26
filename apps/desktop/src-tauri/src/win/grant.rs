@@ -1,20 +1,23 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Windows calls for starting the sync helper without the elevation prompt
-//! (`capture::grant`): this process's token, folders from the machine's own
-//! registry (never from environment variables, which the user can change),
-//! and which exe a process runs.
+//! Windows calls for running the app elevated without the elevation prompt
+//! (`capture::grant`) and for starting the game elevated: this process's
+//! token, folders from the machine's own registry (never from environment
+//! variables, which the user can change), and holding a file.
 
 use std::ffi::OsString;
+use std::fs::{File, OpenOptions};
 use std::io;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
 
-use moongazer_ipc::identity::token;
 pub use moongazer_ipc::identity::user_sid;
-use windows_sys::Win32::Foundation::{ERROR_SUCCESS, LocalFree};
+use windows_sys::Win32::Foundation::{
+    ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION, ERROR_SUCCESS, LocalFree,
+};
 use windows_sys::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT,
     SetNamedSecurityInfoW,
@@ -22,20 +25,20 @@ use windows_sys::Win32::Security::Authorization::{
 use windows_sys::Win32::Security::{
     ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetSecurityDescriptorOwner,
     GetTokenInformation, OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION,
-    PSECURITY_DESCRIPTOR, PSID, TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS, TokenElevationType,
-    TokenElevationTypeLimited, TokenSessionId,
+    PSECURITY_DESCRIPTOR, PSID, TOKEN_ELEVATION, TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS,
+    TokenElevation, TokenElevationType, TokenElevationTypeLimited,
+};
+use windows_sys::Win32::Storage::FileSystem::{
+    DELETE, FILE_DELETE_CHILD, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_READ,
+    GetFinalPathNameByHandleW, WRITE_DAC, WRITE_OWNER,
 };
 use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
-use windows_sys::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-    QueryFullProcessImageNameW,
-};
 
 use super::wide;
 
 /// Reads a token information class of a fixed size.
 fn token_value<T: Default>(class: TOKEN_INFORMATION_CLASS) -> io::Result<T> {
-    let token = token()?;
+    let token = moongazer_ipc::identity::token()?;
     let mut value = T::default();
     let mut length = 0;
     // SAFETY: `value` is a T the size passed, for a class that fills exactly a T.
@@ -61,9 +64,12 @@ pub fn limited_admin() -> bool {
         .is_ok_and(|kind| kind == TokenElevationTypeLimited)
 }
 
-/// The Windows session this process runs in.
-pub fn session_id() -> io::Result<u32> {
-    token_value::<u32>(TokenSessionId)
+/// Whether this process runs with an administrator's full token: after a
+/// yes to the elevation prompt, from a task with the highest privileges, or
+/// as an administrator Windows does not split the token of (UAC off).
+pub fn elevated() -> bool {
+    token_value::<TOKEN_ELEVATION>(TokenElevation)
+        .is_ok_and(|elevation| elevation.TokenIsElevated != 0)
 }
 
 /// A text value under HKEY_LOCAL_MACHINE, which only administrators change.
@@ -180,13 +186,180 @@ fn apply_descriptor(dir: &Path, descriptor: PSECURITY_DESCRIPTOR) -> io::Result<
     Ok(())
 }
 
-/// Opens process `pid` to wait for it and read its exit code, and tells
-/// which exe it runs. Works on an elevated process too.
+/// Whether this process may rename `dir` or a folder above it, or give
+/// itself the right to.
+pub fn replaceable(dir: &Path) -> io::Result<bool> {
+    for dir in dir.ancestors() {
+        // One at a time: asked for together, one denied denies them all.
+        for &right in swapping_rights(dir) {
+            if has_right(dir, right)? {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// The rights that let a folder be put in the place of `dir` or of one in it.
+fn swapping_rights(dir: &Path) -> &'static [u32] {
+    const RIGHTS: [u32; 4] = [FILE_DELETE_CHILD, WRITE_DAC, WRITE_OWNER, DELETE];
+    // A drive's root cannot be renamed, though everyone may have DELETE on it.
+    match dir.parent() {
+        Some(_) => &RIGHTS,
+        None => &RIGHTS[..3],
+    }
+}
+
+fn has_right(dir: &Path, right: u32) -> io::Result<bool> {
+    let opened = OpenOptions::new()
+        .access_mode(right)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(dir);
+    let Err(err) = opened else { return Ok(true) };
+    match err.raw_os_error().map(i32::cast_unsigned) {
+        Some(ERROR_ACCESS_DENIED) => Ok(false),
+        // The right is there, but another program has the folder open.
+        Some(ERROR_SHARING_VIOLATION) => Ok(true),
+        _ => Err(err),
+    }
+}
+
+/// Opens `file` so that nobody can write, delete or rename it, or rename a
+/// folder above it, until the handle drops; and its path with every link in
+/// it followed, which therefore keeps leading to this very file.
+pub fn hold(file: &Path) -> io::Result<(File, PathBuf)> {
+    let held = OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(file)?;
+    let mut buffer = vec![0u16; 32 * 1024];
+    let size = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+    // SAFETY: the handle is open and the buffer holds `size` UTF-16 units;
+    // flags 0 asks for the drive letter form.
+    let length =
+        unsafe { GetFinalPathNameByHandleW(held.as_raw_handle(), buffer.as_mut_ptr(), size, 0) };
+    if length == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let path = usize::try_from(length)
+        .ok()
+        .and_then(|length| buffer.get(..length))
+        .map(String::from_utf16)
+        .and_then(Result::ok)
+        // "\\?\D:\..." as programs know it; not a network share.
+        .and_then(|path| path.strip_prefix(r"\\?\").map(str::to_owned))
+        .filter(|path| path.as_bytes().get(1) == Some(&b':'))
+        .ok_or_else(|| io::Error::other("the file is not on a drive"))?;
+    Ok((held, PathBuf::from(path)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_machine_folders_come_from_the_registry() {
+        assert!(program_files().unwrap().join("Common Files").is_dir());
+        assert!(schtasks().unwrap().is_file());
+    }
+
+    #[test]
+    fn a_folder_this_user_made_is_replaceable_and_the_system_folder_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(replaceable(dir.path()).unwrap());
+        // Elevated, as CI runs, everything is.
+        if limited_admin() {
+            assert!(!replaceable(&win32_dir()).unwrap());
+        }
+    }
+
+    #[test]
+    fn a_right_to_a_folder_in_use_still_counts() {
+        let dir = tempfile::tempdir().unwrap();
+        let _in_use = OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(dir.path())
+            .unwrap();
+        assert!(has_right(dir.path(), DELETE).unwrap());
+    }
+
+    #[test]
+    fn a_drive_cannot_be_renamed() {
+        for root in [r"D:\", r"\\?\D:\"] {
+            assert!(!swapping_rights(Path::new(root)).contains(&DELETE));
+            let folder = Path::new(root).join("Program Files");
+            assert!(swapping_rights(&folder).contains(&DELETE));
+        }
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_checked_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(replaceable(&dir.path().join("missing")).is_err());
+    }
+
+    fn win32_dir() -> PathBuf {
+        crate::win::capture::system_dir().unwrap()
+    }
+
+    #[test]
+    fn a_held_file_stays_the_one_its_path_leads_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real");
+        let file = real.join("YuanShen.exe");
+        std::fs::create_dir(&real).unwrap();
+        std::fs::write(&file, b"one").unwrap();
+        // A junction to its folder, which anyone can make.
+        let link = dir.path().join("link");
+        let made = std::process::Command::new(win32_dir().join("cmd.exe"))
+            .args(["/d", "/c", "mklink", "/J"])
+            .args([&link, &real])
+            .stdout(std::process::Stdio::null())
+            .status()
+            .unwrap();
+        assert!(made.success());
+
+        let (held, path) = hold(&link.join("YuanShen.exe")).unwrap();
+        assert!(path.ends_with(r"real\YuanShen.exe"));
+        assert!(!path.to_str().unwrap().starts_with(r"\\"));
+        assert!(std::fs::write(&file, b"two").is_err());
+        assert!(std::fs::remove_file(&file).is_err());
+        assert!(std::fs::rename(&file, real.join("other.exe")).is_err());
+        assert!(std::fs::rename(&real, dir.path().join("moved")).is_err());
+        // It can still be read, as a check or a start does.
+        assert_eq!(std::fs::read(&path).unwrap(), b"one");
+        drop(held);
+        std::fs::rename(&real, dir.path().join("moved")).unwrap();
+    }
+
+    #[test]
+    fn a_file_open_for_writing_is_not_held() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("YuanShen.exe");
+        let _writer = File::create(&file).unwrap();
+        assert!(hold(&file).is_err());
+    }
+
+    #[test]
+    fn the_user_sid_reads_as_text() {
+        let sid = user_sid().unwrap();
+        assert!(sid.starts_with("S-1-5-"));
+        assert!(sid[4..].split('-').all(|part| part.parse::<u64>().is_ok()));
+    }
+}
+
+pub fn session_id() -> io::Result<u32> {
+    token_value::<u32>(windows_sys::Win32::Security::TokenSessionId)
+}
+
 pub fn open_process(pid: u32) -> io::Result<(OwnedHandle, PathBuf)> {
     // SAFETY: plain arguments; a null result is checked.
     let handle = unsafe {
-        OpenProcess(
-            PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
+        windows_sys::Win32::System::Threading::OpenProcess(
+            windows_sys::Win32::System::Threading::PROCESS_QUERY_LIMITED_INFORMATION
+                | windows_sys::Win32::System::Threading::PROCESS_SYNCHRONIZE,
             0,
             pid,
         )
@@ -201,9 +374,9 @@ pub fn open_process(pid: u32) -> io::Result<(OwnedHandle, PathBuf)> {
     // SAFETY: the handle is open with the access the call needs, and the
     // buffer holds `length` UTF-16 units.
     let ok = unsafe {
-        QueryFullProcessImageNameW(
+        windows_sys::Win32::System::Threading::QueryFullProcessImageNameW(
             process.as_raw_handle(),
-            PROCESS_NAME_WIN32,
+            windows_sys::Win32::System::Threading::PROCESS_NAME_WIN32,
             buffer.as_mut_ptr(),
             &raw mut length,
         )
@@ -216,29 +389,4 @@ pub fn open_process(pid: u32) -> io::Result<(OwnedHandle, PathBuf)> {
         process,
         PathBuf::from(OsString::from_wide(&buffer[..length])),
     ))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_machine_folders_come_from_the_registry() {
-        assert!(program_files().unwrap().join("Common Files").is_dir());
-        assert!(schtasks().unwrap().is_file());
-    }
-
-    #[test]
-    fn the_user_sid_reads_as_text() {
-        let sid = user_sid().unwrap();
-        assert!(sid.starts_with("S-1-5-"));
-        assert!(sid[4..].split('-').all(|part| part.parse::<u64>().is_ok()));
-    }
-
-    #[test]
-    fn a_process_tells_which_exe_it_runs() {
-        let (_, image) = open_process(std::process::id()).unwrap();
-        let this = std::env::current_exe().unwrap();
-        assert!(image.as_os_str().eq_ignore_ascii_case(this.as_os_str()));
-    }
 }

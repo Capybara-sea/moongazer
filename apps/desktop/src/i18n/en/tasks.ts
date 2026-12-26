@@ -19,7 +19,7 @@ export const tasks: Text["tasks"] = {
   todo: "To-do",
   tabsLabel: "Task categories",
   tabs: { all: "All", standing: "Regular", events: "Events", custom: "Custom" },
-  hideDone: "Hide completed",
+  hideDone: "Incomplete only",
   shown: "Shown tasks",
   shownHint:
     "Choose which tasks the To-do card shows. Custom tasks are always shown and can be edited here.",
@@ -61,8 +61,8 @@ export const tasks: Text["tasks"] = {
       "An event the game's notices list that the snapshot does not show, such as a web event; tick it by hand.",
   },
   detail: {
-    count: (done: number, total: number) => `${done}/${total}`,
-    fate: (name: string, bought: number, limit: number) => `${name} ${bought}/${limit}`,
+    count: (done: number, total: number) => `${done}\u00a0/\u00a0${total}`,
+    fate: (name: string, bought: number, limit: number) => `${name} ${bought}\u00a0/\u00a0${limit}`,
     arRewards: (n: number) => (n > 0 ? `${n} to claim` : "None to claim"),
     separator: " · ",
   },
@@ -115,7 +115,7 @@ export const tasks: Text["tasks"] = {
 export const resinPlan: Text["resinPlan"] = {
   title: "Resin plan",
   /** The header's note: the resin there is. */
-  original: (value: number, cap: number) => `Original Resin ${value}/${cap}`,
+  original: (value: number, cap: number) => `Original Resin ${value}\u00a0/\u00a0${cap}`,
   originalNotRead: "Original Resin: not read",
   item: (name: string, count: number) => `${name} ×${count}`,
   training: {
@@ -143,7 +143,7 @@ export const resinPlan: Text["resinPlan"] = {
     plan: "Planned materials",
   },
   weeklyLeft: (n: number) => `Half cost: ${n} left`,
-  weeklyNone: "None left this week",
+  weeklyNone: "Half cost: none left this week",
   short: (n: number) => `${n} short`,
   more: (n: string) => `+${n}`,
   tomorrow: (names: string) => `Open tomorrow: ${names}`,
@@ -167,7 +167,6 @@ export const upgrade: Text["upgrade"] = {
   title: "Ready to level",
   ascend: (from: string, to: string) => `Ascend ${from} → ${to}`,
   level: (from: string, to: string) => `Level ${from} → ${to}`,
-  levelCap: (level: number, cap: number) => `${level}/${cap}`,
   recipeKinds: { combine: "Craft", convert: "Convert" },
   times: (count: string) => `×${count}`,
   /** Read out in place of the recipe's plus and arrow. */

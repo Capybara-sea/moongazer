@@ -10,11 +10,11 @@ import { FilterChip } from "@/components/FilterChip"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
-import { RollingNumber } from "@/components/RollingNumber"
 import { SearchBox } from "@/components/SearchBox"
 import { ShownCount } from "@/components/ShownCount"
 import {
   ACHIEVEMENT_GOALS,
+  ACHIEVEMENT_VERSIONS,
   type AchievementFilter,
   type AchievementSort,
   type AchievementView,
@@ -23,16 +23,20 @@ import {
 } from "@/domain/achievements"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { formatDateTime, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { useBatches } from "@/lib/useBatches"
 import { useAccountStore, useCurrentAccount } from "@/stores/accountStore"
 import { useAchievementListStore } from "@/stores/achievementListStore"
-import { AccountNotices, BackLink } from "./parts"
+import { AccountNotices, PageHead } from "./parts"
 import { SeriesCard } from "./SeriesCard"
 
 const t = text.achievementPage
 const FILTERS: AchievementFilter[] = ["all", "done", "todo"]
 const SORTS: readonly AchievementSort[] = ["game", "recent"]
+const VERSIONS = [
+  { value: "", label: t.allVersions },
+  ...ACHIEVEMENT_VERSIONS.map(version => ({ value: version, label: version })),
+]
 const GOAL_NAMES = new Map(ACHIEVEMENT_GOALS.map(g => [g.id, g.name]))
 /** Cards already drawn are skipped when the filters change. */
 const Card = memo(SeriesCard)
@@ -46,37 +50,23 @@ const Card = memo(SeriesCard)
  * other, the page scrolls as a whole.
  */
 export function AchievementsPage() {
-  const { snapshot, account } = useCurrentAccount()
+  const { account } = useCurrentAccount()
   const view = useMemo(
     () => (account?.achievements ? achievementView(account.achievements) : undefined),
     [account],
   )
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6 min-[1060px]:h-full">
-      <BackLink />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col">
-          <h1 className="font-semibold text-[20px] leading-[1.3]">{t.title}</h1>
-          {view && snapshot && (
-            <span className="text-[12px] text-muted tabular">
-              {[
-                t.summary(view.done, view.total, view.primogems.earned, view.primogems.total),
-                text.characters.snapshotAt(formatDateTime(snapshot.takenAt)),
-              ].join(" · ")}
-            </span>
-          )}
-        </div>
-        {view && (
-          <div className="flex gap-2.5">
-            <Stat label={t.todo} value={t.todoValue(view.total - view.done)} />
-            <Stat
-              label={t.primogemsLeft}
-              value={formatNumber(view.primogems.total - view.primogems.earned)}
-              gold
-            />
-          </div>
-        )}
-      </div>
+      <PageHead
+        back
+        title={t.title}
+        line={
+          view && [
+            `${t.todo} ${t.todoValue(view.total - view.done)}`,
+            `${t.primogemsLeft} ${formatNumber(view.primogems.total - view.primogems.earned)}`,
+          ]
+        }
+      />
       <AccountNotices />
       {account && !view && <EmptyState>{t.notRead}</EmptyState>}
       {view && view.newer > 0 && <Notice title={text.collection.newer(view.newer)} />}
@@ -86,32 +76,23 @@ export function AchievementsPage() {
   )
 }
 
-function Stat({ label, value, gold }: { label: string; value: string; gold?: boolean }) {
-  return (
-    <div className="glass flex min-w-[150px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface px-3 py-2">
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className={cn("font-semibold text-base tabular", gold && "text-(--gold-fg)")}>
-        <RollingNumber text={value} />
-      </span>
-    </div>
-  )
-}
-
-/** Done or not; the sort; the search; hidden ones; how many tiers the list shows. */
+/** Done or not; the search, the version, hidden ones, the sort; how many tiers the list shows. */
 function Toolbar({ view }: { view: AchievementView }) {
   const goal = useAchievementListStore(s => s.goal)
   const filter = useAchievementListStore(s => s.filter)
+  const version = useAchievementListStore(s => s.version)
   const query = useAchievementListStore(s => s.query)
   const hiddenShown = useAchievementListStore(s => s.hiddenShown)
   const sort = useAchievementListStore(s => s.sort)
-  const { setFilter, setQuery, setHiddenShown, setSort } = useAchievementListStore.getState()
+  const { setFilter, setVersion, setQuery, setHiddenShown, setSort } =
+    useAchievementListStore.getState()
   const shown = useMemo(
     () =>
-      listedSeries(view, { goal, filter, query, hiddenShown, sort: "game" }).series.reduce(
+      listedSeries(view, { goal, filter, version, query, hiddenShown, sort: "game" }).series.reduce(
         (n, s) => n + s.rows.length,
         0,
       ),
-    [view, goal, filter, query, hiddenShown],
+    [view, goal, filter, version, query, hiddenShown],
   )
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -122,7 +103,15 @@ function Toolbar({ view }: { view: AchievementView }) {
           </FilterChip>
         ))}
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="ml-auto flex flex-wrap items-center gap-3">
+        <SearchBox value={query} label={t.search} onChange={setQuery} />
+        <LabeledSelect
+          label={t.byVersion}
+          value={version ?? ""}
+          options={VERSIONS}
+          onChange={value => setVersion(value || null)}
+        />
+        <CheckboxField checked={hiddenShown} label={t.hiddenShown} onChange={setHiddenShown} />
         <LabeledSelect
           label={t.sort}
           value={sort}
@@ -132,8 +121,6 @@ function Toolbar({ view }: { view: AchievementView }) {
             if (picked) setSort(picked)
           }}
         />
-        <SearchBox value={query} label={t.search} onChange={setQuery} />
-        <CheckboxField checked={hiddenShown} label={t.hiddenShown} onChange={setHiddenShown} />
         <ShownCount shown={shown} total={view.total} format={t.shown} />
       </div>
     </div>
@@ -146,6 +133,7 @@ function Body({ view }: { view: AchievementView }) {
   const chosen = useAccountStore(s => s.shownSelected)
   const goal = useAchievementListStore(s => s.goal)
   const filter = useAchievementListStore(s => s.filter)
+  const version = useAchievementListStore(s => s.version)
   const query = useAchievementListStore(s => s.query)
   const hiddenShown = useAchievementListStore(s => s.hiddenShown)
   const sort = useAchievementListStore(s => s.sort)
@@ -154,14 +142,15 @@ function Body({ view }: { view: AchievementView }) {
     goal: shownGoal,
     hits,
   } = useMemo(
-    () => listedSeries(view, { goal, filter, query, hiddenShown, sort }),
-    [view, goal, filter, query, hiddenShown, sort],
+    () => listedSeries(view, { goal, filter, version, query, hiddenShown, sort }),
+    [view, goal, filter, version, query, hiddenShown, sort],
   )
   const { visible, more, sentinel } = useBatches(series, [
     token,
     chosen,
     shownGoal,
     filter,
+    version,
     query,
     hiddenShown,
     sort,
@@ -220,7 +209,7 @@ function Goals({ view, goal, hits }: GoalsProps) {
   return (
     <aside
       aria-label={t.goals}
-      className="glass flex w-[280px] flex-none flex-col gap-0.5 rounded-[14px] border border-border bg-surface p-2 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto"
+      className="glass flex w-[280px] flex-none flex-col gap-0.5 rounded-[16px] border border-border bg-surface p-2 min-[1060px]:max-h-full min-[1060px]:overflow-y-auto"
     >
       {rows.map(row => {
         const current = row.id === goal
@@ -234,7 +223,7 @@ function Goals({ view, goal, hits }: GoalsProps) {
               scrollTop()
             }}
             className={cn(
-              "flex cursor-pointer flex-col gap-1 rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
+              "flex cursor-pointer flex-col gap-1 rounded-[8px] px-3 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
               current ? "bg-(--accent-soft)" : "hover:bg-default/60",
             )}
           >

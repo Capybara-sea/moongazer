@@ -5,6 +5,8 @@
 //! capture service lives in the Core executable.
 
 pub use moongazer_headless::ItemIds;
+#[cfg(windows)]
+pub mod grant;
 pub mod npcap;
 use std::sync::OnceLock;
 
@@ -29,6 +31,8 @@ mod carry;
 #[cfg(test)]
 mod causes;
 #[cfg(test)]
+mod collections;
+#[cfg(test)]
 mod commissions;
 #[cfg(test)]
 mod decoder;
@@ -36,6 +40,8 @@ mod decoder;
 mod events;
 #[cfg(test)]
 mod expeditions;
+#[cfg(test)]
+mod formulas;
 #[cfg(test)]
 mod furnishings;
 #[allow(dead_code)]
@@ -45,6 +51,10 @@ mod replay;
 pub mod settings;
 #[cfg(test)]
 mod settle;
+#[cfg(test)]
+mod stall;
+#[cfg(test)]
+mod takeoff;
 #[cfg(test)]
 mod worker;
 

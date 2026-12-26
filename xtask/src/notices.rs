@@ -58,7 +58,7 @@ const CSS_PACKAGES: [(&str, &[&str]); 2] = [
 ];
 /// Projects whose code THIRD_PARTY_NOTICES.md says Moongazer contains.
 /// Listed only when no crate already carries the same copyright line.
-const ADAPTED: [(&str, &str, &str); 5] = [
+const ADAPTED: [(&str, &str, &str); 6] = [
     (
         "Teyvat.me Capture",
         "https://github.com/tawan475/teyvat.me-capture",
@@ -83,6 +83,11 @@ const ADAPTED: [(&str, &str, &str); 5] = [
         "pktmon",
         "https://github.com/emmachase/pktmon",
         "Copyright (c) 2025 emmachase",
+    ),
+    (
+        "miao-plugin",
+        "https://github.com/yoimiya-kokomi/miao-plugin",
+        "Copyright (c) 2023 Yoimiya",
     ),
 ];
 
@@ -996,7 +1001,7 @@ fn data(texts: &mut Texts) -> Result<Vec<Entry>> {
             copyright: vec!["Copyright (c) 2022 DGP Studio".to_owned()],
             note: Some("Some names and event schedules in the program's game data.".to_owned()),
             texts: vec![texts.standard("MIT")?],
-            links: vec!["https://github.com/SnapHutaoRemasteringProject/Snap.Metadata".to_owned()],
+            links: vec!["https://github.com/wangdage12/Snap.Metadata".to_owned()],
             ..Entry::default()
         },
         Entry {

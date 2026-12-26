@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use anyhow::Result;
 use rusqlite::{Transaction, TransactionBehavior, params};
 
-use super::Db;
+use super::{Db, live_wishes};
 
 pub(super) fn create_wishes(tx: &Transaction<'_>) -> Result<()> {
     tx.execute_batch(
@@ -113,27 +113,27 @@ pub fn wish_read_at_key(uid: u64) -> String {
     format!("wishes.readAt:{uid}")
 }
 
+/// Whether `expected` holds exactly the ids `sql` gives, which must be in
+/// ascending order. `expected` may be in any: the page lists records by time,
+/// which isn't always the order of their ids. A repeated id never matches.
 /// IDs stay native integers in storage and decimal strings at the JS boundary.
 fn ids_match(tx: &Transaction<'_>, sql: &str, uid: u64, expected: &[u64]) -> Result<bool> {
-    let mut query = tx.prepare(sql)?;
-    let mut rows = query.query([uid])?;
-    for &id in expected {
-        let Some(row) = rows.next()? else {
-            return Ok(false);
-        };
-        if row.get::<_, u64>(0)? != id {
-            return Ok(false);
-        }
-    }
-    Ok(rows.next()?.is_none())
+    let stored = tx
+        .prepare(sql)?
+        .query_map([uid], |row| row.get(0))?
+        .collect::<rusqlite::Result<Vec<u64>>>()?;
+    let mut expected = expected.to_vec();
+    expected.sort_unstable();
+    Ok(stored == expected)
 }
 
 impl Db {
     /// Removes just the explicitly confirmed records of one local archive.
     /// A replaced or newly imported row invalidates the whole confirmation,
     /// even when the total count didn't change. No key or account wildcards.
+    /// The wishes still without an official record go along.
     pub fn delete_wish_archive(&mut self, uid: u64, wishes: &[u64], ugc: &[u64]) -> Result<bool> {
-        if uid == 0 || (wishes.is_empty() && ugc.is_empty()) {
+        if uid == 0 {
             return Ok(false);
         }
         let tx = self
@@ -155,6 +155,10 @@ impl Db {
         if tx.execute("DELETE FROM wishes WHERE uid = ?1", [uid])? != wishes.len()
             || tx.execute("DELETE FROM ugc_wishes WHERE uid = ?1", [uid])? != ugc.len()
         {
+            return Ok(false);
+        }
+        let live = tx.execute("DELETE FROM live_wishes WHERE uid = ?1", [uid])?;
+        if wishes.is_empty() && ugc.is_empty() && live == 0 {
             return Ok(false);
         }
         tx.execute(
@@ -344,13 +348,9 @@ impl Db {
 /// Adds `wishes` whose id is not stored. One whose id is new but whose banner
 /// (the character event's two counted as one), item and time match a stored
 /// record with an id not in `wishes` is taken as that record, one for one;
-/// with `adopt`, the stored record takes its id and banner type.
-pub(super) fn insert_wishes(
-    tx: &Transaction<'_>,
-    uid: u64,
-    wishes: &[Wish],
-    adopt: bool,
-) -> Result<usize> {
+/// with `adopt`, the stored record takes its id and banner type. The wishes
+/// seen made that the records now cover are dropped.
+fn insert_wishes(tx: &Transaction<'_>, uid: u64, wishes: &[Wish], adopt: bool) -> Result<usize> {
     let mut insert = tx.prepare(
         "INSERT INTO wishes (uid, id, gacha_type, item_id, name, item_type, time)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
@@ -403,6 +403,7 @@ pub(super) fn insert_wishes(
             wish.time
         ])?;
     }
+    live_wishes::drop_recorded(tx, uid)?;
     Ok(added)
 }
 
@@ -704,6 +705,63 @@ mod tests {
         db.add_wishes(2, &[wish(1, 200)]).unwrap();
         assert!(db.delete_wish_archive(2, &[1], &[]).unwrap());
         assert!(db.wish_uids().unwrap().is_empty());
+    }
+
+    #[test]
+    fn delete_wish_archive_takes_the_confirmed_ids_in_any_order() {
+        let mut db = Db::open_in_memory().unwrap();
+        // The ids run against the times, as they do in some real histories.
+        let wishes = [
+            pulled(30, 301, 11_301, 1_000),
+            pulled(20, 301, 11_301, 2_000),
+            pulled(10, 301, 11_301, 3_000),
+        ];
+        let ugc = [(6, 1_000), (5, 2_000), (4, 3_000)].map(|(id, time)| UgcWish {
+            time,
+            ..ugc_wish(id)
+        });
+        for uid in [1, 2, 3] {
+            db.add_wishes(uid, &wishes).unwrap();
+            db.add_ugc_wishes(uid, &ugc).unwrap();
+        }
+        // As read back for the page.
+        let ids: Vec<u64> = db.wishes(1).unwrap().iter().map(|w| w.id).collect();
+        assert_eq!(ids, [30, 20, 10]);
+        let ugc_ids: Vec<u64> = db.ugc_wishes(1).unwrap().iter().map(|w| w.id).collect();
+        assert!(db.delete_wish_archive(1, &ids, &ugc_ids).unwrap());
+        // The Miliastra Wonderland list alone out of the ids' order.
+        assert!(
+            db.delete_wish_archive(2, &[10, 20, 30], &[6, 4, 5])
+                .unwrap()
+        );
+        assert_eq!(db.wish_uids().unwrap(), [3]);
+    }
+
+    #[test]
+    fn delete_wish_archive_rejects_any_other_set_of_ids() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.add_wishes(1, &[wish(1, 301), wish(2, 301), wish(3, 301)])
+            .unwrap();
+        db.add_ugc_wishes(1, &[ugc_wish(1), ugc_wish(2), ugc_wish(3)])
+            .unwrap();
+        let all: &[u64] = &[3, 2, 1];
+        // Fewer, more, one replaced, repeated ids (with the same count too), none.
+        let others: [&[u64]; 6] = [
+            &[3, 1],
+            &[4, 3, 2, 1],
+            &[4, 2, 1],
+            &[3, 2, 2, 1],
+            &[3, 3, 1],
+            &[],
+        ];
+        for other in others {
+            assert!(!db.delete_wish_archive(1, other, all).unwrap());
+            assert!(!db.delete_wish_archive(1, all, other).unwrap());
+        }
+        assert!(!db.delete_wish_archive(0, all, all).unwrap());
+        assert_eq!(db.wish_count(1).unwrap(), 3);
+        assert_eq!(db.ugc_wishes(1).unwrap().len(), 3);
+        assert!(db.delete_wish_archive(1, all, all).unwrap());
     }
 
     #[test]

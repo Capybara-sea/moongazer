@@ -15,6 +15,8 @@ import {
   lastWeeklyReset,
   nextMonthlyReset,
   nextWeeklyReset,
+  serverZone,
+  type Zone,
 } from "@/domain/gameTime"
 
 /** In the order the to-do card lists them. */
@@ -68,22 +70,22 @@ const judged = (done: boolean, detail: StandingDetail): Judged => ({
 
 export function standing(task: StandingTask, account: Account, now: number): Standing {
   const period = PERIODS[task]
-  const span = spanOf(period, now)
+  const span = spanOf(period, now, serverZone(account.player?.uid))
   const ar = account.player?.ar
   // A new rank brings a new reward, so a tick lasts till the rank goes up.
   const key = task === "arRewards" && ar !== undefined ? `ar${ar}` : undefined
   return { period, ...span, key, ...judge(task, account, span.start) }
 }
 
-function spanOf(period: Period, now: number): Span {
+function spanOf(period: Period, now: number, zone: Zone): Span {
   switch (period) {
     case "weekly":
-      return { start: lastWeeklyReset(now), endsAt: nextWeeklyReset(now) }
+      return { start: lastWeeklyReset(now, zone), endsAt: nextWeeklyReset(now, zone) }
     case "monthly":
-      return { start: lastMonthlyReset(now), endsAt: nextMonthlyReset(now) }
+      return { start: lastMonthlyReset(now, zone), endsAt: nextMonthlyReset(now, zone) }
     // A tick by hand on these lasts the game day.
     case "none":
-      return { start: lastDailyReset(now) }
+      return { start: lastDailyReset(now, zone) }
   }
 }
 

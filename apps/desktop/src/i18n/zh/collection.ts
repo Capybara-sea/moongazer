@@ -4,40 +4,113 @@
 /** The collection pages' text: the overview of them, achievements and anecdotes. */
 
 const n = (value: number) => value.toLocaleString("en-US")
+/** What a quest needs of its characters. */
+type Need = { any?: boolean; level?: number; friendship?: number }
 
 export const collection = {
   title: "收集",
-  back: "‹ 收集",
-  hint: "点击卡片进入",
+  back: "收集",
   percent: (done: number, total: number) => `${total > 0 ? Math.floor((done / total) * 100) : 0}%`,
   achievementsLeft: (primogems: number) => `尚可获得原石 ${n(primogems)}`,
   anecdotesLine: (earned: string, total: number, days: string) =>
     `逸闻印签 ${earned} / ${n(total)} · ${days}`,
   newer: (count: number) => `${n(count)} 条来自新版本，更新望月后显示`,
-  furnishingLine: (primogems: number) => `伙伴原石尚可领取 ${n(primogems)}`,
+  furnishing: {
+    title: "摆设",
+    tabLabel: "摆设",
+    tabs: { sets: "套装", codex: "图鉴" },
+    line: (learned: number, total: number, primogems: number) =>
+      `套装 ${n(learned)} / ${n(total)} · 伙伴原石尚可领取 ${n(primogems)}`,
+    setsNotRead: "套装 未读取到",
+  },
   spincrystalLine: (placed: string, bag: number) => `已拥有 ${placed} · 在背包 ${n(bag)}`,
   cookingLine: (mastered: number, specials: string) =>
     `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
   arcanaLine: (copies: number, spare: number) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`,
+  fishingLine: (ready: number) => `可兑换 ${n(ready)} 件`,
+  peek: "查看概要（可能剧透）",
+  unpeek: "收起",
+  searchGuide: {
+    bilibili: (title: string) => `在哔哩哔哩搜索「${title}」攻略`,
+    youtube: (title: string) => `在 YouTube 搜索「${title}」攻略`,
+    miyoushe: (title: string) => `在米游社搜索「${title}」攻略`,
+    hoyolab: (title: string) => `在 HoYoLAB 搜索「${title}」攻略`,
+  },
+  searchGuides: (title: string) => `搜索「${title}」攻略`,
+  guideSettings: "管理显示的平台",
+  guideMenuHint: "右键显示所有平台",
+  searchKeyword: (title: string) => `原神 ${title}`,
+  searchFailed: "无法打开浏览器",
+}
+
+export const questPage = {
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
+  title: "任务",
+  summary: (total: number) => `共 ${n(total)} 项`,
+  kinds: {
+    archon: "魔神任务",
+    story: "传说任务",
+    world: "世界任务",
+    hangout: "邀约事件",
+  } as Record<string, string>,
+  short: { archon: "魔神", story: "传说", world: "世界", hangout: "邀约" } as Record<
+    string,
+    string
+  >,
+  progress: (done: number, total: number) => `${n(done)}\u00a0/\u00a0${n(total)}`,
+  endings: (claimed: number, total: number) => `邀约结局 ${n(claimed)} / ${n(total)}`,
+  notRead: "此快照未读取到任务。",
+  kindLabel: "任务类型",
+  all: "全部",
+  other: "其他",
+  columns: { name: "名称", city: "地区", progress: "进度", status: "状态" },
+  status: { done: "已完成", progress: "进行中", todo: "未完成", missed: "已错过" } as Record<
+    string,
+    string
+  >,
+  statusNotRead: "未读取到",
+  choice: "互斥任务，完成其中一个即可",
+  notChosen: "未选择",
+  noMatch: "无符合条件的任务",
+  parts: (title: string) => `「${title}」包含的任务`,
+  achievements: (done: number, total: number) => `成就 ${n(done)} / ${n(total)}`,
+  achievementCount: (total: number) => `${n(total)} 个成就`,
+  openAchievements: "点击查看成就",
+  needsTag: (names: string[], { any, level, friendship }: Need) =>
+    `需要${names.join(any ? "或" : "和")}${level ? ` ${level} 级` : ""}${friendship ? `（好感 ${friendship} 级）` : ""}`,
+  needsTip: (names: string[], { any, level, friendship }: Need, missing: boolean) =>
+    `前置：拥有${names.join(any ? "或" : "和")}${level ? `，且等级达到 ${level} 级` : ""}${friendship ? `，且好感等级达到 ${friendship} 级` : ""}${missing ? "，尚未满足" : ""}`,
+  wait: { sevenDays: "按周解锁", weekly: "按周解锁", daily: "按日解锁" } as Record<string, string>,
+  waitTip: {
+    sevenDays: "完成上一个任务 7 天后可接取",
+    weekly: "完成上一个任务后，下一次每周刷新后可接取",
+    daily: "完成上一个任务后，次日可接取",
+  } as Record<string, string>,
+  search: "搜索任务",
+  settingsLabel: "任务列表设置",
+  settingsLine: "未列出的任务仍计入统计。",
+  onlyChosen: "互斥任务仅显示已选的",
+  onlyChosenHint: "完成其中一个后，其余的不再列出",
+  onlyOwned: "仅显示已拥有所需角色的",
+  onlyOwnedHint: "缺少所需角色的未完成任务不再列出",
+  peekAll: "显示全部概要",
+  peekAllHint: "未完成的任务也显示概要，可能剧透",
 }
 
 export const furnishingPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
-  title: "摆设套装",
-  summary: (total: number, indoor: number, outdoor: number) =>
-    `共 ${n(total)} 套（室内 ${n(indoor)}、室外 ${n(outdoor)}）`,
+  scope: "仅统计有伙伴原石的赠礼套装",
   views: { sets: "按套装", characters: "按角色", furnishings: "所需摆设" },
   viewLabel: "查看方式",
   setFilters: { claimable: "可领原石", all: "全部", notLearned: "未学习图纸" },
   setFilterLabel: "筛选套装",
   companionStatus: { claimable: "可领取", claimed: "已领取", notOwned: "未拥有" },
-  allLearned: "已学会全部套装图纸",
+  allLearned: "已学习全部套装图纸",
   search: "搜索套装、角色或摆设",
   noBag:
     "此快照未读取到背包中的摆设数量，暂不显示是否齐全和缺少的摆设。使用望月的自动同步登录游戏后即可读取。",
   placedNote: "已摆放在洞天中的摆设无法读取，会计为缺少。",
-  stats: "统计",
-  learned: "已学会套装",
+  learned: "已学习套装",
   learnedLine: "已学习套装图纸",
   whole: "背包中摆设齐全",
   wholeLine: (craftable: number) => `另有 ${n(craftable)} 套缺少的摆设均可制作`,
@@ -63,10 +136,17 @@ export const furnishingPage = {
   columns: {
     item: "摆设",
     need: "需要",
-    have: "背包里",
-    short: "缺",
+    have: "背包",
+    short: "缺少",
     getting: "获取",
     usedBy: "用于",
+  },
+  setColumns: {
+    set: "套装",
+    bag: "背包",
+    craft: "制作",
+    companions: "伙伴",
+    primogems: "可领原石",
   },
   usedBy: (sets: string[]) =>
     sets.length > 3 ? `${sets.slice(0, 3).join("、")} 等 ${n(sets.length)} 套` : sets.join("、"),
@@ -98,46 +178,101 @@ export const furnishingPage = {
   notRead: "此快照未读取到摆设套装。",
 }
 
+export const furnishingCodexPage = {
+  learned: "已学习图纸",
+  learnedLine: "仅统计可以通过图纸制作的摆设",
+  held: "背包持有",
+  heldLine: "已摆放在洞天中的摆设无法读取，不计入背包数量",
+  kinds: "种",
+  noBlueprints: "此快照未读取到已学习的摆设图纸。",
+  noBag: "此快照未读取到背包中的摆设数量。使用望月的自动同步登录游戏后即可读取。",
+  notRead: "此快照未读取到摆设图纸和背包中的摆设。",
+  categories: "分类",
+  allCategories: (learned: number | undefined, total: number) =>
+    learned === undefined ? "全部分类" : `全部分类 · 已学习图纸 ${n(learned)} / ${n(total)}`,
+  noBlueprint: "无图纸",
+  search: "搜索摆设",
+  rarity: "星级",
+  allRarities: "全部星级",
+  columns: { item: "摆设", origin: "获取", have: "背包", status: "状态" },
+  placeLabel: "摆放位置",
+  places: { all: "全部位置", indoor: "室内", outdoor: "室外" },
+  /** The category, the types, then the place, unless the types' names say it. */
+  kindLine: (of: { types: string[]; category: string; indoor: boolean; outdoor: boolean }) => {
+    const types = of.types.join("、")
+    const place = [...(of.indoor ? ["室内"] : []), ...(of.outdoor ? ["室外"] : [])].join("、")
+    return [of.category, types, ...(/室[内外]/.test(types) ? [] : [place])].join(" · ")
+  },
+  origins: { all: "全部", craft: "可制作", tubby: "壶灵出售", other: "其他" },
+  blueprints: {
+    all: "全部",
+    learned: "已学习图纸",
+    notLearned: "未学习图纸",
+    none: "无图纸",
+    notRead: "图纸未读取到",
+  },
+  bagNotRead: "背包数量未读取到",
+  maybePlaced: "背包中暂无，可能已摆放",
+  noMatch: "无符合条件的摆设",
+}
+
+export const fishingPage = {
+  title: "钓鱼兑换",
+  done: "已兑换",
+  readyCount: (count: number) => `可兑换 ${n(count)} 件`,
+  readyLine: "每件物品分别计算，未扣除其他物品所需的鱼",
+  notRead: "此快照未读取到钓鱼兑换。",
+  someNotRead: (count: number) =>
+    `此快照未读取到其中 ${n(count)} 件物品的兑换情况，不计入还需要的鱼。`,
+  fish: "还需要的鱼",
+  fishNote: "按全部未兑换的物品计算",
+  allRegions: "全部",
+  filters: { all: "全部", todo: "未兑换", ready: "可兑换", done: "已兑换" },
+  columns: {
+    item: "物品",
+    type: "类型",
+    region: "地区",
+    cost: "所需的鱼",
+    status: "状态",
+  },
+  search: "搜索物品或鱼",
+  anyRegion: "任一地区",
+  progress: (done: number, total: number) => `已兑换 ${n(done)} / ${n(total)}`,
+  weapon: "武器",
+  status: { done: "已兑换", ready: "可兑换", short: "鱼不足", notRead: "未读取到" },
+  allDone: "所有物品均已兑换。",
+  noMatch: "无符合条件的物品",
+}
+
 export const spincrystalPage = {
-  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "旋曜玉帛",
-  summary: (total: number) => `共 ${n(total)} 个`,
-  stats: "统计",
   had: "已获得",
   placed: "已拥有",
   placedLine: "已放入尘歌壶",
   bag: "在背包",
   bagLine: "放入尘歌壶后即可播放",
-  none: "未拥有",
   notPlacedRead: "未读取到",
-  realmNote: "此快照中没有已放入尘歌壶的旋曜玉帛列表（一个都未放入时游戏不会发送），仅按背包计算。",
+  realmNote: "此快照不含已放入尘歌壶的旋曜玉帛列表（未放入任何玉帛时没有数据），仅按背包计算。",
   areas: "地区",
   allAreas: "全部",
-  filters: { all: "全部", placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<
-    string,
-    string
-  >,
-  filterLabel: "状态",
+  filters: { all: "全部", placed: "已拥有", bag: "在背包", none: "未拥有" },
   columns: { label: "编号", song: "曲名", hint: "获取地点", status: "状态" },
   status: { placed: "已拥有", bag: "在背包", none: "未拥有" } as Record<string, string>,
   noMatch: "无符合条件的旋曜玉帛",
   search: "搜索旋曜玉帛",
+  openMap: (label: string) => `在空荧酒馆地图中查看「${label}」`,
+  location: (index: number) => `点位 ${n(index)}`,
 }
 
 export const cookingPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "料理",
-  summary: (total: number, specials: number) =>
-    `共 ${n(total)} 道，其中 ${n(specials)} 道有角色特色料理`,
-  stats: "统计",
   learned: "已学会",
   mastered: "熟练度已满",
   masteredLine: "可自动烹饪",
-  unlearned: "未学会",
   specials: "特色料理",
   specialsLine: "已收录于图鉴",
   specialsNotRead: "未读取到",
-  typesLabel: "料理类型",
   allTypes: "全部",
   types: {
     heal: "恢复类",
@@ -145,19 +280,33 @@ export const cookingPage = {
     defense: "防御类",
     adventure: "冒险类",
   },
-  filterLabel: "熟练度",
   filters: { all: "全部", unlearned: "未学会", learning: "未满", mastered: "已满" },
-  showSpecials: "显示特色料理",
+  shownMenu: "显示",
+  shownHidden: (count: number) => `显示 · 已隐藏 ${n(count)} 道`,
+  shownLine: "开启后，未学会的此类食谱也会列出并计入统计。",
+  shownEnded: "已过截止日期的食谱",
+  shownEndedHint: "限时活动、联动等已截止",
+  shownOtherServer: "其他服务器的食谱",
+  shownOtherServerHint: "当前账号所在的服务器无法获得",
   search: "搜索料理",
   columns: {
     recipe: "料理",
     type: "类型",
     proficiency: "熟练度",
+    special: "特色料理",
     source: "获取途径",
     status: "状态",
   },
   status: { unlearned: "未学会", learning: "未满", mastered: "已满" },
-  level: (level: number, most: number) => `${level}/${most}`,
+  allRarities: "全部星级",
+  specialFilters: {
+    all: "全部",
+    any: "有特色料理",
+    had: "已收录于图鉴",
+    notHad: "未获得",
+    notOwned: "未拥有角色",
+  },
+  level: (level: number, most: number) => `${level}\u00a0/\u00a0${most}`,
   ingredients: "烹饪材料",
   ingredient: (name: string, count: number) => `${name} ×${count}`,
   autoCook: (most: number) => `熟练度达到 ${most} 后可自动烹饪`,
@@ -182,22 +331,21 @@ export const cookingPage = {
     quest: (type: string, quest: string) => `完成${type}「${quest}」获得`,
     separator: "；",
   },
-  footnote:
-    "已学会的食谱和熟练度在登录游戏时读取。游戏数据中没有的食谱获取途径，参考 Genshin Impact Wiki 等资料整理。",
   noMatch: "无符合条件的料理",
   notRead: "此快照未读取到料理。",
 }
 
 export const achievementPage = {
   title: "成就",
-  summary: (done: number, total: number, earned: number, primogems: number) =>
-    `已完成 ${n(done)} / ${n(total)} · 原石已得 ${n(earned)} / ${n(primogems)}`,
   todo: "未完成",
   todoValue: (count: number) => `${n(count)} 个`,
   primogemsLeft: "尚可获得原石",
   byState: "完成状态",
   filters: { all: "全部", done: "已完成", todo: "未完成" },
   search: "搜索标题或描述",
+  guideKeyword: (title: string) => `${title} 成就`,
+  byVersion: "版本",
+  allVersions: "全部版本",
   sort: "排序",
   sorts: { game: "默认", recent: "完成时间" },
   hiddenShown: "隐藏成就",
@@ -213,9 +361,6 @@ export const achievementPage = {
     string
   >,
   version: (version: string) => `${version} 版本加入`,
-  searchVideo: (title: string) => `在 B 站搜索「${title}」`,
-  searchKeyword: (title: string) => `原神 ${title}`,
-  searchFailed: "无法打开浏览器",
   none: "无符合条件的成就",
   notRead: "此快照未读取到成就。",
 }
@@ -225,10 +370,8 @@ export const anecdotePage = {
   /** An anecdote named where the character is not shown beside it. */
   named: (character: string, title: string) => `${character}·${title}`,
   summary: (total: number, hidden: number) => `共 ${n(total)} 条（含 ${n(hidden)} 条隐藏）`,
-  hasLauma: "已拥有菈乌玛",
-  noLauma: "未拥有菈乌玛",
   lastWish: (at: string) => `上次许愿 ${at}`,
-  laumaChip: { yes: "已有菈乌玛", no: "没有菈乌玛" },
+  laumaChip: { yes: "已拥有菈乌玛", no: "未拥有菈乌玛" },
   laumaTip: { yes: "点击查看两种情况的区别", no: "点击查看两种情况的区别" },
   laumaTitle: "是否拥有菈乌玛的区别",
   laumaLabel: (chip: string) => `${chip}，是否拥有菈乌玛的区别`,
@@ -241,10 +384,10 @@ export const anecdotePage = {
     `印签总数因此不同：拥有时 ${n(withHer)} 枚，未拥有时 ${n(without)} 枚。`,
   onlyTodo: "仅显示未完成",
   onlyHidden: "仅显示隐藏",
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   search: "搜索标题、描述、角色",
   full: (seals: number, primogems: number) =>
-    `逸闻印签已集满 ${seals} 枚，请先在游戏中领取奖励（${primogems} 原石）。领取前不会刷新新的旅闻。`,
-  stats: "统计",
+    `逸闻印签已集满 ${seals} 枚，请在游戏中领取奖励（${primogems} 原石），领取后才会出现新旅闻。`,
   done: "已完成",
   doneLine: (waiting: number, unmet: number) => `待完成 ${n(waiting)} · 未遇到 ${n(unmet)}`,
   seals: "逸闻印签",
@@ -318,7 +461,7 @@ export const anecdotePage = {
   characters: "角色",
   allCharacters: (left: number) => (left > 0 ? `全部角色 · 剩余 ${n(left)} 条` : "全部角色"),
   gridNote: (others: number, all: number) =>
-    `另有 ${n(others)} 位已全部完成（取消"仅显示未完成"可查看全部 ${n(all)} 位）`,
+    `另有 ${n(others)} 位已全部完成，关闭“仅显示未完成”可查看全部 ${n(all)} 位`,
   gridAll: (all: number) => `共 ${n(all)} 位角色，新角色在前`,
   allDone: "全部完成",
   areaList: (names: string[]) => names.join("、"),
@@ -334,12 +477,11 @@ export const anecdotePage = {
   daily: "✦ 每天 1",
   dailyDone: (days: number) => `累计 ${days} 天`,
   pairTotal: (name: string, total: number) => `与「${name}」合计 ${total}`,
-  repeatDays: (days: number, done: number) => `分 ${days} 天 · ${Math.min(done, days)}/${days}`,
+  repeatDays: (days: number, done: number) =>
+    `分 ${days} 天 · ${Math.min(done, days)}\u00a0/\u00a0${days}`,
   needsLauma: "需要菈乌玛",
   absent: "未拥有菈乌玛时此条不会出现，不计入总数",
   hiddenLine: "隐藏逸闻：有概率出现，无法许愿，每天最多 1 条",
-  peek: "查看概要（可能剧透）",
-  unpeek: "收起",
   after: (name: string) => `在「${name}」之后出现`,
   time: { day: "仅在白天出现", night: "仅在夜晚出现" } as Record<string, string>,
   trigger: (how: string) => `触发：${how}，有概率出现`,
@@ -353,9 +495,8 @@ export const anecdotePage = {
   needMissing: (what: string) => `前置：${what}，尚未满足，此条暂不会出现`,
   needUnknown: (what: string) => `前置：${what}（无法从此快照判断是否完成）`,
   unsure: (what: string) => `待确定：${what}`,
-  video: "视频攻略",
-  videoLabel: (title: string) => `在 B 站搜索 UP 主栖霆杨的「${title}」视频攻略`,
-  videoKeyword: (title: string) => `栖霆杨 游逸旅闻 ${title}`,
+  guideKeyword: (title: string, bilibili: boolean) =>
+    bilibili ? `栖霆杨 游逸旅闻 ${title}` : `原神 游逸旅闻 ${title}`,
   source: "每条旅闻的地点和前置、隐藏逸闻的触发方式，参考 B 站 UP 主栖霆杨的「原神游逸旅闻」整理",
   openSource: "打开",
   openSourceLabel: "在浏览器中打开「原神游逸旅闻」",
@@ -368,11 +509,8 @@ export const anecdotePage = {
 export const arcanaPage = {
   shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
   title: "月谕圣牌",
-  summary: (kinds: number, total: number, copies: number) =>
-    `已收集 ${n(kinds)} / ${n(total)} 种 · 共 ${n(copies)} 张`,
-  notRead: "此快照未读取到月谕圣牌",
+  notRead: "此快照未读取到月谕圣牌。",
   notReadDetail: "返回标题界面并重新进入即可读取。",
-  stats: "统计",
   kinds: "已收集",
   kindsOf: (total: number) => `/ ${n(total)} 种`,
   copies: "共持有",
@@ -404,9 +542,9 @@ export const arcanaPage = {
   tradeBody: "与好友联机时（尘歌壶以外），可通过「月谕之匣」交换。",
   close: "关闭",
   siteTitle: "打开月谕圣牌交换站？",
-  siteBody: "将在浏览器中打开 las.bettergi.com。",
+  siteBody: "将在浏览器中打开 lunar.bettergi.com。",
   siteSends: (kinds: number, copies: number, uid: boolean) =>
-    `将在浏览器中打开 las.bettergi.com，并带上圣牌数量（${n(kinds)} 种 ${n(copies)} 张）${uid ? "和 UID" : ""}，在网站上确认后即可导入。`,
+    `将在浏览器中打开 lunar.bettergi.com，并带上圣牌数量（${n(kinds)} 种 ${n(copies)} 张）${uid ? "和 UID" : ""}，在网站上确认后即可导入。`,
   siteCapped: (kinds: number) => `其中 ${n(kinds)} 种超过 9 张，按 9 张导入。`,
   siteNote: "交换站由 BetterGI 提供。",
   cancel: "取消",

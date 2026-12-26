@@ -19,7 +19,7 @@ type Props = {
 export function CardHeader({ title, lead, children }: Props) {
   return (
     <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 pb-1.5">
-      <h2 className="font-semibold text-[15px]">{title}</h2>
+      <h2 className="font-semibold text-[16px]">{title}</h2>
       {lead}
       {children && (
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{children}</div>

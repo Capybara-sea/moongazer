@@ -8,7 +8,6 @@ import { type AccountGroup, groupAccounts, latestKept, newestAccount } from "@/d
 import { setTraveler } from "@/domain/names"
 import { text } from "@/i18n"
 import { getSnapshotExport, type Snapshot, toBackendError } from "@/lib/backend"
-import { maskUid } from "@/lib/format"
 import { readStored, writeStored } from "@/lib/storage"
 import { useSnapshotStore } from "./snapshotStore"
 
@@ -234,26 +233,16 @@ export function knownFaces(accounts: readonly AccountGroup[], entries: Entries, 
   )
 }
 
+/** The pages keep showing the previous account while the next export loads. */
+export function shownGroup(state: AccountState) {
+  return state.accounts.find(group => group.token === state.shownAccount)
+}
+
 /** An account's nickname or, until one is read, a stand-in numbered by its place in the order. */
 export function accountName(accounts: readonly AccountGroup[], names: Names, token: number) {
   const index = accounts.findIndex(g => g.token === token)
   if (index < 0) return undefined
   return names[token] ?? text.accounts.unnamed(index + 1)
-}
-
-/**
- * A UID as the account pickers list it: the account's name, as the account
- * list names it, and the UID, masked when `masked`.
- */
-export function useUidLabel(masked: boolean) {
-  const accounts = useAccountStore(s => s.accounts)
-  const names = useAccountStore(s => s.names)
-  return (uid: number) => {
-    const group = accounts.find(g => g.uid === uid)
-    const name = group && accountName(accounts, names, group.token)
-    const shown = `UID ${masked ? maskUid(uid) : uid}`
-    return name ? `${name} · ${shown}` : shown
-  }
 }
 
 /**

@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react"
 import { motionAllowed } from "./motion"
 
-const ROW = '[role="menuitem"], [role="option"], .pop-row'
+const ROW = '[role^="menuitem"], [role="option"], .pop-row'
 const ROW_OFF = '[aria-disabled="true"], :disabled'
 /** The highlight's fade out (heroui-overrides.css). */
 const LEAVE_MS = 200

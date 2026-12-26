@@ -23,7 +23,7 @@ import {
   realmFullNote,
   transformerState,
 } from "@/domain/daily"
-import { nextDailyReset, serverMonthDay } from "@/domain/gameTime"
+import { nextDailyReset, serverMonthDay, serverZone, type Zone } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
@@ -54,22 +54,23 @@ const monthDayTime = (ms: number) => `${formatMonthDay(ms)} ${formatTime(ms)}`
 export function DailyCard({ account, takenAt, uid }: CardProps) {
   const now = useNow()
   const tasks = account.tasks
+  const zone = serverZone(account.player?.uid)
   return (
-    <Panel aria-label={t.title} className="min-w-0 flex-[1_1_380px] gap-0 px-[18px] pt-3.5 pb-2">
+    <Panel aria-label={t.title} className="min-w-0 flex-[1_1_380px] gap-0 px-4 pt-3 pb-2">
       <CardHeader title={t.title}>
         <span className="tabular text-[12px] text-muted">{t.asOf(monthDayTime(takenAt))}</span>
         <ReminderBell card="daily" uid={uid} />
       </CardHeader>
       {/* One grid for all rows, so the values take one width and the bars end together; English
       labels run past 76 px. */}
-      <div className="grid grid-cols-[minmax(76px,max-content)_minmax(0,1fr)_auto] gap-x-3.5">
+      <div className="grid grid-cols-[minmax(76px,max-content)_minmax(0,1fr)_auto] gap-x-3">
         <Resin resin={tasks?.resin} now={now} />
-        <Commissions commissions={tasks?.commissions} takenAt={takenAt} now={now} />
+        <Commissions commissions={tasks?.commissions} takenAt={takenAt} now={now} zone={zone} />
         <Realm realm={tasks?.realm} takenAt={takenAt} now={now} />
-        <Bosses bosses={tasks?.weeklyBosses} takenAt={takenAt} now={now} />
+        <Bosses bosses={tasks?.weeklyBosses} takenAt={takenAt} now={now} zone={zone} />
         <Expeditions expeditions={tasks?.expeditions} now={now} />
         <Transformer transformer={tasks?.transformer} now={now} />
-        <Welkin welkin={tasks?.welkin} takenAt={takenAt} now={now} />
+        <Welkin welkin={tasks?.welkin} takenAt={takenAt} now={now} zone={zone} />
       </div>
     </Panel>
   )
@@ -141,11 +142,16 @@ function Resin({ resin, now }: { resin: Tasks["resin"]; now: number }) {
   )
 }
 
-type CommissionsProps = { commissions: Tasks["commissions"]; takenAt: number; now: number }
+type CommissionsProps = {
+  commissions: Tasks["commissions"]
+  takenAt: number
+  now: number
+  zone: Zone
+}
 
-function Commissions({ commissions, takenAt, now }: CommissionsProps) {
+function Commissions({ commissions, takenAt, now, zone }: CommissionsProps) {
   if (!commissions) return <Missing label={t.commissions} tip={t.commissionsNotRead} />
-  const { finished, total, claimed, reset } = currentCommissions(commissions, takenAt, now)
+  const { finished, total, claimed, reset } = currentCommissions(commissions, takenAt, now, zone)
   const state = claimed ? "claimed" : finished >= total ? "claimable" : "left"
   return (
     <Row
@@ -221,11 +227,11 @@ function Realm({ realm, takenAt, now }: RealmProps) {
   )
 }
 
-type BossesProps = { bosses: Tasks["weeklyBosses"]; takenAt: number; now: number }
+type BossesProps = { bosses: Tasks["weeklyBosses"]; takenAt: number; now: number; zone: Zone }
 
-function Bosses({ bosses, takenAt, now }: BossesProps) {
+function Bosses({ bosses, takenAt, now, zone }: BossesProps) {
   if (!bosses) return <Missing label={t.bosses} />
-  const { left, limit, used, reset } = currentBosses(bosses, takenAt, now)
+  const { left, limit, used, reset } = currentBosses(bosses, takenAt, now, zone)
   return (
     <Row
       label={t.bosses}
@@ -264,7 +270,7 @@ function Expeditions({ expeditions, now }: { expeditions: Tasks["expeditions"]; 
       className="py-2"
     >
       {expeditions.length > 0 ? (
-        <span className="flex min-w-0 flex-wrap gap-2.5">
+        <span className="flex min-w-0 flex-wrap gap-2">
           {expeditions.map(e => (
             <Expedition key={`${e.character}-${e.doneAt}`} {...e} now={now} />
           ))}
@@ -324,11 +330,11 @@ function Transformer({ transformer, now }: { transformer: Tasks["transformer"]; 
   )
 }
 
-type WelkinProps = { welkin: Tasks["welkin"]; takenAt: number; now: number }
+type WelkinProps = { welkin: Tasks["welkin"]; takenAt: number; now: number; zone: Zone }
 
-function Welkin({ welkin, takenAt, now }: WelkinProps) {
+function Welkin({ welkin, takenAt, now, zone }: WelkinProps) {
   if (!welkin) return <Missing label={t.welkin} />
-  const { days, endsAt, claimedToday } = currentWelkin(welkin.days, takenAt, now)
+  const { days, endsAt, claimedToday } = currentWelkin(welkin.days, takenAt, now, zone)
   // The row's tip covers the chip as well (only the outer tip opens), so it carries the chip's note.
   return (
     <Row
@@ -336,7 +342,7 @@ function Welkin({ welkin, takenAt, now }: WelkinProps) {
       value={days > 0 ? <RollingNumber text={t.welkinDays(days)} value={days} /> : t.welkinNone}
       tip={
         days > 0
-          ? `${t.welkinUntil(serverMonthDay(endsAt))}\n${t.welkinGuess(formatTime(nextDailyReset(now)))}`
+          ? `${t.welkinUntil(serverMonthDay(endsAt, zone))}\n${t.welkinGuess(formatTime(nextDailyReset(now, zone)))}`
           : undefined
       }
     >

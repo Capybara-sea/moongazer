@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { WeaponType } from "@/domain/elements"
-import type { Weapon } from "@/domain/good"
+import { type EquipFilter, passesEquipFilter, type Weapon } from "@/domain/good"
 import { lookup, weaponData } from "@/domain/names"
 import { lang } from "@/i18n"
 import type { WeaponSort } from "@/stores/weaponListStore"
@@ -30,17 +30,6 @@ export function weaponRows(weapons: readonly Weapon[]): WeaponRow[] {
   }))
 }
 
-/** The numbers in the page's subtitle. */
-export function weaponCounts(rows: readonly WeaponRow[]) {
-  const count = (test: (row: WeaponRow) => boolean) => rows.filter(test).length
-  return {
-    total: rows.length,
-    five: count(row => row.rarity === 5),
-    four: count(row => row.rarity === 4),
-    equipped: count(row => row.weapon.location !== ""),
-  }
-}
-
 /** The sort options, in the priority ties fall back on. */
 export const WEAPON_SORTS: readonly WeaponSort[] = ["rarity", "level", "refinement"]
 
@@ -50,23 +39,38 @@ const VALUES: Record<WeaponSort, (row: WeaponRow) => number> = {
   refinement: row => row.weapon.refinement,
 }
 
-type Options = { type: WeaponType | null; onlyFree: boolean; query: string; sort: WeaponSort }
+/** 1–2★ weapons ascend only to 70; unknown ones count as higher rarities. */
+function maxLevel(row: WeaponRow) {
+  return row.rarity !== undefined && row.rarity <= 2 ? 70 : 90
+}
+
+type Options = {
+  type: WeaponType | null
+  equip: EquipFilter
+  onlyUnleveled: boolean
+  query: string
+  sort: WeaponSort
+  desc: boolean
+}
 
 /**
  * The rows the table and cards show, in their order: filtered by type, by the search in the
- * name and, if asked, to unequipped weapons; sorted by the chosen value, then by the other two in
- * the order rarity, level, refinement, all highest first, then by name and key.
+ * name and, if asked, to equipped or unequipped weapons and to those below their rarity's top
+ * level; sorted by the chosen value, then by the other two in the order rarity, level,
+ * refinement, all highest or all lowest first, then by name and key.
  */
 export function visibleWeapons(rows: readonly WeaponRow[], options: Options) {
   const sorts = [options.sort, ...WEAPON_SORTS.filter(sort => sort !== options.sort)]
+  const sign = options.desc ? 1 : -1
   const query = options.query.trim().toLowerCase()
   return rows
     .filter(row => options.type === null || row.type === options.type)
     .filter(row => query === "" || row.name.toLowerCase().includes(query))
-    .filter(row => !options.onlyFree || row.weapon.location === "")
+    .filter(row => passesEquipFilter(row.weapon.location, options.equip))
+    .filter(row => !options.onlyUnleveled || row.weapon.level < maxLevel(row))
     .sort(
       (a, b) =>
-        sorts.reduce((order, sort) => order || VALUES[sort](b) - VALUES[sort](a), 0) ||
+        sorts.reduce((order, sort) => order || sign * (VALUES[sort](b) - VALUES[sort](a)), 0) ||
         a.name.localeCompare(b.name, lang) ||
         a.weapon.key.localeCompare(b.weapon.key),
     )

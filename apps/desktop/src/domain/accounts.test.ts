@@ -6,7 +6,15 @@ import { text } from "@/i18n"
 import type { Snapshot } from "@/lib/backend"
 import type { CaptureStatus } from "@/lib/backend/sync"
 import { formatDateTime } from "@/lib/format"
-import { groupAccounts, isNewest, latestKept, liveUid, newestAccount, timeLabel } from "./accounts"
+import {
+  groupAccounts,
+  isNewest,
+  latestKept,
+  liveUid,
+  newestAccount,
+  shownTime,
+  timeLabel,
+} from "./accounts"
 
 /** Made-up UIDs. */
 const A = 100000001
@@ -93,6 +101,29 @@ describe("newestAccount and latestKept", () => {
     const newest = newestAccount(accounts, list)
     expect(newest?.uid).toBe(B)
     expect(newest && latestKept(newest)?.id).toBe(2)
+  })
+})
+
+describe("shownTime", () => {
+  const at = new Date(2026, 10, 19, 21, 30).getTime()
+  const older = row(1, at, A)
+  const newest = row(2, at + 60_000, A)
+  const list = [newest, older]
+
+  it("is left out only for the newest snapshot of the account read live", () => {
+    expect(shownTime(newest, list, null, A)).toBeNull()
+    for (const live of [null, B]) {
+      expect(shownTime(newest, list, null, live)).toEqual({
+        at: formatDateTime(newest.takenAt),
+        old: false,
+      })
+    }
+  })
+
+  it("is always given for an older one", () => {
+    for (const live of [null, A, B]) {
+      expect(shownTime(older, list, older.id, live)).toEqual({ at: formatDateTime(at), old: true })
+    }
   })
 })
 

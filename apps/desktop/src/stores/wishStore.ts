@@ -3,21 +3,31 @@
 
 import { create } from "zustand"
 import { type UgcRecord, ugcItem } from "@/domain/ugcWishes"
-import { misfiledIds, rankOf, type WishRecord } from "@/domain/wishes"
+import {
+  HISTORY_KEPT,
+  misfiledIds,
+  rankOf,
+  WAITING_STALE,
+  type WaitingWishes,
+  type WishRecord,
+} from "@/domain/wishes"
 import { text } from "@/i18n"
 import { toBackendError } from "@/lib/backend"
 import { getSyncSettings, setWishAutoRead } from "@/lib/backend/sync"
 import {
   type ArchiveDeleteResult,
   deleteWishArchive,
+  getWaitingWishes,
   getWishes,
   getWishUids,
+  markRadiance,
   refileWishes,
   type WishImport,
   type WishProgress,
   type WishReadEnd,
 } from "@/lib/backend/wishes"
 import { readStored, writeStored } from "@/lib/storage"
+import { useNow } from "@/lib/useNow"
 
 const HIDE_EMPTY_KEY = "moongazer:wishes:hideEmpty"
 const HIDE_NOVICE_KEY = "moongazer:wishes:hideNovice"
@@ -43,6 +53,8 @@ type WishState = {
   /** Accounts with local wish records, including those without a snapshot. */
   wishUids: number[]
   records: WishRecord[]
+  /** Every account's wishes that wait for their official records, by UID. */
+  waiting: Record<number, WaitingWishes>
   /** Miliastra Wonderland's records, oldest first. */
   ugc: UgcRecord[]
   readAt: number | null
@@ -59,20 +71,23 @@ type WishState = {
   /** Non-null between a confirmed delete and its definitive backend result. */
   deletingUid: number | null
   deleteArchive: (target: WishArchiveTarget) => Promise<ArchiveDeleteResult>
-  /** The pool display popover is open. */
-  displayOpen: boolean
   load: (uid: number, again?: boolean) => Promise<void>
+  /** The account `uid` was deleted. */
+  forget: (uid: number) => void
   refreshUids: () => Promise<void>
+  refreshWaiting: () => Promise<void>
   /** Moves the records some exports wrote as 301 to the second character banner, saved too; how many. */
   refile: () => Promise<number>
+  /** Sets the user's word on the shown account's record `id`: won by Capturing Radiance or not; null takes it back. */
+  markRadiance: (id: string, radiant: boolean | null) => Promise<boolean>
   loadAutoRead: () => Promise<void>
   setAutoRead: (on: boolean) => Promise<void>
   setHideEmpty: (on: boolean) => void
   setHideNovice: (on: boolean) => void
   setNotice: (notice: WishNotice | null) => void
-  setDisplayOpen: (open: boolean) => void
   onProgress: (progress: WishProgress) => void
   onRead: (end: WishReadEnd) => void
+  onLive: (uid: number) => void
 }
 
 export type WishArchiveTarget = Pick<WishState, "records" | "ugc"> & { uid: number }
@@ -99,12 +114,23 @@ export function sameWishArchive(state: WishState, target: WishArchiveTarget) {
   )
 }
 
+/** The account's wishes that waited too long for their records, while the game still has them. */
+export function useStaleWishes(uid: number | null) {
+  const now = useNow(3_600_000)
+  const waiting = useWishStore(s => (uid === null ? undefined : s.waiting[uid]))
+  const age = waiting ? now - waiting.oldest : 0
+  if (!waiting || age < WAITING_STALE || age >= HISTORY_KEPT) return null
+  return { count: waiting.count, days: Math.floor(age / 86_400_000) }
+}
+
 let wishRequest = 0
+let waitingRequest = 0
 let uidRequest = 0
 
 export const useWishStore = create<WishState>((set, get) => ({
   uid: null,
   wishUids: [],
+  waiting: {},
   records: [],
   ugc: [],
   readAt: null,
@@ -116,7 +142,6 @@ export const useWishStore = create<WishState>((set, get) => ({
   autoReadError: null,
   hideEmpty: readStored(HIDE_EMPTY_KEY) !== "false",
   hideNovice: readStored(HIDE_NOVICE_KEY) !== "false",
-  displayOpen: false,
   deletingUid: null,
   async deleteArchive(target) {
     if (get().deletingUid !== null || get().progress !== null) return "reading"
@@ -127,7 +152,7 @@ export const useWishStore = create<WishState>((set, get) => ({
     try {
       const outcome = await deleteWishArchive(
         target.uid,
-        target.records.map(r => r.id),
+        target.records.filter(r => !r.live).map(r => r.id),
         target.ugc.map(r => r.id),
       )
       if (outcome === "deleted") {
@@ -144,7 +169,6 @@ export const useWishStore = create<WishState>((set, get) => ({
             status: "ready",
             error: null,
             notice: null,
-            displayOpen: false,
           })
         } else {
           set({ wishUids })
@@ -158,6 +182,25 @@ export const useWishStore = create<WishState>((set, get) => ({
     } finally {
       set({ deletingUid: null })
     }
+  },
+  forget(uid) {
+    // Reads begun before the deletion may still resolve.
+    ++uidRequest
+    ++waitingRequest
+    const waiting = { ...get().waiting }
+    delete waiting[uid]
+    set({ wishUids: get().wishUids.filter(other => other !== uid), waiting })
+    if (get().uid !== uid) return
+    ++wishRequest
+    set({
+      uid: null,
+      records: [],
+      ugc: [],
+      readAt: null,
+      status: "idle",
+      error: null,
+      notice: null,
+    })
   },
   async load(uid, again = false) {
     if (!again && get().uid === uid && get().status !== "failed") return
@@ -177,6 +220,7 @@ export const useWishStore = create<WishState>((set, get) => ({
     }
   },
   async refreshUids() {
+    void get().refreshWaiting()
     const request = ++uidRequest
     try {
       const wishUids = await getWishUids()
@@ -185,9 +229,18 @@ export const useWishStore = create<WishState>((set, get) => ({
       }
     } catch (error) {
       if (request === uidRequest) {
-        const message = text.withReason(text.hutao.uidsFailed, toBackendError(error).message)
+        const message = text.withReason(text.wishes.uidsFailed, toBackendError(error).message)
         set({ notice: { kind: "error", message } })
       }
+    }
+  },
+  async refreshWaiting() {
+    const request = ++waitingRequest
+    try {
+      const waiting = await getWaitingWishes(Date.now() - HISTORY_KEPT)
+      if (request === waitingRequest) set({ waiting })
+    } catch {
+      // Only a reminder goes by it: it is read again with the next change.
     }
   },
   async refile() {
@@ -199,6 +252,14 @@ export const useWishStore = create<WishState>((set, get) => ({
       set({ records: get().records.map(r => (ids.has(r.id) ? { ...r, gachaType: 400 } : r)) })
     }
     return moved
+  },
+  async markRadiance(id, radiant) {
+    const { uid } = get()
+    if (uid === null) return false
+    const took = await markRadiance(uid, id, radiant)
+    // Read again rather than patched: a load already under way would bring the old mark back.
+    if (get().uid === uid) await get().load(uid, true)
+    return took
   },
   async loadAutoRead() {
     try {
@@ -227,15 +288,17 @@ export const useWishStore = create<WishState>((set, get) => ({
   setNotice(notice) {
     set({ notice })
   },
-  setDisplayOpen(open) {
-    set({ displayOpen: open })
-  },
   onProgress(progress) {
     set({ progress })
   },
   onRead(end) {
     set({ progress: null })
+    void get().refreshWaiting()
     const uid = get().uid
     if (uid === end.uid) void get().load(uid, true)
+  },
+  onLive(uid) {
+    void get().refreshWaiting()
+    if (get().uid === uid) void get().load(uid, true)
   },
 }))

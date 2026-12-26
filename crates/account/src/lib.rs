@@ -7,6 +7,7 @@
 mod canonical;
 pub mod delta;
 mod good;
+mod good_file;
 
 use std::collections::BTreeSet;
 
@@ -14,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use good::{Artifact, Character, Good, Player, Substat, Talent, Weapon};
+pub use good_file::{GoodFile, good_file};
 
 /// The GOOD versions Genshin Optimizer itself accepts.
 const VERSIONS: std::ops::RangeInclusive<u64> = 1..=3;

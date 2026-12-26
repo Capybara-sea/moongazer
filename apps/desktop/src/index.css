@@ -2,7 +2,35 @@
 /* Copyright (c) 2026 Capybara_sea */
 
 @import "tailwindcss";
-@import "@heroui/styles";
+/*
+ * @heroui/styles, file by file: only the components the app uses, in the order of its own
+ * components/index.css. Others (radio, checkbox, switch ...) have :has() rules on data-hovered and
+ * the like, which make every hover and press restyle the whole page; menu-item.css has one that
+ * does it for every element added or removed, so heroui-overrides.css lays the menu rows out
+ * instead. A component used for the first time needs its stylesheet here.
+ */
+@import "@heroui/styles/base/base.css" layer(base);
+@import "@heroui/styles/base/scrollbar.css" layer(base);
+@import "@heroui/styles/components/close-button.css" layer(components);
+@import "@heroui/styles/components/link.css" layer(components);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/button-group.css" layer(components);
+@import "@heroui/styles/components/dropdown.css" layer(components);
+@import "@heroui/styles/components/list-box-item.css" layer(components);
+@import "@heroui/styles/components/list-box-section.css" layer(components);
+@import "@heroui/styles/components/list-box.css" layer(components);
+@import "@heroui/styles/components/menu-section.css" layer(components);
+@import "@heroui/styles/components/menu.css" layer(components);
+@import "@heroui/styles/components/spinner.css" layer(components);
+@import "@heroui/styles/components/toast.css" layer(components);
+@import "@heroui/styles/components/header.css" layer(components);
+@import "@heroui/styles/components/avatar-group.css" layer(components);
+@import "@heroui/styles/components/alert-dialog.css" layer(components);
+@import "@heroui/styles/components/popover.css" layer(components);
+@import "@heroui/styles/components/select.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
 @import "./heroui-overrides.css";
 @import "./controls.css";
 
@@ -14,16 +42,19 @@
 @layer base {
   :root,
   :host {
-    /* One step below HeroUI's 8px default: cards get 18px (radius x 3), fields 9px. */
+    /*
+     * Corners come in 6 / 8 / 12 / 16 and full round only. HeroUI derives its scale from
+     * --radius (6px), so the steps that would land off that set are pinned here.
+     */
     --radius: 0.375rem;
-    --field-radius: calc(var(--radius) * 1.5);
+    --field-radius: 8px;
+    --radius-md: 6px;
+    --radius-xl: 8px;
+    --radius-3xl: 16px;
     /* HeroUI defaults to borderless fields and drops their shadow in dark mode,
        which makes checkboxes invisible. */
     --field-border-width: 1px;
-    --accent: #1668dc;
     --accent-foreground: #ffffff;
-    /* HeroUI's: a primary button darkens on hover and press, white text stays readable. */
-    --accent-hover: #1259c4;
   }
 
   /*
@@ -37,22 +68,39 @@
     --foreground: #141c30;
     --surface: rgb(255 255 255 / 0.82);
     --surface-foreground: var(--foreground);
-    --surface-secondary: rgb(22 104 220 / 0.06);
+    --surface-secondary: rgb(68 108 197 / 0.06);
     --muted: #55617c;
+    --default: #deebff;
     --field-background: #ffffff;
     --field-border: #c9d4ea;
     --border: #d3dcee;
     --separator: #e0e6f2;
-    --accent-soft: rgb(22 104 220 / 0.12);
+    /*
+     * The brand color is Konjyo (#113285), lifted until white text on it is 5:1; hover is one
+     * step lighter and press one step darker on its 10-step palette. The soft background is
+     * step 1 of the palette.
+     */
+    --accent: #446cc5;
+    --accent-hover: #6588d1;
+    --accent-active: #3155a7;
+    --accent-soft: #edf2fc;
+    --focus: #446cc5;
     /*
      * The three states, the same everywhere, gains and losses too: done (green), a warning
-     * (amber), an error or what is short (red). Each reads as small text on a card.
+     * (amber), an error or what is short (red). Each reads as small text on a card (4.8:1 on
+     * the page); --warn-icon and --ok-fill are the brighter steps for icons, dots and the fill
+     * under a white tick. Delete buttons use the error palette.
      */
-    --ok: #187a4f;
-    --warn: #946000;
-    --err: #c53732;
+    --ok: #05785f;
+    --ok-fill: #00896c;
+    --warn: #8b6309;
+    --warn-icon: #d19826;
+    --err: #b54543;
+    --danger: #bb4a48;
+    --danger-hover: #ca6e69;
+    --danger-active: #9c3333;
     --off: #6b7690;
-    --info: #1459bd;
+    --info: #3f67be;
     --knob-off: #8792ab;
     --seg-shadow: 0 1px 3px rgb(20 28 48 / 0.12), 0 1px 2px -1px rgb(20 28 48 / 0.12);
     --pop-shadow: 0 12px 32px rgb(20 28 48 / 0.14);
@@ -83,15 +131,25 @@
     --separator: #2a3c64;
     --segment: #35497a;
     --overlay-shadow: 0 0 0 1px #3a4f7e inset, 0 8px 24px rgb(0 0 0 / 0.45);
-    --accent-soft: rgb(22 104 220 / 0.22);
-    /* HeroUI's: secondary button and badge text, and every focus ring; the accent is too dark here. */
-    --accent-soft-foreground: #7fb2ff;
-    --focus: #7fb2ff;
-    --ok: #3fbf87;
-    --warn: #e0a53a;
-    --err: #f9736c;
+    /* The dark palette is mixed toward this background; text steps are at least 6:1 on a card. */
+    --accent: #385dad;
+    --accent-hover: #597ac0;
+    --accent-active: #324e89;
+    --accent-soft: #2c3e65;
+    /* HeroUI's: badge text and every focus ring; the accent is too dark here. */
+    --accent-soft-foreground: #a3b8e0;
+    --focus: #a3b8e0;
+    /* Status text and icons share one color here, kept at the seed's chroma, at 5.5:1. */
+    --ok: #46b393;
+    --ok-fill: #42917a;
+    --warn: #d6b47a;
+    --warn-icon: #c79a4c;
+    --err: #f57e77;
+    --danger: #a13a38;
+    --danger-hover: #b75e59;
+    --danger-active: #803532;
     --off: #7d8aa8;
-    --info: #7fb2ff;
+    --info: #a3b8e0;
     --knob-off: #93a2c3;
     --seg-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
     --pop-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 12px 32px rgb(0 0 0 / 0.45);
@@ -106,11 +164,11 @@
   [data-theme="light"],
   .dark,
   [data-theme="dark"] {
-    --success-soft: color-mix(in oklab, var(--ok) 15%, transparent);
+    --success-soft: color-mix(in srgb, var(--ok) 16%, transparent);
     --success-soft-foreground: var(--ok);
-    --warning-soft: color-mix(in oklab, var(--warn) 15%, transparent);
+    --warning-soft: color-mix(in srgb, var(--warn-icon) 16%, transparent);
     --warning-soft-foreground: var(--warn);
-    --danger-soft: color-mix(in oklab, var(--err) 15%, transparent);
+    --danger-soft: color-mix(in srgb, var(--err) 16%, transparent);
     --danger-soft-foreground: var(--err);
     /* A field's or a clickable card's border under the pointer. */
     --field-hover: color-mix(in oklab, var(--field-border), var(--foreground) 18%);
@@ -120,7 +178,7 @@
   :root,
   .light,
   [data-theme="light"] {
-    --accent-text: #1459bd;
+    --accent-text: #3f67be;
     --gold-fg: #7d5a0f;
     --gold-bg: rgb(200 155 60 / 0.16);
     --c-mora: #9a6f12;
@@ -129,7 +187,7 @@
   }
   .dark,
   [data-theme="dark"] {
-    --accent-text: #7fb2ff;
+    --accent-text: #a3b8e0;
     --gold-fg: #e5c07b;
     --gold-bg: rgb(200 155 60 / 0.18);
     --c-mora: #b88a2e;
@@ -171,7 +229,9 @@
 
   /*
    * The 4-star purple, and the elements: text colours per theme, and tinted
-   * backgrounds and borders (the same in both) for avatars and filters.
+   * backgrounds and borders (the same in both) for avatars and filters. The
+   * icons' glyphs and glows are the same in both, their edge colors are not;
+   * glows and edges are bare channels, for .element-icon to set the opacity.
    */
   :root,
   .light,
@@ -185,6 +245,13 @@
     --el-dendro: #3f7f1c;
     --el-cryo: #2a8aa8;
     --el-geo: #9a6f12;
+    --el-pyro-edge: 194 80 12;
+    --el-hydro-edge: 7 132 180;
+    --el-anemo-edge: 31 154 112;
+    --el-electro-edge: 138 70 196;
+    --el-dendro-edge: 95 138 6;
+    --el-cryo-edge: 31 159 180;
+    --el-geo-edge: 181 122 6;
   }
   .dark,
   [data-theme="dark"] {
@@ -197,6 +264,13 @@
     --el-dendro: #7cc24a;
     --el-cryo: #8fd3ea;
     --el-geo: #e0b450;
+    --el-pyro-edge: 110 37 3;
+    --el-hydro-edge: 3 74 107;
+    --el-anemo-edge: 11 79 57;
+    --el-electro-edge: 67 24 122;
+    --el-dendro-edge: 48 74 0;
+    --el-cryo-edge: 10 79 94;
+    --el-geo-edge: 94 60 0;
   }
   :root {
     --el-pyro-bg: rgb(226 83 58 / 0.22);
@@ -213,6 +287,45 @@
     --el-cryo-line: rgb(108 192 220 / 0.55);
     --el-geo-bg: rgb(212 162 58 / 0.22);
     --el-geo-line: rgb(212 162 58 / 0.55);
+    --el-pyro-glyph: #ffa870;
+    --el-pyro-glow: 235 95 5;
+    --el-hydro-glyph: #08e5ff;
+    --el-hydro-glow: 0 188 248;
+    --el-anemo-glyph: #a7f5cd;
+    --el-anemo-glow: 50 210 156;
+    --el-electro-glyph: #debaff;
+    --el-electro-glow: 202 122 254;
+    --el-dendro-glyph: #b2eb29;
+    --el-dendro-glow: 140 200 3;
+    --el-cryo-glyph: #cdfeff;
+    --el-cryo-glow: 122 240 246;
+    --el-geo-glyph: #f3d760;
+    --el-geo-glow: 239 161 4;
+  }
+
+  /*
+   * Radiance's marks: the pale pink and blue of Acquaint Fate. Solid on a
+   * picture, the same in both themes; washed out with its own text elsewhere.
+   */
+  :root {
+    --fate-from: #fbe0ef;
+    --fate-to: #c3defd;
+    --fate-ink: #46527f;
+  }
+  :root,
+  .light,
+  [data-theme="light"] {
+    --fate-fg: #5c5a9c;
+    --fate-bg-from: rgb(236 130 184 / 0.18);
+    --fate-bg-to: rgb(84 150 240 / 0.18);
+    --fate-line: rgb(92 90 156 / 0.28);
+  }
+  .dark,
+  [data-theme="dark"] {
+    --fate-fg: rgb(255 255 255 / 0.9);
+    --fate-bg-from: rgb(245 165 212 / 0.32);
+    --fate-bg-to: rgb(130 185 255 / 0.32);
+    --fate-line: rgb(186 168 226 / 0.21);
   }
 
   /* Name card art behind the account card's white text; the same in both themes. */
@@ -232,10 +345,12 @@
    * data-glass="off" on <html> turns it off; motion has its own switch.
    * Light, then dark, which sets every variable light sets. Light borders and
    * boxes inside panels are tinted, not white: white ones vanish on the panels.
+   * The theme classes inside the page are sharePen's, reading the other theme.
    */
-  :root:not([data-glass="off"]) {
+  :root:not([data-glass="off"]),
+  :root:not([data-glass="off"]) :where(.light) {
     --surface: rgb(255 255 255 / 0.55);
-    --surface-secondary: rgb(22 104 220 / 0.06);
+    --surface-secondary: rgb(68 108 197 / 0.06);
     --border: rgb(140 160 205 / 0.32);
     --separator: rgb(110 130 180 / 0.18);
     --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 10px 30px rgb(40 60 110 / 0.1);
@@ -243,7 +358,8 @@
     --pop-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 14px 36px rgb(40 60 110 / 0.16);
     --overlay-glass: rgb(255 255 255 / 0.78);
   }
-  :root.dark:not([data-glass="off"]) {
+  :root.dark:not([data-glass="off"]),
+  :root:not([data-glass="off"]) :where(.dark) {
     --surface: rgb(34 48 82 / 0.5);
     --surface-secondary: rgb(170 195 245 / 0.1);
     --border: rgb(160 185 235 / 0.22);
@@ -273,10 +389,53 @@
     saturate(1.4);
 }
 
+/*
+ * ElementIcon: a round glow behind the glyph, and an edge that follows the
+ * glyph's shape. The glyph is a mask, so the edge has to be on its parent: a
+ * filter on the same element is cut off by the mask.
+ */
+.element-icon {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle closest-side,
+    rgb(var(--glow) / 0.81) 30%,
+    rgb(var(--glow) / 0.75) 38%,
+    rgb(var(--glow) / 0.65) 45%,
+    rgb(var(--glow) / 0.53) 55%,
+    rgb(var(--glow) / 0.37) 65%,
+    rgb(var(--glow) / 0.21) 75%,
+    rgb(var(--glow) / 0.08) 85%,
+    transparent 95%
+  );
+}
+.element-icon > span {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 0.4px rgb(var(--edge))) drop-shadow(0 0 1px rgb(var(--edge) / 0.45));
+}
+.element-icon > span::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  translate: var(--x) var(--y);
+  background: var(--color);
+  mask: var(--icon) center / contain no-repeat;
+}
+
 html,
 body,
 #root {
   height: 100%;
+}
+/* Only the app shell scrolls. A popover still fading out past the window's
+   bottom would otherwise give the window a scrollbar for a moment, which
+   squeezes everything, the title bar's buttons too. */
+html {
+  overflow: hidden;
 }
 
 /*
@@ -325,28 +484,29 @@ body {
  * Soft glows behind everything, as in the design: blue at the top right,
  * violet at the bottom left. Each is on its own fixed layer, oversized so its
  * edges never show (so 71.5% 14.6% of the layer is the design's 78% 4% of the
- * window), and drifts, swells and breathes on its own slow cycle; only
- * transform and opacity change. Fainter in the light theme, and kept faint
- * enough that text over them stays easy to read.
+ * window). Fainter in the light theme, and kept faint enough that text over
+ * them stays easy to read.
  */
 :root,
 .light,
 [data-theme="light"] {
-  --glow-a: rgb(22 104 220 / 0.2);
+  --glow-a: rgb(68 108 197 / 0.2);
   --glow-b: rgb(130 100 230 / 0.18);
 }
 .dark,
 [data-theme="dark"] {
-  --glow-a: rgb(22 104 220 / 0.26);
+  --glow-a: rgb(56 93 173 / 0.26);
   --glow-b: rgb(120 80 220 / 0.2);
 }
 /* Stronger under glass, so the blur has some colour to show. */
-:root:not([data-glass="off"]) {
-  --glow-a: rgb(22 104 220 / 0.26);
+:root:not([data-glass="off"]),
+:root:not([data-glass="off"]) :where(.light) {
+  --glow-a: rgb(56 93 173 / 0.26);
   --glow-b: rgb(130 100 230 / 0.22);
 }
-:root.dark:not([data-glass="off"]) {
-  --glow-a: rgb(22 104 220 / 0.36);
+:root.dark:not([data-glass="off"]),
+:root:not([data-glass="off"]) :where(.dark) {
+  --glow-a: rgb(56 93 173 / 0.36);
   --glow-b: rgb(120 80 220 / 0.28);
 }
 /* The glows stay still: drifting, they had every glass panel's blur redrawn
@@ -599,9 +759,11 @@ button#decorum-tb-close:hover {
  * back before it is done turns around from where it is.
  *
  * A block that holds glass panels (a row or grid of cards) stays put and its
- * panels and other parts move instead: blur and opacity on an ancestor would
- * cut the panels off from the glow behind them. They share their block's
- * delay through --rise-delay.
+ * panels and other parts move instead, as deep as the panels lie (under a tab
+ * frame, a column, a row): blur and opacity on an ancestor would cut the
+ * panels off from the glow behind them. A panel moves whole with the glass in
+ * it, which shows its own fill only. The parts share their block's delay
+ * through --rise-delay.
  *
  * Size and blur settle in 160 ms, the blur linearly, which keeps it close to
  * the 480 ms curve while it shows, and the block still slides on: Chromium
@@ -612,9 +774,10 @@ button#decorum-tb-close:hover {
  */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]) {
-    [data-page] > * > :not(:has(.glass)),
-    [data-page] > * > :has(.glass) > :not(:has(.glass)),
-    [data-page] > * > :has(.glass) .glass {
+    :is(
+        [data-page] > * > :is(.glass, :not(:has(.glass))),
+        [data-page] :not(.glass, .glass *):has(.glass) > :is(.glass, :not(:has(.glass)))
+      ) {
       /* The border and fill too, quick and at once: this replaces a card's own hover transition. */
       transition-property: opacity, transform, scale, filter, border-color, background-color;
       transition-duration: 480ms, 480ms, 160ms, 160ms, 150ms, 150ms;
@@ -634,9 +797,13 @@ button#decorum-tb-close:hover {
     [data-page] > * > :nth-child(n + 4) {
       --rise-delay: 210ms;
     }
-    [data-page][data-leaving] > * > :not(:has(.glass)),
-    [data-page][data-leaving] > * > :has(.glass) > :not(:has(.glass)),
-    [data-page][data-leaving] > * > :has(.glass) .glass {
+    /* As one selector, which outweighs the one above for every part. */
+    :is(
+        [data-page][data-leaving] > * > :is(.glass, :not(:has(.glass))),
+        [data-page][data-leaving]
+          :not(.glass, .glass *):has(.glass)
+          > :is(.glass, :not(:has(.glass)))
+      ) {
       opacity: 0;
       transform: scale(0.96);
       filter: blur(10px);
@@ -648,9 +815,10 @@ button#decorum-tb-close:hover {
   /* Not on an item a reorder moves in the page (lib/useDragOrder.ts): it is styled as if new. */
   @starting-style {
     :root:not([data-reduce-motion="true"]) {
-      [data-page] > * > :not(:has(.glass)):not([data-moved], [data-moved] *),
-      [data-page] > * > :has(.glass) > :not(:has(.glass)):not([data-moved], [data-moved] *),
-      [data-page] > * > :has(.glass) .glass:not([data-moved], [data-moved] *) {
+      :is(
+          [data-page] > * > :is(.glass, :not(:has(.glass))),
+          [data-page] :not(.glass, .glass *):has(.glass) > :is(.glass, :not(:has(.glass)))
+        ):not([data-moved], [data-moved] *) {
         opacity: 0;
         transform: translateY(var(--page-shift, 12px));
         scale: 0.985;
@@ -911,8 +1079,8 @@ button#decorum-tb-close:hover {
  */
 .toast {
   grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 10px;
-  padding: 12px 10px 12px 14px;
+  column-gap: 12px;
+  padding: 12px 12px 12px 16px;
   overflow: clip;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -1095,7 +1263,8 @@ button#decorum-tb-close:hover {
  * property, drawn on the main thread: a compositor scale ends a pixel off.
  * Both images draw the same frame at the same pixel size, so the art starts
  * with its frame on the face's frame, then grows a little.
- * Its card stays above the others until the art has faded.
+ * Its card stays above the others until the art has faded. Only a held card has
+ * the art, which is how the rules below tell one.
  */
 @property --arcana-scale {
   syntax: "<number>";
@@ -1114,12 +1283,26 @@ button#decorum-tb-close:hover {
   initial-value: 0deg;
 }
 
+/*
+ * Here, not in calcParts.css: a stylesheet a page imports is bundled ahead of
+ * this one, and a layer it names first becomes the lowest, below Tailwind's base.
+ */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) .chance-fill {
+      transition:
+        scale 450ms var(--mg-ease-resize),
+        background-color 300ms var(--mg-ease-soft);
+    }
+  }
+}
+
 @layer components {
   .arcana-card {
     position: relative;
     z-index: 1;
   }
-  .arcana-card:has(.arcana-face[data-held]:hover),
+  .arcana-card:has(.arcana-face:hover > .arcana-art),
   .arcana-card:focus-visible {
     z-index: 10;
   }
@@ -1129,7 +1312,10 @@ button#decorum-tb-close:hover {
     width: 120px;
     height: 310px;
   }
-  .arcana-grid:is(:has(.arcana-face[data-held]:hover), :has(.arcana-card:focus-visible [data-held]))
+  .arcana-grid:is(
+      :has(.arcana-face:hover > .arcana-art),
+      :has(.arcana-card:focus-visible .arcana-art)
+    )
     .arcana-face:not(:hover, .arcana-card:focus-visible > *) {
     opacity: 0.45;
   }
@@ -1168,7 +1354,7 @@ button#decorum-tb-close:hover {
       .arcana-card {
         transition: z-index 300ms linear;
       }
-      .arcana-card:has(.arcana-face[data-held]:hover),
+      .arcana-card:has(.arcana-face:hover > .arcana-art),
       .arcana-card:focus-visible {
         transition: z-index 0s;
       }
@@ -1177,8 +1363,8 @@ button#decorum-tb-close:hover {
         transition: opacity 220ms var(--mg-ease-soft) 120ms;
       }
       .arcana-grid:is(
-          :has(.arcana-face[data-held]:hover),
-          :has(.arcana-card:focus-visible [data-held])
+          :has(.arcana-face:hover > .arcana-art),
+          :has(.arcana-card:focus-visible .arcana-art)
         )
         .arcana-face:not(:hover, .arcana-card:focus-visible > *) {
         transition-delay: 0s;

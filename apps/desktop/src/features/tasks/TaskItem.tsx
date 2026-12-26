@@ -42,7 +42,7 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging, onOpen
   return (
     <li
       data-rise
-      className="flex min-h-[44px] items-center gap-2.5 border-(--separator) border-t py-[5px]"
+      className="flex min-h-[44px] items-center gap-2 border-(--separator) border-t py-1"
     >
       <Tick
         checked={row.done}
@@ -72,7 +72,7 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging, onOpen
             {row.kind === "event" && row.tag && <Tag>{t.eventTags[row.tag]}</Tag>}
           </span>
           {detail && (
-            <span className="break-words text-[11.5px] text-muted leading-[1.35]">{detail}</span>
+            <span className="break-words text-[12px] text-muted leading-[1.35]">{detail}</span>
           )}
         </div>
         <Mark row={row} name={name} editable={editable} onToggle={onToggleJudging} />
@@ -80,7 +80,7 @@ export function TaskItem({ row, now, editable, onToggle, onToggleJudging, onOpen
           <Tip
             content={formatDateTime(at)}
             className={cn(
-              "tabular flex-none whitespace-nowrap text-[11.5px] text-muted",
+              "tabular flex-none whitespace-nowrap text-[12px] text-muted",
               FADE,
               row.done && "opacity-45",
             )}

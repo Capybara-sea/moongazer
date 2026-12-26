@@ -146,7 +146,7 @@ fn varint(value: Value<'_>) -> Option<u64> {
 /// How many progress notifies upstream wants to agree with the list it holds
 /// before it believes them (`COMMISSION_AGREEMENTS` in teyvatme-core's
 /// player_data.rs, not public). Should it ask for more, the notify is
-/// learned later, as it was before.
+/// learned later, as upstream alone would learn it.
 const AGREEMENTS: usize = 3;
 
 /// How long after a login's list its progress notify is still told by its

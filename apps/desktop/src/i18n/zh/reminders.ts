@@ -68,17 +68,22 @@ export const reminders = {
   leadLabel: (name: string) => `${name}：提前多久提醒`,
   unitLabel: (name: string) => `${name}：时间单位`,
   messages: {
+    wishesWaiting: (n: number) => `有 ${n.toLocaleString("en-US")} 抽尚未更新为官方记录`,
+    wishesLastCall: (n: number) => `有 ${n.toLocaleString("en-US")} 抽的官方记录即将无法获取`,
+    wishesWaitingBody:
+      "自动同步运行时，在游戏中打开一次「祈愿 → 历史记录」即可更新。游戏只保留约 6 个月的记录。",
     resinReached: (n: number) => `原粹树脂已达到 ${n}`,
     resinReachedBody: (full: string) => `约 ${full}后回满。`,
     resinFull: "原粹树脂已回满",
-    resinFullBody: (cap: number) => `${cap}/${cap}，已达上限，不再恢复。`,
+    resinFullBody: (cap: number) => `${cap}\u00a0/\u00a0${cap}，已达上限，不再恢复。`,
     realmReached: (n: string) => `洞天宝钱已达到 ${n}`,
     realmFull: "洞天宝钱已存满",
-    realmBody: (value: string, limit: string) => `约 ${value}/${limit}，按洞天仙力估算。`,
+    realmBody: (value: string, limit: string) =>
+      `约 ${value}\u00a0/\u00a0${limit}，按洞天仙力估算。`,
     commissionsLeft: "每日委托尚未完成",
     commissionsUnclaimed: "每日委托奖励尚未领取",
     commissionsBody: (finished: number, total: number, reset: string) =>
-      `${finished}/${total} 已完成，${reset} 刷新。`,
+      `${finished}\u00a0/\u00a0${total} 已完成，${reset} 刷新。`,
     bossesLeft: (n: number) => `周本减半剩余 ${n} 次`,
     bossesBody: (reset: string) => `${reset} 刷新。`,
     expeditionsDone: "探索派遣已全部完成",
@@ -94,7 +99,8 @@ export const reminders = {
     theaterEnding: "幻想真境剧诗即将重置",
     stygianEnding: "幽境危战即将结束",
     notStartedBody: (at: string) => `本期尚未挑战，${at} 重置。`,
-    starsBody: (stars: number, max: number, at: string) => `本期 ${stars}/${max} 星，${at} 重置。`,
+    starsBody: (stars: number, max: number, at: string) =>
+      `本期 ${stars}\u00a0/\u00a0${max} 星，${at} 重置。`,
     notReadBody: (at: string) => `尚未读取到本期记录，${at} 重置。`,
     stygianBody: (at: string) => `尚未完成，${at} 结束。`,
     standingEnding: (name: string) => `${name}即将刷新`,

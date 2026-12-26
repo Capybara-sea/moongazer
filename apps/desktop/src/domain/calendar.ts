@@ -6,7 +6,7 @@
  * come every 42 days since 5.3, the update's maintenance starting at 06:00 UTC+8.
  */
 
-import { gameDayOf, gameDayStart } from "@/domain/gameTime"
+import { CHINA, gameDayOf, gameDayStart } from "@/domain/gameTime"
 
 const HOUR = 3_600_000
 const VERSION_DAYS = 42
@@ -18,7 +18,7 @@ export type Span = { start: number; end: number }
 
 /** The version running at `now`, from its update to the next, as estimated. */
 export function versionSpan(now: number): Span {
-  const update = (n: number) => gameDayStart(ANCHOR_DAY + n * VERSION_DAYS) + MAINTENANCE
+  const update = (n: number) => gameDayStart(ANCHOR_DAY + n * VERSION_DAYS, CHINA) + MAINTENANCE
   let n = Math.floor((now - update(0)) / (VERSION_DAYS * 24 * HOUR))
   // The estimate's days are game days, so step past any rounding at the edges.
   while (update(n) > now) n--

@@ -3,7 +3,7 @@
 
 import { AlertDialog, Button } from "@heroui/react"
 import { GripVertical } from "lucide-react"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { CheckboxField } from "@/components/CheckboxField"
 import { Tip } from "@/components/Tip"
 import { type Card, type Goal, goalName, isWeaponGoal, talentOrder } from "@/domain/plan"
@@ -15,12 +15,12 @@ import {
   type Talent,
   talentCap,
   talentPhase,
+  withinCaps,
 } from "@/domain/planner"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { moveItem } from "@/lib/dragGeometry"
 import { useDragOrder } from "@/lib/useDragOrder"
-import { usePlannerStore } from "@/stores/plannerStore"
 import { Choice } from "./Choice"
 import { CustomFields } from "./CustomFields"
 import { rankedOrder, stageLabel } from "./GoalCard"
@@ -30,28 +30,27 @@ const t = text.planner
 
 type Props = {
   card: Card | undefined
+  /** Takes each pick as it is made. */
+  update: Update
   onClose: () => void
-  /** Given for a goal just added: cancelling takes it out again, and the backdrop does not close. */
-  onCancel?: () => void
+  /** Given for a goal not in the plan yet: adds it. Closing in any other way leaves it out. */
+  onAdd?: () => void
+  /** Under the goal's own settings: what else adding it does. */
+  children?: ReactNode
 }
 
-/** Changes a goal; every pick is saved at once. */
-export function GoalEditor({ card, onClose, onCancel }: Props) {
-  // The last one stays rendered while the dialog fades out, with its Cancel button.
+/** Changes a goal, one in the plan or one about to be added. */
+export function GoalEditor({ card, update, onClose, onAdd, children }: Props) {
+  // The last one stays rendered while the dialog fades out, with its buttons.
   const [shown, setShown] = useState(card)
-  const [cancellable, setCancellable] = useState(onCancel !== undefined)
+  const [adding, setAdding] = useState(onAdd !== undefined)
   if (card && card !== shown) {
     setShown(card)
-    setCancellable(onCancel !== undefined)
+    setAdding(onAdd !== undefined)
   }
-  const update = (edit: (goal: Goal) => Goal) =>
-    usePlannerStore.getState().change(plan => ({
-      ...plan,
-      goals: plan.goals.map(goal => (goal.id === card?.goal.id ? edit(goal) : goal)),
-    }))
   return (
-    <AlertDialog isOpen={card !== undefined} onOpenChange={open => open || (onCancel ?? onClose)()}>
-      <AlertDialog.Backdrop isDismissable={!onCancel} isKeyboardDismissDisabled={false}>
+    <AlertDialog isOpen={card !== undefined} onOpenChange={open => open || onClose()}>
+      <AlertDialog.Backdrop isDismissable isKeyboardDismissDisabled={false}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className={width(shown?.goal)}>
             {shown && (
@@ -59,13 +58,13 @@ export function GoalEditor({ card, onClose, onCancel }: Props) {
                 <AlertDialog.Header>
                   <AlertDialog.Heading>{goalName(shown.goal)}</AlertDialog.Heading>
                 </AlertDialog.Header>
-                <AlertDialog.Body className="flex flex-col gap-5 text-[13px]">
+                <AlertDialog.Body className="flex flex-col gap-4 text-[13px]">
                   {(shown.goal.kind === "custom" || shown.goal.kind === "customWeapon") && (
                     <CustomFields key={shown.goal.id} goal={shown.goal} update={update} />
                   )}
                   <div
                     className={cn(
-                      "grid gap-5",
+                      "grid gap-4",
                       isWeaponGoal(shown.goal)
                         ? "grid-cols-[minmax(0,252px)]"
                         : "grid-cols-[200px_1fr]",
@@ -89,15 +88,16 @@ export function GoalEditor({ card, onClose, onCancel }: Props) {
                       </div>
                     )}
                   </div>
+                  {children}
                 </AlertDialog.Body>
                 <AlertDialog.Footer>
-                  {cancellable && (
+                  {adding && (
                     <Button slot="close" variant="tertiary">
                       {t.cancel}
                     </Button>
                   )}
-                  <Button variant="primary" onPress={onClose}>
-                    {t.done}
+                  <Button variant="primary" onPress={onAdd ?? onClose}>
+                    {adding ? t.add : t.done}
                   </Button>
                 </AlertDialog.Footer>
               </>
@@ -156,7 +156,7 @@ function StagePicker({ card, update }: PartProps) {
                 key={`${stage.level}/${stage.phase}`}
                 label={stageLabel(stage, caps)}
                 selected={compareStages(stage, picked) === 0}
-                disabled={compareStages(stage, from.stage) < 0}
+                disabled={compareStages(stage, withinCaps(from.stage, caps)) < 0}
                 onPick={() => pick(stage)}
               />
             ))}
@@ -291,7 +291,7 @@ function OrderEditor({ card, update }: PartProps) {
                 {...drag.item(at)}
                 {...drag.handle(at)}
                 aria-label={t.dragLabel(ranked ? t.rankedName(name, at + 1) : name)}
-                className="flex items-center gap-1 rounded-[8px] border border-border bg-overlay py-1 pr-2.5 pl-1.5 transition-colors duration-150 hover:border-(--field-border) focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none"
+                className="flex items-center gap-1 rounded-[8px] border border-border bg-overlay py-1 pr-3 pl-1.5 transition-colors duration-150 hover:border-(--field-border) focus-visible:outline-2 focus-visible:outline-(--focus) focus-visible:outline-offset-2 motion-reduce:transition-none"
               >
                 <GripVertical aria-hidden size={13} className="text-muted" />
                 {ranked && <RankBadge rank={at} />}

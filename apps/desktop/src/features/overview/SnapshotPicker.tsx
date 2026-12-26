@@ -38,7 +38,7 @@ export function SnapshotPicker() {
       }}
       className="group"
     >
-      <Select.Trigger className="h-9 items-center group-data-open:border-(--accent) gap-2 rounded-[9px] px-3 py-0 text-[13px] text-foreground shadow-none">
+      <Select.Trigger className="h-9 items-center group-data-open:border-(--accent) gap-2 rounded-[8px] px-3 py-0 text-[13px] text-foreground shadow-none">
         <History aria-hidden className="size-4 flex-none" />
         <span className="text-muted">{text.snapshot.label}</span>
         {snapshot && (
@@ -51,7 +51,7 @@ export function SnapshotPicker() {
           className="mg-chev size-3.5 flex-none group-data-open:rotate-180"
         />
       </Select.Trigger>
-      <Select.Popover placement="bottom end" maxHeight={360} className="pop pop--menu">
+      <Select.Popover placement="bottom end" offset={6} maxHeight={360} className="pop pop--menu">
         <MenuHighlight />
         <ListBox>
           {kept.map(item => (

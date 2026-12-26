@@ -6,7 +6,7 @@
  * player's own, each with the period a tick by hand counts for. A standing
  * task the snapshot can judge follows it, unless the player turns that off for
  * the task; then, like the rest, it follows ticks by hand. Days are game days,
- * turning at 04:00 UTC+8.
+ * turning at 04:00 on the account's server.
  */
 
 import type { Account } from "@/domain/account"
@@ -16,7 +16,7 @@ import {
   type ActivityTag,
   activity,
 } from "@/domain/activities"
-import { gameDay, gameDayStart } from "@/domain/gameTime"
+import { gameDay, gameDayStart, serverZone, type Zone } from "@/domain/gameTime"
 import { num, record, str } from "@/domain/json"
 import { LONGEST, noticeFor, type ShownNotice, shownNotices } from "@/domain/notices"
 import {
@@ -143,6 +143,7 @@ export function taskRows(
   now: number,
   notices: readonly GameNotice[] = [],
 ): TaskRow[] {
+  const zone = serverZone(account.player?.uid)
   const listed = shownNotices(notices, now).filter(n => !n.wish && n.start <= now)
   const manual: readonly string[] = doc.manual
   const tick = <T extends Base>(row: T): T & Ticked => {
@@ -158,14 +159,15 @@ export function taskRows(
     // Those open far longer than a version are standing offers, as on the home page's timeline.
     .filter(event => event.start <= now && now < event.end && event.end - event.start <= LONGEST)
     .map(({ id, start, end, counters }) => {
-      const { name, group, tag } = activity(id)
-      const progress = counters?.length
-        ? { claimed: counters.filter(c => c.claimed).length, total: counters.length }
+      const { name, group, tag, noReward } = activity(id)
+      const tiers = counters?.filter(c => !noReward.includes(c.id))
+      const progress = tiers?.length
+        ? { claimed: tiers.filter(c => c.claimed).length, total: tiers.length }
         : undefined
       return tick<Omit<EventRow, keyof Ticked>>({
         kind: "event",
         id: `event:${id}`,
-        periodKey: String(gameDay(start)),
+        periodKey: String(gameDay(start, zone)),
         // An event with reward tiers is done once every tier is claimed; one without is ticked by hand.
         auto: progress ? (progress.claimed >= progress.total ? "done" : "notDone") : "manual",
         activityId: id,
@@ -184,7 +186,7 @@ export function taskRows(
       tick<Omit<EventRow, keyof Ticked>>({
         kind: "event",
         id: `notice:${n.id}`,
-        periodKey: String(gameDay(n.start)),
+        periodKey: String(gameDay(n.start, zone)),
         auto: "manual",
         activityId: null,
         name: n.label,
@@ -204,26 +206,26 @@ export function taskRows(
     return tick<Omit<StandingRow, keyof Ticked>>({
       kind: "standing",
       id: task,
-      periodKey: key ?? String(gameDay(start)),
+      periodKey: key ?? String(gameDay(start, zone)),
       task,
       ...rest,
     })
   })
-  const custom = doc.custom.map(task => tick(customRow(task, doc.checks, now)))
+  const custom = doc.custom.map(task => tick(customRow(task, doc.checks, now, zone)))
   return [...sorted, ...standings, ...custom]
 }
 
-function customRow(task: CustomTask, checks: ManualCheck[], now: number) {
+function customRow(task: CustomTask, checks: ManualCheck[], now: number, zone: Zone) {
   const id = `custom:${task.id}`
   const row = { kind: "custom", id, auto: "manual", custom: task } as const
-  const today = gameDay(now)
+  const today = gameDay(now, zone)
   const every = repeatDays(task)
   if (today < task.startDay) {
-    return { ...row, periodKey: String(task.startDay), startsAt: gameDayStart(task.startDay) }
+    return { ...row, periodKey: String(task.startDay), startsAt: gameDayStart(task.startDay, zone) }
   }
   if (task.anchor === "start") {
     const from = task.startDay + Math.floor((today - task.startDay) / every) * every
-    return { ...row, periodKey: String(from), endsAt: gameDayStart(from + every) }
+    return { ...row, periodKey: String(from), endsAt: gameDayStart(from + every, zone) }
   }
   // Done-anchored ticks record the day they were made, and stay until then plus a period.
   let last: number | undefined
@@ -234,7 +236,7 @@ function customRow(task: CustomTask, checks: ManualCheck[], now: number) {
     }
   }
   if (last !== undefined && today < last + every) {
-    return { ...row, periodKey: String(last), endsAt: gameDayStart(last + every) }
+    return { ...row, periodKey: String(last), endsAt: gameDayStart(last + every, zone) }
   }
   return { ...row, periodKey: String(today) }
 }

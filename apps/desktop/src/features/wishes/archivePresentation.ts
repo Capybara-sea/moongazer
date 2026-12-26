@@ -45,3 +45,8 @@ export function presentRadiance(pool: PoolSummary) {
   return { counter, guaranteed, chance }
 }
 export type Radiance = ReturnType<typeof presentRadiance>
+
+/** Radiance's counter out of its limit; nothing while it is not known. */
+export function radianceCount(value: Radiance) {
+  return value.counter === undefined ? undefined : `${value.counter}/${RADIANCE_LIMIT}`
+}

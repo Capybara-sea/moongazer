@@ -4,32 +4,88 @@
 import { Button, Popover } from "@heroui/react"
 import type { ReactNode } from "react"
 import { Notice } from "@/components/Notice"
+import { PageHeader } from "@/components/PageHeader"
+import { SnapshotLine } from "@/components/SnapshotLine"
 import { useEmptyBody } from "@/features/overview/emptyBody"
 import { text } from "@/i18n"
+import { cn } from "@/lib/cn"
+import { formatNumber } from "@/lib/format"
 import { navigate } from "@/lib/route"
 import { useCurrentAccount } from "@/stores/accountStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 
-/** The collection's parts, by their name in #/collection/<part>. */
+/**
+ * The collection's parts, by their name in #/collection/<part>, in the overview's order. The
+ * furnishings' two tabs each have their own.
+ */
 export const PARTS = {
   achievements: "achievements",
-  anecdotes: "anecdotes",
   furnishings: "furnishings",
+  furnishingCodex: "furnishing-codex",
+  anecdotes: "anecdotes",
+  quests: "quests",
+  arcana: "arcana",
   spincrystals: "spincrystals",
   cooking: "cooking",
-  arcana: "arcana",
+  fishing: "fishing",
 } as const
 
-/** "‹ Collection" above a part's title, back to the overview of the collection. */
-export function BackLink() {
+type HeadProps = {
+  title: string
+  /** Beside the title. */
+  extra?: ReactNode
+  /** Said before the snapshot's time under the title. */
+  line?: ReactNode[] | undefined
+  /** A breadcrumb back to the collection. */
+  back?: boolean
+  /** On the right: the page's tabs or StatTiles. */
+  children?: ReactNode
+}
+
+/** A collection page's header, its line ending in the snapshot's time. */
+export function PageHead({ title, extra, line, back, children }: HeadProps) {
+  const { snapshot } = useCurrentAccount()
   return (
-    <button
-      type="button"
-      onClick={() => navigate("collection")}
-      className="cursor-pointer self-start text-(--accent-text) text-[13px] hover:underline"
+    <PageHeader
+      title={title}
+      extra={extra}
+      sub={snapshot && <SnapshotLine snapshot={snapshot} parts={line} />}
+      slot={children}
+      parent={
+        back ? { label: text.collection.back, onPress: () => navigate("collection") } : undefined
+      }
+    />
+  )
+}
+
+/** Collection progress as "done / total". */
+export function progressText(done: number, total: number) {
+  return `${formatNumber(done)} / ${formatNumber(total)}`
+}
+
+/** A filter chip's "done / total", green when all are done. */
+export function ChipCount({
+  done,
+  total,
+  pressed,
+}: {
+  done: number
+  total: number
+  pressed: boolean
+}) {
+  return (
+    <span
+      className={cn(
+        "font-normal text-[12px] tabular",
+        pressed
+          ? "text-accent-foreground/92"
+          : done === total && total > 0
+            ? "text-(--ok)"
+            : "text-muted",
+      )}
     >
-      {text.collection.back}
-    </button>
+      {progressText(done, total)}
+    </span>
   )
 }
 
@@ -62,17 +118,23 @@ export function AccountNotices() {
 type InfoProps = {
   /** The trigger's content and its look. */
   trigger: ReactNode
-  triggerClassName: string
+  triggerClassName?: string
+  /** An outlined pill beside a page title, rather than a bare ghost button. */
+  pill?: boolean
   /** Read out for the trigger where it shows no text, and the dialog's name. */
   label: string
   children: ReactNode
 }
 
 /** A button that opens a short explanation under it. */
-export function InfoPopover({ trigger, triggerClassName, label, children }: InfoProps) {
+export function InfoPopover({ trigger, triggerClassName, pill, label, children }: InfoProps) {
   return (
     <Popover>
-      <Button variant="ghost" aria-label={label} className={triggerClassName}>
+      <Button
+        variant={pill ? "outline" : "ghost"}
+        aria-label={label}
+        className={cn(pill && "btn-s btn-pill min-w-0 gap-1.5", triggerClassName)}
+      >
         {trigger}
       </Button>
       <Popover.Content

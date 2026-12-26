@@ -9,7 +9,8 @@
  * HeroUI's classes: .button, .button--sm, .button--primary, .button--outline,
  * .button--icon-only, .button-group, .button-group--horizontal,
  * .alert-dialog__body, .popover, .dropdown__popover, .select__popover,
- * .list-box, .list-box-item, .list-box-item__indicator, .menu-item and the
+ * .list-box, .list-box-item, .list-box-item__indicator, .menu-item,
+ * .menu-item__indicator and the
  * dropdown menu's data-slot="dropdown-menu". Its attributes: data-pressed,
  * data-hovered, data-focus-visible, and React Aria's data-placement and
  * data-exiting and --trigger-anchor-point on popovers. Its variables:
@@ -25,34 +26,35 @@
  */
 @layer components {
   /*
-   * Buttons are rectangles in four heights: 36 (HeroUI's default), 32
-   * (size="sm"), and btn-s 28 and btn-xs 24 here. Height and corners come from
-   * these, not from the call site.
+   * Buttons are rectangles in three heights: 36 (HeroUI's default), 32
+   * (size="sm") and btn-s 28 here, all with 8px corners. Height, padding,
+   * corners and the 13px regular text of every other control come from these,
+   * not from the call site. btn-pill rounds one fully (the info pills beside a
+   * page title).
    */
   .button {
-    --btn-r: 9px;
+    --btn-r: 8px;
     border-radius: var(--btn-r);
+    padding-inline: 14px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .button.btn-pill {
+    --btn-r: 999px;
   }
   .button--sm {
     --btn-r: 8px;
+    padding-inline: 12px;
+  }
+  .button--icon-only {
+    padding: 0;
   }
   .button.btn-s {
-    --btn-r: 8px;
     height: 28px;
     padding-inline: 10px;
   }
-  .button.btn-xs {
-    --btn-r: 6px;
-    height: 24px;
-    padding-inline: 8px;
-    font-size: 12px;
-  }
   .button--icon-only.btn-s {
     width: 28px;
-    padding: 0;
-  }
-  .button--icon-only.btn-xs {
-    width: 24px;
     padding: 0;
   }
 
@@ -88,6 +90,14 @@
   }
   .button:not(.btn-own-bg):is(:active, [data-pressed="true"])::before {
     background-color: var(--button-bg-pressed);
+  }
+  /* Hover goes one palette step lighter, press one step darker. */
+  .button--primary {
+    --button-bg-pressed: var(--accent-active);
+  }
+  .button--danger {
+    --button-bg-hover: var(--danger-hover);
+    --button-bg-pressed: var(--danger-active);
   }
   .button--outline:not(.btn-own-bg) {
     --button-fg: var(--foreground);
@@ -141,7 +151,7 @@
   .pop-pad {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     padding: 12px;
   }
   .pop--menu {
@@ -170,12 +180,21 @@
   .pop--menu :is([role="menu"], [role="listbox"], .pop-rows) {
     gap: 0;
     padding: 4px;
-    overflow: visible;
+    /* Rows slide in from the right: cut here, they would widen the popover and show its scrollbar. */
+    overflow-x: clip;
+    overflow-y: visible;
   }
   .pop--menu [role="listbox"] > * + * {
     margin-top: 0;
   }
-  .pop--menu :is([role="menuitem"], [role="option"], .pop-row) {
+  .pop--menu
+    :is(
+      [role="menuitem"],
+      [role="menuitemradio"],
+      [role="menuitemcheckbox"],
+      [role="option"],
+      .pop-row
+    ) {
     min-height: 32px;
     padding: 6px 8px;
     gap: 8px;
@@ -184,24 +203,43 @@
     box-shadow: none;
     transform: none;
   }
+  /* In place of HeroUI's menu-item.css, which index.css leaves out. */
+  .menu-item {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    outline: none;
+    cursor: var(--cursor-interactive);
+  }
+  .menu-item__indicator {
+    display: flex;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    align-items: center;
+    justify-content: center;
+  }
   .pop--menu .pop-row:focus-visible {
     outline: none;
   }
   .pop--menu [role="option"] {
     min-height: 36px;
-    gap: 10px;
+    gap: 8px;
   }
   /* Outranks HeroUI's room for a tick at the edge; ours is in the row. */
   .pop--menu [data-slot="list-box-item"][role="option"]:has(.list-box-item__indicator) {
     padding-inline-end: 8px;
   }
-  .pop--menu .list-box-item__indicator {
+  .pop--menu .list-box-item__indicator,
+  .pop--menu .menu-item__indicator {
     position: static;
     translate: none;
     margin-inline-start: auto;
     color: var(--accent-text);
   }
-  .pop--menu [aria-selected="true"] .mg-tick-mark {
+  .pop--menu [aria-selected="true"] .mg-tick-mark,
+  .pop--menu [aria-checked="true"] .mg-tick-mark {
     stroke-dashoffset: 0;
     opacity: 1;
   }

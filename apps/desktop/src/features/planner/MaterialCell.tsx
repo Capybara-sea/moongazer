@@ -7,7 +7,7 @@ import { GameIcon } from "@/components/GameIcon"
 import { iconTone } from "@/components/RarityChip"
 import { useTip } from "@/components/Tip"
 import { isConvertCost } from "@/domain/convert"
-import { unknownSlot } from "@/domain/customCharacter"
+import { UNKNOWN_ICON, unknownSlot } from "@/domain/customCharacter"
 import { type Drop, materialData } from "@/domain/names"
 import { type Goal, knownLike } from "@/domain/plan"
 import {
@@ -60,11 +60,11 @@ export function lineView(key: string) {
 
 type IconProps = { view: ReturnType<typeof lineView>; className: string }
 
-/** A material's icon in its rarity's color; "?" for one not known yet. */
+/** A material's icon in its rarity's color; the game's question mark for one not known yet. */
 export function MaterialIcon({ view, className }: IconProps) {
   return (
     <GameIcon
-      icon={view.icon}
+      icon={view.unknown ? UNKNOWN_ICON : view.icon}
       label={view.name}
       placeholder={view.unknown ? "?" : undefined}
       className={cn(className, iconTone(view.rarity))}
@@ -179,7 +179,7 @@ export function recipes({ key, steps, converted }: MadeUp): Recipe[] | undefined
 function RecipeAmount({ amount: [key, count] }: { amount: Amount }) {
   return (
     <span className="inline-flex items-center gap-1">
-      <MaterialIcon view={lineView(key)} className="size-7 rounded-[7px] text-[12px]" />
+      <MaterialIcon view={lineView(key)} className="size-7 rounded-[6px] text-[12px]" />
       <span className="tabular">{t.times(formatAmount(count, "up"))}</span>
     </span>
   )
@@ -274,7 +274,7 @@ export function materialTip(
 /** The "combined" or "converted" mark on a cell's icon, at its top right. */
 export function Mark({ children }: { children: string }) {
   return (
-    <span className="absolute -top-1.5 -right-1.5 rounded-[5px] bg-(--warn) px-1 font-semibold text-[10px] text-(--on-warn) leading-[16px] shadow-[0_0_0_2px_var(--surface)]">
+    <span className="absolute -top-1.5 -right-1.5 rounded-[6px] bg-(--warn) px-1 font-semibold text-[10px] text-(--on-warn) leading-[16px] shadow-[0_0_0_2px_var(--surface)]">
       {children}
     </span>
   )
@@ -322,7 +322,7 @@ export function MaterialCell({ line, goals, note }: CellProps) {
   return (
     <li {...tip.props} className="flex w-[52px] flex-col items-center gap-1">
       <span className={cn("relative", met && "opacity-40")}>
-        <MaterialIcon view={view} className="size-12 rounded-[11px] text-[17px]" />
+        <MaterialIcon view={view} className="size-12 rounded-[12px] text-[16px]" />
         {mark && <Mark>{mark}</Mark>}
       </span>
       <span

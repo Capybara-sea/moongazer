@@ -151,6 +151,21 @@ function inUnit(n: number, [size, name]: Unit, round: (n: number) => number, mor
   }
 }
 
+/**
+ * As formatAmount, but from a million (K, M and B) or a hundred million (the
+ * Chinese units) on, written down to the ten thousand: "104.53M", or 1.0453
+ * hundred million; four decimals at most, as in "1.0453B".
+ */
+export function formatAmountFine(n: number) {
+  const unit = UNITS[numberStyle].find(([size]) => Math.abs(n) >= size)
+  if (!unit || unit[0] < 1e6) return formatAmount(n)
+  const [size, name] = unit
+  const digits = Math.min(4, Math.log10(size / 1e4))
+  // Scaled before dividing, as in inUnit.
+  const value = Math.round((n * 10 ** digits) / size) / 10 ** digits
+  return text.number.unit(groupedDecimals.format(value), name)
+}
+
 /** "+160" or "-3"; from 10,000 on, in the units the settings name. */
 export function formatDelta(n: number) {
   const sign = n > 0 ? "+" : n < 0 ? "-" : ""
@@ -174,6 +189,12 @@ export const movedTo = (from: number, to: number): Signed => ({
   text: text.number.movedTo(to),
   way: wayOf(to - from),
 })
+
+/** Elapsed time, without wrapping at midnight or after 24 hours. */
+export function formatElapsed(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`
+}
 
 /** Hours and zero-padded minutes, or minutes alone under an hour; never below zero. */
 export function formatDuration(ms: number) {

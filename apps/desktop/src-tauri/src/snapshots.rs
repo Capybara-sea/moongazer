@@ -6,17 +6,19 @@
 //! in the app's local data directory, which the portable build keeps in
 //! `app-data`.
 
+use std::num::NonZeroU32;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
-use account::ParseError;
+use account::{GoodFile, ParseError};
 use moongazer_headless::api::Command;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use storage::Db;
 
 use crate::core_service;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 use tokio::sync::{RwLock, RwLockReadGuard};
 
 pub const DB_FILE: &str = "moongazer.db";
@@ -58,6 +60,9 @@ pub enum SnapshotError {
     UnsupportedVersion(u64),
     NotLeyline,
     Storage(String),
+    /// Only the snapshot's summary is kept.
+    NotKept,
+    Save(String),
     OpenFolder(String),
     OpenLink(String),
 }
@@ -148,14 +153,18 @@ pub async fn delete_snapshot(storage: State<'_, Storage>, id: i64) -> Result<(),
     Ok(())
 }
 
-/// Deletes an account: all its snapshots with their sessions' batches, its
-/// wishes, and its planner, tasks and reminder settings. `uid` `None` is the
-/// snapshots of no account.
+/// Deletes an account: all its snapshots and `snapshots`, those without a UID
+/// the list shows under it, with their sessions' batches; its wishes, challenge
+/// records and wish key; and its planner, tasks, reminder settings, followed items and
+/// artifact builds. `uid`
+/// `None` is the snapshots of no account. False, deleting nothing, while wishes
+/// are read or imported: they could write some of the account's back.
 #[tauri::command]
 pub async fn delete_account(
     storage: State<'_, Storage>,
     uid: Option<u64>,
-) -> Result<(), SnapshotError> {
+    snapshots: Vec<i64>,
+) -> Result<bool, SnapshotError> {
     core_service::request(Command::DesktopAccountDelete { uid }).await?;
     let settings: Vec<String> = uid
         .map(|uid| {
@@ -163,22 +172,37 @@ pub async fn delete_account(
                 crate::planner::key(uid),
                 crate::tasks::key(uid),
                 crate::reminders::key(uid),
+                crate::materials::key(uid),
+                crate::gear::key(uid),
                 crate::wishes::read_at_key(uid),
             ]
         })
         .unwrap_or_default();
-    let mut guard = storage.lock();
-    let db = guard
-        .as_mut()
-        .map_err(|err| SnapshotError::Storage(err.clone()))?;
-    let snapshots = db.delete_account(uid, &settings).map_err(storage_error)?;
-    tracing::info!(snapshots, "account deleted");
-    Ok(())
+    let local: Vec<_> = snapshots
+        .into_iter()
+        .filter(|id| core_id(*id).is_none())
+        .collect();
+    Ok(storage.delete_account(uid, &local, &settings)?.is_some())
 }
 
 impl Storage {
-    /// Hold from the start of a wish import, including any asynchronous
-    /// cloud restore, through its final local database write.
+    /// Deletes an account as `delete_account` says; how many snapshots went,
+    /// or `None` while a wish import may still write.
+    pub fn delete_account(
+        &self,
+        uid: Option<u64>,
+        snapshots: &[i64],
+        settings: &[String],
+    ) -> Result<Option<usize>, SnapshotError> {
+        let Ok(_guard) = self.wish_imports.try_write() else {
+            return Ok(None);
+        };
+        self.with_db(|db| db.delete_account(uid, snapshots, settings))
+            .map(Some)
+    }
+
+    /// Hold from the start of a wish import through its final local database
+    /// write.
     pub async fn begin_wish_import(&self) -> RwLockReadGuard<'_, ()> {
         self.wish_imports.read().await
     }
@@ -348,6 +372,62 @@ fn head_export(storage: &Storage, id: i64) -> Result<Option<Value>, SnapshotErro
     Ok(Some(value))
 }
 
+/// Where a GOOD file went, and how many of each it lists.
+#[derive(Debug, Serialize)]
+pub struct GoodExported {
+    path: String,
+    characters: usize,
+    weapons: usize,
+    artifacts: usize,
+}
+
+/// Writes a snapshot, head rows included, as a plain GOOD file where the user
+/// picks; `None` when they cancel.
+#[tauri::command]
+pub async fn export_good_file(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    id: i64,
+    file_name: String,
+) -> Result<Option<GoodExported>, SnapshotError> {
+    let document = snapshot_export(storage, id)
+        .await?
+        .ok_or(SnapshotError::NotKept)?;
+    let file = good_file(&document)?;
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_file_name(&file_name)
+        .add_filter("GOOD", &["json"]);
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    let Some(picked) = dialog.blocking_save_file() else {
+        return Ok(None);
+    };
+    let path = picked
+        .into_path()
+        .map_err(|err| SnapshotError::Save(err.to_string()))?;
+    std::fs::write(&path, &file.json).map_err(|err| SnapshotError::Save(err.to_string()))?;
+    tracing::info!(
+        characters = file.characters,
+        weapons = file.weapons,
+        artifacts = file.artifacts,
+        "GOOD file exported"
+    );
+    Ok(Some(GoodExported {
+        path: path.display().to_string(),
+        characters: file.characters,
+        weapons: file.weapons,
+        artifacts: file.artifacts,
+    }))
+}
+
+fn good_file(document: &Value) -> Result<GoodFile, SnapshotError> {
+    account::good_file(&document.to_string(), "Moongazer")
+        .map_err(|err| SnapshotError::Storage(err.to_string()))
+}
+
 /// An auto sync session's batches, oldest first: a JSON array of
 /// `{id, at, changes}`, each `changes` as stored.
 #[tauri::command]
@@ -391,21 +471,19 @@ pub fn open_log_dir(app: tauri::AppHandle) -> Result<(), SnapshotError> {
     let dir = tauri::Manager::path(&app)
         .app_log_dir()
         .map_err(|err| SnapshotError::OpenFolder(err.to_string()))?;
-    tauri_plugin_opener::open_path(&dir, None::<&str>)
-        .map_err(|err| SnapshotError::OpenFolder(err.to_string()))
+    crate::shell::open_path(&dir).map_err(|err| SnapshotError::OpenFolder(err.to_string()))
 }
 
 #[tauri::command]
 pub fn open_data_dir(storage: State<'_, Storage>) -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_path(&storage.dir, None::<&str>)
-        .map_err(|err| SnapshotError::OpenFolder(err.to_string()))
+    crate::shell::open_path(&storage.dir).map_err(|err| SnapshotError::OpenFolder(err.to_string()))
 }
 
 /// The project's page (`repository` in the root Cargo.toml). The web page
 /// passes no address, so this opens nothing else.
 #[tauri::command]
 pub fn open_homepage() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(env!("CARGO_PKG_REPOSITORY"), None::<&str>)
+    crate::shell::open_url(env!("CARGO_PKG_REPOSITORY"))
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
@@ -414,8 +492,15 @@ const GROUP_CHAT: &str = "https://qm.qq.com/q/knbjLmXja0";
 
 #[tauri::command]
 pub fn open_group_chat() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(GROUP_CHAT, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(GROUP_CHAT).map_err(|err| SnapshotError::OpenLink(err.to_string()))
+}
+
+/// The QQ channel's share link; fixed here like the homepage.
+const CHANNEL: &str = "https://pd.qq.com/s/0ed4duqwl5";
+
+#[tauri::command]
+pub fn open_channel() -> Result<(), SnapshotError> {
+    crate::shell::open_url(CHANNEL).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 /// The Bilibili page the anecdotes guide is drawn from, credited on the
@@ -424,12 +509,21 @@ const TRAVELERS_TALES: &str = "https://www.bilibili.com/toy/genshin-travelers-ta
 
 #[tauri::command]
 pub fn open_travelers_tales() -> Result<(), SnapshotError> {
-    tauri_plugin_opener::open_url(TRAVELERS_TALES, None::<&str>)
+    crate::shell::open_url(TRAVELERS_TALES).map_err(|err| SnapshotError::OpenLink(err.to_string()))
+}
+
+#[tauri::command]
+pub fn open_spincrystal_map(marker_id: NonZeroU32) -> Result<(), SnapshotError> {
+    crate::shell::open_url(spincrystal_map_url(marker_id))
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
+fn spincrystal_map_url(marker_id: NonZeroU32) -> String {
+    format!("https://yuanshen.site/?id={marker_id}")
+}
+
 /// The Lunar Arcana exchange site (BetterGI's); fixed here like the homepage.
-const ARCANA_EXCHANGE: &str = "https://las.bettergi.com/";
+const ARCANA_EXCHANGE: &str = "https://lunar.bettergi.com/";
 
 /// Opens the exchange site with the Box code and UID after `#`, which the
 /// browser keeps from the site's server; the site fills its import with them.
@@ -438,8 +532,7 @@ const ARCANA_EXCHANGE: &str = "https://las.bettergi.com/";
 pub fn open_arcana_exchange(code: Option<String>, uid: Option<u64>) -> Result<(), SnapshotError> {
     let url = arcana_exchange_url(code.as_deref(), uid)
         .ok_or_else(|| SnapshotError::OpenLink("not a Box code".into()))?;
-    tauri_plugin_opener::open_url(url, None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+    crate::shell::open_url(url).map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
 /// Only the Box code's own letters go into the address, so the page cannot
@@ -458,24 +551,28 @@ fn arcana_exchange_url(code: Option<&str>, uid: Option<u64>) -> Option<String> {
     ))
 }
 
-/// Video search, with its query parameter: Bilibili's for the Chinese UI,
-/// YouTube's for the English one. The page passes only what to look for, such
-/// as an achievement's name, so the addresses stay fixed here.
-const BILIBILI_SEARCH: (&str, &str) = ("https://search.bilibili.com/all", "keyword");
-const YOUTUBE_SEARCH: (&str, &str) = ("https://www.youtube.com/results", "search_query");
-
-#[tauri::command]
-pub fn open_video_search(keyword: String) -> Result<(), SnapshotError> {
-    let url = video_search_url(&keyword, crate::text::is_english())?;
-    tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
-        .map_err(|err| SnapshotError::OpenLink(err.to_string()))
+/// The page chooses a guide site and a search term. Only these addresses can be opened.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GuideSite {
+    Bilibili,
+    Youtube,
+    Miyoushe,
+    Hoyolab,
 }
 
-fn video_search_url(keyword: &str, english: bool) -> Result<reqwest::Url, SnapshotError> {
-    let (address, query) = if english {
-        YOUTUBE_SEARCH
-    } else {
-        BILIBILI_SEARCH
+#[tauri::command]
+pub fn open_guide_search(site: GuideSite, keyword: String) -> Result<(), SnapshotError> {
+    let url = guide_search_url(site, &keyword)?;
+    crate::shell::open_url(url.as_str()).map_err(|err| SnapshotError::OpenLink(err.to_string()))
+}
+
+fn guide_search_url(site: GuideSite, keyword: &str) -> Result<reqwest::Url, SnapshotError> {
+    let (address, query) = match site {
+        GuideSite::Bilibili => ("https://search.bilibili.com/all", "keyword"),
+        GuideSite::Youtube => ("https://www.youtube.com/results", "search_query"),
+        GuideSite::Miyoushe => ("https://www.miyoushe.com/ys/search", "keyword"),
+        GuideSite::Hoyolab => ("https://www.hoyolab.com/search", "keyword"),
     };
     reqwest::Url::parse_with_params(address, [(query, keyword)])
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
@@ -484,6 +581,17 @@ fn video_search_url(keyword: &str, english: bool) -> Result<reqwest::Url, Snapsh
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_map_opens_only_a_positive_marker_id() {
+        assert_eq!(
+            spincrystal_map_url(NonZeroU32::new(42).unwrap()),
+            "https://yuanshen.site/?id=42"
+        );
+        for invalid in ["0", "-1", "1.5", r#""1&x=2""#] {
+            assert!(serde_json::from_str::<NonZeroU32>(invalid).is_err());
+        }
+    }
 
     #[test]
     fn delete_wish_archive_refuses_a_local_import_still_being_prepared() {
@@ -504,7 +612,7 @@ mod tests {
     }
 
     #[test]
-    fn delete_wish_archive_refuses_a_restore_waiting_for_its_rows() {
+    fn delete_wish_archive_refuses_an_import_waiting_for_its_rows() {
         use std::sync::Arc;
         use tokio::sync::oneshot;
 
@@ -544,23 +652,73 @@ mod tests {
         });
     }
 
-    #[test]
-    fn a_search_keyword_stays_inside_the_query() {
-        let url = video_search_url("a&b=c #d", false).expect("a fixed address parses");
-        assert_eq!(url.host_str(), Some("search.bilibili.com"));
-        assert_eq!(url.path(), "/all");
-        let pairs: Vec<_> = url.query_pairs().into_owned().collect();
-        assert_eq!(pairs, [("keyword".to_owned(), "a&b=c #d".to_owned())]);
-        assert_eq!(url.fragment(), None);
+    /// A synthetic export with `weapons` weapons.
+    fn leyline(weapons: usize) -> String {
+        let weapon = serde_json::json!({
+            "key": "FakeBlade", "level": 1, "ascension": 0, "refinement": 1,
+            "location": "", "lock": false, "gi_guid": "101"
+        });
+        serde_json::json!({
+            "format": "GOOD", "version": 3, "source": "Moongazer", "leyline": 1,
+            "timestamp": 1_000 + weapons,
+            "weapons": vec![weapon; weapons],
+            "gi_player": {"uid": 111_111_111}
+        })
+        .to_string()
     }
 
     #[test]
-    fn the_english_ui_searches_youtube() {
-        let url = video_search_url("a&b=c #d", true).expect("a fixed address parses");
-        assert_eq!(url.host_str(), Some("www.youtube.com"));
-        assert_eq!(url.path(), "/results");
-        let pairs: Vec<_> = url.query_pairs().into_owned().collect();
-        assert_eq!(pairs, [("search_query".to_owned(), "a&b=c #d".to_owned())]);
+    fn a_good_file_is_made_from_kept_rebuilt_and_live_snapshots() {
+        let storage = Storage {
+            dir: PathBuf::new(),
+            db: Mutex::new(Ok(Db::open_in_memory().unwrap())),
+            live: Mutex::new(None),
+            wish_imports: RwLock::default(),
+        };
+        let (first, second) = (leyline(1), leyline(2));
+        let parse = |text: &str| account::parse(text.as_bytes()).unwrap();
+        let (old, new) = (parse(&first), parse(&second));
+        let session = import_capture(&storage, &old, &first, Some(Session::New))
+            .and_then(|captured| captured.session)
+            .unwrap();
+        let changes = account::delta::diff(&old.value, &new.value);
+        let batch = storage
+            .append_batch(session, 1_002, &new, &changes, None)
+            .unwrap()
+            .unwrap();
+        let weapons = |id| {
+            let file = good_file(&storage, id).unwrap();
+            assert!(!file.json.contains("gi_"));
+            file.weapons
+        };
+        assert_eq!(weapons(session), 1);
+        assert_eq!(weapons(-batch), 2);
+        storage.set_live(batch + 1, leyline(3));
+        assert_eq!(weapons(-batch - 1), 3);
+        assert!(matches!(
+            good_file(&storage, session + 1),
+            Err(SnapshotError::NotKept)
+        ));
+    }
+
+    #[test]
+    fn guide_search_keeps_the_keyword_in_one_query_parameter() {
+        let keyword = "a&b=c +#d % \u{6210}\u{5c31}";
+        for (site, host, path, query) in [
+            ("bilibili", "search.bilibili.com", "/all", "keyword"),
+            ("youtube", "www.youtube.com", "/results", "search_query"),
+            ("miyoushe", "www.miyoushe.com", "/ys/search", "keyword"),
+            ("hoyolab", "www.hoyolab.com", "/search", "keyword"),
+        ] {
+            let site = serde_json::from_value(serde_json::json!(site)).expect("known guide site");
+            let url = guide_search_url(site, keyword).expect("a fixed address parses");
+            assert_eq!(url.scheme(), "https");
+            assert_eq!(url.host_str(), Some(host));
+            assert_eq!(url.path(), path);
+            let pairs: Vec<_> = url.query_pairs().into_owned().collect();
+            assert_eq!(pairs, [(query.to_owned(), keyword.to_owned())]);
+            assert_eq!(url.fragment(), None);
+        }
     }
 
     #[test]
@@ -568,11 +726,11 @@ mod tests {
         assert_eq!(arcana_exchange_url(None, Some(1)).unwrap(), ARCANA_EXCHANGE);
         assert_eq!(
             arcana_exchange_url(Some("J7BG8AK4AALH4"), Some(112_345_678)).unwrap(),
-            "https://las.bettergi.com/#import=J7BG8AK4AALH4&uid=112345678&from=moongazer"
+            "https://lunar.bettergi.com/#import=J7BG8AK4AALH4&uid=112345678&from=moongazer"
         );
         assert_eq!(
             arcana_exchange_url(Some("J7BG"), None).unwrap(),
-            "https://las.bettergi.com/#import=J7BG&from=moongazer"
+            "https://lunar.bettergi.com/#import=J7BG&from=moongazer"
         );
         for bad in ["", "J7BG&uid=1", "j7bg", "J7B0", &"2".repeat(65)] {
             assert_eq!(arcana_exchange_url(Some(bad), None), None, "{bad}");

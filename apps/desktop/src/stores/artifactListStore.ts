@@ -2,28 +2,34 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { create } from "zustand"
-import type { SlotKey } from "@/domain/good"
+import type { EquipFilter, SlotKey } from "@/domain/good"
 
-/** How the artifact cards are filtered. */
+export type ArtifactSort = "level" | "substats" | "acquired"
+
+/** How the artifact cards are filtered and sorted. */
 type ArtifactListState = {
   /** null shows every slot. */
   slot: SlotKey | null
   /** A set key; null shows every set. */
   set: string | null
-  onlyFree: boolean
+  equip: EquipFilter
+  sort: ArtifactSort
   setSlot: (slot: SlotKey | null) => void
   setSet: (set: string | null) => void
-  setOnlyFree: (onlyFree: boolean) => void
-  /** Puts the filters back. */
+  setEquip: (equip: EquipFilter) => void
+  setSort: (sort: ArtifactSort) => void
+  /** Puts the filters back; the sort stays. */
   reset: () => void
 }
 
 export const useArtifactListStore = create<ArtifactListState>(update => ({
   slot: null,
   set: null,
-  onlyFree: false,
+  equip: "all",
+  sort: "level",
   setSlot: slot => update({ slot }),
   setSet: set => update({ set }),
-  setOnlyFree: onlyFree => update({ onlyFree }),
-  reset: () => update({ slot: null, set: null, onlyFree: false }),
+  setEquip: equip => update({ equip }),
+  setSort: sort => update({ sort }),
+  reset: () => update({ slot: null, set: null, equip: "all" }),
 }))

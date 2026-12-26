@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { CardHeader } from "@/components/CardHeader"
 import { LabeledText } from "@/components/Delta"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { text } from "@/i18n"
 import type { Labeled } from "@/lib/format"
@@ -11,8 +13,8 @@ const t = text.characterDetail
 /** The changes since the previous snapshot; null when there is none to compare with. */
 export function ChangesCard({ changes }: { changes: Labeled[] | null }) {
   return (
-    <Panel aria-label={t.changes} className="gap-2.5 px-4.5 py-4">
-      <h2 className="font-semibold text-[15px]">{t.changes}</h2>
+    <Panel aria-label={t.changes} className="gap-1 px-4 py-4">
+      <CardHeader title={t.changes} />
       {changes && changes.length > 0 ? (
         <ul className="flex flex-col gap-1.5 text-[13px]">
           {changes.map(line => (
@@ -25,7 +27,7 @@ export function ChangesCard({ changes }: { changes: Labeled[] | null }) {
           ))}
         </ul>
       ) : (
-        <span className="text-[13px] text-muted">{changes ? t.noChanges : t.noPrevious}</span>
+        <EmptyLine className="px-0">{changes ? t.noChanges : t.noPrevious}</EmptyLine>
       )}
     </Panel>
   )

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-import { Button } from "@heroui/react"
+import { Button, toast } from "@heroui/react"
 import { Download, ExternalLink, LoaderCircle } from "lucide-react"
 import { useEffect } from "react"
+import { ROW_BUTTON, Row, Segments } from "@/components/SettingRow"
 import { text } from "@/i18n"
+import { toBackendError } from "@/lib/backend"
 import { type CaptureMethod, onNpcapInstall, openNpcapPage } from "@/lib/backend/sync"
 import { useCaptureMethodStore } from "@/stores/captureMethodStore"
-import { ROW_BUTTON, Row, Segments } from "./parts"
 
 const t = text.settings
 
@@ -88,7 +89,7 @@ function NpcapRow() {
           className={ROW_BUTTON}
         >
           {installing ? (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+            <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
           ) : (
             <Download className="size-4" aria-hidden />
           )}
@@ -106,7 +107,15 @@ function ManualHint() {
       {t.npcapManual}
       <button
         type="button"
-        onClick={() => void openNpcapPage().catch(() => {})}
+        onClick={() => {
+          openNpcapPage().catch((error: unknown) => {
+            toast(t.npcapOpenFailed, {
+              description: toBackendError(error).message,
+              variant: "danger",
+              timeout: 0,
+            })
+          })
+        }}
         className="ml-1 inline-flex cursor-pointer items-center gap-1 text-(--accent-text) hover:underline"
       >
         {t.npcapOpenPage}

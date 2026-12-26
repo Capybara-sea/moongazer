@@ -4,7 +4,7 @@
 import { text } from "@/i18n"
 import type { Snapshot } from "@/lib/backend"
 import {
-  formatAmount,
+  formatAmountFine,
   formatMonthDay,
   formatNumber,
   formatTime,
@@ -51,8 +51,8 @@ export function countTiles(snapshot: Snapshot, older: Snapshot[]): Tile[] {
   const before = older[0]?.summary
 
   function currency(label: string, key: "mora" | "primogems"): Tile {
-    // Mora runs to millions; Primogems stay exact.
-    const format = key === "mora" ? formatAmount : formatNumber
+    // Mora runs to millions, written down to the ten thousand; Primogems stay exact.
+    const format = key === "mora" ? formatAmountFine : formatNumber
     const known = older.find(s => s.summary[key] !== null)
     const last = known?.summary[key] ?? null
     const value = now[key]

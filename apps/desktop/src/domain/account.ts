@@ -92,11 +92,17 @@ export type Collections = {
   recipes?: number
   blueprints?: number
   hangouts?: { claimed: number; total: number }
+  /** Each hangout act's endings, by chapter id. */
+  hangoutEndings?: ReadonlyMap<number, { claimed: number; total: number }>
   livingBeings?: number
   /** Finished main quests by id; missing when the export has no list. */
   quests?: ReadonlySet<number>
+  /** Main quests accepted and not finished. */
+  activeQuests?: ReadonlySet<number>
   /** Furnishing ids whose blueprint is learned; missing when the export has no list, as below. */
   blueprintIds?: ReadonlySet<number>
+  /** Crafting bench formulas learned, by id. */
+  formulas?: ReadonlySet<number>
   /** Furnishing set (suite) ids learned. */
   furnishingSets?: ReadonlySet<number>
   /** The companions' rewards collected, by realm event id. */
@@ -108,6 +114,9 @@ export type Collections = {
   /** The archive's food, potions and other items had, by codex id. */
   codex?: ReadonlySet<number>
 }
+
+/** A party set up in the game, its characters by key; any Traveler is "Traveler". */
+export type GameParty = { slot: number; name: string; characters: string[] }
 
 export type Account = {
   player?: Player
@@ -121,6 +130,10 @@ export type Account = {
   exploration?: Exploration
   endgame?: Endgame
   collections?: Collections
+  /** The parties set up in the game, by slot; missing when not read. */
+  parties?: GameParty[]
+  /** The slot of the one in use. */
+  currentParty?: number
   characters: Character[]
   weapons: Weapon[]
   artifacts: Artifact[]
@@ -288,16 +301,23 @@ function collections(raw: Json): Collections | undefined {
   const wardrobe = record(raw.gi_wardrobe)
   if (!items && !wardrobe) return undefined
   let hangouts: Collections["hangouts"]
-  for (const chapter of Object.values(record(items?.hangouts) ?? {})) {
+  const hangoutEndings = new Map<number, { claimed: number; total: number }>()
+  for (const [id, chapter] of Object.entries(record(items?.hangouts) ?? {})) {
     hangouts ??= { claimed: 0, total: 0 }
+    const endings = { claimed: 0, total: 0 }
     for (const ending of Object.values(record(record(chapter)?.endings) ?? {})) {
-      hangouts.total++
-      if (ending === "claimed") hangouts.claimed++
+      endings.total++
+      if (ending === "claimed") endings.claimed++
     }
+    hangouts.total += endings.total
+    hangouts.claimed += endings.claimed
+    if (/^\d+$/.test(id)) hangoutEndings.set(Number(id), endings)
   }
-  const finished = list(record(items?.quests)?.finished)
+  const quests = record(items?.quests)
+  const finished = list(quests?.finished)
   return {
     blueprintIds: ids(items?.blueprints),
+    formulas: ids(record(items?.crafting)?.crafting),
     furnishingSets: ids(items?.furnishingSets),
     companionRewards: ids(items?.companionRewards),
     spincrystals: ids(items?.spincrystals),
@@ -307,8 +327,10 @@ function collections(raw: Json): Collections | undefined {
     recipes: size(items?.recipes),
     blueprints: size(items?.blueprints),
     hangouts,
+    hangoutEndings: hangouts && hangoutEndings,
     livingBeings: size(record(items?.archive)?.livingBeings),
     quests: finished && ids(finished),
+    activeQuests: finished && (ids(quests?.active) ?? new Set()),
     recipeLevels: levels(items?.recipes),
     codex: ids(record(items?.archive)?.materials),
   }
@@ -331,8 +353,22 @@ function ids(value: unknown): Set<number> | undefined {
   return items && new Set(items.filter((id): id is number => typeof id === "number"))
 }
 
+function parties(value: unknown): GameParty[] | undefined {
+  const raw = record(value)
+  if (!raw) return undefined
+  return Object.entries(raw)
+    .flatMap(([key, entry]): GameParty[] => {
+      const fields = record(entry)
+      if (!fields || !/^\d+$/.test(key)) return []
+      const name = str(fields.name)?.trim() ?? ""
+      return [{ slot: Number(key), name, characters: strings(fields.characters) }]
+    })
+    .sort((a, b) => a.slot - b.slot)
+}
+
 export function parseAccount(value: unknown): Account {
   const raw = record(value) ?? {}
+  const wardrobe = record(raw.gi_wardrobe)
   const info = characterInfo(raw.gi_characters)
   return {
     player: player(raw.gi_player),
@@ -346,6 +382,8 @@ export function parseAccount(value: unknown): Account {
     exploration: exploration(raw.gi_exploration),
     endgame: endgame(raw.gi_endgame),
     collections: collections(raw),
+    parties: parties(wardrobe?.teams),
+    currentParty: num(wardrobe?.currentTeam),
     characters: characters(raw.characters),
     weapons: weapons(raw.weapons),
     artifacts: artifacts(raw.artifacts),

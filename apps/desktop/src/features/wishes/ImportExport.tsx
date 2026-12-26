@@ -23,6 +23,7 @@ import { useAccountStore } from "@/stores/accountStore"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { useWishStore } from "@/stores/wishStore"
 import { itemView } from "./items"
+import { updateRecords } from "./updateRecords"
 
 const t = text.wishes
 
@@ -128,7 +129,7 @@ export function ImportButton({
   return (
     <>
       <Button
-        variant={primary ? "primary" : outline ? "outline" : "secondary"}
+        variant={primary ? "primary" : outline ? "outline" : "tertiary"}
         size={size}
         isDisabled={busy}
         onPress={() => void read()}
@@ -210,6 +211,7 @@ type ExportProps = {
 export function ExportMenu({ uid, name, records, className, outline = false, size }: ExportProps) {
   const [open, setOpen] = useState(false)
   const store = useWishStore.getState
+  const live = records.filter(record => record.live).length
   const run = async () => {
     setOpen(false)
     // Every known item, not only those of the records shown: a read under way
@@ -239,7 +241,7 @@ export function ExportMenu({ uid, name, records, className, outline = false, siz
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Button
-        variant={className ? (outline ? "outline" : "secondary") : "primary"}
+        variant={className ? (outline ? "outline" : "tertiary") : "primary"}
         size={size}
         className={className ?? "gap-1.5"}
         aria-haspopup="menu"
@@ -260,9 +262,22 @@ export function ExportMenu({ uid, name, records, className, outline = false, siz
           >
             <span>{t.exportFile}</span>
             <span className="text-[11px] text-muted tabular">
-              {t.exportLine(name, records.length)}
+              {t.exportLine(name, records.length - live)}
             </span>
           </button>
+          {live > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                void updateRecords(uid)
+              }}
+              className="pop-row flex cursor-pointer flex-col items-start gap-px text-left"
+            >
+              <span>{t.exportUpdate}</span>
+              <span className="text-(--warn) text-[11px] tabular">{t.exportMissing(live)}</span>
+            </button>
+          )}
           <span aria-hidden className="mx-1.5 my-1 h-px bg-(--separator)" />
           <button
             type="button"

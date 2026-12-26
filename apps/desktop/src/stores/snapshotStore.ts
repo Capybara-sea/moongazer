@@ -15,7 +15,12 @@ import {
   type Snapshot,
   toBackendError,
 } from "@/lib/backend"
+import { useGearStore } from "@/stores/gearStore"
+import { usePinnedMaterialsStore } from "@/stores/pinnedMaterialsStore"
+import { usePlannerStore } from "@/stores/plannerStore"
 import { useRemindersStore } from "@/stores/remindersStore"
+import { useTasksStore } from "@/stores/tasksStore"
+import { useWishStore } from "@/stores/wishStore"
 
 type FileOutcome =
   | { file: string; status: "saved" | "skipped" }
@@ -55,8 +60,11 @@ type SnapshotState = {
    */
   keep: (id: number) => Promise<void>
   remove: (id: number) => Promise<void>
-  /** Deletes an account, as `deleteAccount`; thrown and loadError as for `remove`. */
-  removeAccount: (uid: number | null) => Promise<void>
+  /**
+   * Deletes an account, as `deleteAccount`; false while wishes are read or imported. Thrown and
+   * loadError as for `remove`.
+   */
+  removeAccount: (uid: number | null, snapshots: number[]) => Promise<boolean>
 }
 
 let answer: ((save: boolean) => void) | null = null
@@ -161,11 +169,20 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
     await get().load()
   },
 
-  async removeAccount(uid) {
-    await deleteAccount(uid)
-    // The database dropped its reminder settings, so the copy read before goes too.
-    if (uid !== null) useRemindersStore.getState().forget(uid)
+  async removeAccount(uid, snapshots) {
+    if (!(await deleteAccount(uid, snapshots))) return false
+    // The database dropped its settings and wishes, so the copies read before go too: one
+    // edited after the account came back would write them back.
+    if (uid !== null) {
+      useRemindersStore.getState().forget(uid)
+      usePlannerStore.getState().forget(uid)
+      useGearStore.getState().forget(uid)
+      useTasksStore.getState().forget(uid)
+      useWishStore.getState().forget(uid)
+      usePinnedMaterialsStore.getState().forget(uid)
+    }
     await get().load()
+    return true
   },
 }))
 

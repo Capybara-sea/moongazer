@@ -182,7 +182,15 @@ fn follow(app: &AppHandle) {
     let mut cursor = 0;
     let mut pid = None;
     let mut connected = false;
+    #[cfg(windows)]
+    let mut processes = Vec::new();
+    #[cfg(windows)]
+    let mut observe_at = std::time::Instant::now();
     let mut auto_start = app.state::<Storage>().setting(SYNC_AUTO_START).as_deref() == Some("true");
+    #[cfg(windows)]
+    {
+        auto_start |= crate::elevation::take_resume_sync(app) == Some(true);
+    }
     loop {
         if runtime
             .lifecycle
@@ -191,6 +199,15 @@ fn follow(app: &AppHandle) {
             .closing
         {
             break;
+        }
+        #[cfg(windows)]
+        if std::time::Instant::now() >= observe_at {
+            let games = crate::win::capture::find_processes(
+                &moongazer_headless::GAME_PROCESSES,
+                &mut processes,
+            );
+            crate::launcher::observe(app, games.as_deref());
+            observe_at = std::time::Instant::now() + Duration::from_secs(1);
         }
         let reply = send(Command::DesktopPoll { after: cursor });
         if reply.status != "ok" {
@@ -241,6 +258,11 @@ fn follow(app: &AppHandle) {
             let started = send(start_command(&app.state::<Storage>(), false));
             auto_start = started.status == "sync_busy";
         }
+        #[cfg(windows)]
+        if crate::ingame::active(app) {
+            thread::sleep(Duration::from_millis(40));
+            continue;
+        }
         thread::sleep(Duration::from_millis(600));
     }
 }
@@ -257,7 +279,9 @@ fn forward(app: &AppHandle, event: &str, mut data: Value) {
         | "capture-changes-cleared"
         | "snapshots-changed"
         | "wishes-progress"
-        | "wishes-read" => {}
+        | "wishes-read"
+        | "wishes-live"
+        | "capture-game" => {}
         _ => return,
     }
     let _ = app.emit(event, data);

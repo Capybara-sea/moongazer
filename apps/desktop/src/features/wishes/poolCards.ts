@@ -2,12 +2,15 @@
 // Copyright (c) 2026 Capybara_sea
 
 import {
+  summarizeUgc,
   UGC_PITY,
   UGC_PITY4,
+  UGC_POOLS,
   type UgcPoolKey,
   type UgcRecord,
   type UgcSummary,
   ugcItem,
+  ugcPoolOf,
 } from "@/domain/ugcWishes"
 import {
   bannerOf,
@@ -15,7 +18,14 @@ import {
   type PoolKey,
   type PoolSummary,
   type Pull,
+  pullsByPool,
+  type RadianceEdit,
+  type RadianceLock,
+  radianceEdit,
+  radianceLock,
+  summarizeAll,
   type Tag,
+  type WishRecord,
 } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { presentRadiance, type Radiance } from "./archivePresentation"
@@ -39,6 +49,11 @@ export type CardPull = {
   tag?: Tag
   /** The version of the banner it came on; Genshin Impact's only. */
   version?: string
+  radiance?: WishRecord["radiance"]
+  /** What the user may change about its Capturing Radiance. */
+  edit?: RadianceEdit
+  /** Why its Capturing Radiance cannot be changed, for its tip. */
+  lock?: RadianceLock
 }
 
 /** What one pool's card shows: the pity, its state, the numbers and the pulls. */
@@ -106,6 +121,9 @@ function genshinPull(pull: Pull): CardPull {
     pity: pull.pity,
     tag: pull.tag,
     version: pull.rank >= 4 ? bannerOf(pull)?.version : undefined,
+    radiance: pull.radiance,
+    edit: radianceEdit(pull),
+    lock: radianceLock(pull),
   }
 }
 
@@ -179,4 +197,41 @@ export function ugcCard(pool: UgcSummary, records: readonly UgcRecord[]): PoolCa
     tops: pool.tops.map(pull => ugcPull(pull, pull.pity)),
     seconds: pool.seconds.map(pull => ugcPull(pull, pull.pity)),
   }
+}
+
+/** The odes' cards, from their records, oldest first; none for an account without any. */
+export function ugcCards(records: readonly UgcRecord[], hideEmpty: boolean): PoolCardModel[] {
+  if (records.length === 0) return []
+  return summarizeUgc(records)
+    .filter(pool => !hideEmpty || pool.total > 0)
+    .map(pool =>
+      ugcCard(
+        pool,
+        records.filter(record => ugcPoolOf(record.op) === pool.key),
+      ),
+    )
+}
+
+/** The cards of every pool with records, hidden ones too, in the page's order. */
+export function recordedCards(
+  records: readonly WishRecord[],
+  ugc: readonly UgcRecord[],
+): PoolCardModel[] {
+  const pulls = pullsByPool(records)
+  const genshin = summarizeAll(records)
+    .filter(pool => pool.total > 0)
+    .map(pool => poolCard(pool, pulls[pool.key]))
+  return [...genshin, ...ugcCards(ugc, true)]
+}
+
+/** The names of the pools without records; the odes count only for an account with records of either. */
+export function emptyPoolNames(pools: readonly PoolSummary[], ugc: readonly UgcRecord[]): string[] {
+  const odes =
+    ugc.length === 0
+      ? []
+      : UGC_POOLS.filter(key => !ugc.some(record => ugcPoolOf(record.op) === key))
+  return [
+    ...pools.filter(pool => pool.total === 0).map(pool => t.pools[pool.key]),
+    ...odes.map(key => t.ugcPools[key]),
+  ]
 }

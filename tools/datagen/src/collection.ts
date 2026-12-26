@@ -5,6 +5,7 @@ import type { Game } from "./agdItems.ts"
 import { download } from "./download.ts"
 import { anecdoteGuide, anecdoteRules, unobtainableAchievements } from "./manual.ts"
 import { list, num, plain, type Raw, str } from "./tables.ts"
+import { unlistedVersion } from "./versions.ts"
 
 type Pin = { repo: string; commit: string }
 
@@ -21,7 +22,7 @@ type Achievement = {
   hidden?: true
   /** The tier before it in a series. */
   previous?: number
-  /** The game version that added it, from Snap.Metadata. */
+  /** The game version that added it, from Snap.Metadata, or by `unlistedVersion` where it lacks it. */
   version?: string
   quest?: QuestKind
   /** How the game shows the count: only done or not, or in thousandths (seconds of gliding). */
@@ -70,7 +71,7 @@ export type Collection = {
 const PRIMOGEM = 201
 
 /**
- * The anecdote table's fields have obfuscated names that change between game versions, so these
+ * Most of the anecdote table's fields have obfuscated names that change between versions, so these
  * are read by name and the counts checked below fail the run when they move. The new names are
  * the fields that hold the same values: AnecdoteExcelConfigData's id (100001 and up), area id,
  * text hashes of the title ("character·title"), hint and summary, the hidden flag (true on 34
@@ -78,29 +79,33 @@ const PRIMOGEM = 201
  * and the time condition (QUEST_COND_IS_DAYTIME).
  */
 const ANECDOTE = {
-  id: "EPKOBMEGGPJ",
-  area: "KGJDBEKMDEE",
-  title: "DEKFJBEENEP",
-  hint: "MGMDAJLHNKJ",
-  summary: "MPDLGALMBIA",
-  hidden: "GBBHHGKCGAF",
-  test: "HFABDGALPNB",
-  variantOf: "FEONHPFBAKO",
-  after: "COFJMMANOEA",
-  npc: "PGAPDBFFKAA",
-  conditions: "ECOGMLHFBFB",
+  id: "GNLFNPFBMFG",
+  area: "AOCMPGLNACP",
+  title: "HMCHFNGJEOF",
+  hint: "IDFMGGHDBAG",
+  summary: "LPJLECHHHGF",
+  hidden: "isHide",
+  test: "KBPAKNNNMAN",
+  variantOf: "KLBMDGKIPGN",
+  after: "FFGJCDDBIDO",
+  npc: "JDCNKBADLFF",
+  conditions: "BKNLCLKBPLK",
 } as const
 /** AnecdoteExtraExcelConfigData: the NPC id and its name's text hash. */
-const ANECDOTE_EXTRA = { npc: "npcId", name: "DPMAEGABPOM" } as const
+const ANECDOTE_EXTRA = { npc: "npcId", name: "NCCDHOCONLJ" } as const
 /** Counts as of 7.2; fewer means a field moved or the format changed. */
 const ANECDOTE_MINIMUM = { entries: 156, hidden: 32, areas: 8, characters: 69 }
 /** Between the NPC's name and the title: "character·title" in Chinese, "character: title" in
  * English. */
 const TITLE_SEPARATORS = ["·", ": "]
 
-/** `characters` gives the GOOD key of each playable character's Chinese name. */
+/**
+ * `version` is the game version of `g`'s data, where known; `characters` gives the GOOD key of
+ * each playable character's Chinese name.
+ */
 export async function buildCollection(
   snap: Pin,
+  version: string | undefined,
   g: Game,
   characters: Map<string, string>,
 ): Promise<Collection> {
@@ -114,19 +119,20 @@ export async function buildCollection(
     ),
   ])
   const primogems = primogemRewards(rewards)
-  const versions = new Map(snapAchievements.map(row => [row.Id, row.Version]))
+  const versions = new Map(snapAchievements.map(row => [num(row, "Id"), str(row, "Version")]))
+  const unlisted = unlistedVersion(versions.values(), version)
   const questTypes = new Map(quests.map(row => [row.id, row.type]))
   for (const id of unobtainableAchievements) {
     if (!achievementRows.some(row => row.id === id))
       throw new Error(`no achievement ${id} to leave out`)
   }
-  const listed = (row: (typeof achievementRows)[number]) =>
-    !row.isDisuse && !unobtainableAchievements.has(num(row, "id"))
   const achievements = achievementRows
-    .filter(listed)
-    .map(row => achievement(g, row, primogems, versions, questTypes))
+    .filter(listedAchievement)
+    .map(row =>
+      achievement(g, row, primogems, versions.get(num(row, "id")) ?? unlisted, questTypes),
+    )
   const achievementsLeftOut = achievementRows
-    .filter(row => !listed(row))
+    .filter(row => !listedAchievement(row))
     .map(row => num(row, "id"))
     .sort((a, b) => a - b)
   const used = new Set(achievements.map(a => a.goal))
@@ -158,6 +164,10 @@ export async function buildCollection(
   }
 }
 
+/** Whether the list has an achievement: not a retired or unobtainable one. */
+export const listedAchievement = (row: Raw) =>
+  !row.isDisuse && !unobtainableAchievements.has(num(row, "id"))
+
 /** Primogems by reward id, for rewards that give any. */
 function primogemRewards(rewards: Raw[]) {
   const table = new Map<number, number>()
@@ -173,7 +183,7 @@ function achievement(
   g: Game,
   row: Raw,
   primogems: Map<number, number>,
-  versions: Map<unknown, unknown>,
+  version: string | undefined,
   questTypes: Map<unknown, unknown>,
 ): Achievement {
   const id = num(row, "id")
@@ -181,7 +191,6 @@ function achievement(
   const show = row.progressShowType
   const thousandths = show === "PROGRESSTYPE_THOUSAND_TO_ONE"
   const shown = thousandths ? target / 1000 : target
-  const version = versions.get(id)
   const quest = questKind(row, questTypes)
   return {
     id,
@@ -194,7 +203,7 @@ function achievement(
     ...(typeof row.preStageAchievementId === "number"
       ? { previous: row.preStageAchievementId }
       : {}),
-    ...(typeof version === "string" && version !== "" ? { version } : {}),
+    ...(version ? { version } : {}),
     ...(quest ? { quest } : {}),
     ...(show === "PROGRESSTYPE_FINISH" ? { count: "none" as const } : {}),
     ...(thousandths ? { count: "thousandths" as const } : {}),
@@ -202,39 +211,36 @@ function achievement(
 }
 
 /**
- * From the main quest the achievement's trigger names. Finish-quest triggers name subquests,
- * whose main quest is the id without its last two digits; a quest variable is a main quest's
- * likewise. The main quest table's type is WQ for world quests, LQ for hangouts, IQ for
- * commissions and none for Archon Quests; co-op and daily triggers have no quest to look up.
+ * The main quests the achievement's trigger names. Finish-quest triggers name subquests, whose
+ * main quest is the id without its last two digits; a quest variable is a main quest's likewise.
  */
-function questKind(row: Raw, types: Map<unknown, unknown>): QuestKind | undefined {
+export function triggerQuests(row: Raw): number[] {
   const trigger = row.triggerConfig as Raw | undefined
   const kind = trigger?.triggerType
   const params = (Array.isArray(trigger?.paramList) ? trigger.paramList : [])
     .filter((p): p is string => typeof p === "string" && p !== "")
     .flatMap(p => p.split(","))
     .map(Number)
-  let mains: number[]
-  if (kind === "TRIGGER_FINISH_QUEST_AND" || kind === "TRIGGER_FINISH_QUEST_OR") {
-    mains = params.map(id => Math.floor(id / 100))
-  } else if (
-    kind === "TRIGGER_FINISH_PARENT_QUEST_AND" ||
-    kind === "TRIGGER_FINISH_PARENT_QUEST_OR"
-  ) {
-    mains = params
-  } else if (kind === "TRIGGER_QUEST_GLOBAL_VAR_EQUAL") {
-    mains = params.slice(0, 1).map(id => Math.floor(id / 100))
-  } else if (kind === "TRIGGER_DAILY_TASK_VAR_EQUAL") {
-    return "commission"
-  } else if (
-    kind === "TRIGGER_MAIN_COOP_SAVE_POINT_AND" ||
-    kind === "TRIGGER_MAIN_COOP_VAR_EQUAL"
-  ) {
+  if (kind === "TRIGGER_FINISH_QUEST_AND" || kind === "TRIGGER_FINISH_QUEST_OR")
+    return params.map(id => Math.floor(id / 100))
+  if (kind === "TRIGGER_FINISH_PARENT_QUEST_AND" || kind === "TRIGGER_FINISH_PARENT_QUEST_OR")
+    return params
+  if (kind === "TRIGGER_QUEST_GLOBAL_VAR_EQUAL")
+    return params.slice(0, 1).map(id => Math.floor(id / 100))
+  return []
+}
+
+/**
+ * From the main quest the achievement's trigger names. The main quest table's type is WQ for world
+ * quests, LQ for hangouts, IQ for commissions and none for Archon Quests; co-op and daily triggers
+ * have no quest to look up.
+ */
+function questKind(row: Raw, types: Map<unknown, unknown>): QuestKind | undefined {
+  const kind = (row.triggerConfig as Raw | undefined)?.triggerType
+  if (kind === "TRIGGER_DAILY_TASK_VAR_EQUAL") return "commission"
+  if (kind === "TRIGGER_MAIN_COOP_SAVE_POINT_AND" || kind === "TRIGGER_MAIN_COOP_VAR_EQUAL")
     return "hangout"
-  } else {
-    return undefined
-  }
-  const main = mains.find(id => types.has(id))
+  const main = triggerQuests(row).find(id => types.has(id))
   if (main === undefined) return undefined
   const type = types.get(main)
   if (type === undefined) return "archon"

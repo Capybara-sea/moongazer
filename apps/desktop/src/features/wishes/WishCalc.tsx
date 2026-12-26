@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
+import { Button } from "@heroui/react"
 import { Minus, Plus, RotateCcw } from "lucide-react"
-import { type ReactNode, useId, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react"
+import { HEADER_CELL } from "@/components/ColumnHeader"
 import { GameIcon } from "@/components/GameIcon"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Panel } from "@/components/Panel"
@@ -11,6 +13,7 @@ import { Switch } from "@/components/Switch"
 import { TabFrame } from "@/components/TabFrame"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
+import { lastMonthlyReset, serverZone, type Zone } from "@/domain/gameTime"
 import { lookup } from "@/domain/names"
 import { budgetWishes, wishBudget } from "@/domain/wishBudget"
 import { type PoolSummary, RADIANCE_START } from "@/domain/wishes"
@@ -29,7 +32,7 @@ import {
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { formatNumber } from "@/lib/format"
-import { CalcTargets, copiesFor, type Target } from "./CalcTargets"
+import { CalcTargets, type Target, targetCopies } from "./CalcTargets"
 import { ChanceBar, StepChip } from "./calcParts"
 
 const t = text.wishes.calc
@@ -68,7 +71,9 @@ export function WishCalc({ pools, account, fate }: Props) {
   const edited = edits?.base === base ? edits.state : null
   const state = edited ?? recorded
 
-  const budget = useMemo(() => wishBudget(account, Date.now()), [account])
+  const month = useMonthlyReset(serverZone(account?.player?.uid))
+  // Any moment of the month gives the same budget, so its reset stands in for now.
+  const budget = useMemo(() => wishBudget(account, month), [account, month])
   const parts = budgetWishes(budget, genesis)
   const perWish = refundPerWish(budget.fourStars > 0 ? budget.maxed / budget.fourStars : 0)
   const have = parts.total
@@ -78,7 +83,8 @@ export function WishCalc({ pools, account, fate }: Props) {
   const total = refund ? raw + returned : raw
 
   const copies = { characters: 0, weapons: 0 }
-  for (const target of targets) copies[target.kind] += copiesFor(target, account)
+  const counts = targetCopies(targets, account)
+  for (const [i, target] of targets.entries()) copies[target.kind] += counts[i] ?? 0
   const characterCopies = Math.max(7, mode === "multi" ? copies.characters : 0)
   const weaponCopies = Math.max(5, mode === "multi" ? copies.weapons : 0)
   const c = state.character
@@ -130,14 +136,18 @@ export function WishCalc({ pools, account, fate }: Props) {
     },
   ]
 
+  // Right in the tab panel, so that the column without glass comes in with the card (TabFrame's PARTS).
   return (
-    <section aria-label={t.title} className="flex flex-col gap-4">
-      <div className="grid items-start gap-4 [grid-template-columns:300px_minmax(0,1fr)] max-[860px]:grid-cols-1">
-        <Panel className="gap-3.5 p-4">
-          <div className="flex flex-col gap-0.5 rounded-[10px] bg-(--accent-soft) px-3.5 py-3">
+    <>
+      <section
+        aria-label={t.title}
+        className="grid items-start gap-4 [grid-template-columns:300px_minmax(0,1fr)] max-[860px]:grid-cols-1"
+      >
+        <Panel className="gap-3 p-4">
+          <div className="flex flex-col gap-0.5 rounded-[12px] bg-(--accent-soft) px-3 py-3">
             <span className="text-[12px] text-muted">{t.total}</span>
             <span className="flex items-baseline gap-1.5">
-              <span className="font-semibold text-[34px] leading-[1.1] tabular">
+              <span className="font-semibold text-[32px] leading-[1.1] tabular">
                 {formatNumber(total)}
               </span>
               <span className="text-[14px]">{t.unit}</span>
@@ -158,7 +168,7 @@ export function WishCalc({ pools, account, fate }: Props) {
                 <li
                   key={row.key}
                   className={cn(
-                    "flex h-[38px] items-center gap-2.5 border-(--separator) border-b px-1",
+                    "flex h-[38px] items-center gap-2 border-(--separator) border-b px-1",
                     row.dim && "opacity-75",
                   )}
                 >
@@ -171,7 +181,7 @@ export function WishCalc({ pools, account, fate }: Props) {
             })}
             <li
               className={cn(
-                "flex h-[38px] items-center gap-2.5 border-(--separator) border-b px-1",
+                "flex h-[38px] items-center gap-2 border-(--separator) border-b px-1",
                 !refund && "opacity-75",
               )}
             >
@@ -198,7 +208,7 @@ export function WishCalc({ pools, account, fate }: Props) {
               />
             </li>
           </ul>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <span className="mr-auto flex flex-col">
               <b className="font-semibold text-[13px]">{t.extra}</b>
               <span className="text-[11px] text-muted">{t.extraHint}</span>
@@ -241,14 +251,15 @@ export function WishCalc({ pools, account, fate }: Props) {
             </span>
             {edited && (
               <Tip content={t.pityReset} className="contents">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  isIconOnly
                   aria-label={t.pityReset}
-                  onClick={() => setEdits(null)}
-                  className="flex size-7 cursor-pointer items-center justify-center rounded-[6px] text-muted hover:bg-default/60"
+                  onPress={() => setEdits(null)}
+                  className="btn-s min-w-0 flex-none text-muted hover:text-foreground"
                 >
-                  <RotateCcw aria-hidden size={14} />
-                </button>
+                  <RotateCcw aria-hidden />
+                </Button>
               </Tip>
             )}
           </div>
@@ -306,10 +317,23 @@ export function WishCalc({ pools, account, fate }: Props) {
             }
           />
         </div>
-      </div>
+      </section>
       <p className="text-[11px] text-muted leading-[1.6]">{t.model}</p>
-    </section>
+    </>
   )
+}
+
+/** The latest monthly reset on the server `zone`, moving on once the next one passes. */
+function useMonthlyReset(zone: Zone) {
+  const [month, setMonth] = useState(() => lastMonthlyReset(Date.now(), zone))
+  useEffect(() => {
+    const update = () => setMonth(lastMonthlyReset(Date.now(), zone))
+    update()
+    // Polled, not timed to the reset: a timer can't wait a month, and sleep holds it back.
+    const timer = setInterval(update, 60_000)
+    return () => clearInterval(timer)
+  }, [zone])
+  return month
 }
 
 type CountProps = { on: boolean; label: string; wishes: number; onToggle: () => void }
@@ -317,7 +341,7 @@ type CountProps = { on: boolean; label: string; wishes: number; onToggle: () => 
 /** Whether a source of wishes is counted: its wishes, as the other rows, and a switch. */
 function CountButton({ on, label, wishes, onToggle }: CountProps) {
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="flex items-center gap-2">
       <span className="text-[12px] text-muted tabular">{t.pulls(wishes)}</span>
       <Switch checked={on} label={label} onChange={onToggle} />
     </span>
@@ -413,7 +437,7 @@ function SimpleTable({
 }) {
   const fateIcon = lookup("materials", "IntertwinedFate").icon
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <LabeledSelect
           label={t.strategy}
@@ -426,14 +450,14 @@ function SimpleTable({
       </div>
       <table className="w-full border-separate border-spacing-y-1 text-[13px] tabular">
         <thead>
-          <tr className="text-[12px] text-muted">
-            <th scope="col" className="w-[150px] px-3 text-left font-medium">
+          <tr>
+            <th scope="col" className={cn(HEADER_CELL, "w-[150px]")}>
               {t.target}
             </th>
-            <th scope="col" className="px-3 text-left font-medium">
+            <th scope="col" className={HEADER_CELL}>
               {t.chance(total)}
             </th>
-            <th scope="col" className="w-[140px] px-3 text-right font-medium">
+            <th scope="col" className={cn(HEADER_CELL, "w-[140px] text-right")}>
               {t.mean}
             </th>
           </tr>
@@ -444,6 +468,7 @@ function SimpleTable({
             return (
               <tr
                 key={`${step.characters}-${step.weapons}`}
+                data-rise
                 className={cn(chance < 0.01 && "opacity-50")}
               >
                 <th
@@ -466,7 +491,7 @@ function SimpleTable({
                     <GameIcon
                       icon={fateIcon}
                       label={t.unit}
-                      className="size-[18px] rounded-[4px]"
+                      className="size-[18px] rounded-[6px]"
                     />
                   </span>
                 </td>

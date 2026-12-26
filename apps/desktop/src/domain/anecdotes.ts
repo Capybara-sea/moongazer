@@ -130,7 +130,6 @@ export type AnecdoteView = {
     reward?: { claimed: number; progress: number; target: number; full: boolean }
   }
   fastest: Fastest
-  unlockedAreas: ReadonlySet<number>
   /** Ids in the export that the bundled table lacks: a newer game version added them. */
   newer: number
 }
@@ -233,7 +232,6 @@ export function anecdoteView(account: Account): AnecdoteView | undefined {
       },
     },
     fastest: fastest(counted),
-    unlockedAreas: anecdotes.unlockedAreas,
     newer,
   }
 }

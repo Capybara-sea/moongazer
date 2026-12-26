@@ -19,10 +19,14 @@ import {
 } from "@/domain/plan"
 import {
   moveGoal,
+  moveGoals,
+  moveShownGoal,
   moveSummaryGroup,
+  removeDone,
+  removeGoals,
   replaceCustom,
   replaceCustomWeapon,
-  setGoalOff,
+  setGoalsOff,
 } from "@/domain/planEdits"
 import { START, type Stage, weaponNeed } from "@/domain/planner"
 import { parsePlan } from "@/domain/savedPlan"
@@ -48,6 +52,55 @@ const character = (id: string, key: string, level: number, phase: number): Chara
 })
 const plan = (goals: Goal[]): Plan => ({ ...EMPTY_PLAN, goals })
 
+describe("several goals", () => {
+  const before = plan(["a", "b", "c", "d", "e"].map(id => sword(id)))
+  const ids = (after: Plan) => after.goals.map(goal => goal.id).join("")
+
+  it("move first or last in the order they had", () => {
+    expect(ids(moveGoals(before, new Set(["d", "b"]), "first"))).toBe("bdace")
+    expect(ids(moveGoals(before, new Set(["d", "b"]), "last"))).toBe("acebd")
+    expect(ids(moveGoals(before, new Set(), "first"))).toBe("abcde")
+  })
+
+  it("switch off and back on together, the others as they are", () => {
+    const off = setGoalsOff(before, new Set(["a", "c"]), true)
+    expect(off.goals.map(goal => goal.off === true)).toEqual([true, false, true, false, false])
+    const on = setGoalsOff(off, new Set(["a", "b"]), false)
+    expect(on.goals.map(goal => goal.off === true)).toEqual([false, false, true, false, false])
+  })
+
+  it("are deleted together", () => {
+    expect(ids(removeGoals(before, new Set(["a", "d", "x"])))).toBe("bce")
+  })
+})
+
+describe("the completed goals", () => {
+  const before = plan([
+    sword("a"),
+    character("b", "HuTao", 80, 6),
+    character("c", "RaidenShogun", 80, 6),
+    character("d", "Furina", 90, 6),
+  ])
+  const raised = (key: string): Character => ({
+    key,
+    level: 80,
+    ascension: 6,
+    constellation: 0,
+    talent: { auto: 1, skill: 1, burst: 1 },
+  })
+  const cards = planCards(
+    before,
+    account(["HuTao", "RaidenShogun", "Furina"].map(raised)),
+    new Map(),
+  )
+  const ids = (after: Plan) => after.goals.map(goal => goal.id).join("")
+
+  it("are deleted alone", () => {
+    expect(ids(removeDone(before, cards, new Set(["a", "b", "c", "d"])))).toBe("ad")
+    expect(ids(removeDone(before, cards, new Set(["a", "c"])))).toBe("abd")
+  })
+})
+
 describe("goals switched off", () => {
   // Just what one sword takes from 1 to 90.
   const bag = weaponNeed("MistsplitterReforged", 5, START.stage, TOP)
@@ -60,7 +113,7 @@ describe("goals switched off", () => {
     expect(second?.off).toBe(false)
     expect(second?.lines).toEqual(alone?.lines)
     expect(second?.lines.every(l => l.have === l.need)).toBe(true)
-    expect(second?.steps).toEqual([{ kind: "level", to: { level: 20, phase: 0 } }])
+    expect(second?.steps).toEqual([{ kind: "level", to: TOP }])
     const [, behind] = cards([sword("a"), sword("b")])
     expect(behind?.lines.every(l => l.have === 0)).toBe(true)
   })
@@ -126,17 +179,30 @@ describe("moving goals", () => {
     }
     expect(ids(before)).toBe("abc")
   })
+
+  it("among those shown goes right by the one there, the ones not shown staying in order", () => {
+    // x and y, between the others, are not shown.
+    const before = plan(["a", "x", "b", "y", "c", "d"].map(id => sword(id)))
+    const move = (from: number, to: number) =>
+      ids(moveShownGoal(before, ["a", "b", "c", "d"], from, to))
+    expect(move(0, 1)).toBe("xbaycd")
+    expect(move(0, 3)).toBe("xbycda")
+    expect(move(3, 0)).toBe("daxbyc")
+    expect(move(2, 1)).toBe("axcbyd")
+    expect(moveShownGoal(before, ["a", "b", "c", "d"], 0, 4)).toBe(before)
+    expect(moveShownGoal(before, ["a", "b", "c", "d"], 0, -1)).toBe(before)
+  })
 })
 
 describe("switching goals off", () => {
   it("marks only that goal, and leaves nothing behind when it is back on", () => {
     const before = plan([sword("a"), sword("b")])
-    const off = setGoalOff(before, "b", true)
+    const off = setGoalsOff(before, new Set(["b"]), true)
     expect(off.goals.map(g => g.off)).toEqual([undefined, true])
     expect(before.goals[1]?.off).toBeUndefined()
-    const on = setGoalOff(off, "b", false)
+    const on = setGoalsOff(off, new Set(["b"]), false)
     expect(JSON.parse(JSON.stringify(on))).toEqual(JSON.parse(JSON.stringify(before)))
-    expect(setGoalOff(before, "x", true).goals).toEqual(before.goals)
+    expect(setGoalsOff(before, new Set(["x"]), true).goals).toEqual(before.goals)
   })
 })
 

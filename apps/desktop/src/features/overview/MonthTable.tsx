@@ -3,7 +3,9 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { type ReactNode, useMemo, useState } from "react"
+import { CardHeader } from "@/components/CardHeader"
 import { Delta } from "@/components/Delta"
+import { EmptyLine } from "@/components/EmptyState"
 import { Panel } from "@/components/Panel"
 import { text } from "@/i18n"
 import type { Snapshot } from "@/lib/backend"
@@ -26,9 +28,8 @@ export function MonthTable({ snapshots }: { snapshots: Snapshot[] }) {
   if (!bounds) return null
 
   return (
-    <Panel aria-label={text.month.title} className="gap-3 px-4 py-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-[15px]">{text.month.title}</h2>
+    <Panel aria-label={text.month.title} className="gap-3 px-4 py-3">
+      <CardHeader title={text.month.title}>
         <div className="flex items-center gap-1">
           <StepButton
             label={text.month.previous}
@@ -37,7 +38,7 @@ export function MonthTable({ snapshots }: { snapshots: Snapshot[] }) {
           >
             <ChevronLeft aria-hidden className="size-4" />
           </StepButton>
-          <span className="tabular min-w-24 text-center font-medium text-sm">
+          <span className="tabular min-w-24 text-center font-normal text-sm">
             {text.month.label(Math.floor(month / 12), (month % 12) + 1)}
           </span>
           <StepButton
@@ -48,16 +49,16 @@ export function MonthTable({ snapshots }: { snapshots: Snapshot[] }) {
             <ChevronRight aria-hidden className="size-4" />
           </StepButton>
         </div>
-      </div>
+      </CardHeader>
       {rows.length === 0 ? (
-        <p className="text-[13px] text-muted">{text.month.empty}</p>
+        <EmptyLine className="px-0">{text.month.empty}</EmptyLine>
       ) : (
         <div className="overflow-x-auto">
           <div className="min-w-[640px] text-[13px]">
             <div
               className={cn(
                 COLUMNS,
-                "glass-inset rounded-[8px] bg-surface-secondary px-2.5 py-2 text-[12px] text-muted",
+                "border-(--separator) border-b p-2 font-normal text-[12px] text-muted",
               )}
             >
               <span>{text.month.date}</span>
@@ -70,9 +71,9 @@ export function MonthTable({ snapshots }: { snapshots: Snapshot[] }) {
               <div
                 key={row.day}
                 data-rise
-                className={cn(COLUMNS, "tabular border-(--separator) border-b p-2.5")}
+                className={cn(COLUMNS, "tabular border-(--separator) border-b p-2")}
               >
-                <span className="font-medium">{formatMonthDay(row.day)}</span>
+                <span className="font-normal">{formatMonthDay(row.day)}</span>
                 <Value cell={row.primogems} format={formatNumber} />
                 <Value cell={row.mora} format={formatAmount} />
                 <LowArtifacts four={row.artifacts4} three={row.artifacts3} />

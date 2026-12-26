@@ -96,9 +96,10 @@ export function discardRadar(
   tables: ReturnType<Engine["rarityTables"]>,
 ): DiscardReport {
   const { artifacts, settings } = input
+  const kept = new Set(input.kept)
   const characters = [...new Set(input.characters)]
   const rows: Verdict[] = artifacts.map(p => ({
-    state: protectedPiece(p) || (p.guid && input.kept?.has(p.guid)) ? "protected" : "review",
+    state: protectedPiece(p) || (p.guid && kept.has(p.guid)) ? "protected" : "review",
     users: 0,
   }))
   // Protection prevents disposal, but a locked or worn piece can still

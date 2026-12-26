@@ -14,7 +14,7 @@ export type EnhancementInput = {
   characters: string[]
   settings: Settings
   borrow: boolean
-  kept?: Set<string>
+  kept?: string[]
 }
 export type Projection = {
   current: number

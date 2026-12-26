@@ -191,7 +191,9 @@ it("respects the Optimizer's manual keep marks", () => {
   const item = { ...seed, guid: "keep" }
   const data = { ...input, artifacts: [item, flower] }
   expect(discardRadar(data, () => curve).count).toBe(1)
-  const marked = discardRadar({ ...data, kept: new Set(["keep"]) }, () => curve)
+  // The analysis worker receives a JSON round trip of the study.
+  const study = JSON.stringify({ ...data, kept: ["keep"] })
+  const marked = discardRadar(JSON.parse(study), () => curve)
   expect(marked.count).toBe(0)
   expect(marked.rows[0]?.state).toBe("protected")
 })

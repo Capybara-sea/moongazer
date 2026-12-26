@@ -15,10 +15,7 @@ export function useDiscard(data?: EnhancementInput) {
   const outdated = useCaptureStore(s => s.status?.problem?.kind === "dataOutdated")
   const { marks } = useGear()
   const loaded = useGearStore(s => s.status === "ready" && s.uid === snapshot?.uid)
-  const kept = useMemo(
-    () => new Set(Object.keys(marks).filter(key => marks[key] === "keep")),
-    [marks],
-  )
+  const kept = useMemo(() => Object.keys(marks).filter(key => marks[key] === "keep"), [marks])
   const saved = entry?.status === "ready" ? entry.account : undefined
   const incomplete =
     !snapshot ||

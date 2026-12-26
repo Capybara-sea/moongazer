@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useEffect } from "react"
+import { liveUid } from "@/domain/accounts"
 import type { Snapshot } from "@/lib/backend"
 import {
   onCaptureChange,
@@ -46,8 +47,17 @@ export function SyncEvents() {
           useAccountStore.getState().selectLogin(status.account?.uid ?? null)
         }
       }),
-      onCaptureChange(batch => useCaptureStore.getState().addBatch(batch)),
-      onCaptureChangesCleared(() => useCaptureStore.getState().clearBatches()),
+      onCaptureChange(batch => {
+        const capture = useCaptureStore.getState()
+        const live = liveUid(capture.status)
+        if (live && capture.status?.entered)
+          useAccountStore.getState().receiveArtifacts(live, batch)
+        capture.addBatch(batch)
+      }),
+      onCaptureChangesCleared(() => {
+        useAccountStore.setState({ inventory: undefined })
+        useCaptureStore.getState().clearBatches()
+      }),
       onSnapshotsChanged(() => {
         void useSnapshotStore.getState().load()
       }),

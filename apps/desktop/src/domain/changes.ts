@@ -214,9 +214,8 @@ export function mergeChanges(batches: readonly Batch[]): Changed[] {
 export type ChangeRow = { second: number; time: string; lines: Labeled[] }
 
 /**
- * The batches (oldest first) by second, newest first, each second's merged
- * (batches are 15 s apart at least, so in practice a row is a batch). A
- * second with nothing to name is left out.
+ * The batches (oldest first) by second, newest first. Batches within a
+ * second are merged. A second with nothing to name is left out.
  */
 export function changeRows(batches: readonly Batch[]): ChangeRow[] {
   const seconds = new Map<number, Batch[]>()

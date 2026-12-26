@@ -77,8 +77,8 @@ export function latestKept(group: AccountGroup) {
 /**
  * Whether the pages show the account's newest snapshot, `selectedId` being
  * the choice it was shown by. Following the newest (null) they do, though till
- * a newer one is read they show the one before it (a head row every 15 s while
- * playing, a new login, an import). A choice is newest with no kept snapshot
+ * a newer one is read they show the one before it (a live head row, a new
+ * login, an import). A choice is newest with no kept snapshot
  * after it; one deleted since is not, nor is one no longer listed placed after
  * a kept one by its time.
  */

@@ -35,8 +35,10 @@ export default defineConfig({
   },
   clearScreen: false,
   server: { port: 5173, strictPort: true },
+  worker: { format: "es" },
   build: {
     target: "es2023",
+    rolldownOptions: { input: ["index.html", "enhancement.html"] },
     outDir: "dist",
     emptyOutDir: true,
     // The bundled npm packages and their license texts, at the root of dist/ so that the

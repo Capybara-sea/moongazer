@@ -16,6 +16,7 @@ import {
 } from "./collection"
 import { faq } from "./faq"
 import { ingame } from "./ingame"
+import { loadouts } from "./loadouts"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
@@ -460,6 +461,7 @@ export const en: Text = {
   cookingPage,
   questPage,
   planner,
+  loadouts,
   ingame,
   tasks,
   reminders,

@@ -24,6 +24,7 @@ mod icons;
 mod ingame;
 #[cfg(windows)]
 mod launcher;
+mod loadouts;
 mod logging;
 mod materials;
 mod notices;
@@ -273,6 +274,8 @@ fn main() {
             public_data::open_character_guide,
             snapshots::open_travelers_tales,
             snapshots::open_arcana_exchange,
+            loadouts::loadout_data,
+            loadouts::save_loadout_data,
             #[cfg(windows)]
             artifact_screen::inspect_artifact,
             #[cfg(windows)]

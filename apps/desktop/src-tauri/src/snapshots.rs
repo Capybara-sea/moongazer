@@ -245,6 +245,7 @@ pub async fn delete_account(
     let settings: Vec<String> = uid
         .map(|uid| {
             vec![
+                crate::loadouts::key(uid),
                 crate::planner::key(uid),
                 crate::tasks::key(uid),
                 crate::reminders::key(uid),

@@ -4,6 +4,7 @@
 //! The app's Windows FFI: native dialogs that work without the webview, and
 //! what auto sync needs from Windows.
 
+pub mod artifacts;
 pub mod capture;
 pub mod credentials;
 pub mod grant;

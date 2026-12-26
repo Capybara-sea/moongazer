@@ -3,6 +3,7 @@
 
 import { Bar } from "@/components/Bar"
 import { CardHeader } from "@/components/CardHeader"
+import { ELEMENT_TEXT, ELEMENT_TINT } from "@/components/elementStyles"
 import { GameIcon } from "@/components/GameIcon"
 import { HoverPreview } from "@/components/HoverPreview"
 import { Panel } from "@/components/Panel"
@@ -12,7 +13,6 @@ import type { Character } from "@/domain/good"
 import { characterData, characterProfile, characterTalents, constellations } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { ELEMENT_TEXT, ELEMENT_TINT } from "./elementStyles"
 import { RevealOnHover } from "./RevealOnHover"
 
 const CARD = "gap-3 px-4 py-4"

@@ -1159,7 +1159,7 @@ export const en: Text = {
     markRolls: (n: string) => `About ${n} rolls`,
     markNone: "Not scored",
     viewLabel: "Character detail view",
-    views: { overview: "Overview", artifacts: "Artifacts" },
+    views: { overview: "Overview", artifacts: "Artifacts", loadouts: "Artifact analysis" },
     addToPlan: "Add to planner",
     inPlan: "In the planner",
     inPlanHint: "Open the planner",

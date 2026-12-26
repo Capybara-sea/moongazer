@@ -3,7 +3,9 @@
 
 import { ChevronRight } from "lucide-react"
 import { ElementIcon } from "@/components/ElementIcon"
+import { ELEMENT_TINT } from "@/components/elementStyles"
 import { GameIcon } from "@/components/GameIcon"
+import { FavoriteMark } from "@/components/loadouts/FavoriteMark"
 import { RarityChip } from "@/components/RarityChip"
 import { Tip } from "@/components/Tip"
 import type { Character } from "@/domain/good"
@@ -13,7 +15,6 @@ import { cn } from "@/lib/cn"
 import { navigate } from "@/lib/route"
 import { Mark, SetIcon, Talents, WeaponIcon } from "./CharacterCard"
 import { type CardInfo, traits } from "./cardInfo"
-import { ELEMENT_TINT } from "./elementStyles"
 import { FriendshipHeart } from "./FriendshipHeart"
 import type { Friendship } from "./friendship"
 
@@ -104,6 +105,7 @@ function Row({ character, info, friendship }: RowProps) {
               <Tip whenCut content={data.name} className="truncate font-semibold">
                 {data.name}
               </Tip>
+              <FavoriteMark characterKey={character.key} />
               {data.rarity !== undefined && (
                 <RarityChip rarity={data.rarity} className="px-1 py-0" />
               )}

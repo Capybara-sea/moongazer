@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useEffect, useRef } from "react"
+import { CharacterAvatar } from "@/components/CharacterAvatar"
 import { Tip } from "@/components/Tip"
 import type { Character } from "@/domain/good"
 import { characterData } from "@/domain/names"
@@ -9,7 +10,6 @@ import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { motionAllowed } from "@/lib/motion"
 import { navigate } from "@/lib/route"
-import { CharacterAvatar } from "./CharacterAvatar"
 
 /**
  * The list shrunk to a column of avatars that switches the character shown.
@@ -25,10 +25,11 @@ export function CharacterRail({
   const nav = useRef<HTMLElement>(null)
   const items = useRef(new Map<string, HTMLButtonElement>())
   const scrolled = useRef(false)
+  const position = characters.findIndex(character => character.key === selected)
   useEffect(() => {
     const box = nav.current
     const item = items.current.get(selected)
-    if (!box || !item) return
+    if (!box || !item || position < 0) return
     // By hand rather than scrollIntoView, which may scroll the page as well:
     // only the column should move.
     const margin = 8
@@ -42,7 +43,7 @@ export function CharacterRail({
       })
     }
     scrolled.current = true
-  }, [selected])
+  }, [selected, position])
 
   // Fits below the title bar, the page's padding and the header row with its gap
   // (33 + 24 + 32 + 16 + 24 px), where the column starts before the page scrolls.

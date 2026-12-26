@@ -231,6 +231,10 @@ pnpm --filter @moongazer/desktop tauri dev
 
 本仓库改编了一些第三方代码，发布的程序里带有界面字体（SIL Open Font License 1.1 许可，不在 MIT 范围内）、游戏密钥和游戏数据，它们的来源和许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。程序里带的第三方组件，完整清单在程序的“关于”页里。游戏密钥和游戏数据不在 MIT 范围内。
 
+## 圣遗物分析
+
+角色偏好、按评分配装和强化预测可在本地使用。跨套装循环伤害、稀有度和废品雷达需要本机的 Ysin 数据。生成游戏数据后，在仓库根目录运行 `pnpm -C apps/desktop ysin "<path-to-Ysin>"`，再构建桌面应用。生成的文件只保存在本机。废品雷达尊重配装中的保留标记，分解由玩家在游戏中确认。
+
 ## 声明
 
 望月是非官方的爱好者工具，与米哈游、COGNOSPHERE PTE. LTD.（HoYoverse）均无关联，也没有得到它们的认可或赞助。《原神》以及游戏里的名称、图片和数据，商标和著作权归米哈游和 COGNOSPHERE PTE. LTD. 所有。本仓库不含游戏图片（README 截图里的游戏图标除外）、字体或游戏数据表；发布的程序里有取自游戏数据的文字和数值。

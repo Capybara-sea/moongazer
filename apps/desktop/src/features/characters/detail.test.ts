@@ -33,6 +33,13 @@ describe("detailOrder", () => {
     expect(keys(detailOrder(roster, options, new Map(), "FakeHeroB"))).toEqual(["FakeHeroB"])
   })
 
+  it("retains the preference order when the open character is outside the filter", () => {
+    const favorites = { FakeHeroA: "favorite", FakeHeroC: "liked" } as const
+    const ordered = keys(detailOrder(roster, { ...options, favorites }, new Map(), "FakeHeroA"))
+    expect(ordered).toEqual(["FakeHeroA", "FakeHeroC", "FakeHeroB"])
+    expect(neighbors(ordered, "FakeHeroC")?.previous).toBe("FakeHeroA")
+  })
+
   it("falls back to every character in the same sort when the filter hides it", () => {
     expect(keys(detailOrder(roster, options, new Map(), "FakeHeroA"))).toEqual([
       "FakeHeroB",

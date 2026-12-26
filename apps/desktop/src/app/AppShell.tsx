@@ -8,6 +8,7 @@ import {
   Gem,
   House,
   Info,
+  Layers,
   LayoutDashboard,
   Library,
   Settings,
@@ -45,6 +46,7 @@ const NAV_ICONS = {
   wishes: Sparkles,
   planner: ClipboardList,
   gear: Shirt,
+  loadouts: Layers,
   settings: Settings,
   about: Info,
 } as const

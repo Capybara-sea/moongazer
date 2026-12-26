@@ -8,6 +8,7 @@ import { SearchBox } from "@/components/SearchBox"
 import type { Account } from "@/domain/account"
 import type { Goal, Plan } from "@/domain/plan"
 import { text } from "@/i18n"
+import { useLoadoutStore } from "@/stores/loadoutStore"
 import {
   batchGoals,
   characterOptions,
@@ -39,10 +40,9 @@ type Props = {
 }
 
 /**
- * Tiles of the account's characters or weapons first, the highest level first,
- * then the game's others, to pick one or several; one not out yet heads them,
- * and planned ones are left out. A custom goal keeps its EXP boost when it turns into a real one, so the boost
- * is offered only for a new weapon.
+ * The picker lists unplanned goals, with marked characters first. A custom goal keeps
+ * its EXP boost when it turns into a real one, so the boost is offered only for a
+ * new weapon.
  */
 export function AddGoal({ adding, account, plan, onClose, onPick, onPickMany }: Props) {
   const [query, setQuery] = useState("")
@@ -56,10 +56,13 @@ export function AddGoal({ adding, account, plan, onClose, onPick, onPickMany }: 
   if (adding && adding !== shown) setShown(adding)
   const kind = shown?.kind
   const replacing = shown?.replacing !== undefined
+  const favorites = useLoadoutStore(s => s.settings.favorites)
   const options = useMemo(() => {
     if (kind === undefined) return []
-    return kind === "weapon" ? weaponOptions(account, plan) : characterOptions(account, plan)
-  }, [kind, account, plan])
+    return kind === "weapon"
+      ? weaponOptions(account, plan)
+      : characterOptions(account, plan, favorites)
+  }, [kind, account, plan, favorites])
   const reset = () => {
     setQuery("")
     setFilters(NO_FILTERS)

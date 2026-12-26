@@ -1094,7 +1094,7 @@ export const zh = {
     markRolls: (n: string) => `约 ${n} 词条`,
     markNone: "不计分",
     viewLabel: "角色详情视图",
-    views: { overview: "概览", artifacts: "圣遗物" },
+    views: { overview: "概览", artifacts: "圣遗物", loadouts: "圣遗物分析" },
     addToPlan: "加入养成规划",
     inPlan: "已在养成规划中",
     inPlanHint: "点击前往养成规划",

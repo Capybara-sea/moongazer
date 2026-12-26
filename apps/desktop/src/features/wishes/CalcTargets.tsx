@@ -10,10 +10,12 @@ import { iconTone } from "@/components/RarityChip"
 import { SearchBox } from "@/components/SearchBox"
 import { Tip } from "@/components/Tip"
 import type { Account } from "@/domain/account"
+import { favoriteRank } from "@/domain/loadouts/roster"
 import { featuredHistory, itemOf } from "@/domain/wishes"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { useDragOrder } from "@/lib/useDragOrder"
+import { useLoadoutStore } from "@/stores/loadoutStore"
 import { ChanceBar } from "./calcParts"
 import { itemView } from "./items"
 
@@ -219,7 +221,7 @@ export function CalcTargets({ account, targets, onTargets, odds }: Props) {
   )
 }
 
-/** A custom one, then featured five-stars of a kind, the most recently featured first. */
+/** Marked characters lead the picker. The selected targets stay in wish order. */
 function Picker({
   kind,
   onClose,
@@ -233,17 +235,22 @@ function Picker({
   // The last kind stays rendered while the dialog fades out.
   const [lastKind, setLastKind] = useState(kind)
   if (kind && kind !== lastKind) setLastKind(kind)
+  const favorites = useLoadoutStore(s => s.settings.favorites)
   const items = useMemo(
     () =>
       featuredHistory()
         .filter(item => item.rank === 5 && item.kind === lastKind)
         .map(item => ({
           itemId: item.itemId,
+          priority:
+            item.kind === "characters"
+              ? favoriteRank(itemOf(item.itemId)?.key ?? "", favorites)
+              : 0,
           last: Math.max(...item.times.map(time => time.version * 2 + time.half)),
           ...itemView(item.itemId),
         }))
-        .sort((a, b) => b.last - a.last),
-    [lastKind],
+        .sort((a, b) => a.priority - b.priority || b.last - a.last),
+    [lastKind, favorites],
   )
   const q = query.trim().toLowerCase()
   const shown = items.filter(item => q === "" || item.name.toLowerCase().includes(q))

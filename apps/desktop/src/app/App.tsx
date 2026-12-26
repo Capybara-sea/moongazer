@@ -16,6 +16,9 @@ import { ElevationResume } from "@/features/ingame/ElevationResume"
 import { EquipDialog } from "@/features/ingame/EquipDialog"
 import { IngameDialog } from "@/features/ingame/IngameDialog"
 import { LauncherEvents } from "@/features/launcher/LauncherEvents"
+import { EnhancementOverlay } from "@/features/loadouts/EnhancementOverlay"
+import { LiveArtifacts } from "@/features/loadouts/LiveArtifacts"
+import { LoadoutsPage } from "@/features/loadouts/LoadoutsPage"
 import { MaterialsPage } from "@/features/materials/MaterialsPage"
 import { BackgroundEvents } from "@/features/messages/BackgroundEvents"
 import { OverviewPage } from "@/features/overview/OverviewPage"
@@ -51,6 +54,7 @@ export function App() {
           wishes: <WishesPage key={numbers} />,
           planner: <PlannerPage key={numbers} />,
           gear: <GearPage key={numbers} />,
+          loadouts: <LoadoutsPage key={numbers} />,
           settings: <SettingsPage />,
           about: <AboutPage />,
         }}
@@ -69,6 +73,8 @@ export function App() {
       <ReminderTimer />
       <BackgroundEvents />
       <SyncEvents />
+      <LiveArtifacts />
+      {WINDOWS && <EnhancementOverlay />}
       <WishEvents />
       <IconPrefetch />
       <LogoWarmUp />

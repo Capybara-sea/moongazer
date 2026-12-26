@@ -13,6 +13,7 @@ import {
 } from "@/lib/backend/sync"
 import { useAccountStore } from "@/stores/accountStore"
 import { useCaptureStore } from "@/stores/captureStore"
+import { useLoadoutStore } from "@/stores/loadoutStore"
 import { useMessageStore } from "@/stores/messageStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { reviewMessage, statusMessages } from "./messages"
@@ -53,10 +54,12 @@ export function SyncEvents() {
         if (live && capture.status?.entered)
           useAccountStore.getState().receiveArtifacts(live, batch)
         capture.addBatch(batch)
+        if (live && capture.status?.entered) useLoadoutStore.getState().changes(live, batch)
       }),
       onCaptureChangesCleared(() => {
         useAccountStore.setState({ inventory: undefined })
         useCaptureStore.getState().clearBatches()
+        useLoadoutStore.getState().clear()
       }),
       onSnapshotsChanged(() => {
         void useSnapshotStore.getState().load()

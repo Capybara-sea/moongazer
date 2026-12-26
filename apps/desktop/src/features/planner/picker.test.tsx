@@ -48,6 +48,16 @@ function option(options: readonly Option[], id: string) {
 }
 
 describe("new goals", () => {
+  it("places marked characters first while keeping existing goals out of the picker", () => {
+    const picks = characterOptions(EMPTY, EMPTY_PLAN, { Ganyu: "liked", HuTao: "favorite" })
+    expect(picks[0]?.id).toBe("HuTao")
+    expect(picks[1]?.id).toBe("Ganyu")
+    const goal = option(picks, "HuTao").goal()
+    const plan = { ...EMPTY_PLAN, goals: [{ ...goal, id: "test" }] }
+    const list = characterOptions(EMPTY, plan, { Ganyu: "liked", HuTao: "favorite" })
+    expect(shownOptions(list, "", NO_FILTERS)[0]?.id).toBe("Ganyu")
+  })
+
   it("aim at the defaults, talents by the character's order", () => {
     const goal = option(characterOptions(EMPTY, EMPTY_PLAN), "HuTao").goal()
     const [first, second, third] = defaultOrder("HuTao")

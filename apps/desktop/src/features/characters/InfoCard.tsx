@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import type { ReactNode } from "react"
+import { CharacterAvatar } from "@/components/CharacterAvatar"
 import { Panel } from "@/components/Panel"
 import { RarityChip } from "@/components/RarityChip"
 import { Tip } from "@/components/Tip"
@@ -10,7 +11,6 @@ import type { Character, CharacterInfo } from "@/domain/good"
 import { characterData, characterProfile } from "@/domain/names"
 import { text } from "@/i18n"
 import { formatDate } from "@/lib/format"
-import { CharacterAvatar } from "./CharacterAvatar"
 import { ascended } from "./detail"
 import { FriendshipIcon } from "./FriendshipHeart"
 import { type Friendship, friendshipTip } from "./friendship"

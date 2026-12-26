@@ -30,6 +30,7 @@ export const PAGES: {
     group: text.nav.growGroup,
     tag: text.gear.experimental.tag,
   },
+  { key: "loadouts", label: text.loadouts.title, group: text.nav.growGroup },
   { key: "settings", label: text.nav.settings, divider: true },
   { key: "about", label: text.nav.about },
 ]

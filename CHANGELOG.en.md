@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Mark favorite characters to show them first in the character list and planner.
+- Salvage radar groups artifacts by set and slot and shows candidates for review on the salvage screen.
+- The in-game overlay tracks artifact enhancements and highlights promising drops.
+- Artifact analysis compares rotation damage across sets, estimates upgrade potential and allocates artifacts to characters.
 - With auto sync on, new and enhanced artifacts appear in the inventory sooner.
 
 ## [0.8.4] - 2026-12-24

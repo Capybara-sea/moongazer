@@ -29,6 +29,25 @@ describe("visibleCharacters", () => {
     expect(visibleCharacters(roster, all, none)).toHaveLength(2)
   })
 
+  it("puts both manual tiers ahead of every sort and keeps the selected order within them", () => {
+    const heroes = [
+      character("Kaeya", 90),
+      character("Lisa", 70),
+      { ...character("Jean", 60), constellation: 2 },
+      character("Amber", 1),
+    ]
+    const favorites = { Amber: "favorite", Lisa: "liked", Jean: "liked" } as const
+    const keys = (sort: "rarity" | "constellation" | "level") =>
+      visibleCharacters(heroes, { ...all, sort, favorites }, none).map(c => c.key)
+    expect(keys("level")).toEqual(["Amber", "Lisa", "Jean", "Kaeya"])
+    expect(keys("rarity")).toEqual(["Amber", "Jean", "Lisa", "Kaeya"])
+    expect(keys("constellation")).toEqual(["Amber", "Jean", "Lisa", "Kaeya"])
+    expect(
+      visibleCharacters(heroes, { ...all, favorites, rarity: 5 }, none).map(c => c.key),
+    ).toEqual(["Jean"])
+    expect(visibleCharacters(heroes, all, none)[0]?.key).toBe("Kaeya")
+  })
+
   it("leaves out characters of the other rarity", () => {
     expect(visibleCharacters(roster, { ...all, rarity: 5 }, none)).toEqual([])
   })

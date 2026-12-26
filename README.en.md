@@ -232,6 +232,10 @@ The code is released under the [MIT](LICENSE) license. The logo and app icons ar
 
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) covers the third-party code adapted into this repository, and the font (SIL Open Font License 1.1, not MIT), game keys and game data the released program carries. The full list of what ships inside the program is on the app's About page. The game's keys and data are not covered by the MIT license.
 
+## Artifact analysis
+
+Character preferences, score-based loadouts and enhancement forecasts run locally. Rotation damage, rarity estimates and salvage recommendations need local Ysin data. After generating the game data, run `pnpm -C apps/desktop ysin "<path-to-Ysin>"` from the repository root before building the desktop app. Generated files stay local. Salvage radar respects items marked to keep in the Optimizer. Players confirm salvage in the game.
+
 ## Disclaimer
 
 Moongazer is an unofficial fan-made tool. It is not affiliated with, endorsed by or sponsored by COGNOSPHERE PTE. LTD. (HoYoverse) or miHoYo. Genshin Impact and the names, images and data from the game are trademarks or copyrights of COGNOSPHERE PTE. LTD. and miHoYo. This repository holds no game art (apart from the game icons in the README screenshots), fonts or game data tables; the released program contains text and numbers taken from the game's data.

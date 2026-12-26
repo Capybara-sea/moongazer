@@ -67,8 +67,7 @@ function WishReminders({ token, uid }: { token: number; uid: number }) {
 function AccountReminders({ group, uid }: { group: AccountGroup; uid: number }) {
   const latest = latestKept(group)
   const entry = useAccountStore(s => (latest ? s.entries[latest.id] : undefined))
-  // While playing a new head row comes every 15 s: the reminders keep the
-  // last account read while the next is read.
+  // Reminders keep the last account read while the next head row loads.
   const [source, setSource] = useState<Source | null>(null)
   if (!latest && source) setSource(null)
   if (latest && entry?.status === "ready" && entry.account !== source?.account) {

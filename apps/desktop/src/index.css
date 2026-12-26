@@ -526,6 +526,18 @@ body::after {
   background: radial-gradient(760px 480px at 16.2% 85.4%, var(--glow-b), transparent 65%);
 }
 
+html.enhancement,
+html.enhancement body {
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+}
+
+html.enhancement body::before,
+html.enhancement body::after {
+  display: none;
+}
+
 /*
  * Window buttons injected by tauri-plugin-decorum. Its own stylesheet comes
  * later, so the element-qualified selectors are what win here.

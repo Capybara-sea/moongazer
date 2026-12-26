@@ -4,6 +4,7 @@
 import { Button } from "@heroui/react"
 import { Shirt } from "lucide-react"
 import { useMemo } from "react"
+import { CharacterBuild } from "@/components/loadouts/CharacterBuild"
 import { Notice, type NoticeTone } from "@/components/Notice"
 import { Segmented } from "@/components/Segmented"
 import { TabFrame } from "@/components/TabFrame"
@@ -19,6 +20,7 @@ import { navigate } from "@/lib/route"
 import { useCurrentAccount, usePreviousAccount } from "@/stores/accountStore"
 import { DETAIL_VIEWS, useCharacterListStore } from "@/stores/characterListStore"
 import { useGearViewStore } from "@/stores/gearViewStore"
+import { useLoadoutStore } from "@/stores/loadoutStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useGear } from "@/stores/useGear"
 import { ArtifactsSummary } from "./ArtifactsSummary"
@@ -103,12 +105,18 @@ function Detail({ account, uid, character, previous }: Props) {
   const picked = useCharacterListStore(s => s.set)
   const query = useCharacterListStore(s => s.query)
   const sort = useCharacterListStore(s => s.sort)
+  const favorites = useLoadoutStore(s => s.settings.favorites)
   const { key } = character
   const gear = useGear()
   const infos = useMemo(() => cardInfos(account, gear), [account, gear])
   const friendships = useFriendships(account)
   const set = shownSet(infos, picked)
-  const order = detailOrder(account.characters, { element, rarity, set, query, sort }, infos, key)
+  const order = detailOrder(
+    account.characters,
+    { element, rarity, set, query, sort, favorites },
+    infos,
+    key,
+  )
   const wielder = wielderKey(key)
   const weapon = account.weapons.find(w => w.location === wielder)
   const artifacts = account.artifacts.filter(a => a.location === wielder)
@@ -185,6 +193,8 @@ function Detail({ account, uid, character, previous }: Props) {
                     {changes !== undefined && <ChangesCard changes={changes} />}
                   </div>
                 </div>
+              ) : of === "loadouts" ? (
+                <CharacterBuild account={account} character={character} />
               ) : (
                 <ArtifactsView characterKey={key} artifacts={artifacts} marks={marks} />
               )

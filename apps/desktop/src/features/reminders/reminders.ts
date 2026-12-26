@@ -56,8 +56,8 @@ export type ReminderInput = {
   /** The event groups the to-do card hides: their events get no reminder. */
   hiddenGroups: ReadonlySet<ActivityGroup>
   /**
-   * When the snapshots first had the Realm Currency they have now. It is counted on from then:
-   * while playing a snapshot comes every 15 s, and the count need not change with them.
+   * When the snapshots first had the Realm Currency they have now. Count
+   * from then since many head rows can arrive with the same amount.
    */
   realmSince?: number
   now: number

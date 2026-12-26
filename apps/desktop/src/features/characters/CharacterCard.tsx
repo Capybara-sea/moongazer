@@ -2,8 +2,10 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { Fragment, type ReactNode } from "react"
+import { CharacterAvatar } from "@/components/CharacterAvatar"
 import { GameIcon } from "@/components/GameIcon"
 import { gradeTone } from "@/components/gradeTone"
+import { FavoriteMark } from "@/components/loadouts/FavoriteMark"
 import { CARD_CLICK } from "@/components/Panel"
 import { iconTone, RarityChip } from "@/components/RarityChip"
 import { SetEffectTooltip } from "@/components/SetEffectTooltip"
@@ -14,7 +16,6 @@ import { characterData } from "@/domain/names"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { navigate } from "@/lib/route"
-import { CharacterAvatar } from "./CharacterAvatar"
 import { type CardInfo, type CardSet, traits } from "./cardInfo"
 import { FriendshipHeart } from "./FriendshipHeart"
 import type { Friendship } from "./friendship"
@@ -52,6 +53,7 @@ export function CharacterCard({ character, info, friendship }: Props) {
             >
               {data.name}
             </Tip>
+            <FavoriteMark characterKey={character.key} />
             {data.rarity !== undefined && <RarityChip rarity={data.rarity} />}
             {friendship && (
               <span className="ml-auto flex flex-none">

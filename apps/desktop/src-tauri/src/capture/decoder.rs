@@ -123,6 +123,8 @@ pub struct Fed {
     /// Commands were applied to the account: `data`, or only sections it
     /// does not count (exploration, events, the wardrobe).
     pub applied: bool,
+    /// A live item update included an artifact, after the initial inventory.
+    pub artifact: bool,
     /// A new login's data replaced the account held so far.
     pub new_login: bool,
     /// A new connection began: the sniffer started over, or a handshake went
@@ -530,6 +532,8 @@ impl Decoder {
                         continue;
                     }
                 }
+                let artifact = matches!(&found, CommandMatch::ChangedItems(items)
+                    if items.iter().any(|item| item.has_equip() && item.equip().has_reliquary()));
                 let candidate = self.collections.candidate(&found);
                 let player = &self.player_data;
                 let events = self
@@ -546,6 +550,7 @@ impl Decoder {
                     // Only the account's own items change it, and a notify
                     // upstream took for gear sets `items`.
                     if result.items {
+                        fed.artifact |= artifact;
                         fed.game.extend(events);
                     }
                     fed.data = true;

@@ -4,6 +4,7 @@
 import type { Account } from "@/domain/account"
 import { wielderKey } from "@/domain/builds"
 import type { Element, WeaponType } from "@/domain/elements"
+import { type Favorites, favoriteRank } from "@/domain/loadouts/roster"
 import { characterData, lookup, weaponData } from "@/domain/names"
 import {
   type CharacterGoal,
@@ -104,7 +105,7 @@ const byRarityThenName = (a: Option, b: Option) =>
 const byOwnedThenLevel = (a: Option, b: Option) =>
   Number(b.owned) - Number(a.owned) || (b.level ?? 0) - (a.level ?? 0) || byRarityThenName(a, b)
 
-export function characterOptions(account: Account, plan: Plan): Option[] {
+export function characterOptions(account: Account, plan: Plan, favorites?: Favorites): Option[] {
   return plannableKeys("character")
     .map((key): Option => {
       const data = characterData(key)
@@ -137,7 +138,10 @@ export function characterOptions(account: Account, plan: Plan): Option[] {
         }),
       }
     })
-    .toSorted(byOwnedThenLevel)
+    .toSorted(
+      (a, b) =>
+        favoriteRank(a.id, favorites) - favoriteRank(b.id, favorites) || byOwnedThenLevel(a, b),
+    )
 }
 
 export function weaponOptions(account: Account, plan: Plan): Option[] {

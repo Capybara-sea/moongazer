@@ -4,6 +4,7 @@
 import { Lock, Star } from "lucide-react"
 import { TickBox } from "@/components/CheckboxField"
 import { GameIcon } from "@/components/GameIcon"
+import { analyzePiece } from "@/components/loadouts/labels"
 import { iconTone } from "@/components/RarityChip"
 import { SetEffectTooltip } from "@/components/SetEffectTooltip"
 import { Tip } from "@/components/Tip"
@@ -118,6 +119,15 @@ export function ArtifactCard({ row, pick, faded }: Props) {
           </span>
         </div>
       </div>
+      {!pick && rarity === 5 && (
+        <button
+          type="button"
+          className="self-start cursor-pointer rounded text-[12px] text-(--accent-text) hover:underline focus-visible:outline-2 focus-visible:outline-(--focus)"
+          onClick={() => analyzePiece(artifact)}
+        >
+          {text.loadouts.analyze}
+        </button>
+      )}
       {pick && (
         <input
           type="checkbox"

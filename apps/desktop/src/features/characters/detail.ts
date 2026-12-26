@@ -26,7 +26,14 @@ export function detailOrder(
     ? visible
     : visibleCharacters(
         characters,
-        { element: null, rarity: null, set: null, query: "", sort: options.sort },
+        {
+          element: null,
+          rarity: null,
+          set: null,
+          query: "",
+          sort: options.sort,
+          favorites: options.favorites,
+        },
         infos,
       )
 }

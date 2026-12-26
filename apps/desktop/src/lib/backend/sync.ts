@@ -83,9 +83,9 @@ export type CaptureStatus = {
 export type Changed = { path: string[]; before: unknown; after: unknown; key: string | null }
 /**
  * What changed since the batch before (or the login's first snapshot), read
- * at `at` (unix ms). Batches come at most every 15 s, only when not empty.
+ * at `at` (unix ms). Artifact updates can arrive before the regular 15 s batch.
  */
-export type Batch = { at: number; changes: Changed[] }
+export type Batch = { at: number; session?: number; changes: Changed[] }
 /** A stored batch of a session, by its id. */
 export type TimelineBatch = Batch & { id: number }
 const CAPTURE_METHODS = ["auto", "pktmon", "compatible", "npcap"] as const
@@ -170,7 +170,12 @@ export function parseChanges(value: unknown): Changed[] {
 
 export function parseBatch(value: unknown): Batch {
   if (isRecord(value) && isNumber(value.at)) {
-    return { at: value.at, changes: parseChanges(value.changes) }
+    if (value.session != null && !isNumber(value.session)) throw protocolError("sync session")
+    return {
+      at: value.at,
+      session: value.session ?? undefined,
+      changes: parseChanges(value.changes),
+    }
   }
   throw protocolError("sync batch")
 }

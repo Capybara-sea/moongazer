@@ -3,6 +3,7 @@
 
 import type { Element } from "@/domain/elements"
 import type { Character } from "@/domain/good"
+import { type Favorites, favoriteRank } from "@/domain/loadouts/roster"
 import { characterData } from "@/domain/names"
 import { lang } from "@/i18n"
 import type { CharacterRarity, CharacterSort } from "@/stores/characterListStore"
@@ -15,6 +16,7 @@ type Options = {
   set: string | null
   query: string
   sort: CharacterSort
+  favorites?: Favorites
 }
 
 /** The card values the filter and sort read, by character key. */
@@ -54,7 +56,13 @@ export function visibleCharacters(
       mark: (a, b) => mark(b) - mark(a) || rarity(b) - rarity(a),
     }
   return rows
-    .sort((a, b) => by[options.sort](a, b) || a.data.name.localeCompare(b.data.name, lang))
+    .sort(
+      (a, b) =>
+        favoriteRank(a.character.key, options.favorites) -
+          favoriteRank(b.character.key, options.favorites) ||
+        by[options.sort](a, b) ||
+        a.data.name.localeCompare(b.data.name, lang),
+    )
     .map(row => row.character)
 }
 

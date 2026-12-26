@@ -179,6 +179,13 @@ export function weaponPassive(key: string, refinement: number): WeaponPassive | 
 export type SetEffect = { need: number; text: string }
 
 const artifactSets: Record<string, { effects: readonly SetEffect[] }> = names.artifactSets
+const pieces: Record<string, Record<string, string>> = names.artifactPieces
+
+/** Slot names in the archive are also used in the enhancement screen title. */
+export function artifactTitles(inventory: string[], slots: readonly string[]) {
+  const sets = [...new Set([...inventory, ...Object.keys(pieces)])]
+  return { sets, titles: slots.map(slot => sets.map(set => pieces[set]?.[slot] ?? "")) }
+}
 
 /** An artifact set's effects, fewest pieces first; none for keys newer than the bundled data. */
 export function setEffects(key: string): readonly SetEffect[] {

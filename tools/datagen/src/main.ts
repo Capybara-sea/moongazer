@@ -18,6 +18,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join, relative } from "node:path"
 import { buildActivities } from "./activities.ts"
 import {
+  artifactPieces,
   characters,
   type Game,
   game,
@@ -300,6 +301,7 @@ const localized = async (
           animeGameData: sources.animeGameData.commit,
         },
         ...tables,
+        artifactPieces: await artifactPieces(g, ids.artifactSets),
         drops,
         damageEntries: language === "EN" ? damageEntries : {},
       },

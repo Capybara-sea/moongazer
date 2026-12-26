@@ -61,6 +61,11 @@ pktmon.workspace = true
 socket2.workspace = true
 webview2-com.workspace = true
 windows = { workspace = true, features = [
+    "Foundation",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage_Streams",
     "Win32_Foundation",
     "Win32_System_Com",
     "Win32_System_Ole",

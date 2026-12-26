@@ -15,6 +15,7 @@ export const PAGE_KEYS = [
   "wishes",
   "planner",
   "gear",
+  "loadouts",
   "settings",
   "about",
 ] as const

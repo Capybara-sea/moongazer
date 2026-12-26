@@ -25,6 +25,7 @@ import {
   type CharacterView,
   useCharacterListStore,
 } from "@/stores/characterListStore"
+import { useLoadoutStore } from "@/stores/loadoutStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { useGear } from "@/stores/useGear"
 import { CharacterCard } from "./CharacterCard"
@@ -92,14 +93,20 @@ function Characters({ account }: { account: Account }) {
   const query = useCharacterListStore(s => s.query)
   const sort = useCharacterListStore(s => s.sort)
   const view = useCharacterListStore(s => s.view)
+  const favorites = useLoadoutStore(s => s.settings.favorites)
   const gear = useGear()
   const infos = useMemo(() => cardInfos(account, gear), [account, gear])
   const friendships = useFriendships(account)
   const sets = useMemo(() => setOptions(infos), [infos])
   const set = shownSet(infos, picked)
   const shown = useMemo(
-    () => visibleCharacters(account.characters, { element, rarity, set, query, sort }, infos),
-    [account, infos, element, rarity, set, query, sort],
+    () =>
+      visibleCharacters(
+        account.characters,
+        { element, rarity, set, query, sort, favorites },
+        infos,
+      ),
+    [account, infos, element, rarity, set, query, sort, favorites],
   )
   return (
     <>

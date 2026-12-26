@@ -26,6 +26,23 @@ pub const THREAD_NAME: &str = "moongazer-decoder";
 /// export is not cheap.
 const CHANGES_EVERY: Duration = Duration::from_secs(15);
 
+/// Coalesce changes from the same frame, including consumed fodder. A burst
+/// of drops must neither starve the export nor trigger one per item.
+fn next_batch(
+    now: Instant,
+    last: Option<Instant>,
+    due: Option<Instant>,
+    artifact: bool,
+) -> Instant {
+    let (delay, interval) = if artifact {
+        (Duration::from_millis(16), Duration::from_millis(100))
+    } else {
+        (Duration::ZERO, CHANGES_EVERY)
+    };
+    let next = (now + delay).max(last.map_or(now, |at| at + interval));
+    due.map_or(next, |pending| pending.min(next))
+}
+
 /// How long the thread sleeps when nothing is due.
 const IDLE: Duration = Duration::from_secs(1);
 
@@ -66,8 +83,7 @@ pub enum Output {
     /// (when something changed) before a new login (another account, maybe)
     /// replaces it.
     Ended(Exported),
-    /// An export of a settled login while data keeps coming, at most every
-    /// 15 s: the supervisor stores what changed since the one before.
+    /// An export of a settled login. Artifact updates bring the next batch forward.
     Batch(Exported),
     /// An export failed (serialising it, which should not happen).
     ExportFailed,
@@ -162,6 +178,7 @@ pub fn run(
                     settled = false;
                     handed_out = None;
                     changes_due = None;
+                    changes_at = None;
                     out(Output::NewLogin);
                 }
                 if fed.connection {
@@ -209,9 +226,13 @@ pub fn run(
                 if fed.data {
                     settle.on_data(Instant::now(), decoder.login_parts());
                 }
-                if fed.applied && settled && changes_due.is_none() {
-                    let earliest = changes_at.map_or(now, |at| at + CHANGES_EVERY);
-                    changes_due = Some(earliest.max(now));
+                if fed.applied && settled && (changes_due.is_none() || fed.artifact) {
+                    changes_due = Some(next_batch(
+                        Instant::now(),
+                        changes_at,
+                        changes_due,
+                        fed.artifact,
+                    ));
                 }
             }
             Ok(Input::GameStarted(started_ms)) => decoder.set_game_started(started_ms),
@@ -284,6 +305,25 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn artifact_edits_bring_a_pending_batch_forward_once() {
+        let at = Instant::now();
+        let regular = next_batch(at, Some(at), None, false);
+        assert_eq!(regular, at + CHANGES_EVERY);
+        let edit = at + Duration::from_secs(2);
+        let early = next_batch(edit, Some(at), Some(regular), true);
+        assert_eq!(early, edit + Duration::from_millis(16));
+        assert_eq!(
+            next_batch(edit + Duration::from_millis(5), Some(at), Some(early), true),
+            early
+        );
+        assert_eq!(
+            next_batch(early, Some(early), None, true),
+            early + Duration::from_millis(100)
+        );
+        assert_eq!(next_batch(at, None, None, false), at);
+    }
 
     #[test]
     fn a_long_idle_never_adds_up_to_a_burst() {

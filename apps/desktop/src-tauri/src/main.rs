@@ -8,11 +8,15 @@
 #[cfg(all(unix, not(target_os = "linux")))]
 compile_error!("Moongazer's Unix support is Linux-only; macOS is not supported yet");
 
+#[cfg(windows)]
+mod artifact_screen;
 mod background;
 mod capture;
 mod data_location;
 #[cfg(windows)]
 mod elevation;
+#[cfg(windows)]
+mod enhancement;
 mod friendship;
 mod gear;
 mod icons;
@@ -20,6 +24,7 @@ mod icons;
 mod ingame;
 #[cfg(windows)]
 mod launcher;
+mod loadouts;
 mod logging;
 mod materials;
 mod notices;
@@ -269,6 +274,24 @@ fn main() {
             public_data::open_character_guide,
             snapshots::open_travelers_tales,
             snapshots::open_arcana_exchange,
+            loadouts::loadout_data,
+            loadouts::save_loadout_data,
+            #[cfg(windows)]
+            artifact_screen::inspect_artifact,
+            #[cfg(windows)]
+            artifact_screen::cancel_artifact_inspection,
+            #[cfg(windows)]
+            artifact_screen::panel::read_enhancement_panel,
+            #[cfg(windows)]
+            artifact_screen::survey::check_artifact_tiles,
+            #[cfg(windows)]
+            enhancement::set_enhancement_overlay,
+            #[cfg(windows)]
+            enhancement::enhancement_frame,
+            #[cfg(windows)]
+            enhancement::save::request_artifact_png,
+            #[cfg(windows)]
+            enhancement::save::save_artifact_png,
             planner::planner_data,
             planner::save_planner_data,
             planner::read_plan_file,

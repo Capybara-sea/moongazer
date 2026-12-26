@@ -513,6 +513,16 @@ export async function exportPlanFile(data: string, fileName: string): Promise<st
   throw protocolError("plan export")
 }
 
+export async function getLoadoutData(uid: number) {
+  const value = await call("loadout_data", { uid })
+  if (isNullableString(value)) return value
+  throw protocolError("loadout data")
+}
+
+export async function saveLoadoutData(uid: number, data: unknown) {
+  await call("save_loadout_data", { uid, data: JSON.stringify(data) })
+}
+
 /** The account's tasks as saved, unparsed; null before the first save. */
 export async function getTasksData(uid: number): Promise<string | null> {
   const value = await call("tasks_data", { uid })

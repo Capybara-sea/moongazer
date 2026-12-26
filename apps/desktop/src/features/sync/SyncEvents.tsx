@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { useEffect } from "react"
+import { liveUid } from "@/domain/accounts"
 import type { Snapshot } from "@/lib/backend"
 import {
   onCaptureChange,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/backend/sync"
 import { useAccountStore } from "@/stores/accountStore"
 import { useCaptureStore } from "@/stores/captureStore"
+import { useLoadoutStore } from "@/stores/loadoutStore"
 import { useMessageStore } from "@/stores/messageStore"
 import { useSnapshotStore } from "@/stores/snapshotStore"
 import { reviewMessage, statusMessages } from "./messages"
@@ -46,8 +48,19 @@ export function SyncEvents() {
           useAccountStore.getState().selectLogin(status.account?.uid ?? null)
         }
       }),
-      onCaptureChange(batch => useCaptureStore.getState().addBatch(batch)),
-      onCaptureChangesCleared(() => useCaptureStore.getState().clearBatches()),
+      onCaptureChange(batch => {
+        const capture = useCaptureStore.getState()
+        const live = liveUid(capture.status)
+        if (live && capture.status?.entered)
+          useAccountStore.getState().receiveArtifacts(live, batch, capture.batches)
+        capture.addBatch(batch)
+        if (live && capture.status?.entered) useLoadoutStore.getState().changes(live, batch)
+      }),
+      onCaptureChangesCleared(() => {
+        useAccountStore.setState({ inventory: undefined })
+        useCaptureStore.getState().clearBatches()
+        useLoadoutStore.getState().clear()
+      }),
       onSnapshotsChanged(() => {
         void useSnapshotStore.getState().load()
       }),

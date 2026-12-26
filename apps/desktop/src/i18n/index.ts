@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { en } from "./en"
-import { lang } from "./lang"
+import { type Lang, lang } from "./lang"
 import { zh } from "./zh"
 
 export { LANG_KEY, LANG_NAMES, type Lang, lang } from "./lang"
@@ -19,5 +19,9 @@ type Widen<T> = T extends string
       ? { readonly [K in keyof T]: Widen<T[K]> }
       : T
 
+export function textFor(language: Lang): Text {
+  return language === "en" ? en : zh
+}
+
 /** Every user-facing string of the web UI, in the language of this page load. */
-export const text: Text = lang === "en" ? en : zh
+export const text = textFor(lang)

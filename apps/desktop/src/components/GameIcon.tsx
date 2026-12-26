@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 
 import { type ReactNode, useState } from "react"
+import sanctifyingElixir from "@/assets/sanctifying-elixir.png"
 import { cn } from "@/lib/cn"
 import { iconUrl } from "@/lib/iconUrl"
 import { useTip } from "./Tip"
@@ -48,7 +49,7 @@ export function GameIcon({ icon, label, placeholder, className, glyph = false, c
       {!show && <span className="sr-only">{label}</span>}
       {show && (
         <img
-          src={iconUrl(icon)}
+          src={icon === "UI_ItemIcon_105005" ? sanctifyingElixir : iconUrl(icon)}
           alt={label}
           loading="lazy"
           decoding="async"

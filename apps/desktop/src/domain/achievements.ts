@@ -35,6 +35,13 @@ type Table = {
 const table: Table = data
 
 export const ACHIEVEMENT_GOALS = table.achievementGoals
+const achievementsById = new Map(table.achievements.map(item => [item.id, item]))
+const achievementIcons = new Map(ACHIEVEMENT_GOALS.map(goal => [goal.id, goal.icon]))
+
+export function achievementDetails(id: number) {
+  const info = achievementsById.get(id)
+  return info && { title: info.title, icon: achievementIcons.get(info.goal) }
+}
 
 const byId = new Map(table.achievements.map(a => [a.id, a]))
 export const achievementInfo = (id: number) => byId.get(id)

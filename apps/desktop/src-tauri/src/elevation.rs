@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 use crate::capture::grant::{self, Grant, Job, REVOKE_ARG, State, TRAY};
-use crate::capture::service::{AutoSync, Phase};
+
 use crate::snapshots::Storage;
 use crate::win::{self, ElevateError};
 
@@ -362,9 +362,9 @@ pub async fn set_elevation_grant(app: AppHandle, on: bool) -> Result<(), Elevati
             .map_err(|err| ElevationError::Failed(err.to_string()))??;
         tracing::info!("the app may run elevated without asking");
         if !elevated {
-            let syncing = app
-                .try_state::<AutoSync>()
-                .is_some_and(|sync| sync.status().phase != Phase::Off);
+            let syncing = crate::core_service::capture_status()
+                .await
+                .is_ok_and(|status| status["phase"] != "off");
             if syncing {
                 let _ = app.state::<Storage>().set_setting(RESUME_SYNC, "true");
             }

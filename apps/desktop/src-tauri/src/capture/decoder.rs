@@ -153,7 +153,7 @@ pub struct Fed {
 }
 
 /// A change to the account's gear the game's server just confirmed.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum GameEvent {
     /// A weapon's or an artifact's lock, now. `repeat`: it was last read so
     /// already, so either something else about the item changed or a change
@@ -792,7 +792,7 @@ fn twin_of(avatars: &[AvatarInfo]) -> Option<u32> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use teyvatme_game_data::AnimeGameData;
     use teyvatme_protocol::Expedition;
     use teyvatme_protocol::r#gen::protos::{Equip, Reliquary};
@@ -800,7 +800,7 @@ mod tests {
 
     use super::*;
 
-    fn decoder() -> Decoder {
+    pub(in crate::capture) fn decoder() -> Decoder {
         decoder_with(HashMap::new())
     }
 

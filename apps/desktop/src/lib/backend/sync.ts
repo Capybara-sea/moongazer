@@ -94,6 +94,7 @@ export type CaptureMethod = (typeof CAPTURE_METHODS)[number]
 export type SyncSettings = {
   autoStart: boolean
   wishAutoRead: boolean
+  grant?: boolean
   captureMethod: CaptureMethod
   npcapInstalled: boolean
   /** Npcap captures only with administrator rights on this PC. */
@@ -200,12 +201,40 @@ export function parseSyncSettings(value: unknown): SyncSettings {
     return {
       autoStart: value.autoStart,
       wishAutoRead: value.wishAutoRead,
+      ...(typeof value.grant === "boolean" ? { grant: value.grant } : {}),
       captureMethod: value.captureMethod,
       npcapInstalled: value.npcapInstalled,
       npcapAdminOnly: value.npcapAdminOnly,
     }
   }
   throw protocolError("sync settings")
+}
+
+const GRANT_STATES = ["missing", "outdated", "ready"] as const
+/** The sync helper's task and its copy: none, from another build, or in use. */
+export type GrantState = (typeof GRANT_STATES)[number]
+/** `available` is false when this Windows user cannot have the task. */
+export type SyncGrant = { available: boolean; state: GrantState | null }
+
+export function parseSyncGrant(value: unknown): SyncGrant {
+  if (
+    isRecord(value) &&
+    typeof value.available === "boolean" &&
+    (value.state === null || isOneOf(GRANT_STATES, value.state))
+  ) {
+    return { available: value.available, state: value.state }
+  }
+  throw protocolError("sync grant")
+}
+
+/** Compares the copy with this exe, which takes a moment. */
+export async function getSyncGrant() {
+  return parseSyncGrant(await call("sync_grant"))
+}
+
+/** Off removes the task and the copy, asking for elevation once. */
+export async function setSyncGrant(on: boolean) {
+  await call("set_sync_grant", { on })
 }
 
 export async function getCaptureStatus() {

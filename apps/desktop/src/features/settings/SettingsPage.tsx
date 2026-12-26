@@ -20,16 +20,14 @@ import type { NumberStyle } from "@/lib/format"
 import { WINDOWS } from "@/lib/platform"
 import { useRoute } from "@/lib/route"
 import { type ThemeMode, useAppearanceStore } from "@/stores/appearanceStore"
-import { useCaptureStore } from "@/stores/captureStore"
 import { useRestartStore } from "@/stores/restartStore"
 import { useWishStore } from "@/stores/wishStore"
-import { CaptureMethodRows } from "./CaptureMethod"
+import { CoreSection } from "./CoreSection"
 import { ElevationSettings } from "./ElevationSettings"
 import { GuideSettings } from "./GuideSettings"
 import { LauncherSettings } from "./LauncherSettings"
 import { Section } from "./parts"
 import {
-  AutoStartRow,
   CloseWindowRow,
   IconPrefetchRow,
   LanguageRow,
@@ -75,7 +73,7 @@ export function SettingsPage() {
       <AppearancePanel />
       <GuideSettings />
       {WINDOWS && <LauncherSettings />}
-      <SyncSection />
+      <CoreSection />
       {WINDOWS && <ElevationSettings />}
       <WishSection />
       <DataPanel />
@@ -104,34 +102,6 @@ function WishSection() {
           onChange={store().setHideNovice}
         />
       </Row>
-    </Section>
-  )
-}
-
-/** Auto sync's settings. */
-function SyncSection() {
-  const loaded = useCaptureStore(s => s.status !== null)
-  const loadError = useCaptureStore(s => s.loadError)
-  const store = useCaptureStore.getState
-  return (
-    <Section title={text.settings.sync} link="sync">
-      <AutoStartRow />
-      <Row
-        title={text.settings.status}
-        hint={text.settings.statusHint}
-        error={loadError && text.withReason(text.settings.syncLoadFailed, loadError)}
-      >
-        <Button
-          variant="outline"
-          aria-label={text.settings.viewStatus}
-          isDisabled={!loaded}
-          onPress={() => store().setPanelOpen(true)}
-          className={ROW_BUTTON}
-        >
-          {text.settings.view}
-        </Button>
-      </Row>
-      {WINDOWS && <CaptureMethodRows />}
     </Section>
   )
 }

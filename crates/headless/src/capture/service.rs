@@ -12,7 +12,7 @@
 //! the last 10 s.
 
 use std::panic::AssertUnwindSafe;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -22,26 +22,22 @@ use account::delta::{self, Change};
 use serde::Serialize;
 use serde_json::Value;
 use storage::Session;
-use tauri::{AppHandle, Emitter, Manager};
 use teyvatme_core::decode::KeyReport;
 use teyvatme_protocol::KeyState;
 
+use super::GRANT_ID;
 use super::carry::{self, Carry};
 use super::causes::Cause;
 pub use super::decoder::GameEvent;
 use super::decoder::{Account, Decoder, Exported};
+use super::grant::Grant;
 use super::ipc::{Command, Report};
-use super::link::Link;
-#[cfg(target_os = "linux")]
-use super::link::{LinkError, Start};
+use super::link::{Link, LinkError};
 use super::now_ms;
-use super::pack::Pack;
-use super::settings::{self, Method};
-use super::wish_keys::CredentialStore;
 use super::wishes::{Reader, Refresh};
 use super::worker::{self, Clocks, Input, Output};
-use crate::snapshots;
-use crate::wishes::{ArchiveSelection, DeleteArchiveResult};
+use crate::api::{CaptureMethod as Method, DeleteArchiveResult};
+use crate::desktop::{Captured, Host};
 
 /// The status, sent to the page whenever it changes.
 pub const STATUS_EVENT: &str = "capture-status";
@@ -55,7 +51,7 @@ pub const SAVED_EVENT: &str = "snapshots-changed";
 /// A batch was stored while playing: its head row, the export now held.
 pub const HEAD_EVENT: &str = "snapshot-head";
 
-pub(crate) const GAME_PROCESSES: [&str; 2] = [CHINESE_CLIENT, "GenshinImpact.exe"];
+pub const GAME_PROCESSES: [&str; 2] = [CHINESE_CLIENT, "GenshinImpact.exe"];
 const CHINESE_CLIENT: &str = "YuanShen.exe";
 
 const TICK: Duration = Duration::from_secs(1);
@@ -65,6 +61,8 @@ const TICK: Duration = Duration::from_secs(1);
 const FRONT_WAIT: Duration = Duration::from_secs(10);
 const FRONT_CHECK: Duration = Duration::from_millis(100);
 const GAME_SCAN: Duration = Duration::from_secs(2);
+/// Retry the final snapshot after a transient storage failure.
+const PARK_RETRY: Duration = Duration::from_secs(5);
 const RETRY_BASE: Duration = Duration::from_secs(3);
 const RETRY_MAX: Duration = Duration::from_secs(30);
 const SILENCE_LIMIT: Duration = Duration::from_secs(60);
@@ -106,7 +104,7 @@ const RAW_WORKS_FRAMES: u64 = 100;
 const RAW_GRACE_AFTER_SWITCH: Duration = Duration::from_secs(60);
 const RAW_GRACE: Duration = Duration::from_secs(180);
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Phase {
     #[default]
@@ -206,10 +204,10 @@ pub struct Status {
 }
 
 /// Where the sync thread answers a command that waits for it.
-type Reply<T> = tokio::sync::oneshot::Sender<T>;
+type Reply<T> = Sender<T>;
 
 enum Event {
-    Start,
+    Start(StartOptions),
     Stop,
     SaveNow,
     /// Stores what changed since the last snapshot, then answers.
@@ -218,36 +216,22 @@ enum Event {
     /// Stops sync before the app exits or updates; answers whether the
     /// capture mode exited.
     Shutdown(Sender<bool>),
-    /// The update sync was stopped for did not install.
-    UpdateFailed,
-    /// Where the gear changes the game confirms go from now on.
-    #[cfg(windows)]
-    WatchGame(Sender<GameEvent>),
     /// Reading the wish history was turned on or off.
     WishAutoRead(bool),
+    WishCancel,
     /// The user asked for an account's wish history to be read, every page
     /// with `true`.
-    WishRefresh(u64, bool, Reply<Refresh>),
+    WishRefresh(bool, Reply<Refresh>),
     /// The user gave a wish history link to read with; answers whether it had
     /// a key.
     WishLink(String, Reply<bool>),
     /// The user asked for the read under way to stop.
-    WishCancel,
     /// The link of an account's key, to copy.
-    WishCopyLink(u64, Reply<Option<String>>),
-    /// An account to delete: its UID, the snapshots without one the list
-    /// shows under it, and its settings. Serialized with wish reads, as
-    /// DeleteWishArchive is.
-    DeleteAccount(
-        Option<u64>,
-        Vec<i64>,
-        Vec<String>,
-        Reply<Result<bool, snapshots::SnapshotError>>,
-    ),
+    WishCopyLink(Reply<Option<String>>),
     /// Serialized with scheduled reads, including links whose UID isn't known yet.
     DeleteWishArchive(
         ArchiveSelection,
-        tokio::sync::oneshot::Sender<Result<DeleteArchiveResult, snapshots::SnapshotError>>,
+        Sender<Result<DeleteArchiveResult, String>>,
     ),
     /// Another way of capturing was picked in the settings.
     Method(Method),
@@ -308,54 +292,51 @@ enum Appended {
 }
 
 /// The managed state the commands reach the supervisor through.
+pub struct StartOptions {
+    pub authorize: bool,
+    pub remember: bool,
+    pub wish_auto_read: bool,
+}
+
 pub struct AutoSync {
     events: Sender<Event>,
     status: Arc<Mutex<Status>>,
     batches: Arc<Mutex<Vec<Batch>>>,
-    /// The main window, which elevation prompts belong to.
-    #[cfg(windows)]
-    pub owner: Option<isize>,
+    active: Arc<AtomicBool>,
 }
 
 impl AutoSync {
-    /// `owner` is the main window, which the elevation prompt belongs to.
-    /// Taken on the main thread: the supervisor asking for it later could
-    /// wait on a main thread that is waiting for the supervisor. `shown`: the
-    /// window is, rather than the app starting into the tray.
-    pub fn spawn(app: &AppHandle, owner: Option<isize>, shown: bool) -> Self {
+    pub fn spawn(host: Arc<Host>) -> std::io::Result<Self> {
         let (events, rx) = mpsc::channel();
         let status = Arc::new(Mutex::new(Status::default()));
         let batches = Arc::new(Mutex::new(Vec::new()));
+        let active = Arc::new(AtomicBool::new(false));
         let mut supervisor = Supervisor::new(
-            app.clone(),
-            owner,
+            host,
             events.clone(),
             rx,
             status.clone(),
             batches.clone(),
+            active.clone(),
         );
         std::thread::Builder::new()
             .name("moongazer-sync".to_owned())
-            .spawn(move || supervisor.run(shown))
-            .expect("a thread can be started");
-        Self {
+            .spawn(move || supervisor.run())?;
+        Ok(Self {
             events,
             status,
             batches,
-            #[cfg(windows)]
-            owner,
-        }
+            active,
+        })
+    }
+
+    pub fn active(&self) -> bool {
+        self.active.load(Ordering::Acquire)
     }
 
     /// The gear changes the game confirms from now on, while the receiver
     /// lives; an earlier receiver gets no more.
     #[cfg(windows)]
-    pub fn watch_game(&self) -> Receiver<GameEvent> {
-        let (tap, rx) = mpsc::channel();
-        let _ = self.events.send(Event::WatchGame(tap));
-        rx
-    }
-
     /// Stores what the game changed since the last snapshot, waiting up to
     /// `wait` for it.
     #[cfg(windows)]
@@ -366,15 +347,48 @@ impl AutoSync {
     }
 
     pub fn status(&self) -> Status {
-        self.status
+        let mut status = self
+            .status
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .unwrap_or_else(|err| err.into_inner())
+            .clone();
+        if self.active() && status.phase == Phase::Off {
+            status.phase = Phase::Starting;
+            status.helper = Helper::Starting;
+        }
+        status
+    }
+
+    pub fn batches(&self) -> Vec<Batch> {
+        self.batches
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
             .clone()
     }
 
-    /// Stops sync and waits for the capture mode to exit; true when it did
-    /// (or was not running).
+    pub fn start(&self, options: StartOptions) -> bool {
+        if self.active.swap(true, Ordering::AcqRel) {
+            return true;
+        }
+        if self.events.send(Event::Start(options)).is_err() {
+            self.active.store(false, Ordering::Release);
+            return false;
+        }
+        true
+    }
+
+    pub fn stop(&self) {
+        let _ = self.events.send(Event::Stop);
+    }
+
+    pub fn save(&self) {
+        let _ = self.events.send(Event::SaveNow);
+    }
+
     pub fn shutdown(&self) -> bool {
+        if !self.active() {
+            return true;
+        }
         let (reply, answer) = mpsc::channel();
         if self.events.send(Event::Shutdown(reply)).is_err() {
             return true;
@@ -384,75 +398,50 @@ impl AutoSync {
             .unwrap_or(false)
     }
 
-    /// Says the update sync was stopped for did not install, so the panel
-    /// tells why sync is off. Sync is not started again by itself: that
-    /// would raise the elevation prompt out of nowhere.
-    pub fn update_failed(&self) {
-        self.send(Event::UpdateFailed);
-    }
-
     pub fn set_wish_auto_read(&self, on: bool) {
-        self.send(Event::WishAutoRead(on));
-    }
-
-    pub async fn refresh_wishes(&self, uid: u64, all: bool) -> Refresh {
-        self.ask(|reply| Event::WishRefresh(uid, all, reply))
-            .await
-            .unwrap_or(Refresh::NoKey)
+        let _ = self.events.send(Event::WishAutoRead(on));
     }
 
     pub fn cancel_wish_read(&self) {
         self.send(Event::WishCancel);
     }
 
-    pub async fn read_wish_link(&self, url: String) -> bool {
+    pub fn refresh_wishes(&self, all: bool) -> Refresh {
+        self.ask(|reply| Event::WishRefresh(all, reply))
+            .unwrap_or(Refresh::NoKey)
+    }
+
+    pub fn read_wish_link(&self, url: String) -> bool {
         self.ask(|reply| Event::WishLink(url, reply))
-            .await
             .unwrap_or(false)
     }
 
-    pub async fn delete_wish_archive(
+    pub fn delete_wish_archive(
         &self,
         selection: ArchiveSelection,
-    ) -> Result<DeleteArchiveResult, snapshots::SnapshotError> {
-        let (reply, answer) = tokio::sync::oneshot::channel();
-        let stopped = || snapshots::SnapshotError::Storage("wish reader unavailable".into());
+    ) -> Result<DeleteArchiveResult, String> {
+        let (reply, answer) = mpsc::channel();
+        let stopped = || "wish reader unavailable".to_string();
         self.events
             .send(Event::DeleteWishArchive(selection, reply))
             .map_err(|_| stopped())?;
         // A timeout after dispatch would incorrectly report failure for a committed delete.
-        answer.await.map_err(|_| stopped())?
+        answer.recv().map_err(|_| stopped())?
     }
 
-    pub async fn wish_link(&self, uid: u64) -> Option<String> {
-        self.ask(|reply| Event::WishCopyLink(uid, reply))
-            .await
-            .flatten()
+    pub fn wish_link(&self) -> Option<String> {
+        self.ask(Event::WishCopyLink).flatten()
     }
 
     /// Deletes an account on the sync thread, where wish reads start; false
     /// while one is under way or due.
-    pub async fn delete_account(
-        &self,
-        uid: Option<u64>,
-        snapshots: Vec<i64>,
-        settings: Vec<String>,
-    ) -> Result<bool, snapshots::SnapshotError> {
-        let (reply, answer) = tokio::sync::oneshot::channel();
-        let stopped = || snapshots::SnapshotError::Storage("wish reader unavailable".into());
-        self.events
-            .send(Event::DeleteAccount(uid, snapshots, settings, reply))
-            .map_err(|_| stopped())?;
-        answer.await.map_err(|_| stopped())?
-    }
-
     /// Asks the sync thread. Its answer is waited for however long the
     /// thread is busy (an elevation prompt, say): one given up on would still
     /// be acted on later.
-    async fn ask<T>(&self, event: impl FnOnce(Reply<T>) -> Event) -> Option<T> {
-        let (reply, answer) = tokio::sync::oneshot::channel();
+    fn ask<T>(&self, event: impl FnOnce(Reply<T>) -> Event) -> Option<T> {
+        let (reply, answer) = mpsc::channel();
         self.events.send(event(reply)).ok()?;
-        answer.await.ok()
+        answer.recv_timeout(Duration::from_secs(2)).ok()
     }
 
     pub fn set_method(&self, method: Method) {
@@ -467,36 +456,6 @@ impl AutoSync {
     fn send(&self, event: Event) {
         let _ = self.events.send(event);
     }
-}
-
-#[tauri::command]
-pub fn capture_status(sync: tauri::State<'_, AutoSync>) -> Status {
-    sync.status()
-}
-
-/// Every batch of changes since the login, oldest first (for a page that
-/// loads after they came).
-#[tauri::command]
-pub fn capture_changes(sync: tauri::State<'_, AutoSync>) -> Vec<Batch> {
-    sync.batches
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
-}
-
-#[tauri::command]
-pub fn capture_start(sync: tauri::State<'_, AutoSync>) {
-    sync.send(Event::Start);
-}
-
-#[tauri::command]
-pub fn capture_stop(sync: tauri::State<'_, AutoSync>) {
-    sync.send(Event::Stop);
-}
-
-#[tauri::command]
-pub fn capture_save_now(sync: tauri::State<'_, AutoSync>) {
-    sync.send(Event::SaveNow);
 }
 
 /// The capture backend inside the capture mode.
@@ -549,6 +508,8 @@ struct Run {
     elevated: bool,
     decoder: Option<Sender<Input>>,
     clocks: Arc<Clocks>,
+    /// A game exited. Wait one more scan to confirm and retry if saving fails.
+    park_at: Option<Instant>,
     last_frame: Arc<AtomicU64>,
     capture: Capture,
     failures: u32,
@@ -616,8 +577,8 @@ impl RawSockets {
 }
 
 struct Supervisor {
-    app: AppHandle,
-    owner: Option<isize>,
+    host: Arc<Host>,
+    active: Arc<AtomicBool>,
     events: Sender<Event>,
     rx: Receiver<Event>,
     shared: Arc<Mutex<Status>>,
@@ -656,32 +617,30 @@ struct Supervisor {
     chinese_client: Option<bool>,
     chain: Option<Chain>,
     wishes: Reader,
-    game_tap: Option<Sender<GameEvent>>,
 }
 
 impl Supervisor {
     fn new(
-        app: AppHandle,
-        owner: Option<isize>,
+        host: Arc<Host>,
         events: Sender<Event>,
         rx: Receiver<Event>,
         shared: Arc<Mutex<Status>>,
         batches: Arc<Mutex<Vec<Batch>>>,
+        active: Arc<AtomicBool>,
     ) -> Self {
         let status = shared.lock().unwrap_or_else(|e| e.into_inner()).clone();
         Self {
-            method: settings::capture_method(&app),
-            compatible: settings::compatible_capture(&app),
-            narrow: settings::narrow_capture(&app),
-            etw: settings::etw_capture(&app),
+            method: host
+                .option("sync.captureMethod")
+                .and_then(|value| serde_json::from_str(&value).ok())
+                .unwrap_or_default(),
+            compatible: host.option("sync.compatibleCapture").as_deref() == Some("true"),
+            narrow: host.option("sync.narrowCapture").as_deref() == Some("true"),
+            etw: host.option("sync.etwCapture").as_deref() == Some("true"),
             raw_grace: RAW_GRACE,
-            game_tap: None,
-            wishes: Reader::new(
-                settings::wish_auto_read(&app),
-                Box::new(CredentialStore::new(&app.config().identifier)),
-            ),
-            app,
-            owner,
+            wishes: Reader::new(false),
+            host,
+            active,
             events,
             rx,
             shared,
@@ -705,37 +664,12 @@ impl Supervisor {
         }
     }
 
-    fn run(&mut self, shown: bool) {
-        #[cfg(windows)]
-        let resumed = crate::elevation::take_resume_sync(&self.app);
-        #[cfg(target_os = "linux")]
-        let resumed = None;
-        if resumed == Some(false) {
-            // The restart for sync did not make the app elevated: another
-            // start would only restart it again.
-            tracing::warn!("the app restarted for sync without administrator rights");
-            self.status.problem = Some(Problem::LaunchFailed);
-            self.publish();
-        } else if resumed == Some(true) || settings::auto_start(&self.app) {
-            if shown && self.start_asks() {
-                self.front_by = Some(Instant::now() + FRONT_WAIT);
-            } else {
-                self.start();
-            }
-        }
+    fn run(&mut self) {
         loop {
-            let wait = self.front_by.map_or(TICK, |_| FRONT_CHECK);
-            match self.rx.recv_timeout(wait) {
+            match self.rx.recv_timeout(TICK) {
                 Ok(event) => self.handle(event),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
-            }
-            if let Some(by) = self.front_by {
-                let in_front = in_front(self.owner);
-                if in_front || Instant::now() >= by {
-                    tracing::info!(in_front, "starting sync with the app");
-                    self.start();
-                }
             }
             self.tick();
             self.publish();
@@ -744,7 +678,12 @@ impl Supervisor {
 
     fn handle(&mut self, event: Event) {
         match event {
-            Event::Start => self.start(),
+            Event::Start(options) => {
+                self.start(options);
+                if self.run.is_none() {
+                    self.active.store(false, Ordering::Release);
+                }
+            }
             Event::Stop => {
                 self.stop();
             }
@@ -758,67 +697,31 @@ impl Supervisor {
                 let exited = self.stop();
                 let _ = reply.send(exited);
             }
-            #[cfg(windows)]
-            Event::WatchGame(tap) => self.game_tap = Some(tap),
-            Event::UpdateFailed => {
-                if self.run.is_none() {
-                    self.status.problem = Some(Problem::UpdateFailed);
-                }
-            }
             Event::WishAutoRead(on) => self.wishes.set_on(on),
-            Event::WishRefresh(uid, all, reply) => {
-                let _ = reply.send(self.wishes.refresh(uid, all));
+            Event::WishCancel => self.wishes.cancel(),
+            Event::WishRefresh(all, reply) => {
+                let _ = reply.send(self.wishes.refresh(all));
             }
             Event::WishLink(url, reply) => {
                 let _ = reply.send(self.wishes.read_link(&url));
             }
-            Event::WishCancel => self.wishes.cancel(),
-            Event::DeleteAccount(uid, snapshots, settings, reply) => {
+            Event::DeleteWishArchive(selection, reply) => {
                 let result = if self.wishes.has_pending_read() {
-                    Ok(false)
+                    Ok(DeleteArchiveResult::Reading)
                 } else {
-                    let storage = self.app.state::<snapshots::Storage>();
-                    storage
-                        .delete_account(uid, &snapshots, &settings)
-                        .map(|gone| match gone {
-                            Some(snapshots) => {
-                                tracing::info!(snapshots, "account deleted");
-                                if let Some(uid) = uid {
-                                    self.wishes.forget(uid);
-                                }
-                                true
-                            }
-                            None => false,
-                        })
+                    delete_wish_archive_in_host(&self.host, &selection)
                 };
                 let _ = reply.send(result);
             }
-            Event::DeleteWishArchive(selection, reply) => {
-                if !reply.is_closed() {
-                    let result = if self.wishes.has_pending_read() {
-                        Ok(DeleteArchiveResult::Reading)
-                    } else {
-                        self.app
-                            .state::<snapshots::Storage>()
-                            .delete_wish_archive(selection.uid, &selection.ordinary, &selection.ugc)
-                            .map(|deleted| match deleted {
-                                Some(true) => DeleteArchiveResult::Deleted,
-                                Some(false) => DeleteArchiveResult::Changed,
-                                None => DeleteArchiveResult::Reading,
-                            })
-                    };
-                    let _ = reply.send(result);
-                }
-            }
-            Event::WishCopyLink(uid, reply) => {
-                let _ = reply.send(self.wishes.link(uid));
+            Event::WishCopyLink(reply) => {
+                let _ = reply.send(self.wishes.link());
             }
             Event::Method(method) => {
                 if self.method != method {
                     tracing::info!(?method, "capture method picked");
                     self.method = method;
                     match &self.run {
-                        Some(run) if self.helper_mismatch(run.elevated) => {
+                        Some(run) if !run.elevated && self.needs_elevation() => {
                             self.replace_helper();
                         }
                         Some(_) => self.forget_login(),
@@ -855,66 +758,7 @@ impl Supervisor {
         self.run.as_ref().is_some_and(|current| current.id == run)
     }
 
-    /// Whether a start now raises the elevation prompt, or on Windows
-    /// restarts the app elevated, which may raise it.
-    fn start_asks(&self) -> bool {
-        #[cfg(windows)]
-        return self.needs_elevation() && !crate::win::grant::elevated();
-        #[cfg(target_os = "linux")]
-        return self.needs_elevation();
-    }
-
-    /// Whether the running capture mode lacks the rights the method takes or,
-    /// on Linux, has more than it takes. On Windows it has the app's.
-    fn helper_mismatch(&self, elevated: bool) -> bool {
-        let needs = self.needs_elevation();
-        if cfg!(windows) {
-            needs && !elevated
-        } else {
-            needs != elevated
-        }
-    }
-
-    /// Starts the capture mode, elevated when `elevated` (Linux asks polkit).
-    #[cfg(target_os = "linux")]
-    fn open_link(
-        &self,
-        elevated: bool,
-        deliver: impl FnMut(Option<Report>) + Send + 'static,
-    ) -> Result<Link, Problem> {
-        let way = if elevated {
-            Start::Elevated
-        } else {
-            Start::Plain
-        };
-        Link::open(self.owner, way, deliver).map_err(|err| match err {
-            LinkError::Declined => {
-                tracing::info!("the elevation prompt was declined");
-                Problem::Declined
-            }
-            LinkError::Failed(err) => {
-                tracing::error!(error = %format!("{err:#}"), "starting the capture mode failed");
-                Problem::LaunchFailed
-            }
-        })
-    }
-
-    /// Starts the capture mode with the app's rights.
-    #[cfg(windows)]
-    fn open_link(
-        &self,
-        _elevated: bool,
-        deliver: impl FnMut(Option<Report>) + Send + 'static,
-    ) -> Result<Link, Problem> {
-        Link::open(deliver).map_err(|err| {
-            tracing::error!(error = %format!("{err:#}"), "starting the capture mode failed");
-            Problem::LaunchFailed
-        })
-    }
-
-    fn start(&mut self) {
-        // Whoever starts, the one that waited is done.
-        self.front_by = None;
+    fn start(&mut self, options: StartOptions) {
         if self.run.is_some() {
             return;
         }
@@ -924,29 +768,7 @@ impl Supervisor {
         self.starting = true;
         self.publish();
 
-        let elevated = self.needs_elevation();
-        // On Windows only the whole app runs elevated, and the capture mode
-        // gets its rights: the app restarts elevated and syncs from there.
-        #[cfg(windows)]
-        if elevated && !crate::win::grant::elevated() {
-            if let Err(err) = crate::elevation::restart_for_sync(&self.app) {
-                self.starting = false;
-                self.status.problem = Some(match err {
-                    crate::elevation::ElevationError::Declined => {
-                        tracing::info!("the elevation prompt was declined");
-                        Problem::Declined
-                    }
-                    crate::elevation::ElevationError::Unavailable => Problem::NoAdmin,
-                    err => {
-                        tracing::error!(error = ?err, "restarting the app elevated failed");
-                        Problem::LaunchFailed
-                    }
-                });
-            }
-            return;
-        }
-
-        let pack = match Pack::built_in() {
+        let pack = match self.host.read_pack() {
             Ok(pack) => pack,
             Err(err) => {
                 tracing::error!(error = %format!("{err:#}"), "the capture pack is unusable");
@@ -955,10 +777,13 @@ impl Supervisor {
                 return;
             }
         };
+        self.wishes.set_on(options.wish_auto_read);
+        self.wishes.set_pack(&pack);
+        drop(pack);
         let id = self.next_run;
         self.next_run += 1;
         let clocks = Arc::new(Clocks::default());
-        let decoder = self.spawn_decoder(id, Decoder::new(pack), clocks.clone());
+        let decoder = self.spawn_decoder(id, clocks.clone());
         let last_frame = Arc::new(AtomicU64::new(0));
         let frame_count = Arc::new(AtomicU64::new(0));
         let deliver = {
@@ -984,17 +809,35 @@ impl Supervisor {
                 }
             }
         };
-        let mut link = match self.open_link(elevated, deliver) {
+        let grant = options
+            .remember
+            .then(|| Grant::for_user(GRANT_ID))
+            .flatten();
+        let elevated = self.needs_elevation();
+        let connected = if !elevated {
+            Link::open_local(deliver)
+        } else if options.authorize {
+            Link::open(None, grant.as_ref(), deliver)
+        } else if let Some(grant) = &grant {
+            Link::open_granted(grant, deliver)
+        } else {
+            Err(LinkError::Declined)
+        };
+        let mut link = match connected {
             Ok(link) => link,
             Err(problem) => {
                 self.starting = false;
-                self.status.problem = Some(problem);
+                self.status.problem = Some(match problem {
+                    LinkError::Declined => Problem::Declined,
+                    LinkError::Failed(error) => {
+                        tracing::warn!(%error, "starting the capture helper failed");
+                        Problem::HelperExited
+                    }
+                });
                 return;
             }
         };
         self.starting = false;
-        #[cfg(windows)]
-        let elevated = crate::win::grant::elevated();
         let started = link.send(&self.start_command());
         self.run = Some(Run {
             id,
@@ -1002,6 +845,7 @@ impl Supervisor {
             elevated,
             decoder: Some(decoder),
             clocks,
+            park_at: None,
             last_frame,
             capture: Capture::Starting,
             failures: 0,
@@ -1025,9 +869,10 @@ impl Supervisor {
         self.next_scan = Instant::now();
     }
 
-    fn spawn_decoder(&self, run: u64, decoder: Decoder, clocks: Arc<Clocks>) -> Sender<Input> {
+    fn spawn_decoder(&self, run: u64, clocks: Arc<Clocks>) -> Sender<Input> {
         let (input, rx) = mpsc::channel();
         let events = self.events.clone();
+        let host = self.host.clone();
         let spawned = std::thread::Builder::new()
             .name(worker::THREAD_NAME.to_owned())
             .spawn(move || {
@@ -1035,7 +880,20 @@ impl Supervisor {
                     let _ = events.send(Event::Decoded(run, output));
                 };
                 let result = std::panic::catch_unwind(AssertUnwindSafe(|| {
-                    worker::run(decoder, &rx, &clocks, out);
+                    // An actual game frame can arrive before the next process
+                    // scan. Check immediately, so its login can still be read.
+                    let create = || {
+                        let found =
+                            crate::win::capture::find_processes(&GAME_PROCESSES, &mut Vec::new())
+                                .and_then(|games| games.into_iter().next());
+                        let Some(found) = found else {
+                            return Ok(None);
+                        };
+                        let mut decoder = Decoder::new(host.read_pack()?);
+                        decoder.set_game_started(found.started_ms);
+                        Ok(Some(decoder))
+                    };
+                    worker::run(create, &rx, &clocks, out);
                 }));
                 let _ = events.send(Event::DecoderGone {
                     run,
@@ -1089,6 +947,7 @@ impl Supervisor {
         }
         self.key = None;
         self.game = None;
+        self.active.store(false, Ordering::Release);
         exited
     }
 
@@ -1099,11 +958,8 @@ impl Supervisor {
         self.status.login_at = None;
         self.status.lost_at = None;
         self.status.settled = false;
-        self.batches
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clear();
-        let _ = self.app.emit(CHANGES_CLEARED_EVENT, ());
+        *self.batches.lock().unwrap_or_else(|e| e.into_inner()) = Vec::new();
+        self.host.emit(CHANGES_CLEARED_EVENT, ());
     }
 
     fn on_link_closed(&mut self) {
@@ -1201,23 +1057,25 @@ impl Supervisor {
                 self.status.settled = true;
                 self.on_settled(exported);
             }
-            Output::Ended(exported) => self.store(exported, true),
-            // The decoding thread batches only a settled login's changes.
-            Output::Batch(exported) => {
-                self.status.settled = true;
-                self.on_batch(exported);
+            Output::Ended(exported) => {
+                self.store(exported, true);
             }
+            Output::Batch(exported) => self.on_batch(exported),
             Output::ExportFailed => tracing::error!("an export failed"),
-            Output::Wish(events, uid) => self.wishes.forward(events, uid),
-            Output::LiveWishes(wishes, uid) => self.wishes.made(&self.app, &wishes, uid),
-            Output::Game(events) => {
-                if let Some(tap) = &self.game_tap {
-                    let gone = events.into_iter().any(|event| tap.send(event).is_err());
-                    if gone {
-                        self.game_tap = None;
-                    }
-                }
+            Output::PackUnavailable => {
+                self.status.problem = Some(Problem::PackUnavailable);
+                self.end_run(true);
             }
+            Output::Idle => {
+                self.clear_login();
+                self.key = None;
+                self.connection_at = None;
+                self.wishes.new_login();
+                self.host.release_idle_memory();
+            }
+            Output::Wish(events, uid) => self.wishes.forward(events, uid),
+            Output::LiveWishes(wishes, uid) => self.wishes.made(&self.host, &wishes, uid),
+            Output::Game(events) => self.host.emit("capture-game", events),
         }
     }
 
@@ -1229,7 +1087,7 @@ impl Supervisor {
         }
         self.compatible = true;
         self.raw_grace = RAW_GRACE_AFTER_SWITCH;
-        settings::set_compatible_capture(&self.app, true);
+        self.host.set_option("sync.compatibleCapture", true);
         self.status.problem = Some(Problem::SwitchedToCompatible);
         self.restart_capture();
     }
@@ -1242,7 +1100,7 @@ impl Supervisor {
             "the login lost packets pktmon could not write; capturing on interfaces only"
         );
         self.narrow = true;
-        settings::set_narrow_capture(&self.app, true);
+        self.host.set_option("sync.narrowCapture", true);
         self.forget_login();
     }
 
@@ -1251,7 +1109,7 @@ impl Supervisor {
     fn widen(&mut self) {
         tracing::warn!("Wi-Fi frames on a narrowed capture; capturing on every data source again");
         self.narrow = false;
-        settings::set_narrow_capture(&self.app, false);
+        self.host.set_option("sync.narrowCapture", false);
         self.forget_login();
     }
 
@@ -1264,7 +1122,7 @@ impl Supervisor {
             "the raw sockets got almost none of the game's frames; capturing through pktmon's ETW path"
         );
         self.etw = true;
-        settings::set_etw_capture(&self.app, true);
+        self.host.set_option("sync.etwCapture", true);
         self.forget_login();
     }
 
@@ -1330,7 +1188,11 @@ impl Supervisor {
     /// so only the user's own pick leads here.
     fn replace_helper(&mut self) {
         self.stop();
-        self.start();
+        self.start(StartOptions {
+            authorize: false,
+            remember: true,
+            wish_auto_read: self.host.option("wishes.autoRead").as_deref() == Some("true"),
+        });
         if self.run.is_some() {
             self.status.problem = Some(Problem::SwitchedToCompatible);
         }
@@ -1389,10 +1251,41 @@ impl Supervisor {
             return;
         }
         match answer.recv_timeout(EXPORT_WAIT) {
-            Ok(Some(exported)) => self.store(exported, only_if_changed),
+            Ok(Some(exported)) => {
+                self.store(exported, only_if_changed);
+            }
             Ok(None) => {}
             Err(_) => tracing::warn!("no export came in time"),
         }
+    }
+
+    /// Confirms to the worker that it can drop the account only after the
+    /// final snapshot is in SQLite. Dropping the sender cancels the park.
+    fn park_decoder(&mut self) -> bool {
+        let Some(input) = self.run.as_ref().and_then(|run| run.decoder.as_ref()) else {
+            return false;
+        };
+        let (reply, answer) = mpsc::channel();
+        let (acknowledge, release) = mpsc::channel();
+        if input.send(Input::Park { reply, release }).is_err() {
+            return false;
+        }
+        let saved = match answer.recv_timeout(EXPORT_WAIT) {
+            Ok(Ok(Some(snapshot))) => self.store(snapshot, true),
+            Ok(Ok(None)) => self.chain.as_ref().is_none_or(|chain| !chain.unsaved),
+            Ok(Err(error)) => {
+                tracing::warn!(%error, "could not export the final snapshot");
+                false
+            }
+            Err(_) => {
+                tracing::warn!("no final snapshot came in time");
+                false
+            }
+        };
+        if saved {
+            let _ = acknowledge.send(());
+        }
+        saved
     }
 
     /// A settled login's first export: saved as its login snapshot, it starts
@@ -1414,7 +1307,7 @@ impl Supervisor {
             carry,
             causes: Vec::new(),
         });
-        self.app.state::<snapshots::Storage>().forget_old_causes();
+        self.host.forget_old_causes();
     }
 
     /// The account's last challenge records and shop, from its newest kept exports.
@@ -1426,7 +1319,7 @@ impl Supervisor {
         let Some(uid) = uid else {
             return carry;
         };
-        let storage = self.app.state::<snapshots::Storage>();
+        let storage = &self.host;
         for raw in storage.kept_exports(u64::from(uid)).take(LOOKBACK) {
             let Ok(export) = serde_json::from_slice::<Value>(&raw) else {
                 continue;
@@ -1453,6 +1346,10 @@ impl Supervisor {
         if at <= chain.last_at {
             return;
         }
+        if storage::game_day_start(at) != storage::game_day_start(chain.last_at) {
+            self.store_export(export, json, exported.causes, false);
+            return;
+        }
         let changes = delta::diff(&chain.last, &export.value);
         if changes.is_empty() {
             return;
@@ -1463,15 +1360,15 @@ impl Supervisor {
         chain.causes.append(&mut exported.causes);
         let unsaved = match self.append(at, &export, &changes) {
             Appended::Stored(batch) => {
-                let storage = self.app.state::<snapshots::Storage>();
+                let storage = &self.host;
                 if let Some(head) = storage.set_live(batch, json) {
-                    let _ = self.app.emit(HEAD_EVENT, head);
+                    self.host.emit(HEAD_EVENT, head);
                 }
                 true
             }
             Appended::Gone => {
                 // This export starts a new session in its place.
-                self.app.state::<snapshots::Storage>().clear_live();
+                self.host.clear_live();
                 let saved = self.save_snapshot(&export, &json, Some(Session::New));
                 if let Some(chain) = &mut self.chain {
                     chain.session = saved.as_ref().and_then(|saved| saved.session);
@@ -1497,47 +1394,55 @@ impl Supervisor {
     /// as a batch at the snapshot's time, and the snapshot joins the session.
     /// With `only_if_changed`, nothing is saved when nothing changed since
     /// the last snapshot.
-    fn store(&mut self, mut exported: Exported, only_if_changed: bool) {
-        // Another account's login, taken before its NewLogin got here, is
-        // not part of the session under way.
-        let shown = self.status.account.as_ref().and_then(|account| account.uid);
-        if self.chain.is_some() && exported.account.uid.is_some_and(|uid| Some(uid) != shown) {
-            self.end_chain();
-        }
-        let mut causes = std::mem::take(&mut exported.causes);
+    fn store(&mut self, mut exported: Exported, only_if_changed: bool) -> bool {
+        let causes = std::mem::take(&mut exported.causes);
         let json = self.take(exported);
         let none = Carry::new();
         let carry = self.chain.as_ref().map_or(&none, |chain| &chain.carry);
         let Some((export, json)) = parse(json, carry) else {
-            return;
+            return false;
         };
         if let Some(chain) = &mut self.chain {
             chain.carry.extend(carry::held(&export.value));
         }
+        self.store_export(export, json, causes, only_if_changed)
+    }
+
+    fn store_export(
+        &mut self,
+        export: Export,
+        json: String,
+        mut causes: Vec<Cause>,
+        only_if_changed: bool,
+    ) -> bool {
         let at = taken_at(&export);
         let mut session = None;
         // The changes since the last batch, and whether storing them failed.
         let mut pending = None;
         if let Some(chain) = &mut self.chain {
             // One queued while a snapshot took a later export holds nothing new.
-            if only_if_changed && at <= chain.last_at {
-                return;
+            if only_if_changed && at < chain.last_at {
+                return !chain.unsaved;
             }
             let changes = delta::diff(&chain.last, &export.value);
-            if only_if_changed && changes.is_empty() && !chain.unsaved {
-                return;
+            if only_if_changed
+                && changes.is_empty()
+                && !chain.unsaved
+                && storage::game_day_start(at) == storage::game_day_start(chain.last_at)
+            {
+                return true;
             }
             session = chain.session.map(Session::Of);
             if !changes.is_empty() {
                 chain.causes.append(&mut causes);
-                let failed = self.append(at, &export, &changes) == Appended::Failed;
-                pending = Some((changes, failed));
+                let appended = self.append(at, &export, &changes);
+                pending = Some((changes, appended));
             }
         }
         let saved = self.save_snapshot(&export, &json, session);
-        if saved.is_none() && pending.as_ref().is_some_and(|(_, failed)| *failed) {
-            // Stored nowhere: the next batch counts these changes again.
-            return;
+        if saved.is_none() && !matches!(pending, Some((_, Appended::Stored(_)))) {
+            // Stored nowhere: the next save counts these changes again.
+            return false;
         }
         if let Some((changes, _)) = pending {
             self.show(at, changes);
@@ -1553,15 +1458,19 @@ impl Supervisor {
                 // The snapshot holds the changes a failed batch left.
                 chain.causes.clear();
             }
+            chain.unsaved = saved.is_none();
             chain.last = export.value;
             chain.last_at = at;
         }
         // The snapshot holds what the live point did. Without one saved, the
         // page reads the history again to stop showing the head as live.
-        let cleared = self.app.state::<snapshots::Storage>().clear_live();
-        if cleared && !saved.is_some_and(|saved| saved.saved) {
-            let _ = self.app.emit(SAVED_EVENT, ());
+        if let Some(saved) = &saved
+            && self.host.clear_live()
+            && !saved.saved
+        {
+            self.host.emit(SAVED_EVENT, ());
         }
+        saved.is_some()
     }
 
     /// A whole export's account and what it left out go to the panel; its text.
@@ -1594,12 +1503,17 @@ impl Supervisor {
         export: &Export,
         json: &str,
         session: Option<Session>,
-    ) -> Option<snapshots::Captured> {
-        let storage = self.app.state::<snapshots::Storage>();
-        let captured = snapshots::import_capture(&storage, export, json, session)?;
+    ) -> Option<Captured> {
+        let storage = &self.host;
+        let captured = storage
+            .capture(export, json, session)
+            .map_err(|err| {
+                tracing::error!(%err, "saving the snapshot failed");
+            })
+            .ok()?;
         if captured.saved {
             self.status.saved_at = Some(now_ms());
-            let _ = self.app.emit(SAVED_EVENT, ());
+            self.host.emit(SAVED_EVENT, ());
         }
         Some(captured)
     }
@@ -1616,7 +1530,7 @@ impl Supervisor {
         let causes = (!chain.causes.is_empty())
             .then(|| serde_json::to_vec(&chain.causes).ok())
             .flatten();
-        let storage = self.app.state::<snapshots::Storage>();
+        let storage = &self.host;
         let appended = match storage.append_batch(session, at, export, changes, causes.as_deref()) {
             Ok(Some(batch)) => Appended::Stored(batch),
             Ok(None) => {
@@ -1640,7 +1554,7 @@ impl Supervisor {
     /// Lists a batch in the panel.
     fn show(&mut self, at: i64, changes: Vec<Change>) {
         let batch = Batch { at, changes };
-        let _ = self.app.emit(CHANGE_EVENT, &batch);
+        self.host.emit(CHANGE_EVENT, &batch);
         self.batches
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -1651,13 +1565,13 @@ impl Supervisor {
     fn end_chain(&mut self) {
         self.chain = None;
         // The page still shows the head row as live.
-        if self.app.state::<snapshots::Storage>().clear_live() {
-            let _ = self.app.emit(SAVED_EVENT, ());
+        if self.host.clear_live() {
+            self.host.emit(SAVED_EVENT, ());
         }
     }
 
     fn tick(&mut self) {
-        self.wishes.tick(&self.app);
+        self.wishes.tick(&self.host);
         let now = Instant::now();
         if (cfg!(windows) || self.run.is_some()) && now >= self.next_scan {
             self.next_scan = now + GAME_SCAN;
@@ -1702,57 +1616,52 @@ impl Supervisor {
     }
 
     fn scan_game(&mut self) {
-        #[cfg(windows)]
-        let found = {
-            let processes =
-                crate::win::capture::find_processes(&GAME_PROCESSES, &mut self.processes);
-            crate::launcher::observe(&self.app, processes.as_deref());
-            // Keep the last sync state on scan failure. The launcher sees both
-            // clients, while auto sync still follows one session at a time.
-            let Some(processes) = processes.filter(|_| self.run.is_some()) else {
-                return;
-            };
-            sync_game(self.game, &processes)
-        };
-        #[cfg(target_os = "linux")]
-        let found = crate::win::find_process(&GAME_PROCESSES, &mut self.processes).map(|p| {
-            self.game.unwrap_or(Game {
-                chinese: p.name == CHINESE_CLIENT,
-                started_ms: p.started_ms,
-            })
-        });
-        if self.game == found {
-            return;
-        }
-        // A login of the client that goes on running goes on too.
-        let goes_on =
-            found.is_some_and(|game| login_is_of(game, self.status.login_at, self.chinese_client));
-        if self.game.is_some() && !goes_on {
-            // The game closed: keep what changed in this session. One started
-            // again between two scans closed as well.
-            self.save(true);
-            // The next game starts at the title screen, not mid-login.
-            self.raw_grace = RAW_GRACE;
-            self.key = None;
-            self.unreadable = false;
-            self.connection_at = None;
-            self.chinese_client = None;
-            self.status.login_at = None;
-            if let Some(run) = &mut self.run {
-                run.frames_from_ms = now_ms();
-                run.first_frame_ms = None;
+        let found = crate::win::capture::find_processes(&GAME_PROCESSES, &mut self.processes)
+            .and_then(|games| games.into_iter().next());
+        match (&self.game, found) {
+            (None, Some(found)) => {
+                self.game = Some(Game {
+                    chinese: found.name == CHINESE_CLIENT,
+                    pid: found.pid,
+                    started_ms: found.started_ms,
+                });
+                // Also for a game started long before sync: the client seeds
+                // its key generator once per process, after this, and the key
+                // search starts here.
+                if let Some(run) = &mut self.run {
+                    run.park_at = None;
+                    if let Some(input) = &run.decoder {
+                        let _ = input.send(Input::GameStarted(found.started_ms));
+                    }
+                }
             }
-            if found.is_some() {
-                self.clear_login();
+            (Some(_), None) => {
+                self.game = None;
+                // The next game starts at the title screen, not mid-login.
+                self.raw_grace = RAW_GRACE;
+                self.key = None;
+                self.connection_at = None;
+                self.chinese_client = None;
+                self.status.login_at = None;
+                if let Some(run) = &mut self.run {
+                    run.park_at = Some(self.next_scan);
+                    run.frames_from_ms = now_ms();
+                    run.first_frame_ms = None;
+                }
             }
-        }
-        self.game = found;
-        // Also for a game started long before sync: the client seeds its key
-        // generator once per process, after this, and the key search starts here.
-        if let Some(game) = found
-            && let Some(input) = self.run.as_ref().and_then(|run| run.decoder.as_ref())
-        {
-            let _ = input.send(Input::GameStarted(game.started_ms));
+            (None, None)
+                if self
+                    .run
+                    .as_ref()
+                    .and_then(|run| run.park_at)
+                    .is_some_and(|due| Instant::now() >= due) =>
+            {
+                let parked = self.park_decoder();
+                if let Some(run) = &mut self.run {
+                    run.park_at = (!parked).then(|| Instant::now() + PARK_RETRY);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -1776,8 +1685,7 @@ impl Supervisor {
             );
         }
         *self.shared.lock().unwrap_or_else(|e| e.into_inner()) = status.clone();
-        crate::background::sync_status(&self.app, &status);
-        let _ = self.app.emit(STATUS_EVENT, status);
+        self.host.emit(STATUS_EVENT, status);
     }
 
     /// The running game's server, by its version once it said, else by its
@@ -1974,6 +1882,61 @@ fn taken_at(export: &Export) -> i64 {
     export
         .taken_at()
         .unwrap_or_else(|| i64::try_from(now_ms()).unwrap_or(i64::MAX))
+}
+
+/// Selection of ordinary and Miliastra Wonderland wish IDs to delete from Core.
+pub struct ArchiveSelection {
+    pub uid: u64,
+    pub ordinary: Vec<u64>,
+    pub ugc: Vec<u64>,
+    pub local_ordinary: Vec<u64>,
+    pub local_ugc: Vec<u64>,
+}
+
+fn delete_wish_archive_in_host(
+    host: &Host,
+    selection: &ArchiveSelection,
+) -> Result<DeleteArchiveResult, String> {
+    if selection.uid == 0 || (selection.ordinary.is_empty() && selection.ugc.is_empty()) {
+        return Ok(DeleteArchiveResult::Changed);
+    }
+    let mut db = host.db();
+    let core_ordinary: Vec<u64> = db
+        .wishes(selection.uid)
+        .map_err(|err| err.to_string())?
+        .into_iter()
+        .map(|wish| wish.id)
+        .collect();
+    let core_ugc: Vec<u64> = db
+        .ugc_wishes(selection.uid)
+        .map_err(|err| err.to_string())?
+        .into_iter()
+        .map(|wish| wish.id)
+        .collect();
+    if !archive_covers(
+        &selection.ordinary,
+        &core_ordinary,
+        &selection.local_ordinary,
+    ) || !archive_covers(&selection.ugc, &core_ugc, &selection.local_ugc)
+    {
+        return Ok(DeleteArchiveResult::Changed);
+    }
+    if core_ordinary.is_empty() && core_ugc.is_empty() {
+        return Ok(DeleteArchiveResult::Deleted);
+    }
+    match db.delete_wish_archive(selection.uid, &core_ordinary, &core_ugc) {
+        Ok(true) => Ok(DeleteArchiveResult::Deleted),
+        Ok(false) => Ok(DeleteArchiveResult::Changed),
+        Err(err) => Err(err.to_string()),
+    }
+}
+
+fn archive_covers(expected: &[u64], core_ids: &[u64], local_ids: &[u64]) -> bool {
+    use std::collections::BTreeSet;
+    let expected_set: BTreeSet<u64> = expected.iter().copied().collect();
+    let mut actual_set: BTreeSet<u64> = core_ids.iter().copied().collect();
+    actual_set.extend(local_ids.iter().copied());
+    expected_set == actual_set
 }
 
 #[cfg(test)]

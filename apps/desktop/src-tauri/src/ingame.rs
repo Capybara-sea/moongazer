@@ -22,13 +22,13 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Listener, Manager, State};
 
-use crate::capture::service::{AutoSync, GAME_PROCESSES, GameEvent, Phase};
 use crate::win::input::{self, GameWindow};
 use equip::{Fitting, Listed, Outfit, Piece};
 use layout::{Bag, Wardrobe};
 use lock::{Changed, Failed, Failure, Game, Key, Reply, Stop, Target, Want};
+use moongazer_headless::{GAME_PROCESSES, GameEvent};
 use screen::{Hint, Panels, Screen, Shapes, Shown};
 
 /// Progress: a guid done, as text (guids pass 2^53).
@@ -131,16 +131,15 @@ fn parse_guid(text: &str) -> Result<u64, IngameError> {
 /// account's 5-star artifacts from the highest guid down, `total` all its
 /// artifacts. Returns once the job runs; it reports by events.
 #[tauri::command]
-pub fn ingame_lock(
+pub async fn ingame_lock(
     app: AppHandle,
-    sync: State<'_, AutoSync>,
     running: State<'_, Running>,
     uid: u32,
     order: Vec<String>,
     total: usize,
     targets: Vec<LockTarget>,
 ) -> Result<(), IngameError> {
-    check_ready(&sync, uid)?;
+    check_ready(uid).await?;
     let order = order
         .iter()
         .map(|guid| parse_guid(guid))
@@ -159,7 +158,7 @@ pub fn ingame_lock(
         })
         .collect::<Result<Vec<_>, IngameError>>()?;
     let cancel = claim(&running)?;
-    let events = sync.watch_game();
+    let (events, listener) = watch_game(&app);
     let handle = app.clone();
     std::thread::Builder::new()
         .name("moongazer-ingame".to_owned())
@@ -179,7 +178,8 @@ pub fn ingame_lock(
             }
             // The run ends once its changes are in Moongazer's data, not
             // only in the game's.
-            app.state::<AutoSync>().save_changes(SAVE_WAIT);
+            app.unlisten(listener);
+            let _ = tauri::async_runtime::block_on(crate::core_service::capture_save_now());
             let finished = Finished::new(
                 result
                     .err()
@@ -189,6 +189,7 @@ pub fn ingame_lock(
             let _ = app.emit(FINISHED_EVENT, finished);
         })
         .map_err(|err| {
+            handle.unlisten(listener);
             release(&handle);
             IngameError::Invalid(err.to_string())
         })?;
@@ -196,19 +197,43 @@ pub fn ingame_lock(
 }
 
 /// The app elevated and auto sync reading this account in the game.
-fn check_ready(sync: &AutoSync, uid: u32) -> Result<(), IngameError> {
+async fn check_ready(uid: u32) -> Result<(), IngameError> {
     if !crate::win::grant::elevated() {
         return Err(IngameError::NotElevated);
     }
-    let status = sync.status();
-    let reading = status.phase == Phase::Connected
-        && status.entered
-        && status.account.as_ref().and_then(|account| account.uid) == Some(uid);
+    let status = crate::core_service::capture_status()
+        .await
+        .map_err(|_| IngameError::NotReading)?;
+    let reading = status["phase"] == "connected"
+        && status["entered"] == true
+        && status["account"]["uid"].as_u64() == Some(u64::from(uid));
     if reading {
         Ok(())
     } else {
         Err(IngameError::NotReading)
     }
+}
+
+fn watch_game(app: &AppHandle) -> (Receiver<GameEvent>, tauri::EventId) {
+    let (send, receive) = std::sync::mpsc::channel();
+    let id = app.listen("capture-game", move |event| {
+        if let Ok(events) = serde_json::from_str::<Vec<GameEvent>>(event.payload()) {
+            for event in events {
+                if send.send(event).is_err() {
+                    break;
+                }
+            }
+        }
+    });
+    (receive, id)
+}
+
+pub fn active(app: &AppHandle) -> bool {
+    app.state::<Running>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_some()
 }
 
 /// Takes the one job slot, or says another job has it.
@@ -306,14 +331,13 @@ fn parse_outfit(outfit: &EquipOutfit, wardrobe: &Wardrobe) -> Result<Outfit, Ing
 /// Puts each outfit on its character in the game, in turn. Returns once the
 /// job runs; it reports by events.
 #[tauri::command]
-pub fn ingame_equip(
+pub async fn ingame_equip(
     app: AppHandle,
-    sync: State<'_, AutoSync>,
     running: State<'_, Running>,
     uid: u32,
     outfits: Vec<EquipOutfit>,
 ) -> Result<(), IngameError> {
-    check_ready(&sync, uid)?;
+    check_ready(uid).await?;
     let wardrobe = Wardrobe::SIXTEEN_NINE;
     let outfits = outfits
         .iter()
@@ -323,7 +347,7 @@ pub fn ingame_equip(
         return Err(IngameError::Invalid("no outfit".to_owned()));
     }
     let cancel = claim(&running)?;
-    let events = sync.watch_game();
+    let (events, listener) = watch_game(&app);
     let handle = app.clone();
     std::thread::Builder::new()
         .name("moongazer-ingame".to_owned())
@@ -342,7 +366,8 @@ pub fn ingame_equip(
                 "putting artifacts on in the game ended"
             );
             crate::background::show_main(&app);
-            app.state::<AutoSync>().save_changes(SAVE_WAIT);
+            app.unlisten(listener);
+            let _ = tauri::async_runtime::block_on(crate::core_service::capture_save_now());
             let finished = Finished::new(
                 result
                     .err()
@@ -352,6 +377,7 @@ pub fn ingame_equip(
             let _ = app.emit(EQUIP_FINISHED_EVENT, finished);
         })
         .map_err(|err| {
+            handle.unlisten(listener);
             release(&handle);
             IngameError::Invalid(err.to_string())
         })?;

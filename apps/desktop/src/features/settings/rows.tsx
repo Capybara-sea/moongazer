@@ -123,6 +123,36 @@ export function AutoStartRow() {
   )
 }
 
+export function GrantRow() {
+  const grant = useCaptureStore(s => s.grant)
+  const info = useCaptureStore(s => s.grantInfo)
+  const error = useCaptureStore(s => s.grantError)
+  const busy = useCaptureStore(s => s.grantBusy)
+  const helper = useCaptureStore(s => s.status?.helper)
+  useEffect(() => {
+    if (helper !== "starting") void useCaptureStore.getState().loadGrant()
+  }, [helper])
+  const t = text.settings
+  const available = info?.available !== false
+  let detail: string | null = null
+  if (!available) detail = t.grantUnavailable
+  else if (grant && info?.state) detail = t.grantStates[info.state]
+  let failed: string | null = null
+  if (error?.kind === "syncOn") failed = t.grantSyncOn
+  else if (error?.kind === "declined") failed = t.grantDeclined
+  else if (error) failed = text.withReason(t.grantFailed, error.message)
+  return (
+    <Row title={t.grant} hint={t.grantHint} detail={detail} error={failed}>
+      <Switch
+        checked={grant === true && available}
+        label={t.grant}
+        disabled={grant === null || busy || !available}
+        onChange={on => void useCaptureStore.getState().setGrant(on)}
+      />
+    </Row>
+  )
+}
+
 export function WishAutoReadRow() {
   const autoRead = useWishStore(s => s.autoRead)
   const error = useWishStore(s => s.autoReadError)

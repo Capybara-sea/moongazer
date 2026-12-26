@@ -293,6 +293,17 @@ pub fn rebuild<'a>(
     at: i64,
     expected: &[u8],
 ) -> Result<String, RebuildError> {
+    serde_json::to_string(&rebuild_value(base, batches, at, expected)?)
+        .map_err(|_| RebuildError::Json)
+}
+
+/// Rebuilds a snapshot as a JSON value for callers that need its fields.
+pub fn rebuild_value<'a>(
+    base: &[u8],
+    batches: impl IntoIterator<Item = &'a [u8]>,
+    at: i64,
+    expected: &[u8],
+) -> Result<Value, RebuildError> {
     // serde's errors can quote a value, so they are not passed on.
     let mut doc: Value = serde_json::from_slice(base).map_err(|_| RebuildError::Json)?;
     for batch in batches {
@@ -305,7 +316,7 @@ pub fn rebuild<'a>(
     if canonical::hash(&doc)[..] != *expected {
         return Err(RebuildError::Hash);
     }
-    serde_json::to_string(&doc).map_err(|_| RebuildError::Json)
+    Ok(doc)
 }
 
 #[cfg(test)]

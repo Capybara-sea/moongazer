@@ -5,54 +5,42 @@
 //! (off by default), opening the game's wish history while auto sync runs
 //! hands the app the game's key; a wish history link pasted in does too. The
 //! app then reads the history from the game's own API: each banner from the
-//! newest record back to the first one already stored, or all of it. Wishes
-//! made while auto sync runs are stored at once, from the game's own replies,
-//! until the records of them are read; while there are any, the app also reads
-//! on its own when it has a key (`wish_auto`).
+//! newest record back to the first one already stored, or all of it.
 //!
-//! The keys are kept by `wish_keys` until they expire: never logged, and sent
+//! The key is kept in memory only: never logged, never written, and sent
 //! nowhere but the game's API. Upstream's hub tells the wish key from the
-//! game's other keys and builds the link, and its `Schedule` says when to
-//! read; the reading runs on a thread of its own.
+//! game's other keys, builds the link and says when to read (its
+//! `Schedule`); the reading runs on a thread of its own.
 
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use storage::{LiveWish, Wish};
-use tauri::{AppHandle, Emitter, Manager};
 use teyvatme_core::wish::Banner;
 use teyvatme_core::wish::api::{
     ApiRecord, FetchError, HttpError, HttpGet, HttpReply, LogClient, Pacing, Sleeper,
 };
-use teyvatme_core::wish::hub::{BANNERS, HubReceivers, Trigger, WishEvent, WishHub};
+use teyvatme_core::wish::hub::{HubReceivers, Trigger, WishEvent, WishHub};
 use teyvatme_core::wish::link::{LinkParts, PAGE_SIZE, WishKey};
 use teyvatme_core::wish::sync::Schedule;
-use tokio::sync::oneshot;
 
 use super::pack::Pack;
 use super::ugc_wishes;
-use super::wish_auto::AutoReads;
-use super::wish_keys::{Held, KeyStore, WishKeys};
-use super::wish_waits::{BACKOFF, Progress, Report, SLOW, Wait, Watched, until_cancelled};
-use crate::snapshots::Storage;
-use crate::wishes::{now_ms, parse_time, timezone};
+use crate::desktop::Host;
+use crate::wish_time::{parse_time, timezone};
 
-/// How a read goes, after each page and when it waits for the API.
+/// How a read goes, after each page.
 pub const PROGRESS_EVENT: &str = "wishes-progress";
 /// A read ended.
 pub const READ_EVENT: &str = "wishes-read";
-/// Wishes were made just now and stored; the account's UID.
-const LIVE_EVENT: &str = "wishes-live";
 
 /// More pages than any banner has: six months of wishes are a few hundred.
 pub(super) const MAX_PAGES: u32 = 2_000;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
-/// A read held back for less is not worth telling.
-const SHORT_WAIT: Duration = Duration::from_secs(1);
 
 /// The playable characters' avatar ids; the game data's others are test
 /// bodies, never a wish.
@@ -74,31 +62,31 @@ pub struct ItemIds {
 }
 
 impl ItemIds {
-    /// From the game data built into the exe, read once; `None` when it
-    /// cannot be read.
-    pub fn built_in() -> Option<&'static Self> {
-        static IDS: OnceLock<Option<ItemIds>> = OnceLock::new();
-        IDS.get_or_init(|| match Pack::built_in() {
-            Ok(pack) => {
-                fn pairs(names: &HashMap<u32, String>) -> impl Iterator<Item = (u32, &str)> {
-                    names.iter().map(|(id, name)| (*id, name.as_str()))
-                }
-                let names = &pack.item_names;
-                Some(Self::new(
-                    pack.game_data
-                        .characters()
-                        .chain(names.iter().flat_map(|n| pairs(&n.characters))),
-                    pack.game_data
-                        .weapons()
-                        .chain(names.iter().flat_map(|n| pairs(&n.weapons))),
-                ))
-            }
-            Err(err) => {
-                tracing::warn!("no game data to name wish items by: {err:#}");
-                None
-            }
-        })
-        .as_ref()
+    pub(crate) fn from_pack(pack: &Pack) -> Self {
+        Self::from_data(
+            &pack.game_data,
+            pack.item_names
+                .iter()
+                .map(|names| (&names.characters, &names.weapons)),
+        )
+    }
+
+    pub fn from_data<'a>(
+        game_data: &teyvatme_game_data::AnimeGameData,
+        names: impl IntoIterator<Item = (&'a HashMap<u32, String>, &'a HashMap<u32, String>)>,
+    ) -> Self {
+        let names: Vec<_> = names.into_iter().collect();
+        fn pairs(names: &HashMap<u32, String>) -> impl Iterator<Item = (u32, &str)> {
+            names.iter().map(|(id, name)| (*id, name.as_str()))
+        }
+        Self::new(
+            game_data
+                .characters()
+                .chain(names.iter().flat_map(|(items, _)| pairs(items))),
+            game_data
+                .weapons()
+                .chain(names.iter().flat_map(|(_, items)| pairs(items))),
+        )
     }
 
     /// From `(id, name)` pairs. A name with several ids keeps the lowest:
@@ -154,23 +142,36 @@ pub struct Reader {
     hub: WishHub,
     receivers: HubReceivers,
     schedule: Schedule,
+    items: Option<Arc<ItemIds>>,
     on: bool,
     /// A read is running on its thread.
     busy: Arc<AtomicBool>,
-    /// Stops the read started last.
-    cancel: Option<oneshot::Sender<()>>,
-    /// The page was told that a read of this account (0: not known) is held
-    /// back, so it has to hear how that ends.
-    told: Option<u32>,
+    cancelled: Arc<AtomicBool>,
     /// The next read goes through every page, not only to the records stored.
     all: bool,
-    /// The next read was not asked for by the user.
-    unasked: bool,
-    auto: AutoReads,
-    keys: Arc<Mutex<WishKeys>>,
-    /// Whose key the next read goes with; `None` is the one whose account is
-    /// not known yet.
-    account: Option<u64>,
+    /// The key of a link pasted in, kept apart from the game's: a game login
+    /// neither drops it nor stops its read, and its account comes from its
+    /// own records.
+    link: Arc<Mutex<Option<WishKey>>>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Progress {
+    uid: u32,
+    /// The banners being read, in order, with the new records found so far,
+    /// the pages read and whether each is done; Miliastra Wonderland's two
+    /// kinds (1000, 2000) last.
+    banners: Vec<BannerProgress>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BannerProgress {
+    banner: Banner,
+    added: usize,
+    page: u32,
+    done: bool,
 }
 
 /// What asking for a read again came to.
@@ -179,26 +180,10 @@ pub struct Reader {
 pub enum Refresh {
     /// Every banner is read now, or once the last read is a minute old.
     Reading,
-    /// No key of the account, or it expired.
+    /// No key from the game's history this login nor a link, or it expired.
     NoKey,
     /// Reading the wish history is turned off, and no link was given.
     Off,
-}
-
-/// What the page hears of a read; one not asked for shows no notifications of
-/// its own unless it found something.
-#[derive(Clone, Serialize)]
-struct Told<T> {
-    #[serde(flatten)]
-    news: T,
-    unasked: bool,
-}
-
-/// News of a read held back.
-enum HeldBack {
-    Waiting(Progress),
-    /// It goes without having started.
-    Ended(ReadEnd),
 }
 
 #[derive(Clone, Serialize)]
@@ -214,147 +199,53 @@ struct ReadEnd {
 }
 
 impl Reader {
-    pub fn new(on: bool, store: Box<dyn KeyStore>) -> Self {
+    pub fn new(on: bool) -> Self {
         let (hub, receivers) = WishHub::new(Arc::new(|| {}));
-        let keys = WishKeys::load(store, now_ms());
-        let mut auto = AutoReads::default();
-        for uid in keys.uids() {
-            auto.on_key(uid, Instant::now());
-        }
         Self {
             hub,
             receivers,
             schedule: Schedule::default(),
+            items: None,
             on,
             busy: Arc::default(),
-            cancel: None,
-            told: None,
+            cancelled: Arc::default(),
             all: false,
-            unasked: false,
-            auto,
-            keys: Arc::new(Mutex::new(keys)),
-            account: None,
+            link: Arc::default(),
         }
+    }
+
+    pub fn set_pack(&mut self, pack: &Pack) {
+        self.items = Some(Arc::new(ItemIds::from_pack(pack)));
     }
 
     pub fn set_on(&mut self, on: bool) {
         self.on = on;
         if !on {
             self.hub.new_login();
-            lock(&self.keys).clear();
-            self.auto.clear();
-        }
-    }
-
-    /// The account `uid` is deleted: its key goes, with a read asked for.
-    pub fn forget(&mut self, uid: u64) {
-        lock(&self.keys).remove(uid);
-        self.auto.remove(uid);
-        if self.account == Some(uid) {
-            self.cancel();
         }
     }
 
     pub fn forward(&mut self, events: Vec<WishEvent>, uid: Option<u32>) {
         if self.on {
             self.hub.forward(events, uid);
-            self.take_game_key();
         }
     }
 
-    /// Stores the wishes auto sync saw made, and tells the page. They stand in
-    /// until the official records of them are read.
-    pub fn made(&mut self, app: &AppHandle, wishes: &[LiveWish], uid: Option<u32>) {
-        let (true, Some(uid)) = (self.on, uid) else {
-            return;
-        };
-        let stored = app.state::<Storage>().with_db(|db| {
-            wishes
-                .iter()
-                .try_for_each(|wish| db.add_live_wish(u64::from(uid), wish))
-        });
-        match stored {
-            Ok(()) => {
-                tracing::info!(wishes = wishes.len(), "wishes stored as they were made");
-                let _ = app.emit(LIVE_EVENT, uid);
-                self.auto.on_wish(u64::from(uid), Instant::now());
-            }
-            Err(err) => tracing::error!(?err, "a wish just made was not stored"),
-        }
-    }
-
-    /// Takes over the key the hub caught. One whose account it does not know
-    /// stays there as well, as the hub tells the account later.
-    fn take_game_key(&mut self) {
-        let Some(key) = self.receivers.key_rx.borrow().clone() else {
-            return;
-        };
-        if key.uid().is_some() {
-            self.hub.key_sender().send_replace(None);
-        }
-        let account = lock(&self.keys).receive(key, false, now_ms());
-        if let Some(uid) = account {
-            self.auto.on_key(uid, Instant::now());
-        }
-    }
-
-    /// Reads every banner of the account `uid`, on the user's asking, with
-    /// its key, or else with the one whose account is not known yet: the
-    /// records tell it, and are stored as that account's. `all` goes through
+    /// Reads every banner, on the user's asking, with the key the game's
+    /// history handed over this login or a link gave; `all` goes through
     /// every page, filling in records missing between those stored.
-    pub fn refresh(&mut self, uid: u64, all: bool) -> Refresh {
-        let keys = lock(&self.keys);
-        let now = now_ms();
-        let account = if keys.get(Some(uid), now).is_some() {
-            Some(uid)
-        } else if !self.busy.load(Ordering::Acquire) && keys.get(None, now).is_some() {
-            None
-        } else if self.on {
-            return Refresh::NoKey;
-        } else {
-            return Refresh::Off;
-        };
-        drop(keys);
-        self.ask(account, all);
+    pub fn refresh(&mut self, all: bool) -> Refresh {
+        let now = Instant::now();
+        if self.fresh_key(now).is_none() {
+            return if self.on {
+                Refresh::NoKey
+            } else {
+                Refresh::Off
+            };
+        }
+        self.all |= all;
+        self.schedule.on_new_key(now);
         Refresh::Reading
-    }
-
-    fn ask(&mut self, account: Option<u64>, all: bool) {
-        // Another account's read held back gives way.
-        self.all = all || (self.all && self.account == account);
-        self.account = account;
-        self.unasked = false;
-        self.schedule.on_new_key(Instant::now());
-    }
-
-    /// Asks for a read on the app's own account when one is due and a wish
-    /// waits for its record, unless another read is wanted.
-    fn ask_unasked(&mut self, storage: &Storage, now: Instant) {
-        if !self.on || self.schedule.next_due().is_some() {
-            return;
-        }
-        let Some(uid) = self.auto.take_due(now) else {
-            return;
-        };
-        let waiting = storage.with_db(|db| Ok(!db.live_wishes(uid)?.is_empty()));
-        if matches!(waiting, Ok(true)) && self.key(Some(uid)).is_some() {
-            tracing::info!("wish history: reading the records of wishes seen made");
-            self.ask(Some(uid), false);
-            self.unasked = true;
-        } else {
-            self.auto.remove(uid);
-        }
-    }
-
-    /// Stops the read under way or held back, on the user's asking: the
-    /// request or wait it is in is dropped, and the banners already stored stay.
-    pub fn cancel(&mut self) {
-        // A new schedule: the old one holds the next read back for a minute.
-        self.schedule = Schedule::default();
-        self.all = false;
-        if let Some(cancel) = self.cancel.take() {
-            let _ = cancel.send(());
-        }
     }
 
     /// Takes the key of a wish history link from elsewhere (another tool, a
@@ -364,22 +255,58 @@ impl Reader {
         let Some(key) = key_of_link(url, Instant::now()) else {
             return false;
         };
-        let account = lock(&self.keys).receive(key, true, now_ms());
-        self.ask(account, false);
+        *lock(&self.link) = Some(key);
+        self.refresh(false);
         true
     }
 
-    /// The wish history link of the account `uid`, as other tools take it.
-    pub fn link(&self, uid: u64) -> Option<String> {
-        self.key(Some(uid)).map(|held| held.key.wish_url())
+    /// The wish history link of the key held, as other tools take it.
+    pub fn link(&self) -> Option<String> {
+        self.fresh_key(Instant::now())
+            .map(|(key, _)| key.wish_url())
     }
 
-    fn key(&self, account: Option<u64>) -> Option<Held> {
-        lock(&self.keys).get(account, now_ms()).cloned()
+    /// The newer of the game's key and a pasted link's, and whether it is the
+    /// link's.
+    fn fresh_key(&self, now: Instant) -> Option<(WishKey, bool)> {
+        let game = self.receivers.key_rx.borrow().clone();
+        let link = lock(&self.link).clone();
+        let game = game.filter(|key| key.is_fresh(now));
+        let link = link.filter(|key| key.is_fresh(now));
+        match (game, link) {
+            (Some(game), Some(link)) if link.remaining(now) > game.remaining(now) => {
+                Some((link, true))
+            }
+            (Some(game), _) => Some((game, false)),
+            (None, link) => link.map(|key| (key, true)),
+        }
     }
 
-    /// A new login, or sync stopped: a read under way with the game's key
-    /// stops. The keys stay.
+    /// A new login, or sync stopped: the key goes, and a read under way stops.
+    pub fn made(&self, host: &Host, wishes: &[LiveWish], uid: Option<u32>) {
+        let Some(uid) = uid.map(u64::from) else {
+            return;
+        };
+        let mut db = host.db();
+        let mut stored = false;
+        for wish in wishes {
+            match db.add_live_wish(uid, wish) {
+                Ok(()) => stored = true,
+                Err(error) => tracing::warn!(%error, "saving a live wish failed"),
+            }
+        }
+        drop(db);
+        if stored {
+            host.emit("wishes-live", uid);
+        }
+    }
+
+    pub fn cancel(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+        self.schedule.clear();
+        self.all = false;
+    }
+
     pub fn new_login(&self) {
         self.hub.new_login();
     }
@@ -390,44 +317,13 @@ impl Reader {
         self.busy.load(Ordering::Acquire) || self.schedule.next_due().is_some()
     }
 
-    /// What the page is to hear, once each, of a read the schedule holds back.
-    fn held_back(&mut self, now: Instant) -> Option<HeldBack> {
-        let error = match (self.schedule.next_due(), self.key(self.account)) {
-            (Some(due), Some(held)) => {
-                let left = due.saturating_duration_since(now);
-                let uid = held.key.uid().unwrap_or(0);
-                if self.unasked || self.told == Some(uid) || left < SHORT_WAIT {
-                    return None;
-                }
-                self.told = Some(uid);
-                let until = now_ms() + left.as_millis() as i64;
-                return Some(HeldBack::Waiting(Progress::new(
-                    uid,
-                    BANNERS.into_iter().chain(ugc_wishes::KINDS),
-                    Some(Wait::Start { until }),
-                )));
-            }
-            (Some(_), None) => {
-                self.schedule.clear();
-                self.all = false;
-                "expired"
-            }
-            (None, _) => "stopped",
-        };
-        self.told.take().map(|uid| {
-            HeldBack::Ended(ReadEnd {
-                uid,
-                added: Vec::new(),
-                error: Some(error),
-            })
-        })
-    }
-
-    fn take_triggers(&mut self) {
+    /// Takes the hub's triggers and starts a read when one is due.
+    pub fn tick(&mut self, host: &Arc<Host>) {
+        let now = Instant::now();
         while let Ok(trigger) = self.receivers.trigger_rx.try_recv() {
             match trigger {
-                // Reads start when the user asks (`refresh`), as the user chose,
-                // or for wishes without a record yet (`ask_unasked`).
+                // Reads start only when the user asks (`refresh`), as the user
+                // chose: opening the history in the game just hands over the key.
                 Trigger::NewKey | Trigger::Wish(_) => {}
                 Trigger::Cleared => {
                     self.schedule.clear();
@@ -435,188 +331,192 @@ impl Reader {
                 }
             }
         }
-    }
-
-    /// Takes the hub's triggers and starts a read when one is due.
-    pub fn tick(&mut self, app: &AppHandle) {
-        let now = Instant::now();
-        lock(&self.keys).prune(now_ms());
-        self.take_triggers();
-        if self.busy.load(Ordering::Acquire) {
-            return;
-        }
-        self.ask_unasked(&app.state::<Storage>(), now);
-        match self.held_back(now) {
-            Some(HeldBack::Waiting(progress)) => {
-                let _ = app.emit(PROGRESS_EVENT, progress);
-            }
-            Some(HeldBack::Ended(end)) => {
-                let _ = app.emit(READ_EVENT, end);
-            }
-            None => {}
-        }
-        if !self.schedule.next_due().is_some_and(|due| due <= now) {
+        if self.busy.load(Ordering::Acquire)
+            || !self.schedule.next_due().is_some_and(|due| due <= now)
+        {
             return;
         }
         let banners = self.schedule.take_due(now);
         let all = std::mem::take(&mut self.all);
-        let unasked = std::mem::take(&mut self.unasked);
-        let Some(Held { key, pasted, .. }) = self.key(self.account) else {
+        let Some((key, from_link)) = self.fresh_key(now) else {
             return;
         };
         let uid = key.uid();
         self.busy.store(true, Ordering::Release);
         let busy = self.busy.clone();
-        let app = app.clone();
+        self.cancelled.store(false, Ordering::Release);
+        let cancelled = self.cancelled.clone();
+        let host = host.clone();
+        let items = self.items.clone();
         let login = self.receivers.login_rx.clone();
-        let keys = self.keys.clone();
-        let (cancel, cancelled) = oneshot::channel();
-        self.cancel = Some(cancel);
+        let key_tx = self.hub.key_sender();
+        let link = self.link.clone();
         let spawned = std::thread::Builder::new()
             .name("moongazer-wishes".to_owned())
             .spawn(move || {
-                let storage = app.state::<Storage>();
-                // Held through the last write: deleting an account waits for it.
-                let _import = tauri::async_runtime::block_on(storage.begin_wish_import());
                 let started = *login.borrow();
-                let stopped = || !pasted && *login.borrow() != started;
-                let kinds = banners.iter().chain(&ugc_wishes::KINDS).copied();
-                let emitter = app.clone();
-                let report = Report::new(uid.unwrap_or(0), kinds, move |progress| {
-                    let news = progress.clone();
-                    let _ = emitter.emit(PROGRESS_EVENT, Told { news, unasked });
-                });
-                let end = match Http::new() {
-                    Ok(http) => {
-                        let net = Watched {
-                            http,
-                            sleeper: Sleep,
-                            report,
-                            slow: SLOW,
-                        };
-                        tauri::async_runtime::block_on(read(
-                            &storage, &net, &key, &banners, all, stopped, cancelled,
-                        ))
-                    }
+                let stopped = || {
+                    cancelled.load(Ordering::Acquire) || (!from_link && *login.borrow() != started)
+                };
+                let end = match tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                {
+                    Ok(runtime) => runtime.block_on(read(
+                        &host,
+                        items.as_deref(),
+                        key.clone(),
+                        uid,
+                        &banners,
+                        all,
+                        stopped,
+                    )),
                     Err(_) => ReadEnd {
                         uid: uid.unwrap_or(0),
                         added: Vec::new(),
                         error: Some("failed"),
                     },
                 };
+                // Only the key read with: another may have come meanwhile.
+                let mut link = lock(&link);
+                let ours = link.as_ref().is_some_and(|held| held.same_key(&key));
                 if end.error == Some("expired") {
-                    lock(&keys).expired(&key);
-                } else if end.uid != 0 {
-                    lock(&keys).learned(&key, end.uid);
+                    if ours {
+                        *link = None;
+                    }
+                    key_tx.send_if_modified(|game| {
+                        let expired = game.as_ref().is_some_and(|game| game.same_key(&key));
+                        if expired {
+                            *game = None;
+                        }
+                        expired
+                    });
+                } else if ours
+                    && end.uid != 0
+                    && let Some(held) = link.as_mut()
+                    && held.uid().is_none()
+                {
+                    *held = held.clone().with_uid(Some(end.uid));
                 }
+                drop(link);
                 if end.error.is_none() && end.uid != 0 {
-                    let at = now_ms().to_string();
-                    let key = crate::wishes::read_at_key(u64::from(end.uid));
-                    let _ = storage.set_setting(&key, &at);
+                    let at = super::now_ms().to_string();
+                    let key = format!("wishes.readAt:{}", end.uid);
+                    let _ = host.db().set_setting(&key, &at);
                 }
-                let _ = app.emit(READ_EVENT, Told { news: end, unasked });
+                host.emit(READ_EVENT, end);
                 busy.store(false, Ordering::Release);
             });
-        if spawned.is_ok() {
-            self.told = None;
-        } else {
+        if spawned.is_err() {
             self.busy.store(false, Ordering::Release);
         }
     }
 }
 
-pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Reads `banners` of the key's account (learned from the first records when
-/// not known), then Miliastra Wonderland's, until `cancelled` is ready.
-async fn read<H: HttpGet + Sync, S: Sleeper + Sync>(
-    storage: &Storage,
-    net: &Watched<H, S>,
-    key: &WishKey,
+/// Reads `banners` of `uid` (learned from the first records when not known),
+/// then Miliastra Wonderland's, storing each banner's new records once it is
+/// read to the first one already stored, or to its end with `all`.
+async fn read(
+    host: &Host,
+    items: Option<&ItemIds>,
+    key: WishKey,
+    mut uid: Option<u32>,
     banners: &[Banner],
     all: bool,
     stopped: impl Fn() -> bool,
-    cancelled: impl Future,
 ) -> ReadEnd {
+    let mut progress = Progress {
+        uid: uid.unwrap_or(0),
+        banners: banners
+            .iter()
+            .chain(&ugc_wishes::KINDS)
+            .map(|&banner| BannerProgress {
+                banner,
+                added: 0,
+                page: 0,
+                done: false,
+            })
+            .collect(),
+    };
     let mut end = ReadEnd {
-        uid: key.uid().unwrap_or(0),
+        uid: uid.unwrap_or(0),
         added: Vec::new(),
         error: None,
     };
-    let reading = read_all(storage, net, key, banners, all, stopped, &mut end);
-    if until_cancelled(reading, cancelled).await.is_none() {
-        tracing::info!("wish history: reading cancelled");
-        end.error = Some("stopped");
-    }
-    end
-}
-
-/// Stores each banner's new records once it is read to the first one already
-/// stored, or to its end with `all`; `end` takes how each went.
-async fn read_all<H: HttpGet + Sync, S: Sleeper + Sync>(
-    storage: &Storage,
-    net: &Watched<H, S>,
-    key: &WishKey,
-    banners: &[Banner],
-    all: bool,
-    stopped: impl Fn() -> bool,
-    end: &mut ReadEnd,
-) {
-    let report = &net.report;
-    let mut uid = key.uid();
-    let endpoint = key.endpoint().to_owned();
-    let pacing = Pacing {
-        backoff: BACKOFF.to_vec(),
-        ..Pacing::default()
+    let Ok(http) = Http::new() else {
+        end.error = Some("failed");
+        return end;
     };
-    let mut log = LogClient::new(net, endpoint, key.clone(), net, pacing);
-    report.update(|_| {});
+    let endpoint = key.endpoint().to_owned();
+    let mut log = LogClient::new(http, endpoint, key.clone(), ThreadSleep, Pacing::default());
+    host.emit(PROGRESS_EVENT, &progress);
     for (index, &banner) in banners.iter().enumerate() {
         log.next_banner();
-        let on_page = |uid, page, added| page_read(report, index, uid, page, added);
-        let read = read_banner(storage, &mut log, &mut uid, banner, all, &stopped, on_page).await;
-        if !banner_done(report, end, index, banner, uid, read) {
-            return;
+        let read = read_banner(
+            host,
+            items,
+            &mut log,
+            &mut uid,
+            banner,
+            all,
+            &stopped,
+            |uid, page, added| {
+                progress.uid = uid;
+                progress.banners[index].page = page;
+                progress.banners[index].added = added;
+                host.emit(PROGRESS_EVENT, &progress);
+            },
+        )
+        .await;
+        if !banner_done(host, &mut progress, &mut end, index, uid, read) {
+            return end;
         }
     }
     for (offset, &kind) in ugc_wishes::KINDS.iter().enumerate() {
         let index = banners.len() + offset;
-        let on_page = |uid, page, added| page_read(report, index, uid, page, added);
-        let read =
-            ugc_wishes::read_kind(storage, net, key, kind, &mut uid, all, &stopped, on_page).await;
-        if !banner_done(report, end, index, kind, uid, read) {
-            return;
+        let read = ugc_wishes::read_kind(
+            host,
+            &key,
+            kind,
+            &mut uid,
+            all,
+            &stopped,
+            |uid, page, added| {
+                progress.uid = uid;
+                progress.banners[index].page = page;
+                progress.banners[index].added = added;
+                host.emit(PROGRESS_EVENT, &progress);
+            },
+        )
+        .await;
+        if !banner_done(host, &mut progress, &mut end, index, uid, read) {
+            return end;
         }
     }
-}
-
-fn page_read(report: &Report, index: usize, uid: u32, page: u32, added: usize) {
-    report.update(|progress| {
-        progress.uid = uid;
-        progress.banners[index].page = page;
-        progress.banners[index].added = added;
-    });
+    end
 }
 
 /// Records how reading a banner ended; false when the read stops there.
 fn banner_done(
-    report: &Report,
+    host: &Host,
+    progress: &mut Progress,
     end: &mut ReadEnd,
     index: usize,
-    banner: Banner,
     uid: Option<u32>,
     read: Result<usize, &'static str>,
 ) -> bool {
+    let banner = progress.banners[index].banner;
     end.uid = uid.unwrap_or(0);
+    progress.uid = end.uid;
     match read {
         Ok(added) => {
             tracing::info!(banner, added, "wish history: banner read");
-            report.update(|progress| {
-                progress.uid = end.uid;
-                progress.banners[index].done = true;
-            });
+            progress.banners[index].done = true;
+            host.emit(PROGRESS_EVENT, &*progress);
             end.added.push((banner, added));
             true
         }
@@ -628,9 +528,10 @@ fn banner_done(
     }
 }
 
-async fn read_banner<H: HttpGet, S: Sleeper>(
-    storage: &Storage,
-    log: &mut LogClient<H, S>,
+async fn read_banner(
+    host: &Host,
+    items: Option<&ItemIds>,
+    log: &mut LogClient<Http, ThreadSleep>,
     uid: &mut Option<u32>,
     banner: Banner,
     all: bool,
@@ -672,17 +573,17 @@ async fn read_banner<H: HttpGet, S: Sleeper>(
             .map(|record| wish(record, zone))
             .collect::<Option<_>>()
             .ok_or("failed")?;
-        if let Some(ids) = ItemIds::built_in() {
+        if let Some(ids) = items {
             ids.fill(&mut wishes);
         }
-        let known = storage
-            .with_db(|db| {
-                wishes
-                    .iter()
-                    .map(|wish| db.has_wish(u64::from(owner), wish.id))
-                    .collect::<anyhow::Result<Vec<bool>>>()
-            })
-            .map_err(|_| "failed")?;
+        let known = {
+            let db = host.db();
+            wishes
+                .iter()
+                .map(|wish| db.has_wish(u64::from(owner), wish.id))
+                .collect::<anyhow::Result<Vec<bool>>>()
+                .map_err(|_| "failed")?
+        };
         let met = known.iter().any(|&known| known);
         for (wish, known) in wishes.into_iter().zip(known) {
             end_id = wish.id;
@@ -701,15 +602,15 @@ async fn read_banner<H: HttpGet, S: Sleeper>(
     let Some(owner) = *uid else {
         return Ok(0);
     };
-    storage
-        .with_db(|db| db.add_read_wishes(u64::from(owner), &new))
+    host.db()
+        .add_read_wishes(u64::from(owner), &new)
         .map_err(|_| "failed")
 }
 
 /// The key a wish history link carries, as it arrives at `now`: `authkey`,
 /// the server from `game_biz`, a Chinese `region` or the host, and what of
 /// the game's link it has. `None` without a key or a server.
-pub(super) fn key_of_link(url: &str, now: Instant) -> Option<WishKey> {
+fn key_of_link(url: &str, now: Instant) -> Option<WishKey> {
     let url = reqwest::Url::parse(url.trim()).ok()?;
     // Some links carry their query after the page's `#/log` route.
     let fragment = url
@@ -767,10 +668,10 @@ fn wish(record: &ApiRecord, timezone: i64) -> Option<Wish> {
 }
 
 /// The API's client: reqwest, as the updater and the icons use it.
-struct Http(reqwest::Client);
+pub(super) struct Http(pub(super) reqwest::Client);
 
 impl Http {
-    fn new() -> reqwest::Result<Self> {
+    pub(super) fn new() -> reqwest::Result<Self> {
         // reqwest is built without a crypto provider; the updater installs
         // ring, and whichever runs first does it.
         let _ = rustls::crypto::ring::default_provider().install_default();
@@ -805,21 +706,17 @@ impl HttpGet for Http {
     }
 }
 
-struct Sleep;
+/// The read has a thread of its own, so its waits just sleep.
+struct ThreadSleep;
 
-impl Sleeper for Sleep {
+impl Sleeper for ThreadSleep {
     async fn sleep(&self, duration: Duration) {
-        tokio::time::sleep(duration).await;
+        std::thread::sleep(duration);
     }
 }
 
 #[cfg(test)]
-#[path = "wish_read_tests.rs"]
-mod read_tests;
-
-#[cfg(test)]
 mod tests {
-    use super::super::wish_keys::tests::FakeStore;
     use super::*;
 
     #[test]
@@ -871,7 +768,7 @@ mod tests {
 
     #[test]
     fn delete_wish_archive_waits_for_scheduled_and_running_reads() {
-        let mut reader = Reader::new(false, Box::new(FakeStore::default()));
+        let mut reader = Reader::new(false);
         assert!(!reader.has_pending_read());
         reader.schedule.on_new_key(Instant::now());
         assert!(reader.has_pending_read());

@@ -270,7 +270,7 @@ export async function characters(
  */
 export async function manualCharacters(
   g: Game,
-  profiles: Map<number, Profile>,
+  profiles: Map<number, Profile> | undefined,
   travelerNames: Record<string, string>,
 ): Promise<Record<string, Character>> {
   const { avatars, skillSet } = await avatarTables(g)
@@ -289,7 +289,7 @@ export async function manualCharacters(
       rarity,
       weapon,
       icon: str(row, "iconName"),
-      profile: manualProfile(key, profiles),
+      profile: profiles && manualProfile(key, profiles),
     }
   }
   const [twin, ...others] = TWINS.map(id => {
@@ -316,7 +316,7 @@ export async function manualCharacters(
       constellations,
       talents,
       passives,
-      profile: manualProfile(key, profiles),
+      profile: profiles && manualProfile(key, profiles),
     }
   }
   const missing = Object.keys(travelerNames).filter(key => !(key in out))

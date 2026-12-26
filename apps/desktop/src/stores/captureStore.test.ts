@@ -10,8 +10,9 @@ import {
   getSyncSettings,
   setSyncAutoStart,
   startCapture,
+  stopCapture,
 } from "@/lib/backend/sync"
-import { syncOn, useCaptureStore } from "./captureStore"
+import { coreSyncEnabled, syncOn, useCaptureStore } from "./captureStore"
 
 const stored = vi.hoisted(() => new Map<string, string>())
 vi.mock("@/lib/storage", () => ({
@@ -34,7 +35,7 @@ vi.mock("@/lib/backend/sync", () => ({
   getCaptureChanges: vi.fn(async () => []),
   getSyncSettings: vi.fn(async () => ({ autoStart: true })),
   startCapture: vi.fn(async () => {}),
-  stopCapture: async () => {},
+  stopCapture: vi.fn(async () => {}),
   saveCaptureNow: async () => {},
   setSyncAutoStart: vi.fn(async () => {}),
 }))
@@ -72,7 +73,30 @@ beforeEach(() => {
   useCaptureStore.setState(useCaptureStore.getInitialState(), true)
   vi.mocked(getCaptureStatus).mockResolvedValue(off)
   vi.mocked(setSyncAutoStart).mockClear()
+  vi.mocked(startCapture).mockClear()
+  vi.mocked(stopCapture).mockClear()
   stored.clear()
+})
+
+it("controls the already running Core without changing the launch preference", async () => {
+  useCaptureStore.setState({ autoStart: false })
+  store().setStatus(off)
+  vi.mocked(getCaptureStatus).mockResolvedValueOnce(waitingGame)
+  await store().setCoreSync(true)
+  expect(startCapture).toHaveBeenCalledOnce()
+  expect(store()).toMatchObject({ status: waitingGame, busy: false, askAutoStart: false })
+
+  await store().setCoreSync(false)
+  expect(stopCapture).toHaveBeenCalledOnce()
+  expect(store()).toMatchObject({ status: off, busy: false, autoStart: false })
+  expect(setSyncAutoStart).not.toHaveBeenCalled()
+})
+
+it("keeps the Core switch on while a connection is interrupted and Core is retrying", () => {
+  const interrupted: CaptureStatus = { ...connected, phase: "interrupted" }
+  expect(coreSyncEnabled({ ...interrupted, helper: "retrying" })).toBe(true)
+  expect(coreSyncEnabled({ ...interrupted, helper: "exited" })).toBe(false)
+  expect(coreSyncEnabled({ ...interrupted, helper: "off" })).toBe(false)
 })
 
 describe("the buttons after a start or stop", () => {

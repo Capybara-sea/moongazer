@@ -57,6 +57,8 @@ teyvatme-protocol = { workspace = true, features = ["test-support"] }
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
+moongazer-headless = { path = "../../../crates/headless" }
+moongazer-ipc = { path = "../../../crates/headless-ipc" }
 pktmon.workspace = true
 socket2.workspace = true
 webview2-com.workspace = true

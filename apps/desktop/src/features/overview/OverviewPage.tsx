@@ -7,6 +7,7 @@ import { Notice } from "@/components/Notice"
 import { PageHeader } from "@/components/PageHeader"
 import type { Account } from "@/domain/account"
 import { isNewest } from "@/domain/accounts"
+import { CHINA, lastDailyReset, serverDay } from "@/domain/gameTime"
 import { TodoCard } from "@/features/tasks/TodoCard"
 import { useTaskBoard } from "@/features/tasks/useTaskBoard"
 import { text } from "@/i18n"
@@ -23,6 +24,7 @@ import { CountTiles } from "./CountTiles"
 import { DailyCard } from "./DailyCard"
 import { ExportMenu } from "./ExportMenu"
 import { useEmptyBody } from "./emptyBody"
+import { HarvestControls, HarvestPanel } from "./Harvest"
 import { ImportButton } from "./ImportButton"
 import { ImportResults } from "./ImportResults"
 import { MonthTable } from "./MonthTable"
@@ -65,9 +67,26 @@ export function OverviewPage() {
   const latest =
     snapshot !== undefined && list !== undefined && isNewest(snapshot, list, selected ?? null)
 
+  const today = serverDay(lastDailyReset(useNow(), CHINA), CHINA)
+  const [harvestDay, setHarvestDay] = useState<string | null>(null)
+  const [showHarvest, setShowHarvest] = useState(false)
+  const newest = list?.[0]
+  const harvest = {
+    uid: snapshot?.uid ?? null,
+    day: harvestDay ?? today,
+    today,
+    onDay: (day: string) => setHarvestDay(day === today ? null : day),
+    checked: showHarvest,
+    onChecked: setShowHarvest,
+    revision: [newest?.id, newest?.takenAt, list?.length].join(":"),
+  }
+
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
-      <Header snapshot={snapshot} list={list} />
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-4.5 p-6">
+      <Header snapshot={snapshot} list={list} harvest={harvest} />
+      {showHarvest && harvest.uid !== null && (
+        <HarvestPanel uid={harvest.uid} day={harvest.day} revision={harvest.revision} />
+      )}
       <ImportResults />
       {snapshots && <ReviewNotices snapshots={snapshots} />}
       {loadError && !snapshots && (
@@ -100,7 +119,15 @@ export function OverviewPage() {
 }
 
 /** The title, the source and how many snapshots the account has, not counting head rows. */
-function Header({ snapshot, list }: { snapshot?: Snapshot; list?: Snapshot[] }) {
+function Header({
+  snapshot,
+  list,
+  harvest,
+}: {
+  snapshot?: Snapshot
+  list?: Snapshot[]
+  harvest: Parameters<typeof HarvestControls>[0]
+}) {
   return (
     <PageHeader
       title={text.overview.title}
@@ -111,6 +138,7 @@ function Header({ snapshot, list }: { snapshot?: Snapshot; list?: Snapshot[] }) 
       }
       slot={
         <>
+          <HarvestControls {...harvest} />
           <SnapshotPicker />
           <ImportButton menu={<ExportMenu snapshot={snapshot} />} />
         </>

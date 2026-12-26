@@ -10,9 +10,9 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::capture::service::GAME_PROCESSES;
 use crate::snapshots::Storage;
 use crate::win::{self, ElevateError, capture::Running};
+use moongazer_headless::GAME_PROCESSES;
 
 mod start;
 

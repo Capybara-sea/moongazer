@@ -6,15 +6,17 @@
 //! token, folders from the machine's own registry (never from environment
 //! variables, which the user can change), and holding a file.
 
+use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::io;
-use std::os::windows::ffi::OsStrExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
 
+pub use moongazer_ipc::identity::user_sid;
 use windows_sys::Win32::Foundation::{
-    ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION, ERROR_SUCCESS, HANDLE, LocalFree,
+    ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION, ERROR_SUCCESS, LocalFree,
 };
 use windows_sys::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT,
@@ -22,34 +24,21 @@ use windows_sys::Win32::Security::Authorization::{
 };
 use windows_sys::Win32::Security::{
     ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetSecurityDescriptorOwner,
-    GetSidIdentifierAuthority, GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation,
-    OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
-    TOKEN_ELEVATION, TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS, TOKEN_QUERY, TOKEN_USER,
-    TokenElevation, TokenElevationType, TokenElevationTypeLimited, TokenUser,
+    GetTokenInformation, OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, PSID, TOKEN_ELEVATION, TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS,
+    TokenElevation, TokenElevationType, TokenElevationTypeLimited,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     DELETE, FILE_DELETE_CHILD, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_READ,
     GetFinalPathNameByHandleW, WRITE_DAC, WRITE_OWNER,
 };
 use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
-use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 use super::wide;
 
-fn token() -> io::Result<OwnedHandle> {
-    let mut token: HANDLE = std::ptr::null_mut();
-    // SAFETY: the pseudo handle of this process needs no closing; `token`
-    // outlives the call.
-    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw mut token) } == 0 {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: the call above opened the handle for this caller.
-    Ok(unsafe { OwnedHandle::from_raw_handle(token) })
-}
-
 /// Reads a token information class of a fixed size.
 fn token_value<T: Default>(class: TOKEN_INFORMATION_CLASS) -> io::Result<T> {
-    let token = token()?;
+    let token = moongazer_ipc::identity::token()?;
     let mut value = T::default();
     let mut length = 0;
     // SAFETY: `value` is a T the size passed, for a class that fills exactly a T.
@@ -81,52 +70,6 @@ pub fn limited_admin() -> bool {
 pub fn elevated() -> bool {
     token_value::<TOKEN_ELEVATION>(TokenElevation)
         .is_ok_and(|elevation| elevation.TokenIsElevated != 0)
-}
-
-/// The user's SID as text, the same for the limited and the elevated token.
-pub fn user_sid() -> io::Result<String> {
-    let token = token()?;
-    let mut length = 0;
-    // SAFETY: a null buffer of length 0 only asks for the size needed.
-    unsafe {
-        GetTokenInformation(
-            token.as_raw_handle(),
-            TokenUser,
-            std::ptr::null_mut(),
-            0,
-            &raw mut length,
-        )
-    };
-    // u64s keep TOKEN_USER's pointer aligned.
-    let mut buffer = vec![0u64; usize::try_from(length).unwrap_or(0).div_ceil(8)];
-    // SAFETY: the buffer holds at least `length` bytes.
-    let ok = unsafe {
-        GetTokenInformation(
-            token.as_raw_handle(),
-            TokenUser,
-            buffer.as_mut_ptr().cast(),
-            length,
-            &raw mut length,
-        )
-    };
-    if ok == 0 {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: the call filled the buffer with a TOKEN_USER whose SID points
-    // into the same buffer, which stays alive while it is read.
-    let sid = unsafe { (*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid };
-    // SAFETY: `sid` is the valid SID above; these only read it.
-    unsafe {
-        let authority = (*GetSidIdentifierAuthority(sid)).Value;
-        let authority = authority
-            .iter()
-            .fold(0u64, |value, &byte| value << 8 | u64::from(byte));
-        let mut text = format!("S-1-{authority}");
-        for n in 0..u32::from(*GetSidSubAuthorityCount(sid)) {
-            text.push_str(&format!("-{}", *GetSidSubAuthority(sid, n)));
-        }
-        Ok(text)
-    }
 }
 
 /// A text value under HKEY_LOCAL_MACHINE, which only administrators change.
@@ -405,4 +348,45 @@ mod tests {
         assert!(sid.starts_with("S-1-5-"));
         assert!(sid[4..].split('-').all(|part| part.parse::<u64>().is_ok()));
     }
+}
+
+pub fn session_id() -> io::Result<u32> {
+    token_value::<u32>(windows_sys::Win32::Security::TokenSessionId)
+}
+
+pub fn open_process(pid: u32) -> io::Result<(OwnedHandle, PathBuf)> {
+    // SAFETY: plain arguments; a null result is checked.
+    let handle = unsafe {
+        windows_sys::Win32::System::Threading::OpenProcess(
+            windows_sys::Win32::System::Threading::PROCESS_QUERY_LIMITED_INFORMATION
+                | windows_sys::Win32::System::Threading::PROCESS_SYNCHRONIZE,
+            0,
+            pid,
+        )
+    };
+    if handle.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: the call above opened the handle for this caller.
+    let process = unsafe { OwnedHandle::from_raw_handle(handle) };
+    let mut buffer = vec![0u16; 32 * 1024];
+    let mut length = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+    // SAFETY: the handle is open with the access the call needs, and the
+    // buffer holds `length` UTF-16 units.
+    let ok = unsafe {
+        windows_sys::Win32::System::Threading::QueryFullProcessImageNameW(
+            process.as_raw_handle(),
+            windows_sys::Win32::System::Threading::PROCESS_NAME_WIN32,
+            buffer.as_mut_ptr(),
+            &raw mut length,
+        )
+    };
+    if ok == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let length = usize::try_from(length).unwrap_or(0).min(buffer.len());
+    Ok((
+        process,
+        PathBuf::from(OsString::from_wide(&buffer[..length])),
+    ))
 }

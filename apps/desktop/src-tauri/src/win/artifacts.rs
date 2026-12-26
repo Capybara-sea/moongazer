@@ -7,6 +7,7 @@
 mod ocr;
 pub(crate) use ocr::recognize;
 
+use account::games::Game;
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, ClientToScreen, CreateCompatibleBitmap,
@@ -25,6 +26,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::capture::find_processes;
 use crate::artifact_screen::{Error, Frame};
 use crate::capture::service::GAME_PROCESSES;
+use crate::games::sync;
 
 #[derive(PartialEq, Eq)]
 pub(crate) struct Window {
@@ -44,7 +46,7 @@ impl Window {
     fn capture_source(&self, names: &[&str]) -> (HWND, i32, i32) {
         // ZZZ can present its game surface separately from the window DC.
         // Copy just the foreground client rectangle in screen coordinates.
-        if names == ["ZenlessZoneZero.exe"] {
+        if names == [sync::process(Game::Zzz)] {
             (std::ptr::null_mut(), self.left, self.top)
         } else {
             (self.handle, 0, 0)
@@ -104,6 +106,12 @@ pub(crate) fn capture(window: &Window) -> Result<Frame, Error> {
     capture_for(window, &GAME_PROCESSES)
 }
 
+/// Other games can request a single frame, never a window for input.
+pub(crate) fn game_frame(name: &str) -> Result<Frame, Error> {
+    let names = &[name];
+    capture_for(&foreground_for(names)?, names)
+}
+
 fn capture_for(window: &Window, names: &[&str]) -> Result<Frame, Error> {
     let mut frame = client_frame(window, names)?;
     // Leave the player identifier outside recognition.
@@ -112,6 +120,11 @@ fn capture_for(window: &Window, names: &[&str]) -> Result<Frame, Error> {
         row[frame.width * 3..].fill(0);
     }
     Ok(frame)
+}
+
+/// The disc action extends into the bottom band cropped by the other readers.
+pub(crate) fn disc_frame(window: &Window) -> Result<Frame, Error> {
+    client_frame(window, &[sync::process(Game::Zzz)])
 }
 
 fn client_frame(window: &Window, names: &[&str]) -> Result<Frame, Error> {
@@ -264,10 +277,10 @@ mod tests {
             width: 1600,
             height: 900,
         };
-        let (handle, x, y) = window.capture_source(&["ZenlessZoneZero.exe"]);
+        let (handle, x, y) = window.capture_source(&[sync::process(Game::Zzz)]);
         assert!(handle.is_null());
         assert_eq!((x, y), (-1750, 86));
-        for names in [&GAME_PROCESSES[..], &["StarRail.exe"]] {
+        for names in [&GAME_PROCESSES[..], &[sync::process(Game::Hsr)]] {
             assert_eq!(window.capture_source(names), (window.handle, 0, 0));
         }
     }

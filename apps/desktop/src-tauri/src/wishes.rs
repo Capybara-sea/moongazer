@@ -402,18 +402,20 @@ pub async fn export_wish_file(
     let version = app.package_info().version.to_string();
     let ugc = with_ranks(ugc, &ugc_ranks);
     let json = to_uigf(uid, &wishes, &ugc, &items, &lang, now_ms() / 1000, &version);
-    let Some(path) = save_as(&app, &file_name, ("UIGF", "json"), json.as_bytes())? else {
+    save_uigf(&app, &file_name, &json, wishes.len() + ugc.len())
+}
+
+pub(crate) fn save_uigf(
+    app: &AppHandle,
+    file_name: &str,
+    json: &str,
+    count: usize,
+) -> Result<Option<Exported>, WishFileError> {
+    let Some(path) = save_as(app, file_name, ("UIGF", "json"), json.as_bytes())? else {
         return Ok(None);
     };
-    tracing::info!(
-        records = wishes.len(),
-        ugc = ugc.len(),
-        "wish file exported"
-    );
-    Ok(Some(Exported {
-        path,
-        count: wishes.len() + ugc.len(),
-    }))
+    tracing::info!(records = count, "wish file exported");
+    Ok(Some(Exported { path, count }))
 }
 
 /// Writes the share image, a PNG in base64, where the user picks; its path,
@@ -440,7 +442,7 @@ fn image_bytes(png: &str) -> Result<Vec<u8>, WishFileError> {
 
 /// Asks where to save and writes the file there; its path, `None` when the
 /// user cancels. `kind` is the filter's name and extension.
-fn save_as(
+pub(crate) fn save_as(
     app: &AppHandle,
     file_name: &str,
     kind: (&str, &str),
@@ -729,6 +731,15 @@ fn with_ranks(mut wishes: Vec<UgcWish>, ranks: &HashMap<u32, u8>) -> Vec<UgcWish
     wishes
 }
 
+pub(crate) fn uigf_info(exported_at: i64, version: &str) -> Value {
+    json!({
+        "export_timestamp": exported_at,
+        "export_app": "Moongazer",
+        "export_app_version": version,
+        "version": "v4.2",
+    })
+}
+
 /// The account's wishes as UIGF v4.2 JSON, named as `items` has them, in
 /// `lang`; Miliastra Wonderland's as they came.
 fn to_uigf(
@@ -770,12 +781,7 @@ fn to_uigf(
         })
         .collect();
     let mut file = json!({
-        "info": {
-            "export_timestamp": exported_at,
-            "export_app": "Moongazer",
-            "export_app_version": version,
-            "version": "v4.2",
-        },
+        "info": uigf_info(exported_at,version),
         "hk4e": [{
             "uid": uid.to_string(),
             "timezone": timezone,

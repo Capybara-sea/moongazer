@@ -10,6 +10,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use account::games::Game;
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
@@ -18,6 +19,7 @@ use tauri::{
 use tokio::sync::Notify;
 
 use crate::artifact_screen::Error;
+use crate::games::sync;
 use crate::win::artifacts;
 
 const LABEL: &str = "enhancement";
@@ -35,8 +37,8 @@ impl OverlayGame {
     fn foreground(self) -> Result<artifacts::Window, Error> {
         match self {
             Self::Genshin => artifacts::foreground(),
-            Self::Hsr => artifacts::foreground_process("StarRail.exe"),
-            Self::Zzz => artifacts::foreground_process("ZenlessZoneZero.exe"),
+            Self::Hsr => artifacts::foreground_process(sync::process(Game::Hsr)),
+            Self::Zzz => artifacts::foreground_process(sync::process(Game::Zzz)),
         }
     }
 }

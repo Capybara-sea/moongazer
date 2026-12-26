@@ -6,6 +6,9 @@ type City = { name: string; offerings: number[] }
 // What miao-plugin calls a twin.
 export const twinName = "空"
 
+// ZZZ-Scanner.Next uses a different Chinese name for Thorned Rose.
+export const scannerDiscNames: Record<string, string> = { "34200": "棘刺玫瑰" }
+
 // The game calls each twin just Traveler, whatever the element.
 export const travelerNames: Record<string, string> = {
   TravelerAnemo: "旅行者（风元素）",

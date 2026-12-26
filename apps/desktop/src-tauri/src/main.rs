@@ -18,6 +18,7 @@ mod elevation;
 #[cfg(windows)]
 mod enhancement;
 mod friendship;
+mod games;
 mod gear;
 mod icons;
 #[cfg(windows)]
@@ -158,6 +159,8 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(update::restart_env(tauri::Env::default()))
         .manage(mode)
+        .manage(games::Selections::default())
+        .manage(games::sync::Statuses::default())
         .manage(update::Pending::default())
         .manage(icons::Icons::new().unwrap_or_else(|err| fatal(&err.to_string())))
         .register_asynchronous_uri_scheme_protocol(icons::SCHEME, icons::protocol)
@@ -172,6 +175,7 @@ fn main() {
                 location.unwrap_or_else(|| data_location::DataLocation::fixed(data.clone())),
             );
             app.manage(snapshots::Storage::open(data));
+            games::sync::start(app.handle());
             #[cfg(windows)]
             app.manage(ingame::Running::default());
             #[cfg(windows)]
@@ -289,6 +293,25 @@ fn main() {
             enhancement::save::request_artifact_png,
             #[cfg(windows)]
             enhancement::save::save_artifact_png,
+            games::pick_game_file,
+            games::import_game_file,
+            games::game_profiles,
+            games::delete_game_profile,
+            games::history::export_game_history,
+            #[cfg(windows)]
+            games::scanner::open_disc_scanner,
+            #[cfg(windows)]
+            games::scanner::latest_disc_scan,
+            #[cfg(windows)]
+            games::scanner::cancel_disc_scan,
+            #[cfg(windows)]
+            games::screen::read_game_screen,
+            #[cfg(windows)]
+            games::disc_panel::read_disc_panel,
+            #[cfg(windows)]
+            games::screen::export_game_scan,
+            games::sync::game_sync_status,
+            games::sync::stop_game_sync,
             planner::planner_data,
             planner::save_planner_data,
             planner::read_plan_file,

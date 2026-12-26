@@ -690,7 +690,7 @@ fn guide_search_url(site: GuideSite, keyword: &str) -> Result<reqwest::Url, Snap
         .map_err(|err| SnapshotError::OpenLink(err.to_string()))
 }
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| {

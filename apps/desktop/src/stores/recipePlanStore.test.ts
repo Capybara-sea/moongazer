@@ -3,7 +3,7 @@
 
 import { beforeEach, expect, it, vi } from "vitest"
 import { getRecipePlan, saveRecipePlan } from "@/lib/backend"
-import { pendingRecipeSaves, useRecipePlanStore } from "./recipePlanStore"
+import { pendingRecipeSaves, removeWithRecipePlan, useRecipePlanStore } from "./recipePlanStore"
 
 vi.mock("@/lib/backend", () => ({
   getRecipePlan: vi.fn(),
@@ -113,4 +113,58 @@ it("retries the latest selection after a failed save", async () => {
   restart()
   await state().load(null)
   expect(state().targets.size).toBe(1)
+})
+
+it("restores a failed write when returning to the account and retries it", async () => {
+  await state().load(1)
+  vi.mocked(saveRecipePlan).mockRejectedValueOnce(new Error("test"))
+  state().setTarget(1001, 42)
+  await state().load(2)
+  expect(state().error).toBeNull()
+  expect(state().targets.size).toBe(0)
+  await state().load(1)
+  expect(state().error).toBeTruthy()
+  expect(state().targets.get(1001)).toBe(42)
+  state().retry()
+  await pendingRecipeSaves()
+  expect(state().error).toBeNull()
+  restart()
+  await state().load(1)
+  expect(state().targets.get(1001)).toBe(42)
+  expect(state().error).toBeNull()
+})
+
+it("blocks edits through deletion and forgets failed writes of an inactive account", async () => {
+  await state().load(1)
+  vi.mocked(saveRecipePlan).mockRejectedValueOnce(new Error("test"))
+  state().select([1001])
+  const removed = removeWithRecipePlan(1, async () => {
+    state().setTarget(1001, 4)
+    await state().load(2)
+    state().select([1003])
+    return true
+  })
+  state().clear()
+  expect(await removed).toBe(true)
+  await pendingRecipeSaves()
+  expect(saveRecipePlan).toHaveBeenCalledTimes(2)
+  expect(state().targets.has(1003)).toBe(true)
+  await state().load(1)
+  expect(state().targets.size).toBe(0)
+  expect(state().error).toBeNull()
+})
+
+it("allows edits again after a refused or failed deletion", async () => {
+  await state().load(1)
+  expect(await removeWithRecipePlan(1, async () => false)).toBe(false)
+  state().select([1001])
+  await expect(
+    removeWithRecipePlan(1, async () => {
+      throw new Error("test")
+    }),
+  ).rejects.toThrow("test")
+  state().select([1003])
+  await pendingRecipeSaves()
+  expect(saveRecipePlan).toHaveBeenCalledTimes(2)
+  expect(state().targets.size).toBe(2)
 })

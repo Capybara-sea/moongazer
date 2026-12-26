@@ -58,25 +58,45 @@ function readSelection(saved: string | null): Selection {
 
 let writing = Promise.resolve()
 let revision = 0
+const unsaved = new Map<number | null, Selection & { error: string }>()
+const deleting = new Set<number>()
 
 /** Finish pending edits before removing an account's settings. */
 export function pendingRecipeSaves() {
   return writing
 }
 
+/** Stop new writes before waiting for the last one, including during the database call. */
+export async function removeWithRecipePlan(uid: number | null, remove: () => Promise<boolean>) {
+  if (uid === null) return remove()
+  if (deleting.has(uid)) return false
+  deleting.add(uid)
+  try {
+    await writing
+    if (!(await remove())) return false
+    useRecipePlanStore.getState().forget(uid)
+    return true
+  } finally {
+    deleting.delete(uid)
+  }
+}
+
 export const useRecipePlanStore = create<RecipePlanState>((set, get) => {
   function save(targets: Targets, preset = get().preset) {
     const { uid, status } = get()
-    if (status !== "ready") return
+    if (status !== "ready" || (uid !== null && deleting.has(uid))) return
     const request = revision
     set({ targets, preset })
     // A quick sequence of picks must reach the database in click order.
     writing = writing.then(async () => {
       try {
         await saveRecipePlan(uid, { preset, targets: [...targets] })
+        unsaved.delete(uid)
         if (request === revision) set({ error: null })
       } catch (error) {
-        if (request === revision) set({ error: toBackendError(error).message })
+        const message = toBackendError(error).message
+        unsaved.set(uid, { targets, preset, error: message })
+        if (request === revision) set({ error: message })
       }
     })
   }
@@ -94,6 +114,12 @@ export const useRecipePlanStore = create<RecipePlanState>((set, get) => {
       set({ ...filters, ...empty, uid, status: "loading", error: null })
       try {
         await writing
+        if (request !== revision) return
+        const draft = unsaved.get(uid)
+        if (draft) {
+          set({ ...draft, status: "ready" })
+          return
+        }
         const saved = await getRecipePlan(uid)
         if (request === revision) set({ ...readSelection(saved), status: "ready" })
       } catch (error) {
@@ -106,6 +132,7 @@ export const useRecipePlanStore = create<RecipePlanState>((set, get) => {
       else save(targets)
     },
     forget(uid) {
+      unsaved.delete(uid)
       if (get().uid !== uid) return
       revision++
       set({ ...empty, uid: null, status: "idle", error: null })

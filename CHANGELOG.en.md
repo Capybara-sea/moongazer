@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The in-game overlay tracks artifact enhancements and highlights promising drops.
 - Artifact analysis compares rotation damage across sets, estimates upgrade potential and allocates artifacts to characters.
 - With auto sync on, new and enhanced artifacts appear in the inventory sooner.
+- After a gap in auto sync, the inventory waits for complete data to avoid showing outdated artifact levels.
 
 ## [0.8.4] - 2026-12-24
 

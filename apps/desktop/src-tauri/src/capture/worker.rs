@@ -227,7 +227,12 @@ pub fn run(
                     settle.on_data(Instant::now(), decoder.login_parts());
                 }
                 if fed.applied && settled && (changes_due.is_none() || fed.artifact) {
-                    changes_due = Some(next_batch(now, changes_at, changes_due, fed.artifact));
+                    changes_due = Some(next_batch(
+                        Instant::now(),
+                        changes_at,
+                        changes_due,
+                        fed.artifact,
+                    ));
                 }
             }
             Ok(Input::GameStarted(started_ms)) => decoder.set_game_started(started_ms),

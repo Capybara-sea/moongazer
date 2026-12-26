@@ -1,4 +1,9 @@
 {
+  "enka": {
+    "repo": "EnkaNetwork/API-docs",
+    "branch": "master",
+    "commit": "15da47a24bc319414ff04bdd0036e05c2d9cef7b"
+  },
   "snapMetadata": {
     "repo": "wangdage12/Snap.Metadata",
     "branch": "main",

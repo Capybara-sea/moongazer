@@ -30,10 +30,12 @@ use flate2::write::DeflateEncoder;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use serde::Serialize;
 
+mod games;
 mod imports;
 mod live_wishes;
 mod wishes;
 
+pub use games::GameSource;
 pub use live_wishes::{LiveItem, LiveWish, RadianceMark};
 pub use wishes::{UgcWish, Wish, wish_read_at_key};
 
@@ -54,6 +56,7 @@ const MIGRATIONS: &[Migration] = &[
     imports::create_challenge_seasons,
     wishes::create_ugc_wishes,
     live_wishes::create_live_wishes,
+    games::create_profiles,
 ];
 
 fn create_snapshots(tx: &Transaction<'_>) -> Result<()> {

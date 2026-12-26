@@ -297,6 +297,10 @@ export async function exportWishFile(
   fileName: string,
 ): Promise<{ path: string; count: number } | null> {
   const value = await call("export_wish_file", { uid, items, ugcRanks, lang, fileName })
+  return parseWishExport(value)
+}
+
+export function parseWishExport(value: unknown): { path: string; count: number } | null {
   if (value === null) return null
   if (isRecord(value) && typeof value.path === "string" && isNumber(value.count)) {
     return { path: value.path, count: value.count }

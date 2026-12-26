@@ -4,6 +4,7 @@
 import { ARCANA_BACK, ARCANA_BACKGROUND } from "@/domain/arcana"
 import { UNKNOWN_ICON } from "@/domain/customCharacter"
 import { ELEMENT_ICONS, WEAPON_TYPE_ICONS } from "@/domain/elements"
+import { gameIcons } from "@/domain/gameCatalog"
 import { collection, names } from "@/domain/gameData"
 import { SLOT_ICONS } from "@/domain/good"
 
@@ -25,6 +26,7 @@ export function allIcons(): string[] {
     ARCANA_BACK,
     ARCANA_BACKGROUND,
     UNKNOWN_ICON,
+    ...gameIcons(),
   ])
   const visit = (value: unknown) => {
     if (typeof value === "string") {

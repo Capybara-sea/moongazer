@@ -44,6 +44,7 @@ type Props = {
    * Otherwise a long label widens it past the frame, and it moves left once measured.
    */
   fitList?: boolean
+  isDisabled?: boolean
   /** 36 high in a toolbar; "s" is 28, for a form in a card. */
   size?: "md" | "s"
   /** A fixed width, for options of very different lengths: the select would change size with each pick. */
@@ -61,6 +62,7 @@ export function LabeledSelect({
   options,
   onChange,
   fitList = false,
+  isDisabled = false,
   size = "md",
   className,
 }: Props) {
@@ -68,6 +70,7 @@ export function LabeledSelect({
   const hold = usePickHold()
   return (
     <Select
+      isDisabled={isDisabled}
       aria-label={label}
       value={value}
       isOpen={hold.isOpen}

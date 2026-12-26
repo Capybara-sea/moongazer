@@ -83,6 +83,11 @@ pub fn elevated() -> bool {
         .is_ok_and(|elevation| elevation.TokenIsElevated != 0)
 }
 
+/// The standalone Drive Disc scanner inherits this process's privileges.
+pub fn unelevated() -> bool {
+    token_value::<TOKEN_ELEVATION>(TokenElevation).is_ok_and(|value| value.TokenIsElevated == 0)
+}
+
 /// The user's SID as text, the same for the limited and the elevated token.
 pub fn user_sid() -> io::Result<String> {
     let token = token()?;

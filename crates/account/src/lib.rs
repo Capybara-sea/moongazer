@@ -6,6 +6,7 @@
 
 mod canonical;
 pub mod delta;
+pub mod games;
 mod good;
 mod good_file;
 

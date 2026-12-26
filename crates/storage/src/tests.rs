@@ -892,6 +892,70 @@ fn a_v9_database_upgrades_with_its_wishes_and_no_miliastra_wishes() {
 }
 
 #[test]
+fn v11_preserves_genshin_and_separates_scans_and_pulls_by_game_and_account() {
+    use account::games::{Game, Profile, Pull, inventory};
+    for rows in [false, true] {
+        let dir = TempDir::new(&format!("v11-{rows}"));
+        let path = dir.0.join("moongazer.db");
+        let conn = old_database(&path, 11);
+        if rows {
+            conn.execute(
+                "INSERT INTO wishes VALUES (1, 1, 200, 1, '', '', 1000, 0)",
+                [],
+            )
+            .unwrap();
+        }
+        drop(conn);
+        let mut db = Db::open(&path).unwrap();
+        assert!(db.game_profiles(Game::Hsr).unwrap().is_empty());
+        let pull = |uid| Profile {
+            uid,
+            pulls: vec![Pull {
+                id: "1".into(),
+                banner: "1".into(),
+                item: "1".into(),
+                rank: None,
+                time: 1000,
+                ..Pull::default()
+            }],
+            ..Profile::default()
+        };
+        for game in [Game::Hsr, Game::Zzz] {
+            assert_eq!(db.import_game_profile(game, pull(1), 1).unwrap(), 1);
+            assert_eq!(db.import_game_profile(game, pull(1), 2).unwrap(), 0);
+        }
+        db.import_game_profile(Game::Zzz, pull(2), 3).unwrap();
+        for data in [
+            serde_json::json!({"format":"ZOOD","version":1,"characters":[{"key":"Fake","level":1}]}),
+            serde_json::json!({"format":"ZOOD","version":1,"characters":[],"wengines":[{"key":"Dummy","level":10}]}),
+        ] {
+            let (_, inventory) = inventory(Game::Zzz, &data).unwrap();
+            db.import_game_profile(
+                Game::Zzz,
+                Profile {
+                    uid: 1,
+                    inventory,
+                    ..Profile::default()
+                },
+                4,
+            )
+            .unwrap();
+        }
+        drop(db);
+        let mut db = Db::open(&path).unwrap();
+        let zzz = db.game_profiles(Game::Zzz).unwrap();
+        assert_eq!(zzz.len(), 2);
+        assert_eq!(zzz[0].inventory.characters.len(), 1);
+        assert_eq!(zzz[0].inventory.weapons.len(), 1);
+        assert_eq!(zzz[0].pulls.len(), 1);
+        db.delete_game_profile(Game::Zzz, 1).unwrap();
+        assert_eq!(db.game_profiles(Game::Zzz).unwrap().len(), 1);
+        assert_eq!(db.game_profiles(Game::Hsr).unwrap().len(), 1);
+        assert_eq!(db.wish_count(1).unwrap(), usize::from(rows));
+    }
+}
+
+#[test]
 fn a_v10_database_upgrades_empty_or_with_wishes_and_no_live_ones() {
     for rows in [false, true] {
         let dir = TempDir::new(&format!("v10-{rows}"));

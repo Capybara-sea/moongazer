@@ -10,6 +10,8 @@ import { NewerStateToast } from "@/features/accounts/NewerStateToast"
 import { ArtifactsPage } from "@/features/artifacts/ArtifactsPage"
 import { CharactersPage } from "@/features/characters/CharactersPage"
 import { CollectionPage } from "@/features/collection/CollectionPage"
+import { GameOverlay } from "@/features/games/GameOverlay"
+import { GamePage } from "@/features/games/GamePage"
 import { GearPage } from "@/features/gear/GearPage"
 import { HomePage } from "@/features/home/HomePage"
 import { ElevationResume } from "@/features/ingame/ElevationResume"
@@ -42,6 +44,8 @@ export function App() {
       <AppShell
         pages={{
           home: <HomePage key={numbers} />,
+          hsr: <GamePage game="hsr" />,
+          zzz: <GamePage game="zzz" />,
           overview: <OverviewPage key={numbers} />,
           characters: <CharactersPage key={numbers} />,
           weapons: <WeaponsPage key={numbers} />,
@@ -69,6 +73,7 @@ export function App() {
       <ReminderTimer />
       <BackgroundEvents />
       <SyncEvents />
+      {WINDOWS && <GameOverlay />}
       <WishEvents />
       <IconPrefetch />
       <LogoWarmUp />

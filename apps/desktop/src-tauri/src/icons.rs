@@ -3,7 +3,8 @@
 
 //! The `icon` protocol: the page loads game icons by name from
 //! `http://icon.localhost/<name>`. Each one is downloaded once, from Snap
-//! Hutao's icon host, Enka or Project Amber, into `cache/icons` in the app's local data directory, which
+//! Hutao's icon host, Enka, Project Amber or Nanoka, into
+//! `cache/icons` in the app's local data directory, which
 //! the portable build keeps in `app-data`. [`prefetch_icons`] downloads the
 //! ones not cached yet ahead of time.
 
@@ -73,6 +74,10 @@ impl Icons {
         }
         missing
     }
+
+    fn current(&self, id: u64) -> bool {
+        self.prefetch.load(Ordering::Relaxed) == id
+    }
 }
 
 struct Missing {
@@ -114,7 +119,12 @@ fn cache_dir<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
 }
 
 fn cached(dir: &Path, name: &str) -> PathBuf {
-    dir.join(format!("{name}.png"))
+    let ext = if name.starts_with("Nanoka_") {
+        "webp"
+    } else {
+        "png"
+    };
+    dir.join(format!("{name}.{ext}"))
 }
 
 async fn serve<R: Runtime>(app: &AppHandle<R>, name: &str) -> Response<Vec<u8>> {
@@ -124,15 +134,17 @@ async fn serve<R: Runtime>(app: &AppHandle<R>, name: &str) -> Response<Vec<u8>> 
     let Some(dir) = cache_dir(app) else {
         return status(StatusCode::INTERNAL_SERVER_ERROR);
     };
-    if let Ok(bytes) = fs::read(cached(&dir, name)) {
-        return png(bytes);
+    if let Ok(bytes) = fs::read(cached(&dir, name))
+        && (!name.starts_with("Nanoka_") || is_webp(&bytes))
+    {
+        return image(name, bytes);
     }
     let icons = app.state::<Icons>();
     if icons.missing().names.contains(name) {
         return status(StatusCode::NOT_FOUND);
     }
-    match download(&icons.client, &dir, name, true).await {
-        Download::Found(bytes) => png(bytes),
+    match download(&icons, &dir, name, None).await {
+        Download::Found(bytes) => image(name, bytes),
         Download::Missing => {
             icons.missing().names.insert(name.to_owned());
             status(StatusCode::NOT_FOUND)
@@ -214,7 +226,7 @@ pub async fn prefetch_icons(app: AppHandle, names: Vec<String>) -> Prefetch {
     };
     let icons = app.state::<Icons>();
     // Stopped, or another started, while the files were looked for.
-    if icons.prefetch.load(Ordering::Relaxed) != id {
+    if !icons.current(id) {
         return Prefetch::default();
     }
     let left = queue.len();
@@ -248,11 +260,11 @@ pub fn stop_icon_prefetch(app: AppHandle) {
 
 async fn prefetch<R: Runtime>(app: AppHandle<R>, run: Arc<Run>) {
     let icons = app.state::<Icons>();
-    let current = || icons.prefetch.load(Ordering::Relaxed) == run.id;
+    let current = || icons.current(run.id);
     while current() && run.failed_in_a_row.load(Ordering::Relaxed) < PREFETCH_GIVE_UP {
         let next = run.queue.lock().unwrap_or_else(|e| e.into_inner()).pop();
         let Some(name) = next else { break };
-        let got = match download(&icons.client, &run.dir, &name, false).await {
+        let got = match download(&icons, &run.dir, &name, Some(run.id)).await {
             Download::Found(_) => true,
             Download::Missing => {
                 icons.missing().names.insert(name);
@@ -328,13 +340,50 @@ fn write_missing(dir: &Path, names: &HashSet<String>) -> io::Result<()> {
 }
 
 fn valid_name(name: &str) -> bool {
-    (1..=128).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    (1..=128).contains(&name.len())
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && (!name.starts_with("Nanoka_") || nanoka_url(name).is_some())
 }
 
-fn png(bytes: Vec<u8>) -> Response<Vec<u8>> {
+/// Star Rail uses catalog IDs, Zenless uses the icon names from its game tables.
+fn nanoka_url(name: &str) -> Option<String> {
+    let (kind, id) = name.strip_prefix("Nanoka_")?.split_once('_')?;
+    let digits = |s: &str, len| s.len() == len && s.bytes().all(|b| b.is_ascii_digit());
+    let path = match kind {
+        "banner" if matches!(id, "hsr" | "zzz") => {
+            return Some(format!("https://nanoka.cc/images/{id}.webp"));
+        }
+        "avatar" if digits(id, 4) => format!("hsr/avatarroundicon/{id}"),
+        "cone" if digits(id, 5) => format!("hsr/lightconemediumicon/{id}"),
+        "relic" => {
+            let (set, slot) = id.split_once('_')?;
+            if !digits(set, 3) || !matches!(slot, "1" | "2" | "3" | "4" | "5" | "6") {
+                return None;
+            }
+            format!("hsr/relicfigures/IconRelic_{id}")
+        }
+        "zzz"
+            if ["IconRoleCircle", "Weapon_", "Suit"]
+                .iter()
+                .any(|prefix| id.starts_with(prefix)) =>
+        {
+            // The protocol accepts underscores in place of the ampersand in this suit's name.
+            format!("zzz/{}", id.replace("_amp_", "&"))
+        }
+        _ => return None,
+    };
+    Some(format!("https://static.nanoka.cc/assets/{path}.webp"))
+}
+
+fn image(name: &str, bytes: Vec<u8>) -> Response<Vec<u8>> {
     let mut response = Response::new(bytes);
     let headers = response.headers_mut();
-    headers.insert(CONTENT_TYPE, HeaderValue::from_static("image/png"));
+    let mime = if name.starts_with("Nanoka_") {
+        "image/webp"
+    } else {
+        "image/png"
+    };
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static(mime));
     headers.insert(
         CACHE_CONTROL,
         HeaderValue::from_static("max-age=31536000, immutable"),
@@ -357,6 +406,7 @@ enum Host {
     Enka,
     /// Project Amber.
     Yatta,
+    Nanoka,
 }
 
 impl Host {
@@ -365,6 +415,7 @@ impl Host {
             Self::Snap => "snap",
             Self::Enka => "enka",
             Self::Yatta => "yatta",
+            Self::Nanoka => "nanoka",
         }
     }
 
@@ -375,6 +426,7 @@ impl Host {
 
     fn url(self, name: &str) -> String {
         match self {
+            Self::Nanoka => nanoka_url(name).expect("only validated Nanoka names use this host"),
             Self::Snap => {
                 let dir = snap_dir(name).unwrap_or_default();
                 format!("https://static-tiny.snapgenshin.cn/{dir}/{name}.png")
@@ -449,6 +501,9 @@ fn snap_dir(name: &str) -> Option<&'static str> {
 /// So does name card art, which Enka has only at half size. Enka has no
 /// furnishing or furnishing set icons, and only half of the animals one can place.
 fn hosts(name: &str) -> Vec<Host> {
+    if name.starts_with("Nanoka_") {
+        return vec![Host::Nanoka];
+    }
     let snap = snap_dir(name).map(|_| Host::Snap);
     const AMBER_FIRST: [&str; 7] = [
         "UI_ItemIcon_",
@@ -474,13 +529,14 @@ enum Download {
     Failed,
 }
 
-/// Tries each host in turn and caches the first icon found in `dir`. Only a
-/// failure is logged unless `log`: a prefetch logs a summary instead.
-async fn download(client: &Client, dir: &Path, name: &str, log: bool) -> Download {
+/// Tries each host in turn and caches the first icon found in `dir`. A prefetch
+/// logs failures and a summary in place of a message for every icon.
+async fn download(icons: &Icons, dir: &Path, name: &str, prefetch: Option<u64>) -> Download {
+    let log = prefetch.is_none();
     let mut missing = true;
     for host in hosts(name) {
         let started = Instant::now();
-        match fetch(client, host, &host.url(name)).await {
+        match fetch(icons, host, &host.url(name), prefetch).await {
             Ok(Some(bytes)) => {
                 if log {
                     tracing::info!(
@@ -517,14 +573,40 @@ async fn download(client: &Client, dir: &Path, name: &str, log: bool) -> Downloa
     }
 }
 
-/// The PNG at `url`, or `None` when `host` lacks it. Errors leave out the
-/// URL, which names the icon.
-async fn fetch(client: &Client, host: Host, url: &str) -> Result<Option<Vec<u8>>> {
-    let mut response = client
-        .get(url)
-        .send()
-        .await
-        .map_err(reqwest::Error::without_url)?;
+/// Nanoka has no second host to try after a connection failure. Retry only
+/// interrupted transfers, leaving HTTP errors and missing images alone.
+async fn fetch(
+    icons: &Icons,
+    host: Host,
+    url: &str,
+    prefetch: Option<u64>,
+) -> Result<Option<Vec<u8>>> {
+    let mut delays = [500, 1500].into_iter();
+    loop {
+        let result = fetch_once(&icons.client, host, url).await;
+        if host == Host::Nanoka
+            && let Err(error) = &result
+            && let Some(err) = error.downcast_ref::<reqwest::Error>()
+            // A closed connection while reading a chunk is reported as a decode error.
+            && (err.is_request() || err.is_timeout() || err.is_decode())
+            && let Some(ms) = delays.next()
+        {
+            tokio::time::sleep(Duration::from_millis(ms)).await;
+            if prefetch.is_none_or(|id| icons.current(id)) {
+                continue;
+            }
+        }
+        return result;
+    }
+}
+
+/// Errors leave out the URL, which names the icon.
+async fn fetch_once(client: &Client, host: Host, url: &str) -> Result<Option<Vec<u8>>> {
+    let mut request = client.get(url);
+    if url.starts_with("https://nanoka.cc/images/") {
+        request = request.timeout(Duration::from_secs(120));
+    }
+    let mut response = request.send().await.map_err(reqwest::Error::without_url)?;
     match response.status() {
         StatusCode::OK => {
             let content_type = response.headers().get(reqwest::header::CONTENT_TYPE);
@@ -546,7 +628,11 @@ async fn fetch(client: &Client, host: Host, url: &str) -> Result<Option<Vec<u8>>
         }
         bytes.extend_from_slice(&chunk);
     }
-    if !is_png(&bytes) {
+    if host == Host::Nanoka {
+        if !is_webp(&bytes) {
+            bail!("not a WebP");
+        }
+    } else if !is_png(&bytes) {
         bail!("not a PNG");
     }
     Ok(Some(bytes))
@@ -554,6 +640,15 @@ async fn fetch(client: &Client, host: Host, url: &str) -> Result<Option<Vec<u8>>
 
 fn is_png(bytes: &[u8]) -> bool {
     bytes.starts_with(PNG_SIGNATURE)
+}
+
+fn is_webp(bytes: &[u8]) -> bool {
+    let [b'R', b'I', b'F', b'F', a, b, c, d, body @ ..] = bytes else {
+        return false;
+    };
+    body.len() == u32::from_le_bytes([*a, *b, *c, *d]) as usize
+        && body.starts_with(b"WEBPVP8")
+        && matches!(body.get(7), Some(b' ' | b'L' | b'X'))
 }
 
 /// Writes through a file of its own, then renames it into place, so two
@@ -564,8 +659,7 @@ fn store(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let temp = dir.join(format!("{name}.{}.{n}.tmp", std::process::id()));
-    let result =
-        fs::write(&temp, bytes).and_then(|()| fs::rename(&temp, dir.join(format!("{name}.png"))));
+    let result = fs::write(&temp, bytes).and_then(|()| fs::rename(&temp, cached(dir, name)));
     if result.is_err() {
         let _ = fs::remove_file(&temp);
     }
@@ -575,6 +669,104 @@ fn store(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nanoka_icons_stay_on_their_own_host() {
+        for (name, path) in [
+            ("Nanoka_avatar_1001", "hsr/avatarroundicon/1001"),
+            ("Nanoka_cone_20000", "hsr/lightconemediumicon/20000"),
+            ("Nanoka_relic_301_5", "hsr/relicfigures/IconRelic_301_5"),
+            ("Nanoka_zzz_IconRoleCircle01", "zzz/IconRoleCircle01"),
+            ("Nanoka_zzz_Weapon_B_Common_01", "zzz/Weapon_B_Common_01"),
+            (
+                "Nanoka_zzz_SuitBranch_amp_BladeSong",
+                "zzz/SuitBranch&BladeSong",
+            ),
+        ] {
+            assert!(valid_name(name));
+            assert_eq!(hosts(name), [Host::Nanoka]);
+            assert_eq!(
+                Host::Nanoka.url(name),
+                format!("https://static.nanoka.cc/assets/{path}.webp")
+            );
+        }
+        for game in ["hsr", "zzz"] {
+            let name = format!("Nanoka_banner_{game}");
+            assert!(valid_name(&name));
+            assert_eq!(
+                Host::Nanoka.url(&name),
+                format!("https://nanoka.cc/images/{game}.webp")
+            );
+        }
+        for name in [
+            "Nanoka_banner_gi",
+            "Nanoka_avatar_test",
+            "Nanoka_zzz_Weapon_../file",
+            "Nanoka_cone_1",
+            "Nanoka_relic_101_7",
+            "Nanoka_zzz_1011",
+        ] {
+            assert!(!valid_name(name));
+        }
+    }
+
+    #[test]
+    fn webp_cache_distinguishes_formats_and_rejects_partial_downloads() {
+        let bytes = b"RIFF\x0c\0\0\0WEBPVP8X\0\0\0\0";
+        assert!(is_webp(bytes));
+        assert!(!is_webp(&bytes[..16]));
+        assert!(!is_webp(b"RIFF\x08\0\0\0WAVEdata"));
+        assert!(!is_webp(PNG_SIGNATURE));
+        let dir = Path::new("icons");
+        for (name, ext, mime) in [
+            ("Nanoka_banner_zzz", "webp", "image/webp"),
+            ("UI_ItemIcon_None", "png", "image/png"),
+        ] {
+            assert_eq!(cached(dir, name), dir.join(format!("{name}.{ext}")));
+            assert_eq!(image(name, vec![]).headers()[CONTENT_TYPE], mime);
+        }
+    }
+
+    #[test]
+    fn nanoka_retries_stalls_and_dropped_transfers_but_not_missing_icons() -> Result<()> {
+        use std::io::{BufRead, BufReader, Write};
+        use std::net::TcpListener;
+
+        let mut icons = Icons::new()?;
+        icons.client = Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_millis(500))
+            .build()?;
+        let listener = TcpListener::bind(("127.0.0.1", 0))?;
+        let url = format!("http://{}/icon", listener.local_addr()?);
+        let server = std::thread::spawn(move || -> Result<()> {
+            // Leave the first request unanswered until its client times out.
+            let (_stalled, _) = listener.accept()?;
+            for reply in [
+                "HTTP/1.1 200 OK\r\nContent-Length: 20\r\nConnection: close\r\n\r\nRIFF",
+                "HTTP/1.1 200 OK\r\nContent-Length: 20\r\nConnection: close\r\n\r\nRIFF\x0c\0\0\0WEBPVP8X\0\0\0\0",
+                "HTTP/1.1 200 OK\r\nContent-Length: 20\r\nConnection: close\r\n\r\nRIFF",
+                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            ] {
+                let (mut socket, _) = listener.accept()?;
+                for line in BufReader::new(&socket).lines() {
+                    if line?.is_empty() {
+                        break;
+                    }
+                }
+                socket.write_all(reply.as_bytes())?;
+            }
+            Ok(())
+        });
+        let request = |id| tauri::async_runtime::block_on(fetch(&icons, Host::Nanoka, &url, id));
+        assert!(request(Some(0))?.as_deref().is_some_and(is_webp));
+        // A cancelled prefetch must not retry and consume the following 404.
+        icons.prefetch.fetch_add(1, Ordering::Relaxed);
+        assert!(request(Some(0)).is_err());
+        assert!(request(None)?.is_none());
+        server.join().expect("test server completed")?;
+        Ok(())
+    }
 
     #[test]
     fn names_are_ascii_letters_digits_and_underscores() {
@@ -739,8 +931,7 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let icons = Icons::new().unwrap();
         for name in ["UI_Icon_Element_Ice", "UI_AvatarIcon_Shougun"] {
-            let downloaded =
-                tauri::async_runtime::block_on(download(&icons.client, &dir, name, true));
+            let downloaded = tauri::async_runtime::block_on(download(&icons, &dir, name, None));
             let Download::Found(bytes) = downloaded else {
                 panic!("{name} was not downloaded");
             };

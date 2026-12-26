@@ -9,7 +9,7 @@ import type { PageKey } from "@/lib/route"
  * line above the item; `tag` is a small label after the name.
  */
 export const PAGES: {
-  key: PageKey
+  key: Exclude<PageKey, "hsr" | "zzz">
   label: string
   group?: string
   divider?: true

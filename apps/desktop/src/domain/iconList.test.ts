@@ -38,7 +38,22 @@ describe("allIcons", () => {
     expect([...icons].some(icon => icon.startsWith("UI_Beyd_"))).toBe(false)
   })
 
+  it("includes the covers and only the correct pieces of each relic set", () => {
+    for (const name of [
+      "Nanoka_banner_zzz",
+      "Nanoka_banner_hsr",
+      "Nanoka_relic_101_4",
+      "Nanoka_relic_301_6",
+      "Nanoka_zzz_IconRoleCircle01",
+      "Nanoka_zzz_SuitWoodpeckerElectro",
+    ]) {
+      expect(icons.has(name)).toBe(true)
+    }
+    expect(icons.has("Nanoka_relic_101_5")).toBe(false)
+    expect(icons.has("Nanoka_relic_301_1")).toBe(false)
+  })
+
   it("has only icon names", () => {
-    for (const icon of icons) expect(icon).toMatch(/^UI_[A-Za-z0-9_]+$/)
+    for (const icon of icons) expect(icon).toMatch(/^(?:UI|Nanoka)_[A-Za-z0-9_]+$/)
   })
 })

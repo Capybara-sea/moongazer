@@ -38,6 +38,7 @@ import { latestCommit } from "./download.ts"
 import { buildDrops } from "./drops.ts"
 import { buildFishing } from "./fishing.ts"
 import { buildFurnishings } from "./furnishing.ts"
+import { gameCatalogs } from "./games.ts"
 import {
   cities,
   offerings,
@@ -58,6 +59,7 @@ import { buildUgcItems, buildWishes, idsByName } from "./wishes.ts"
 
 type Source = { repo: string; branch: string; commit: string }
 type Sources = {
+  enka: Source
   snapMetadata: Source
   genshinOptimizer: Source
   /** With the game version it holds, where its commit message named one. */
@@ -146,6 +148,7 @@ if (args.length > 1 || (args.length === 1 && args[0] !== "--update")) {
 
 const sources = JSON.parse(await readFile(SOURCES, "utf8")) as Sources
 const pins = [
+  sources.enka,
   sources.snapMetadata,
   sources.genshinOptimizer,
   sources.animeGameData,
@@ -349,7 +352,10 @@ const localized = async (
 
 const en = inEnglish(zh)
 // All are checked before any is written, so a failed run leaves no mismatched set.
+const games = await gameCatalogs(sources.enka, sources.genshinOptimizer)
 const files: [string, string, object][] = [
+  [join(OUTPUT, "games.json"), "Star Rail and Zenless Zone Zero (ZH)", games.zh],
+  [join(OUTPUT, "en", "games.json"), "Star Rail and Zenless Zone Zero (EN)", games.en],
   ...(await localized(zh, zhItems, OUTPUT, "CHS")),
   ...(await localized(en, await items(en, "EN"), join(OUTPUT, "en"), "EN")),
   [join(OUTPUT, "builds.json"), count(builds, BUILDS_MINIMUM), builds],

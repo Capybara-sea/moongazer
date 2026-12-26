@@ -26,8 +26,8 @@ type Recipe = {
   /** Known from the start. */
   starter?: true
   sources: Source[]
-  /** The character who may make a special dish of it, the dish's material key and codex id. */
-  special?: { character: string; dish: string; codex: number }
+  /** The character's birthday is month * 100 + day, the serving count for the birthday preset. */
+  special?: { character: string; dish: string; codex: number; birthday: number }
   /** The last day it can be had, as manual.ts dates it (YYYY-MM-DD). */
   until?: string
   /** The only servers it is given on, as manual.ts says. */
@@ -62,18 +62,18 @@ export async function buildCooking(
   characters: Map<string, number>,
   materials: Set<string>,
 ): Promise<Cooking> {
-  const [recipeRows, bonuses, items, codex, goods, rewards, quests, reputation] = await Promise.all(
-    [
-      "CookRecipeExcelConfigData.json",
-      "CookBonusExcelConfigData.json",
-      "MaterialExcelConfigData.json",
-      "MaterialCodexExcelConfigData.json",
-      "ShopGoodsExcelConfigData.json",
-      "RewardExcelConfigData.json",
-      "MainQuestExcelConfigData.json",
-      "ReputationLevelExcelConfigData.json",
-    ].map(g.table),
-  )
+  const [recipeRows, bonuses, items, codex, goods, rewards, quests, reputation, profiles] =
+    await Promise.all([
+      g.table("CookRecipeExcelConfigData.json"),
+      g.table("CookBonusExcelConfigData.json"),
+      g.table("MaterialExcelConfigData.json"),
+      g.table("MaterialCodexExcelConfigData.json"),
+      g.table("ShopGoodsExcelConfigData.json"),
+      g.table("RewardExcelConfigData.json"),
+      g.table("MainQuestExcelConfigData.json"),
+      g.table("ReputationLevelExcelConfigData.json"),
+      g.table("FetterInfoExcelConfigData.json"),
+    ])
   const itemById = new Map(items.map(row => [num(row, "id"), row]))
   const materialKey = (id: number) => {
     const row = itemById.get(id)
@@ -149,12 +149,21 @@ export async function buildCooking(
   const specialOf = new Map<number, Recipe["special"]>()
   for (const row of bonuses) {
     if (row.bonusType !== "COOK_BONUS_REPLACE") continue
-    const character = keyById.get(num(row, "avatarId"))
+    const avatar = num(row, "avatarId")
+    const character = keyById.get(avatar)
     if (!character) throw new Error(`special dish of ${row.avatarId}, not a character`)
+    const profile = profiles.find(p => p.avatarId === avatar)
+    if (!profile) throw new Error(`no profile for ${character}`)
+    const birthday = num(profile, "infoBirthMonth") * 100 + num(profile, "infoBirthDay")
     const dish = Number((row.paramVec as unknown[])[0])
     const entry = codexOf.get(dish)
     if (entry === undefined) throw new Error(`special dish ${dish} is not in the codex`)
-    specialOf.set(num(row, "recipeId"), { character, dish: materialKey(dish), codex: entry })
+    specialOf.set(num(row, "recipeId"), {
+      character,
+      dish: materialKey(dish),
+      codex: entry,
+      birthday,
+    })
   }
 
   const recipes: Recipe[] = []

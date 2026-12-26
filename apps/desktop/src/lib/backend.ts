@@ -499,6 +499,16 @@ export async function saveGearData(uid: number, data: unknown) {
   await call("save_gear_data", { uid, data: JSON.stringify(data) })
 }
 
+export async function getRecipePlan(uid: number | null): Promise<string | null> {
+  const value = await call("recipe_plan", { uid })
+  if (isNullableString(value)) return value
+  throw protocolError("recipe plan")
+}
+
+export async function saveRecipePlan(uid: number | null, data: unknown) {
+  await call("save_recipe_plan", { uid, data: JSON.stringify(data) })
+}
+
 /** Asks for a plan file: its text, unchecked; null when the user cancels. */
 export async function readPlanFile(): Promise<string | null> {
   const value = await call("read_plan_file")

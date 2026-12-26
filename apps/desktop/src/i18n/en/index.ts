@@ -17,6 +17,7 @@ import {
 import { faq } from "./faq"
 import { ingame } from "./ingame"
 import { planner } from "./planner"
+import { recipePlan } from "./recipePlan"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
 import { welcome } from "./welcome"
@@ -315,7 +316,7 @@ export const en: Text = {
     deleteSyncing: "This account is syncing. Stop sync to delete it.",
     deleteTitle: "Delete this account?",
     deleteBody: (name: string, uid: string, snapshots: number) =>
-      `All ${snapshots.toLocaleString("en-US")} ${plural(snapshots, "snapshot", "snapshots")} of "${name}" (UID ${uid}), its sync timeline (with the game messages behind its changes), its wish records, and its planner, to-do and reminder settings will be deleted. This cannot be undone.`,
+      `All ${snapshots.toLocaleString("en-US")} ${plural(snapshots, "snapshot", "snapshots")} of "${name}" (UID ${uid}), its sync timeline (with the game messages behind its changes), its wish records, recipe plan, and planner, to-do and reminder settings will be deleted. This cannot be undone.`,
     deleteFailed: "Failed to delete",
     deleteReading:
       "Wish records are being read or imported. Wait for that to finish, then try again.",
@@ -458,6 +459,7 @@ export const en: Text = {
   furnishingPage,
   spincrystalPage,
   cookingPage,
+  recipePlan,
   questPage,
   planner,
   ingame,

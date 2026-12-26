@@ -26,6 +26,7 @@ mod notices;
 mod planner;
 mod portable;
 mod public_data;
+mod recipes;
 mod reminders;
 mod shell;
 mod snapshots;
@@ -270,6 +271,8 @@ fn main() {
             snapshots::open_travelers_tales,
             snapshots::open_arcana_exchange,
             planner::planner_data,
+            recipes::recipe_plan,
+            recipes::save_recipe_plan,
             planner::save_planner_data,
             planner::read_plan_file,
             planner::export_plan_file,

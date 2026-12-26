@@ -39,8 +39,8 @@ export type RecipeInfo = {
   /** Known from the start. */
   starter?: boolean
   sources: RecipeSource[]
-  /** The character who may make a special dish of it, the dish's material key and codex id. */
-  special?: { character: string; dish: string; codex: number }
+  /** The character's birthday is month * 100 + day, the serving count for the birthday preset. */
+  special?: { character: string; dish: string; codex: number; birthday: number }
   /** The last day it can be had (YYYY-MM-DD), for a time-limited one. */
   until?: string
   /** The only servers it is given on. */

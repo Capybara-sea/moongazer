@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Recipes page saves specialty goals for each account and estimates how many times to cook and which ingredients are missing.
+- If saving a recipe plan fails, you can switch accounts and return to retry the save.
+
 ## [0.8.4] - 2026-12-24
 
 ### Added

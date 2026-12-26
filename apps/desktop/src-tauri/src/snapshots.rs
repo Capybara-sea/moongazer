@@ -246,6 +246,7 @@ pub async fn delete_account(
         .map(|uid| {
             vec![
                 crate::planner::key(uid),
+                crate::recipes::key(Some(uid)),
                 crate::tasks::key(uid),
                 crate::reminders::key(uid),
                 crate::materials::key(uid),

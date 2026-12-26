@@ -23,6 +23,7 @@ import {
 import { faq } from "./faq"
 import { ingame } from "./ingame"
 import { planner } from "./planner"
+import { recipePlan } from "./recipePlan"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
 import { welcome } from "./welcome"
@@ -295,7 +296,7 @@ export const zh = {
     deleteSyncing: "此账号正在同步，请先停止同步",
     deleteTitle: "删除此账号？",
     deleteBody: (name: string, uid: string, snapshots: number) =>
-      `将删除「${name}」（UID ${uid}）的全部 ${snapshots.toLocaleString("en-US")} 份快照、同步时间线（含引起变化的游戏消息）、祈愿记录，以及此账号的规划、待办和提醒设置。删除后无法恢复。`,
+      `将删除「${name}」（UID ${uid}）的全部 ${snapshots.toLocaleString("en-US")} 份快照、同步时间线（含引起变化的游戏消息）、祈愿记录，以及此账号的规划、食谱计划、待办和提醒设置。删除后无法恢复。`,
     deleteFailed: "删除失败",
     deleteReading: "正在读取或导入祈愿记录，请等结束后再删除。",
   },
@@ -436,6 +437,7 @@ export const zh = {
   furnishingPage,
   spincrystalPage,
   cookingPage,
+  recipePlan,
   questPage,
   planner,
   ingame,

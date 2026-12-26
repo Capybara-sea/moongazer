@@ -359,7 +359,7 @@ function ShownMenu({ hidden }: { hidden: number }) {
   )
 }
 
-function sourceText(info: RecipeInfo): string {
+export function sourceText(info: RecipeInfo): string {
   const parts = [
     ...(info.starter ? [t.source.starter] : []),
     ...info.sources.map(s => {

@@ -18,6 +18,7 @@ import {
 import { useGearStore } from "@/stores/gearStore"
 import { usePinnedMaterialsStore } from "@/stores/pinnedMaterialsStore"
 import { usePlannerStore } from "@/stores/plannerStore"
+import { pendingRecipeSaves, useRecipePlanStore } from "@/stores/recipePlanStore"
 import { useRemindersStore } from "@/stores/remindersStore"
 import { useTasksStore } from "@/stores/tasksStore"
 import { useWishStore } from "@/stores/wishStore"
@@ -170,11 +171,13 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
   },
 
   async removeAccount(uid, snapshots) {
+    await pendingRecipeSaves()
     if (!(await deleteAccount(uid, snapshots))) return false
     // The database dropped its settings and wishes, so the copies read before go too: one
     // edited after the account came back would write them back.
     if (uid !== null) {
       useRemindersStore.getState().forget(uid)
+      useRecipePlanStore.getState().forget(uid)
       usePlannerStore.getState().forget(uid)
       useGearStore.getState().forget(uid)
       useTasksStore.getState().forget(uid)

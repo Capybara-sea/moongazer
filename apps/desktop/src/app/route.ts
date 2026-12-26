@@ -24,6 +24,7 @@ export const PAGES: {
   { key: "collection", label: text.nav.collection, group: text.nav.accountGroup },
   { key: "wishes", label: text.wishes.nav, group: text.nav.accountGroup },
   { key: "planner", label: text.nav.planner, group: text.nav.growGroup },
+  { key: "recipes", label: text.recipePlan.title, group: text.nav.growGroup },
   {
     key: "gear",
     label: text.nav.gear,

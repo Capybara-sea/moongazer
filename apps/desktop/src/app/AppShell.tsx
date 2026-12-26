@@ -4,6 +4,7 @@
 import iconUrl from "@logo/icon.svg?url"
 import {
   Backpack,
+  ChefHat,
   ClipboardList,
   Gem,
   House,
@@ -44,6 +45,7 @@ const NAV_ICONS = {
   collection: Library,
   wishes: Sparkles,
   planner: ClipboardList,
+  recipes: ChefHat,
   gear: Shirt,
   settings: Settings,
   about: Info,
